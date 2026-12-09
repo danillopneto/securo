@@ -761,6 +761,24 @@ export const accounts = {
     const { data } = await api.post(`/accounts/${id}/reopen`)
     return data
   },
+  /** An uploaded logo, stored by Securo rather than linked, so drawing an
+   *  account never fetches an image from somebody else's host. */
+  uploadLogo: async (id: string, file: File): Promise<Account> => {
+    const form = new FormData()
+    form.append('file', file)
+    const { data } = await api.post(`/accounts/${id}/logo`, form)
+    return data
+  },
+  removeLogo: async (id: string): Promise<Account> => {
+    const { data } = await api.delete(`/accounts/${id}/logo`)
+    return data
+  },
+  /** Fetched as a blob rather than linked: the route needs the
+   *  Authorization and workspace headers, which an <img src> would not send. */
+  logo: async (id: string): Promise<Blob> => {
+    const { data } = await api.get(`/accounts/${id}/logo`, { responseType: 'blob' })
+    return data
+  },
 }
 
 export interface MortgagePaymentAllocation {

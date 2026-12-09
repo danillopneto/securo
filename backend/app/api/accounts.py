@@ -3,7 +3,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.reports import _add_years
@@ -27,7 +27,7 @@ from app.schemas.account import (
     AccountUpdate,
     CreditCardBillRead,
 )
-from app.services import account_service
+from app.services import account_logo_service, account_service
 from app.services.fx_rate_service import _resolve_rate
 
 router = APIRouter(prefix="/api/accounts", tags=["accounts"])
@@ -350,4 +350,70 @@ async def reopen_account(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     if not account:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found")
+    return account
+
+
+@router.post("/{account_id}/logo", response_model=AccountRead)
+async def upload_account_logo(
+    account_id: uuid.UUID,
+    file: UploadFile,
+    ctx: WorkspaceContext = Depends(current_writable_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """Give an account a logo of its own, replacing any it had."""
+    account = await account_service.get_account(session, account_id, ctx.workspace.id)
+    if not account:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found")
+    # One byte past the limit is enough to know it is too large, without
+    # holding an arbitrarily large upload in memory.
+    data = await file.read(account_logo_service.MAX_UPLOAD_BYTES + 1)
+    try:
+        await account_logo_service.store(
+            session, account, data, file.content_type or "application/octet-stream"
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    return await _read_back(session, account_id, ctx)
+
+
+@router.delete("/{account_id}/logo", response_model=AccountRead)
+async def remove_account_logo(
+    account_id: uuid.UUID,
+    ctx: WorkspaceContext = Depends(current_writable_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """Go back to the institution's logo, or the account type's icon."""
+    account = await account_service.get_account(session, account_id, ctx.workspace.id)
+    if not account:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found")
+    await account_logo_service.clear(session, account)
+    return await _read_back(session, account_id, ctx)
+
+
+@router.get("/{account_id}/logo")
+async def read_account_logo(
+    account_id: uuid.UUID,
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """The account's uploaded logo, as PNG."""
+    account = await account_service.get_account(session, account_id, ctx.workspace.id)
+    data = await account_logo_service.read(account) if account else None
+    if data is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Logo not found")
+    return Response(
+        content=data,
+        media_type="image/png",
+        # The URL names the account, not the logo: a replacement must be seen
+        # at once. The client caches by logo_id instead.
+        headers={"Cache-Control": "private, no-cache", "X-Content-Type-Options": "nosniff"},
+    )
+
+
+async def _read_back(session: AsyncSession, account_id: uuid.UUID, ctx: WorkspaceContext) -> dict:
+    """The account as GET returns it, so the response carries the new logo_id."""
+    account = await account_service.get_account_with_balances(session, account_id, ctx.workspace.id)
+    if not account:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found")
+    await _convert_to_primary(session, account, ctx.user.primary_currency)
     return account

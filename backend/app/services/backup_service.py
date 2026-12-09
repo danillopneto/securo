@@ -69,7 +69,7 @@ from app.models.transaction_category_line import TransactionCategoryLine
 from app.models.transaction_split import TransactionSplit
 from app.models.workspace import Workspace, WorkspaceMember, WorkspaceTaxId
 from app.providers import get_storage_provider
-from app.services import invoice_logo_service, rule_service, workspace_service
+from app.services import account_logo_service, invoice_logo_service, rule_service, workspace_service
 from app.services.attachment_service import sanitize_filename
 from app.services.group_service import _visible_predicate
 from app.schemas.backup import (
@@ -559,6 +559,10 @@ def _rewrite_json(value: Any, id_map: dict[str, str]) -> Any:
     return value
 
 
+#: Where an archive keeps the accounts' uploaded logos, one PNG per logo_id.
+ACCOUNT_LOGO_DIR = "account_logos"
+
+
 def _invoice_logo_ids(name: str, row: dict[str, Any]) -> list[str]:
     if name == "invoice_settings" and row.get("logo_id"):
         return [str(row["logo_id"])]
@@ -797,6 +801,23 @@ async def build_backup_zip(
                             continue
                         zf.writestr(f"invoice_logos/{logo_id}.png", logo_data)
                         archived_logo_ids.add(logo_id)
+            if name == "accounts":
+                for row in rows:
+                    if not row.get("logo_id"):
+                        continue
+                    logo_id = str(row["logo_id"])
+                    try:
+                        account_logo = await storage.download(
+                            account_logo_service.storage_key(workspace.id, uuid.UUID(logo_id))
+                        )
+                    except Exception:
+                        warnings.append(
+                            "Account logo skipped because its stored file was "
+                            f"unavailable: {logo_id}"
+                        )
+                        row["logo_id"] = None
+                        continue
+                    zf.writestr(f"{ACCOUNT_LOGO_DIR}/{logo_id}.png", account_logo)
             entity_counts[name] = len(rows)
             zf.writestr(f"{name}.json", json.dumps(rows, indent=2, ensure_ascii=False))
 
@@ -2030,6 +2051,31 @@ async def restore_backup_bytes(
                             storage_changes.append((logo_key, previous_logo, "image/png"))
                             await storage.upload(logo_key, zf.read(backup_path), "image/png")
                             uploaded_logo_ids.add(logo_id)
+
+                if name == "accounts":
+                    for row in rows:
+                        if not row.get("logo_id"):
+                            continue
+                        logo_id = str(row["logo_id"])
+                        backup_path = f"{ACCOUNT_LOGO_DIR}/{logo_id}.png"
+                        logo_key = account_logo_service.storage_key(
+                            target_workspace.id, uuid.UUID(logo_id)
+                        )
+                        if backup_path not in zf.namelist():
+                            warnings.append(
+                                "Account logo skipped because backup data is "
+                                f"missing: {logo_id}"
+                            )
+                            row["logo_id"] = None
+                            continue
+                        previous_logo = None
+                        if mode == BackupRestoreMode.current_workspace:
+                            try:
+                                previous_logo = await storage.download(logo_key)
+                            except FileNotFoundError:
+                                pass
+                        storage_changes.append((logo_key, previous_logo, "image/png"))
+                        await storage.upload(logo_key, zf.read(backup_path), "image/png")
 
                 if name in ATTACHMENT_ENTITY_NAMES:
                     count = 0

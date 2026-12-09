@@ -54,8 +54,12 @@ def storage_key(workspace_id: uuid.UUID, logo_id: uuid.UUID) -> str:
     return f"{workspace_id}/invoices/logo/{logo_id}.png"
 
 
-def normalise(data: bytes, content_type: str) -> bytes:
-    """Decode, bound and re-encode as PNG. Raises ValueError if unusable."""
+def normalise(data: bytes, content_type: str, max_edge: int = MAX_EDGE) -> bytes:
+    """Decode, bound and re-encode as PNG. Raises ValueError if unusable.
+
+    `max_edge` lets another kind of logo (an account's, drawn far smaller)
+    keep a tighter box than an invoice's.
+    """
     if content_type not in ACCEPTED:
         raise ValueError(
             f"'{content_type}' is not an image this can use. "
@@ -86,7 +90,7 @@ def normalise(data: bytes, content_type: str) -> bytes:
     # palette image without this flattens the transparency to black.
     if image.mode not in ("RGBA", "RGB"):
         image = image.convert("RGBA")
-    image.thumbnail((MAX_EDGE, MAX_EDGE), Resampling.LANCZOS)
+    image.thumbnail((max_edge, max_edge), Resampling.LANCZOS)
 
     out = io.BytesIO()
     # No EXIF is carried over: `save` writes only what is passed, and

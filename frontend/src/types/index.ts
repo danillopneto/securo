@@ -401,6 +401,9 @@ export interface Account {
   // accounts). Used to render the institution logo next to the account.
   institution_name: string | null
   institution_logo_url: string | null
+  // A logo the workspace uploaded for this account, shown instead of the
+  // institution's. Fetched from /accounts/{id}/logo; null when there is none.
+  logo_id?: string | null
   type: string
   secured_asset_id?: string | null
   // Loan accounts only: contract terms the payment schedule is computed from.

@@ -52,7 +52,7 @@ from app.services._query_filters import (
     signed_amount_expr,
     with_category_lines,
 )
-from app.services import loan_schedule, mortgage_service
+from app.services import account_logo_service, loan_schedule, mortgage_service
 from app.services.credit_card_service import (
     apply_effective_date,
     bill_purchase_window,
@@ -583,6 +583,7 @@ def serialize_account(
         "open_bill_total_primary": None,
         "institution_name": institution_name,
         "institution_logo_url": institution_logo_url,
+        "logo_id": acc.logo_id,
         "balance_date": balance_date,
         "available_credit": None,
         "next_close_date": None,
@@ -1238,8 +1239,10 @@ async def delete_account(session: AsyncSession, account_id: uuid.UUID, workspace
         .values(account_id=None)
     )
 
+    workspace_id_of_logo, logo_id = account.workspace_id, account.logo_id
     await session.delete(account)
     await session.commit()
+    await account_logo_service.remove_after_delete(workspace_id_of_logo, logo_id)
     return True
 
 

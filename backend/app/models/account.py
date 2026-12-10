@@ -75,6 +75,11 @@ class Account(Base):
         UUID(as_uuid=True), ForeignKey("institutions.id", ondelete="SET NULL"),
         nullable=True, index=True,
     )
+    # A logo the workspace uploaded for this account. Shown instead of the
+    # institution's logo when set. An id rather than a path: the storage key
+    # is derived from it (account_logo_service.storage_key), and every upload
+    # mints a new one so a cached image never outlives a replacement.
+    logo_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
     is_closed: Mapped[bool] = mapped_column(Boolean, default=False)
     closed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 

@@ -52,6 +52,7 @@ import { localized } from '@/lib/localized-text'
 import { OAuthConnectDialog } from '@/components/oauth-connect-dialog'
 import { TokenConnectDialog } from '@/components/token-connect-dialog'
 import { ConnectionSettingsDialog } from '@/components/connection-settings-dialog'
+import { AccountLogoField } from '@/components/account-logo-field'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { useAuth } from '@/contexts/auth-context'
 import { useCollectionFilter } from '@/contexts/collection-filter-context'
@@ -1113,6 +1114,8 @@ export function AccountDialog({
             <Label>{t('accounts.accountName')}</Label>
             <Input value={name} onChange={(e) => setName(e.target.value)} required disabled={!!account?.connection_id} />
           </div>
+          {/* Needs the account's id, so it appears once the account exists. */}
+          {account && <AccountLogoField key={account.id} account={account} />}
           {account?.connection_id && (
             <div className="space-y-2">
               <Label>{t('accounts.displayName')}</Label>

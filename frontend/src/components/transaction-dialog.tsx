@@ -79,7 +79,7 @@ export type TransactionSavePayload = TransactionEditPayload & {
 }
 
 type TransactionAccount = Pick<Account, 'id' | 'name'> & Partial<Pick<Account,
-  'display_name' | 'masked_number' | 'institution_name' | 'institution_logo_url' | 'type' | 'currency' | 'secured_asset_id' | 'loan_kind'
+  'display_name' | 'masked_number' | 'institution_name' | 'institution_logo_url' | 'logo_id' | 'type' | 'currency' | 'secured_asset_id' | 'loan_kind'
 >>
 
 const originBadgeClass = 'max-w-full justify-start whitespace-normal bg-background ps-1 pe-2 text-[11px] font-normal'
@@ -1617,7 +1617,7 @@ function TransactionForm({
                   {sourceAccount ? (
                     <>
                       <AccountIcon
-                        account={{ type: sourceAccount.type ?? 'other', institution_logo_url: sourceAccount.institution_logo_url }}
+                        account={{ id: sourceAccount.id, type: sourceAccount.type ?? 'other', institution_logo_url: sourceAccount.institution_logo_url, logo_id: sourceAccount.logo_id }}
                         size="xs"
                         className="size-4 rounded-md"
                       />

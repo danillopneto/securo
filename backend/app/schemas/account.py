@@ -103,6 +103,10 @@ class AccountRead(AccountBase):
     # accounts.
     institution_name: Optional[str] = None
     institution_logo_url: Optional[str] = None
+    # A logo the workspace uploaded, served by GET /api/accounts/{id}/logo.
+    # Read-only here: set and cleared through that route, never by PATCH.
+    # Shown instead of institution_logo_url when set.
+    logo_id: Optional[uuid.UUID] = None
     current_balance: float = 0.0
     # Provider-owned reserves are a separate display-only breakdown. Their
     # relationship to the provider's balance is not guaranteed (ADR 0022).

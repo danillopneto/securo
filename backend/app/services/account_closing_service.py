@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.app_clock import app_today
 from app.models.access_token import AccessToken
+from app.models.account import Account
 from app.models.admin_access_log import AdminAccessLog, AdminAccessLogViewer
 from app.models.app_settings import AppSetting
 from app.models.bank_connection import BankConnection
@@ -32,7 +33,12 @@ from app.models.transaction_attachment import TransactionAttachment
 from app.models.user import User
 from app.models.workspace import Workspace
 from app.providers import get_storage_provider
-from app.services import backup_service, invoice_logo_service, user_removal_service
+from app.services import (
+    account_logo_service,
+    backup_service,
+    invoice_logo_service,
+    user_removal_service,
+)
 from app.services.connection_service import DISCONNECTED_STATUS
 from app.services.operator_account_service import OPERATOR_ACTOR
 
@@ -244,6 +250,16 @@ async def stored_files(session: AsyncSession, workspace_ids: list[uuid.UUID]) ->
         except (KeyError, TypeError, ValueError):
             continue
     keys += sorted(invoice_logo_service.storage_key(w, logo) for w, logo in retained)
+    account_logos = await session.execute(
+        select(Account.workspace_id, Account.logo_id).where(
+            Account.workspace_id.in_(workspace_ids), Account.logo_id.is_not(None)
+        )
+    )
+    keys += sorted(
+        account_logo_service.storage_key(w, logo)
+        for w, logo in account_logos.tuples()
+        if logo is not None
+    )
     return keys
 
 

@@ -65,6 +65,7 @@ import { useCollectionFilter } from '@/contexts/collection-filter-context'
 import { resolveDateFnsLocale } from '@/lib/date-fns-locale'
 import type { Rule, Transaction, TransactionApplyScope } from '@/types'
 import { formatCompactCurrency, formatCurrency, ltrAmount } from '@/lib/format'
+import { readHideIgnored } from '@/lib/hide-ignored'
 import { shouldShowPendingBadge } from '@/lib/transaction-status'
 import { readCalendarDateBasis } from '@/lib/transaction-calendar'
 import { listDate } from '@/lib/list-date'
@@ -825,6 +826,8 @@ export default function DashboardPage() {
     txRef: Transaction | null
   }
 
+  // Read once per visit: it is changed from the Transactions page.
+  const [hideIgnored] = useState(readHideIgnored)
   const [txPerPage, setTxPerPage] = useState<number>(() => {
     try {
       const stored = localStorage.getItem('securo.dashboard.pageSize')
@@ -836,6 +839,8 @@ export default function DashboardPage() {
   const allDisplayRows = useMemo(() => {
     const rows: DisplayRow[] = []
     for (const tx of currentMonthTxs?.items ?? []) {
+      // The Transactions page's "Hide ignored" holds here too.
+      if (hideIgnored && tx.is_ignored) continue
       const isShared = !!tx.is_shared
       const displayAmount =
         isShared && tx.viewer_share != null ? Number(tx.viewer_share) : Number(tx.amount)
@@ -913,7 +918,7 @@ export default function DashboardPage() {
     }
     rows.sort((a, b) => txSortDesc ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date))
     return rows
-  }, [currentMonthTxs, projectedTxs, txSortDesc, groupNameById])
+  }, [currentMonthTxs, projectedTxs, txSortDesc, groupNameById, hideIgnored])
 
   const txTotalPages = Math.ceil(allDisplayRows.length / txPerPage)
   const pagedRows = allDisplayRows.slice((txPage - 1) * txPerPage, txPage * txPerPage)

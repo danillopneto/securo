@@ -94,6 +94,28 @@ function renderPage(account: ReservedAccountFixture) {
   })
 }
 
+describe("account ledger and the Transactions page's \"Hide ignored\"", () => {
+  const ledgerCalls = () =>
+    api.transactions.list.mock.calls.map(([args]) => args as Record<string, unknown>)
+
+  it('asks for every row when the preference is off', async () => {
+    renderPage(reservedAccount)
+
+    await screen.findByRole('heading', { name: 'Mercado Pago' })
+    expect(ledgerCalls().length).toBeGreaterThan(0)
+    expect(ledgerCalls().every((args) => args.exclude_ignored === undefined)).toBe(true)
+  })
+
+  it('leaves ignored rows out when the preference is on', async () => {
+    localStorage.setItem('securo.transactions.hideIgnored', 'true')
+    renderPage(reservedAccount)
+
+    await screen.findByRole('heading', { name: 'Mercado Pago' })
+    expect(ledgerCalls().length).toBeGreaterThan(0)
+    expect(ledgerCalls().every((args) => args.exclude_ignored === true)).toBe(true)
+  })
+})
+
 describe('account-detail reserved balances (ADR 0022)', () => {
   it('lists the cofrinhos including the zeroed one, with the same-currency total', async () => {
     renderPage(reservedAccount)

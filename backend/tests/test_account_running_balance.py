@@ -348,6 +348,32 @@ async def test_running_balance_primary_for_foreign_currency_account(
     assert series[-1]["balance_primary"] == 448
 
 
+@pytest.mark.asyncio
+async def test_hiding_ignored_rows_keeps_the_running_balance(
+    client: AsyncClient, auth_headers, session: AsyncSession, test_user,
+):
+    """Ignored rows move nothing, so a ledger without them is still one
+    ledger: the other rows keep their balances, as when they are listed."""
+    account = await _make_account(session, test_user.id)
+    today = date.today()
+    await _add_txn(
+        session, test_user.id, account, "1000", "credit", today - timedelta(days=5),
+        source="opening_balance",
+    )
+    await _add_txn(
+        session, test_user.id, account, "100", "credit", today - timedelta(days=4), is_ignored=True,
+    )
+    await _add_txn(session, test_user.id, account, "50", "debit", today - timedelta(days=3))
+    params = {"account_id": str(account.id), "from": (today - timedelta(days=5)).isoformat()}
+
+    shown = await _list(client, auth_headers, **params)
+    hidden = await _list(client, auth_headers, **params, exclude_ignored="true")
+
+    assert [tx["running_balance"] for tx in shown] == [950, 1000, 1000]
+    assert [tx["running_balance"] for tx in hidden] == [950, 1000]
+    assert [tx["description"] for tx in hidden] == ["debit 50", "credit 1000"]
+
+
 @pytest.mark.parametrize("case", [
     "flag_off", "no_from", "search", "category", "sort_amount", "sort_date_asc",
     "two_accounts", "no_opening_row",

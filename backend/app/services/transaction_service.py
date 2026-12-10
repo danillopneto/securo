@@ -1450,7 +1450,10 @@ async def get_transactions(
                     category_id, category_ids, payee_id, search, uncategorized,
                     txn_type, tags, status, currency, account_types, transaction_ids,
                     min_amount is not None, max_amount is not None,
-                    exclude_transfers, user_pnl_only, exclude_ignored, flagged_only, flag_due is not None,
+                    # `exclude_ignored` is not here: an ignored row moves no
+                    # balance (`_running_balance_delta`), so hiding it leaves
+                    # every other row's balance as it was.
+                    exclude_transfers, user_pnl_only, flagged_only, flag_due is not None,
                     unpaid_only, unread_only, reimbursement is not None,
                     group_id,
                     # `bill_id` and `unbilled_only` pick a card's statement

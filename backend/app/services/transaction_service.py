@@ -36,6 +36,7 @@ from app.core.money import (
     bounded_money,
     check_zero_rate,
 )
+from app.core.viewer_scope import counts_for_viewer
 from app.core.shared_scope import (
     bound_workspace_id,
     in_bound_workspace,
@@ -607,6 +608,10 @@ async def get_transactions(
         base_query = base_query.where(Transaction.account_id.in_(account_ids))
     elif account_id:
         base_query = base_query.where(Transaction.account_id == account_id)
+    else:
+        # Unless the viewer names it, an account they only track lists
+        # nothing (ADR F0001); its own page still shows its rows.
+        base_query = base_query.where(counts_for_viewer(Transaction.account_id))
     # A split row matches when any of its parts is in the filter.
     filter_category_ids = list(category_ids) if category_ids else (
         [category_id] if category_id else []

@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.viewer_scope import counts_for_viewer
 from app.core.app_clock import app_today
 from app.core.config import get_settings
 from app.core.currency import same_currency
@@ -356,6 +357,8 @@ async def _load_actual_transactions(
             activity_date_col < end,
             Transaction.date <= app_today(),
             Transaction.status == "posted",
+            # The viewer's calendar leaves out accounts they only track (ADR F0001).
+            counts_for_viewer(Transaction.account_id),
         )
         .options(
             selectinload(Transaction.account),

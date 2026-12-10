@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useContext, type ReactNode } from 'react'
-import { getAccountLabel, getAccountName, sortAccountsByAbsoluteBalance, sumAccountBalances } from '@/lib/account-utils'
+import { countedAccounts, getAccountLabel, getAccountName, sortAccountsByAbsoluteBalance, sumAccountBalances } from '@/lib/account-utils'
 import { goalRemainingAmount, isDebtCleared, isDebtPayoffGoal } from '@/lib/goal-debt'
 import { currentMonth, shiftMonth, monthLastDay, monthLabel, monthRange } from '@/lib/month-utils'
 import { useTranslation } from 'react-i18next'
@@ -674,7 +674,7 @@ export default function DashboardPage() {
   // While the summary is loading or has failed, fall back to the account list
   // so the investment row keeps showing the balance it showed before (#959).
   // The list only holds today's balances, so a past month has nothing to show.
-  const investmentAccountsFromList = useMemo(() => (accountsList ?? [])
+  const investmentAccountsFromList = useMemo(() => countedAccounts(accountsList ?? [])
     .filter((a) => (activeAccountIds ? activeAccountIds.includes(a.id) : true) && a.type === 'investment')
     .reduce((sum, a) => sum + Number(a.balance_primary ?? a.current_balance), 0),
     [accountsList, activeAccountIds])
@@ -692,7 +692,8 @@ export default function DashboardPage() {
   // net worth as "Investment accounts", not as available cash. Scoped to the
   // active Collection filter, same as the rest of the dashboard.
   const availableBalanceAccounts = useMemo(() => {
-    const all = accountsList ?? []
+    // Not the accounts the person only tracks (ADR F0001).
+    const all = countedAccounts(accountsList ?? [])
     const scoped = activeAccountIds ? all.filter((a) => activeAccountIds.includes(a.id)) : all
     return scoped.filter((a) => a.type === 'checking' || a.type === 'savings' || a.type === 'wallet')
   }, [accountsList, activeAccountIds])
@@ -719,7 +720,7 @@ export default function DashboardPage() {
   const accountsUnavailable = accountsLoading || accountsError
   const creditCardBalance = sumAccountBalances((accountsList ?? [])
     .filter((a) => (activeAccountIds ? activeAccountIds.includes(a.id) : true) && a.type === 'credit_card'))
-  const loanBalance = (accountsList ?? [])
+  const loanBalance = countedAccounts(accountsList ?? [])
     .filter((a) => (activeAccountIds ? activeAccountIds.includes(a.id) : true) && a.type === 'loan')
     .reduce((sum, a) => sum + Number(a.balance_primary ?? a.current_balance), 0)
 

@@ -13,6 +13,7 @@ from app.core.config import get_settings
 from app.core.currency import same_currency
 from app.core.money import as_stored_amount
 from app.core.shared_scope import in_bound_workspace
+from app.core.viewer_scope import counts_for_viewer
 from app.models.account import Account
 from app.models.bank_connection import BankConnection
 from app.models.transaction import Transaction
@@ -208,6 +209,8 @@ async def _get_recurring_projections(
     )
     if account_ids:
         stmt = stmt.where(RecurringTransaction.account_id.in_(account_ids))
+    # Rules on an account the viewer only tracks project nothing for them (ADR F0001).
+    stmt = stmt.where(counts_for_viewer(RecurringTransaction.account_id))
     result = await session.execute(stmt)
     recurring_list = list(result.scalars().all())
     card_cycles = (
@@ -307,6 +310,7 @@ async def _get_forecast_transactions(
                 Transaction.status == "pending",
                 future_date > today,
             ),
+            counts_for_viewer(Transaction.account_id),
             *where,
         )
         .options(
@@ -1539,6 +1543,9 @@ async def _get_open_accounts(
             ),
             or_(Account.is_closed == False, Account.closed_at > closed_after)
             if closed_after else Account.is_closed == False,
+            # An account the viewer only tracks is in none of their balances
+            # or net worth (ADR F0001).
+            counts_for_viewer(Account.id),
         )
     )
     if account_ids:
@@ -2371,6 +2378,8 @@ async def _accrual_straddle_adjustment(
         # An installment a provider balance holds moves the balance on the
         # day of its purchase, in either mode (#2280).
         ~_held_installment_clause(),
+        # Same accounts as the balance it adjusts (ADR F0001).
+        counts_for_viewer(Transaction.account_id),
     ]
     if account_ids is not None:
         common_filters.append(Transaction.account_id.in_(account_ids))
@@ -2490,6 +2499,8 @@ def _balance_eligibility_filters(
             Category.is_ignored == False,
         ),
         *([Transaction.account_id.in_(account_ids)] if account_ids is not None else []),
+        # Not an account the viewer only tracks (ADR F0001).
+        counts_for_viewer(Transaction.account_id),
     ]
 
 

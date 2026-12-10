@@ -19,6 +19,7 @@ from sqlalchemy.orm import contains_eager
 from app.core import row_security
 from app.core.app_clock import app_today
 from app.core.money import MoneyOutOfRange
+from app.core.viewer_scope import tracking_only_account_ids
 from app.models.account import Account
 from app.models.account_card import AccountCard
 from app.models.asset import LOAN_COLLATERAL_TYPES, Asset
@@ -443,6 +444,8 @@ async def get_accounts(session: AsyncSession, workspace_id: uuid.UUID, include_c
         workspace_id, account_ids, app_today()
     ).order_by(Account.name)
     result = await session.execute(query)
+    # Listed with its balance either way; only the viewer's totals skip it.
+    tracked = await tracking_only_account_ids(session)
     return [
             serialize_account(
                 acc,
@@ -452,6 +455,7 @@ async def get_accounts(session: AsyncSession, workspace_id: uuid.UUID, include_c
                 future_charges=future_charges,
                 open_bill_total=open_bill_total,
                 balance_date=balance_date,
+                tracking_only=acc.id in tracked,
             )
             for (
                 acc,
@@ -485,6 +489,7 @@ async def get_account_with_balances(
         future_charges=future_charges,
         open_bill_total=open_bill_total,
         balance_date=balance_date,
+        tracking_only=acc.id in await tracking_only_account_ids(session),
     )
 
 
@@ -519,6 +524,7 @@ def serialize_account(
     future_charges: Optional[Decimal] = None,
     open_bill_total: Optional[Decimal] = None,
     balance_date: Optional[_Date] = None,
+    tracking_only: bool = False,
 ) -> dict:
     # Connected credit cards and loans store positive for debt → negate.
     # Manual accounts: transaction math already gives correct sign.
@@ -584,6 +590,8 @@ def serialize_account(
         "institution_name": institution_name,
         "institution_logo_url": institution_logo_url,
         "logo_id": acc.logo_id,
+        # The viewer only tracks it: shown, never in their totals (ADR F0001).
+        "tracking_only": tracking_only,
         "balance_date": balance_date,
         "available_credit": None,
         "next_close_date": None,

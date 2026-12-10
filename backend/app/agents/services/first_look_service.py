@@ -203,7 +203,18 @@ def queue(workspace_id: uuid.UUID, agent_id: uuid.UUID, trigger: str) -> bool:
 
 
 async def facts(session: AsyncSession, workspace: Workspace, user_id: uuid.UUID) -> dict[str, Any]:
-    """What came in and what it says, as numbers the model may quote."""
+    """What came in and what it says, as numbers the model may quote.
+
+    Read as the person it is for, so the accounts they only track stay out
+    (ADR F0001), as on their own dashboard.
+    """
+    from app.core.viewer_scope import viewing_as
+
+    with viewing_as(workspace.id, user_id):
+        return await _facts(session, workspace, user_id)
+
+
+async def _facts(session: AsyncSession, workspace: Workspace, user_id: uuid.UUID) -> dict[str, Any]:
     from app.services import asset_service, dashboard_service
     from app.services.recurring_detector_service import detect_recurring_patterns
 

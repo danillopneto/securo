@@ -107,6 +107,10 @@ class AccountRead(AccountBase):
     # Read-only here: set and cleared through that route, never by PATCH.
     # Shown instead of institution_logo_url when set.
     logo_id: Optional[uuid.UUID] = None
+    # The member reading this only tracks the account: it is listed with its
+    # balance but stays out of their totals and reports (ADR F0001). Personal,
+    # set through PUT /api/accounts/{id}/view-preference, never by PATCH.
+    tracking_only: bool = False
     current_balance: float = 0.0
     # Provider-owned reserves are a separate display-only breakdown. Their
     # relationship to the provider's balance is not guaranteed (ADR 0022).
@@ -274,3 +278,17 @@ class LoanBalanceAdjustment(BaseModel):
     adjustment: float
     current_debt: float
     transaction_id: Optional[uuid.UUID] = None
+
+
+class AccountViewPreferenceUpdate(BaseModel):
+    """How the requester sees one account (ADR F0001). ``None`` counts it
+    normally; ``tracking_only`` lists it with its balance but leaves it out of
+    the requester's totals, reports and transaction list."""
+
+    mode: Optional[Literal["tracking_only"]] = None
+
+
+class AccountViewPreferenceRead(BaseModel):
+    account_id: uuid.UUID
+    mode: Optional[Literal["tracking_only"]] = None
+    tracking_only: bool = False

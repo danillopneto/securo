@@ -10,6 +10,7 @@ from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.app_clock import app_today
+from app.core.viewer_scope import counts_for_viewer
 from app.models.recurring_transaction import RecurringTransaction
 from app.models.transaction import Transaction
 from app.models.workspace import Workspace
@@ -274,6 +275,9 @@ async def generate_cashflow_forecast(
         is_card = acc["type"] == "credit_card"
         if not is_card and acc["type"] not in _LIQUID_ACCOUNT_TYPES:
             continue
+        # Listed for the viewer, but not money they count on (ADR F0001).
+        if acc.get("tracking_only"):
+            continue
         # Cards on one consolidated credit line each carry the whole line's
         # debt, so the line is counted once, as on the dashboard.
         shared_line = acc.get("shared_balance_group") if is_card else None
@@ -304,6 +308,7 @@ async def generate_cashflow_forecast(
         and_(
             RecurringTransaction.workspace_id == workspace_id,
             RecurringTransaction.is_active.is_(True),
+            counts_for_viewer(RecurringTransaction.account_id),
         )
     )
     rec_result = await session.execute(rec_query)

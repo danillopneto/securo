@@ -17,6 +17,7 @@ from typing import Any, Literal, Optional
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.viewer_scope import counts_for_viewer
 from app.core.shared_scope import in_bound_workspace, invited_group_member_ids
 from app.models.account import Account
 from app.models.asset import Asset
@@ -125,6 +126,8 @@ async def search_all(
                 Transaction.payee.ilike(pattern, escape="\\"),
                 Transaction.notes.ilike(pattern, escape="\\"),
             ),
+            # Not the rows of an account the viewer only tracks (ADR F0001).
+            counts_for_viewer(Transaction.account_id),
         )
         .order_by(Transaction.date.desc(), Transaction.created_at.desc())
         .limit(per_type_limit)

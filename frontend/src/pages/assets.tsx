@@ -43,6 +43,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { AssetRowContextMenu, AssetRowMenuButton, type AssetRowAction } from '@/components/asset-row-actions'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Hint } from '@/components/ui/tooltip'
 import { DatePickerInput } from '@/components/ui/date-picker-input'
 import type { Asset, AssetGroup, AssetTransaction, AssetValue, MarketSymbolMatch, MarketSymbolQuote, PortfolioInvestedPoint } from '@/types'
 import { withInvested } from '@/lib/portfolio-invested'
@@ -415,7 +416,10 @@ export default function AssetsPage() {
   // Holding id for the lightweight "add transaction to this holding" dialog,
   // opened from the holdings table ("+ add buys") and the inline ledger.
   const [addTxAssetId, setAddTxAssetId] = useState<string | null>(null)
-  const openAddTransaction = (id: string) => setAddTxAssetId(id)
+  // The ledger entry being edited from an expanded holding, if any.
+  const [editTx, setEditTx] = useState<AssetTransaction | null>(null)
+  const openAddTransaction = (id: string) => { setEditTx(null); setAddTxAssetId(id) }
+  const openEditTransaction = (tx: AssetTransaction) => { setEditTx(tx); setAddTxAssetId(tx.asset_id) }
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingAsset, setEditingAsset] = useState<Asset | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
@@ -1478,6 +1482,7 @@ export default function AssetsPage() {
                 mask={mask}
                 canWrite={canWrite && !isConnectionSynced}
                 onAdd={() => openAddTransaction(asset.id)}
+                onEdit={openEditTransaction}
                 onChanged={refetchAssetViews}
               />
             </>
@@ -2637,8 +2642,9 @@ export default function AssetsPage() {
       <AddHoldingTransactionDialog
         assetId={addTxAssetId}
         holding={(assetsList ?? []).find((a) => a.id === addTxAssetId) ?? null}
+        editingTx={editTx}
         locale={locale}
-        onClose={() => setAddTxAssetId(null)}
+        onClose={() => { setAddTxAssetId(null); setEditTx(null) }}
         onChanged={refetchAssetViews}
       />
     </div>
@@ -3934,6 +3940,7 @@ export function HoldingLedger({
   mask,
   canWrite,
   onAdd,
+  onEdit,
   onChanged,
 }: {
   asset: Asset
@@ -3942,6 +3949,8 @@ export function HoldingLedger({
   mask: (v: string) => string
   canWrite: boolean
   onAdd: () => void
+  // Without it the ledger only offers removing an entry.
+  onEdit?: (tx: AssetTransaction) => void
   onChanged: () => void
 }) {
   const { t } = useTranslation()
@@ -4002,14 +4011,31 @@ export function HoldingLedger({
               )}
               {isSyncedTransaction(tx) && <SyncedTransactionBadge />}
               {canWrite && !isSyncedTransaction(tx) && (
-                <button
-                  onClick={() => deleteMutation.mutate(tx.id)}
-                  disabled={deleteMutation.isPending}
-                  className="p-1 rounded text-muted-foreground/50 hover:text-rose-600 transition-colors"
-                  title={t('common.delete')}
-                >
-                  <Trash2 size={12} />
-                </button>
+                <div className="flex items-center gap-0.5 shrink-0">
+                  {onEdit && (
+                    <Hint label={t('assets.editTransaction')}>
+                      <button
+                        type="button"
+                        onClick={() => onEdit(tx)}
+                        className="p-1 rounded text-muted-foreground/50 hover:text-foreground transition-colors"
+                        aria-label={t('assets.editTransaction')}
+                      >
+                        <Pencil size={12} />
+                      </button>
+                    </Hint>
+                  )}
+                  <Hint label={t('common.delete')}>
+                    <button
+                      type="button"
+                      onClick={() => deleteMutation.mutate(tx.id)}
+                      disabled={deleteMutation.isPending}
+                      className="p-1 rounded text-muted-foreground/50 hover:text-rose-600 transition-colors"
+                      aria-label={t('common.delete')}
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  </Hint>
+                </div>
               )}
             </div>
           ))}
@@ -4084,12 +4110,15 @@ function SplitFields({
 export function AddHoldingTransactionDialog({
   assetId,
   holding,
+  editingTx = null,
   locale,
   onClose,
   onChanged,
 }: {
   assetId: string | null
   holding: Asset | null
+  // An entry of this holding to change instead of recording a new one.
+  editingTx?: AssetTransaction | null
   locale: string
   onClose: () => void
   onChanged: () => void
@@ -4104,10 +4133,19 @@ export function AddHoldingTransactionDialog({
   const [newUnits, setNewUnits] = useState('')
   const [date, setDate] = useState(localDateString)
 
-  const [formSource, setFormSource] = useState<{ assetId: typeof assetId } | null>(null)
-  if (!formSource || formSource.assetId !== assetId) {
-    setFormSource({ assetId })
-    if (assetId) {
+  const editingId = editingTx?.id ?? null
+  const [formSource, setFormSource] = useState<{ assetId: typeof assetId; editingId: string | null } | null>(null)
+  if (!formSource || formSource.assetId !== assetId || formSource.editingId !== editingId) {
+    setFormSource({ assetId, editingId })
+    if (assetId && editingTx) {
+      setKind(editingTx.kind)
+      setQuantity(editingTx.kind === 'split' ? '' : unitsInputValue(editingTx.quantity))
+      setPrice(editingTx.kind === 'split' ? '' : `${editingTx.price}`)
+      setFee(editingTx.fee ? `${editingTx.fee}` : '')
+      setOldUnits(`${editingTx.old_units ?? ''}`)
+      setNewUnits(`${editingTx.new_units ?? ''}`)
+      setDate(editingTx.date)
+    } else if (assetId) {
       setKind('buy')
       setQuantity('')
       setPrice('')
@@ -4123,10 +4161,17 @@ export function AddHoldingTransactionDialog({
       if (kind === 'split') {
         // The save button stays disabled until the ratio parses.
         const ratio = parseSplitUnits(oldUnits, newUnits)!
-        return assets.addTransaction(assetId!, {
-          kind: 'split',
-          old_units: ratio.oldUnits,
-          new_units: ratio.newUnits,
+        const split = { old_units: ratio.oldUnits, new_units: ratio.newUnits, date }
+        return editingTx
+          ? assets.updateTransaction(editingTx.id, split)
+          : assets.addTransaction(assetId!, { kind: 'split', ...split })
+      }
+      if (editingTx) {
+        return assets.updateTransaction(editingTx.id, {
+          kind,
+          quantity: parseFloat(quantity),
+          price: parseFloat(price),
+          fee: fee ? parseFloat(fee) : 0,
           date,
         })
       }
@@ -4150,8 +4195,11 @@ export function AddHoldingTransactionDialog({
 
   const cur = holding?.currency ?? 'USD'
   const heldUnits = holding?.units ?? 0
-  const oversell = kind === 'sell' && !!quantity && parseFloat(quantity) > heldUnits
-  const splitAllowed = !!holding && canRecordSplit(holding)
+  // The held units already count the entry being edited, so the check only
+  // fits a new sell (as in the Transactions tab).
+  const oversell = !editingTx && kind === 'sell' && !!quantity && parseFloat(quantity) > heldUnits
+  // An edit keeps a trade a trade and a split a split, as the Transactions tab does.
+  const splitAllowed = !editingTx && !!holding && canRecordSplit(holding)
   const canSave =
     kind === 'split'
       ? parseSplitUnits(oldUnits, newUnits) !== null && !saveMutation.isPending
@@ -4162,25 +4210,27 @@ export function AddHoldingTransactionDialog({
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {t('assets.addTransaction')}{holding ? ` · ${holding.ticker || holding.name}` : ''}
+            {editingTx ? t('assets.editTransaction') : t('assets.addTransaction')}{holding ? ` · ${holding.ticker || holding.name}` : ''}
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
-          <div className="space-y-2">
-            <Label>{t('assets.txType')}</Label>
-            <div className={`grid gap-2 ${splitAllowed ? 'grid-cols-3' : 'grid-cols-2'}`}>
-              {(['buy', 'sell', 'split'] as const).filter((k) => k !== 'split' || splitAllowed).map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  className={`px-3 py-2 rounded-lg text-sm font-medium border transition-all ${kind === k ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:border-primary/50'}`}
-                  onClick={() => setKind(k)}
-                >
-                  {t(TX_KIND_CONFIG[k].labelKey)}
-                </button>
-              ))}
+          {editingTx?.kind !== 'split' && (
+            <div className="space-y-2">
+              <Label>{t('assets.txType')}</Label>
+              <div className={`grid gap-2 ${splitAllowed ? 'grid-cols-3' : 'grid-cols-2'}`}>
+                {(['buy', 'sell', 'split'] as const).filter((k) => k !== 'split' || splitAllowed).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    className={`px-3 py-2 rounded-lg text-sm font-medium border transition-all ${kind === k ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:border-primary/50'}`}
+                    onClick={() => setKind(k)}
+                  >
+                    {t(TX_KIND_CONFIG[k].labelKey)}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
           {kind === 'split' ? (
             <>
               <SplitFields

@@ -1419,9 +1419,30 @@ async def update_asset(
     # when it archived the holding goes too, a date the user entered stays.
     restoring = update_data.get("is_archived") is False and asset.is_archived
     synced_sell_date = (asset.external_metadata or {}).get(PROVIDER_SELL_DATE_METADATA_KEY)
+    # Archiving a synced holding the provider still reports (a position it
+    # never stopped sending after a redemption): the sync keeps it archived
+    # on the same connection, and, as when the sync archives a holding
+    # itself, the sale date keeps the months it was held in the past totals
+    # and stops the daily snapshots. Restoring clears that date again.
+    archiving_synced = (
+        update_data.get("is_archived") is True
+        and not asset.is_archived
+        and (asset.connection_id is not None or asset.source != "manual")
+        and asset.valuation_method != "market_price"
+        and asset.sell_date is None
+        and update_data.get("sell_date") is None
+    )
 
     for key, value in update_data.items():
         setattr(asset, key, value)
+
+    if archiving_synced:
+        today = app_today()
+        asset.sell_date = today
+        asset.external_metadata = {
+            **(asset.external_metadata or {}),
+            PROVIDER_SELL_DATE_METADATA_KEY: today.isoformat(),
+        }
 
     if (
         restoring

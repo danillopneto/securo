@@ -70,6 +70,8 @@ import {
   AlertTriangle,
   Upload,
   Activity,
+  Archive,
+  ArchiveRestore,
 } from 'lucide-react'
 import {
   AreaChart,
@@ -621,6 +623,18 @@ export default function AssetsPage() {
       setDialogOpen(false)
       setEditingAsset(null)
       toast.success(t('assets.updated'))
+    },
+    onError: (e) => toast.error(assetErrorMessage(e, t('common.error'))),
+  })
+
+  // Archiving takes a holding out of every total without deleting it; a synced
+  // one stays archived when its connection keeps reporting it.
+  const archiveMutation = useMutation({
+    mutationFn: ({ id, archived }: { id: string; archived: boolean }) => assets.update(id, { is_archived: archived }),
+    onSuccess: (_asset, { archived }) => {
+      refetchAssetViews()
+      queryClient.invalidateQueries({ queryKey: ['assets', 'archived-count'] })
+      toast.success(t(archived ? 'assets.archivedToast' : 'assets.restoredToast'))
     },
     onError: (e) => toast.error(assetErrorMessage(e, t('common.error'))),
   })
@@ -1181,6 +1195,24 @@ export default function AssetsPage() {
           disabled: index === orderedRows.length - 1 || reorderHoldingsMutation.isPending,
         },
       )
+    }
+    if (asset.is_archived) {
+      actions.push({
+        key: 'restore',
+        label: t('assets.restore'),
+        icon: ArchiveRestore,
+        onSelect: () => archiveMutation.mutate({ id: asset.id, archived: false }),
+        disabled: archiveMutation.isPending,
+      })
+    } else if (asset.source !== 'manual' && !isMarketPriced) {
+      actions.push({
+        key: 'archive',
+        label: t('assets.archive'),
+        icon: Archive,
+        onSelect: () => archiveMutation.mutate({ id: asset.id, archived: true }),
+        disabled: archiveMutation.isPending,
+        hint: t('assets.archiveSyncedHint'),
+      })
     }
     actions.push(
       { key: 'move', label: t('assets.moveToWallet'), icon: FolderInput, onSelect: () => setMovingAsset(asset) },

@@ -810,6 +810,105 @@ async def test_restoring_an_archived_holding_clears_only_the_sale_date_the_sync_
 
 
 @pytest.mark.asyncio
+async def test_archiving_a_holding_the_provider_still_reports_keeps_it_out(
+    session: AsyncSession, test_user: User, test_workspace, mock_connection: BankConnection
+):
+    """A redeemed holding the bank keeps reporting (a stale position) can be
+    archived by hand: the next syncs leave it archived and out of the current
+    totals, its earlier months stay, and restoring it resumes it.
+    """
+    today = app_today()
+    start = today - timedelta(days=10)
+    _MockProvider._holdings = [
+        _holding(
+            external_id="h-1", current_value=Decimal("500"),
+            purchase_date=today - timedelta(days=5),
+        ),
+        _holding(
+            external_id="h-stale", current_value=Decimal("200"),
+            purchase_price=Decimal("200"), purchase_date=start,
+        ),
+    ]
+    assert mock_connection.credentials is not None
+    await _sync_holdings(session, test_user.id, mock_connection, mock_connection.credentials)
+    await session.commit()
+    stale = {a.external_id: a for a in await _assets_for(session, test_user)}["h-stale"]
+
+    await update_asset(
+        session, stale.id, test_workspace.id, test_user.id, AssetUpdate(is_archived=True)
+    )
+    await session.refresh(stale)
+    assert stale.is_archived is True
+    assert stale.sell_date == today
+
+    # The provider still sends it on the next sync, on the same connection.
+    await _sync_holdings(session, test_user.id, mock_connection, mock_connection.credentials)
+    await session.commit()
+    await session.refresh(stale)
+    assert stale.is_archived is True
+    assert stale.sell_date == today
+
+    current, _ = await get_asset_values_at(session, test_workspace.id, by_workspace=True)
+    assert current == {"BRL": 500.0}
+    then, _ = await get_asset_values_at(
+        session, test_workspace.id, as_of_date=start, by_workspace=True
+    )
+    assert then == {"BRL": 200.0}
+
+    await update_asset(
+        session, stale.id, test_workspace.id, test_user.id, AssetUpdate(is_archived=False)
+    )
+    await session.refresh(stale)
+    assert stale.is_archived is False
+    assert stale.sell_date is None
+
+
+@pytest.mark.asyncio
+async def test_archiving_a_synced_holding_keeps_a_sale_date_already_set(
+    session: AsyncSession, test_user: User, test_workspace, mock_connection: BankConnection
+):
+    _MockProvider._holdings = [_holding(external_id="h-1", current_value=Decimal("500"))]
+    assert mock_connection.credentials is not None
+    await _sync_holdings(session, test_user.id, mock_connection, mock_connection.credentials)
+    await session.commit()
+    (asset,) = await _assets_for(session, test_user)
+    sold_on = app_today() - timedelta(days=3)
+
+    await update_asset(
+        session, asset.id, test_workspace.id, test_user.id,
+        AssetUpdate(is_archived=True, sell_date=sold_on),
+    )
+    await session.refresh(asset)
+    assert asset.sell_date == sold_on
+
+    # A date the user entered survives the restore.
+    await update_asset(
+        session, asset.id, test_workspace.id, test_user.id, AssetUpdate(is_archived=False)
+    )
+    await session.refresh(asset)
+    assert asset.sell_date == sold_on
+
+
+@pytest.mark.asyncio
+async def test_archiving_a_manual_asset_sets_no_sale_date(
+    session: AsyncSession, test_user: User, test_workspace
+):
+    asset = Asset(
+        user_id=test_user.id, workspace_id=test_workspace.id, name="Car",
+        type="vehicle", currency="BRL", valuation_method="manual",
+    )
+    session.add(asset)
+    await session.commit()
+
+    await update_asset(
+        session, asset.id, test_workspace.id, test_user.id, AssetUpdate(is_archived=True)
+    )
+    await session.refresh(asset)
+    assert asset.is_archived is True
+    assert asset.sell_date is None
+
+
+@pytest.mark.asyncio
 async def test_disappeared_holding_keeps_a_sale_date_already_set(
     session: AsyncSession, test_user: User, mock_connection: BankConnection
 ):

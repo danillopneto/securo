@@ -2424,7 +2424,14 @@ async def get_connections(session: AsyncSession, workspace_id: uuid.UUID) -> lis
         select(BankConnection)
         .where(BankConnection.workspace_id == workspace_id)
         .options(selectinload(BankConnection.accounts))
-        .order_by(BankConnection.created_at.desc())
+        # By the name the page shows (the person's own name for it, else the
+        # institution's), case ignored; the newest first among equal names.
+        .order_by(
+            func.lower(
+                func.coalesce(BankConnection.display_name, BankConnection.institution_name)
+            ),
+            BankConnection.created_at.desc(),
+        )
     )
     return list(result.scalars().all())
 

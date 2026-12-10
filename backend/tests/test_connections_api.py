@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -61,6 +61,41 @@ async def test_list_connections(
     assert data[0]["institution_name"] == "Banco Teste"
     assert data[0]["provider"] == "test"
     assert data[0]["status"] == "active"
+
+
+@pytest.mark.asyncio
+async def test_list_connections_by_name_not_creation(
+    client: AsyncClient, auth_headers, session: AsyncSession, test_user: User, test_workspace
+):
+    now = datetime.now(timezone.utc)
+    # (institution_name, display_name, created minutes ago): the newest is
+    # created last alphabetically, and a display name outranks the institution's.
+    rows = [
+        ("Nubank", None, 30),
+        ("inter", None, 20),
+        ("Zeta Bank", "Banco do Brasil", 10),
+        ("Caixa", None, 0),
+    ]
+    for institution, display, minutes_ago in rows:
+        session.add(
+            BankConnection(
+                id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id,
+                provider="test", external_id=f"ext-{institution}",
+                institution_name=institution, display_name=display,
+                credentials={}, status="active",
+                created_at=now - timedelta(minutes=minutes_ago),
+            )
+        )
+    await session.commit()
+
+    response = await client.get("/api/connections", headers=auth_headers)
+    assert response.status_code == 200
+    assert [c["institution_name"] for c in response.json()] == [
+        "Zeta Bank",  # shown as "Banco do Brasil"
+        "Caixa",
+        "inter",  # case ignored
+        "Nubank",
+    ]
 
 
 @pytest.mark.asyncio

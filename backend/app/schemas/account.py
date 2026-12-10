@@ -111,6 +111,10 @@ class AccountRead(AccountBase):
     # balance but stays out of their totals and reports (ADR F0001). Personal,
     # set through PUT /api/accounts/{id}/view-preference, never by PATCH.
     tracking_only: bool = False
+    # The workspace counts this account's reserved balances as investments,
+    # mirrored as assets (ADR F0002). Set through
+    # PUT /api/accounts/{id}/reserves-as-investments, never by PATCH.
+    reserves_as_investments: bool = False
     current_balance: float = 0.0
     # Provider-owned reserves are a separate display-only breakdown. Their
     # relationship to the provider's balance is not guaranteed (ADR 0022).
@@ -286,6 +290,18 @@ class AccountViewPreferenceUpdate(BaseModel):
     the requester's totals, reports and transaction list."""
 
     mode: Optional[Literal["tracking_only"]] = None
+
+
+class ReservesAsInvestmentsUpdate(BaseModel):
+    """Whether the account's reserved balances count as investments
+    (ADR F0002). Off keeps them display-only (ADR 0022)."""
+
+    enabled: bool
+
+
+class ReservesAsInvestmentsRead(BaseModel):
+    account_id: uuid.UUID
+    reserves_as_investments: bool
 
 
 class AccountViewPreferenceRead(BaseModel):

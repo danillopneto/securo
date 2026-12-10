@@ -28,8 +28,15 @@ from app.schemas.account import (
     AccountViewPreferenceRead,
     AccountViewPreferenceUpdate,
     CreditCardBillRead,
+    ReservesAsInvestmentsRead,
+    ReservesAsInvestmentsUpdate,
 )
-from app.services import account_logo_service, account_service, account_view_preference_service
+from app.services import (
+    account_logo_service,
+    account_service,
+    account_view_preference_service,
+    reserved_investment_service,
+)
 from app.services.workspace_status_service import account_write_refusal, write_hold
 from app.services.fx_rate_service import _resolve_rate
 
@@ -288,6 +295,34 @@ async def set_view_preference(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found")
     return AccountViewPreferenceRead(
         account_id=account_id, mode=data.mode, tracking_only=data.mode is not None
+    )
+
+
+@router.put("/{account_id}/reserves-as-investments", response_model=ReservesAsInvestmentsRead)
+async def set_reserves_as_investments(
+    account_id: uuid.UUID,
+    data: ReservesAsInvestmentsUpdate,
+    ctx: WorkspaceContext = Depends(current_writable_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """Count the account's reserved balances as investments, or stop (ADR F0002).
+
+    A workspace setting, so it takes a writer. On mirrors each reserve as an
+    asset at once; off removes those assets.
+    """
+    try:
+        account = await reserved_investment_service.set_enabled(
+            session, ctx.workspace.id, account_id, data.enabled
+        )
+    except reserved_investment_service.AccountNotFound:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found")
+    except reserved_investment_service.NotConnected:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only a connected account has reserved balances",
+        )
+    return ReservesAsInvestmentsRead(
+        account_id=account.id, reserves_as_investments=account.reserves_as_investments
     )
 
 

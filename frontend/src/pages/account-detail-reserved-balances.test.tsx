@@ -94,6 +94,28 @@ function renderPage(account: ReservedAccountFixture) {
   })
 }
 
+describe("account ledger and the Transactions page's \"Hide ignored\"", () => {
+  const ledgerCalls = () =>
+    api.transactions.list.mock.calls.map(([args]) => args as Record<string, unknown>)
+
+  it('asks for every row when the preference is off', async () => {
+    renderPage(reservedAccount)
+
+    await screen.findByRole('heading', { name: 'Mercado Pago' })
+    expect(ledgerCalls().length).toBeGreaterThan(0)
+    expect(ledgerCalls().every((args) => args.exclude_ignored === undefined)).toBe(true)
+  })
+
+  it('leaves ignored rows out when the preference is on', async () => {
+    localStorage.setItem('securo.transactions.hideIgnored', 'true')
+    renderPage(reservedAccount)
+
+    await screen.findByRole('heading', { name: 'Mercado Pago' })
+    expect(ledgerCalls().length).toBeGreaterThan(0)
+    expect(ledgerCalls().every((args) => args.exclude_ignored === true)).toBe(true)
+  })
+})
+
 describe('account-detail reserved balances (ADR 0022)', () => {
   it('lists the cofrinhos including the zeroed one, with the same-currency total', async () => {
     renderPage(reservedAccount)
@@ -106,6 +128,20 @@ describe('account-detail reserved balances (ADR 0022)', () => {
     // The total shares its figure with the balance cards, so read the row.
     const totalRow = screen.getByText(i18n.t('accounts.reservedTotal')).parentElement
     expect(totalRow).toHaveTextContent(/4,000\.00/)
+  })
+
+  it("offers counting a connected account's reserves as investments (ADR F0002)", async () => {
+    renderPage({ ...reservedAccount, connection_id: 'conn-1' } as ReservedAccountFixture)
+
+    const toggle = await screen.findByRole('switch', { name: i18n.t('accounts.reservesAsInvestments') })
+    expect(toggle).toHaveAttribute('aria-checked', 'false')
+  })
+
+  it('offers no such switch on a manual account', async () => {
+    renderPage(reservedAccount)
+
+    await screen.findByText(i18n.t('accounts.reservedBalances'))
+    expect(screen.queryByRole('switch', { name: i18n.t('accounts.reservesAsInvestments') })).not.toBeInTheDocument()
   })
 
   it('falls back to a localized label when the provider gives no name', async () => {

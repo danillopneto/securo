@@ -3,7 +3,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Numeric, SmallInteger, String
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Numeric, SmallInteger, String, false
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -82,6 +82,13 @@ class Account(Base):
     logo_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
     is_closed: Mapped[bool] = mapped_column(Boolean, default=False)
     closed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    # The workspace counts this account's reserved balances (cofrinhos) as
+    # investments: each one is mirrored as a synced asset, so it reaches net
+    # worth through the assets (ADR F0002). Off by default, as ADR 0022 keeps
+    # reserves display-only.
+    reserves_as_investments: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false()
+    )
 
     connection: Mapped[Optional["BankConnection"]] = relationship(back_populates="accounts")
     institution: Mapped[Optional["Institution"]] = relationship(

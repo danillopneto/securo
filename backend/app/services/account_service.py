@@ -550,6 +550,7 @@ def serialize_account(
         # added to account totals (ADR 0022).
         "current_balance": resolved_balance,
         "previous_balance": float(previous_balance or 0),
+        "reserves_as_investments": bool(acc.reserves_as_investments),
         "reserved_balances": [
             {
                 "id": row.id,

@@ -36,9 +36,11 @@ import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useAuth } from '@/contexts/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
+import { AccountReservesInvestmentsField } from '@/components/account-reserves-investments-field'
 import { useCreateTransaction } from '@/hooks/use-create-transaction'
 import { resolveDateFnsLocale } from '@/lib/date-fns-locale'
 import { formatCompactCurrency, formatCurrency } from '@/lib/format'
+import { readHideIgnored } from '@/lib/hide-ignored'
 import { LoanScheduleCard } from '@/components/loan-schedule-card'
 import {
   AreaChart,
@@ -539,6 +541,8 @@ export default function AccountDetailPage() {
   // of the cycle rather than the first page (#1202). Each row carries the
   // balance right after it, seeded with the debt carried into the window
   // (#920), so the newest row lands on the account's balance.
+  // Read once per visit: it is changed from the Transactions page.
+  const [hideIgnored] = useState(readHideIgnored)
   const { data: cycleTxData, isLoading: cycleTxLoading } = useQuery({
     queryKey: ['transactions', {
       account_id: id,
@@ -549,6 +553,7 @@ export default function AccountDetailPage() {
       include_running_balance: true,
       unbilled_only: isInProgressCycle,
       statement_view: isCreditCard,
+      exclude_ignored: hideIgnored,
     }],
     queryFn: async () => {
       const params = {
@@ -570,6 +575,7 @@ export default function AccountDetailPage() {
         limit: CYCLE_PAGE_SIZE,
         include_opening_balance: true,
         include_running_balance: true,
+        exclude_ignored: hideIgnored || undefined,
       }
       const first = await transactions.list({ ...params, page: 1 })
       const items = [...first.items]
@@ -589,7 +595,7 @@ export default function AccountDetailPage() {
   // whole range, so a page's balances don't depend on the pages before or
   // after it being loaded (#1202).
   const ledger = useInfiniteQuery({
-    queryKey: ['transactions', { account_id: id, from: filterFrom, to: filterTo, limit: TRANSACTIONS_PAGE_SIZE, include_opening_balance: true, include_running_balance: true }],
+    queryKey: ['transactions', { account_id: id, from: filterFrom, to: filterTo, limit: TRANSACTIONS_PAGE_SIZE, include_opening_balance: true, include_running_balance: true, exclude_ignored: hideIgnored }],
     queryFn: ({ pageParam }) => transactions.list({
       account_id: id,
       from: filterFrom || undefined,
@@ -598,6 +604,8 @@ export default function AccountDetailPage() {
       limit: TRANSACTIONS_PAGE_SIZE,
       include_opening_balance: true,
       include_running_balance: true,
+      // The Transactions page's "Hide ignored" holds here too.
+      exclude_ignored: hideIgnored || undefined,
     }),
     initialPageParam: 1,
     getNextPageParam: (lastPage, pages) => {
@@ -1439,6 +1447,9 @@ export default function AccountDetailPage() {
               {mask(formatCurrency(Number(account.reserved_total ?? 0), account.currency, locale))}
             </span>
           </div>
+          {account.connection_id && (
+            <AccountReservesInvestmentsField account={account} canWrite={canWrite} />
+          )}
         </div>
       )}
 

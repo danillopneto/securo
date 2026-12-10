@@ -87,6 +87,7 @@ import { useAuth } from '@/contexts/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useCollectionFilter } from '@/contexts/collection-filter-context'
 import { formatCurrency, ltrAmount } from '@/lib/format'
+import { readHideIgnored, storeHideIgnored } from '@/lib/hide-ignored'
 import { shouldShowPendingBadge } from '@/lib/transaction-status'
 import { isTransferTransaction } from '@/lib/transaction-transfer'
 import { readCalendarDateBasis } from '@/lib/transaction-calendar'
@@ -108,8 +109,6 @@ function parseHashtags(notes: string | null): string[] {
   const matches = notes.match(/#[\w\u00C0-\u017E-]+/g)
   return matches ?? []
 }
-
-const HIDE_IGNORED_STORAGE_KEY = 'securo.transactions.hideIgnored'
 
 export default function TransactionsPage() {
   const { t, i18n } = useTranslation()
@@ -222,11 +221,7 @@ export default function TransactionsPage() {
   const [hideIgnored, setHideIgnored] = useState<boolean>(() => {
     const fromUrl = searchParams.get('hide_ignored')
     if (fromUrl !== null) return fromUrl === 'true'
-    try {
-      return localStorage.getItem(HIDE_IGNORED_STORAGE_KEY) === 'true'
-    } catch {
-      return false
-    }
+    return readHideIgnored()
   })
   // The review queue of issue #636: show only rows nobody has reviewed yet.
   // It lives in the URL and not in localStorage because it is a work list
@@ -1196,11 +1191,7 @@ export default function TransactionsPage() {
   const handleHideIgnoredChange = (next: boolean) => {
     setHideIgnored(next)
     setPage(1)
-    try {
-      localStorage.setItem(HIDE_IGNORED_STORAGE_KEY, String(next))
-    } catch {
-      // Private mode or a full quota: the filter still applies for this visit.
-    }
+    storeHideIgnored(next)
   }
 
   const handleOnlyUnreadChange = (next: boolean) => {

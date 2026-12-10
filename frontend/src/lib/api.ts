@@ -783,6 +783,15 @@ export const accounts = {
     const { data } = await api.put(`/accounts/${id}/view-preference`, { mode })
     return data
   },
+  /** Count the account's reserved balances as investments (ADR F0002): each
+   *  becomes an asset that reaches net worth. Off keeps them display-only. */
+  setReservesAsInvestments: async (
+    id: string,
+    enabled: boolean,
+  ): Promise<{ account_id: string; reserves_as_investments: boolean }> => {
+    const { data } = await api.put(`/accounts/${id}/reserves-as-investments`, { enabled })
+    return data
+  },
   /** Fetched as a blob rather than linked: the route needs the
    *  Authorization and workspace headers, which an <img src> would not send. */
   logo: async (id: string): Promise<Blob> => {

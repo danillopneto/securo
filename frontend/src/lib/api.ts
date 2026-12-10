@@ -773,6 +773,16 @@ export const accounts = {
     const { data } = await api.delete(`/accounts/${id}/logo`)
     return data
   },
+  /** How the signed-in member sees the account (ADR F0001): `tracking_only`
+   *  keeps it listed but out of their totals; null counts it again. Personal,
+   *  so it changes nothing for the workspace's other members. */
+  setViewPreference: async (
+    id: string,
+    mode: 'tracking_only' | null,
+  ): Promise<{ account_id: string; mode: 'tracking_only' | null; tracking_only: boolean }> => {
+    const { data } = await api.put(`/accounts/${id}/view-preference`, { mode })
+    return data
+  },
   /** Fetched as a blob rather than linked: the route needs the
    *  Authorization and workspace headers, which an <img src> would not send. */
   logo: async (id: string): Promise<Blob> => {

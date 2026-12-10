@@ -404,6 +404,10 @@ export interface Account {
   // A logo the workspace uploaded for this account, shown instead of the
   // institution's. Fetched from /accounts/{id}/logo; null when there is none.
   logo_id?: string | null
+  // The signed-in member only tracks this account (ADR F0001): listed with
+  // its balance, left out of their totals, reports and transaction list.
+  // Personal; set through accounts.setViewPreference.
+  tracking_only?: boolean
   type: string
   secured_asset_id?: string | null
   // Loan accounts only: contract terms the payment schedule is computed from.

@@ -18,6 +18,7 @@ from sqlalchemy.orm import aliased
 from app.core.app_clock import app_today
 from app.core import row_security
 from app.core.money import as_stored_amount
+from app.core.viewer_scope import counts_for_viewer
 from app.core.shared_scope import (
     bound_workspace_id,
     in_bound_workspace,
@@ -738,10 +739,14 @@ def counts_as_user_pnl(category_id):
     share, so the corresponding settlement credits would double-count.
     Per-account stats still use `counts_as_pnl` because account ledgers
     track real cash through the account, not user P/L.
+
+    Also drops the rows of the accounts the viewing member only tracks
+    (ADR F0001): user P/L is that member's.
     """
     return and_(
         counts_as_pnl(category_id),
         Transaction.source != "settlement",
+        counts_for_viewer(Transaction.account_id),
     )
 
 

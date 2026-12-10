@@ -25,9 +25,12 @@ from app.schemas.account import (
     LoanScheduleRead,
     AccountSummary,
     AccountUpdate,
+    AccountViewPreferenceRead,
+    AccountViewPreferenceUpdate,
     CreditCardBillRead,
 )
-from app.services import account_logo_service, account_service
+from app.services import account_logo_service, account_service, account_view_preference_service
+from app.services.workspace_status_service import account_write_refusal, write_hold
 from app.services.fx_rate_service import _resolve_rate
 
 router = APIRouter(prefix="/api/accounts", tags=["accounts"])
@@ -260,6 +263,32 @@ async def update_linked_cards(
     if cards is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found")
     return cards
+
+
+@router.put("/{account_id}/view-preference", response_model=AccountViewPreferenceRead)
+async def set_view_preference(
+    account_id: uuid.UUID,
+    data: AccountViewPreferenceUpdate,
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """The requester's own way of seeing this account (ADR F0001).
+
+    Any member may set it, a viewer included: it changes only their own
+    totals. A workspace held from writes keeps it as it is.
+    """
+    held = write_hold(ctx.workspace, ctx.user) or account_write_refusal(ctx.user)
+    if held is not None:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=held)
+    try:
+        await account_view_preference_service.set_mode(
+            session, ctx.workspace.id, ctx.user_id, account_id, data.mode
+        )
+    except account_view_preference_service.AccountNotFound:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found")
+    return AccountViewPreferenceRead(
+        account_id=account_id, mode=data.mode, tracking_only=data.mode is not None
+    )
 
 
 @router.get("/{account_id}", response_model=AccountRead)

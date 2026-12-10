@@ -28,6 +28,7 @@ from app.core import row_security
 from app.core.app_clock import app_timezone, app_today
 from app.core.config import get_settings
 from app.core.feature_flags import feature_flag
+from app.core.viewer_scope import viewing_as
 from app.models.bank_connection import BankConnection
 from app.models.budget import Budget
 from app.models.group import Group, GroupMember
@@ -582,10 +583,11 @@ async def _check_budgets(session: AsyncSession, workspace: Workspace) -> None:
         .limit(1)
     )
     if has_budget:
-        # Read for each member: the amounts are in their display currency and
-        # count only their share of what they split.
+        # Read for each member: the amounts are in their display currency,
+        # count only their share of what they split, and leave out the
+        # accounts they only track (ADR F0001).
         for user_id in await _recipients(session, workspace.id, BUDGET_THRESHOLD):
-            with stored_rates_only():
+            with stored_rates_only(), viewing_as(workspace.id, user_id):
                 rows = await budget_service.get_budget_vs_actual(session, workspace.id, user_id, month)
             user = await session.get(User, user_id)
             if user is None:

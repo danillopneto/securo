@@ -40,6 +40,9 @@ ALLOWLIST: dict[tuple[str, str], str] = {
     # Marks that the requester saw a conversation (a read receipt, ADR 0068):
     # it changes nothing of the workspace, and only the owner's counts.
     ("POST", "/api/agents/conversations/{conversation_id}/read"): "the requester's own read receipt",
+    # How the requester sees an account (ADR F0001): only their own totals
+    # change, so a viewer may set it too; the route checks the write hold.
+    ("PUT", "/api/accounts/{account_id}/view-preference"): "the requester's own view of an account; write hold checked in the route",
     # What an agent remembers about the requester (ADR 0071) is theirs, viewers
     # included; the routes check the write hold, and require write access for
     # what the agent knows in general, themselves.

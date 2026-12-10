@@ -382,6 +382,7 @@ EXCLUDED_WORKSPACE_TABLES: dict[str, str] = {
     "ui_layouts": "per-user screen layout",
     "notifications": "derived from the workspace's state; recreated by the next evaluation",
     "notification_preferences": "per-user preference",
+    "account_view_preferences": "per-user view of an account (ADR F0001); members are not backed up either",
     "notification_deliveries": "messages already sent, or about to be, about this instance's state",
     "recurring_detection_states": "when the recurring detection last ran; the next run starts it again",
     "recurring_dismissals": "detected recurring patterns a person deleted; at worst one is detected again and deleted once more",

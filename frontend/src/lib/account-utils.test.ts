@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  countedAccounts,
   sidebarAccountBalance,
   sidebarAccounts,
   sortAccountsByAbsoluteBalance,
@@ -94,6 +95,23 @@ describe('sumAccountsTotal', () => {
     ]
 
     expect(sumAccountsTotal(accounts)).toBe(3500)
+  })
+
+  it('leaves out an account the person only tracks', () => {
+    const accounts = [
+      { type: 'checking', current_balance: 900, balance_primary: null, shared_balance_group: null },
+      { type: 'checking', current_balance: 650, balance_primary: null, shared_balance_group: null, tracking_only: true },
+    ]
+
+    expect(sumAccountsTotal(accounts)).toBe(900)
+  })
+})
+
+describe('countedAccounts', () => {
+  it('keeps every account but the ones only tracked', () => {
+    const accounts = [{ id: 'a' }, { id: 'b', tracking_only: true }, { id: 'c', tracking_only: false }]
+
+    expect(countedAccounts(accounts).map((a) => a.id)).toEqual(['a', 'c'])
   })
 })
 

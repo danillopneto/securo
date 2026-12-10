@@ -21,6 +21,7 @@ from app.schemas.forecast import (
     RecurringDetectionResponse,
     SubscriptionStatusEnum,
 )
+from app.core.viewer_scope import counts_for_viewer
 from app.services._query_filters import counts_as_pnl, line_amount, line_category_id, with_category_lines
 from app.services.fx_rate_service import convert_or_none
 
@@ -320,6 +321,9 @@ async def detect_recurring_patterns(
                 Transaction.date >= start_date,
                 Transaction.date <= today,
                 Transaction.status == "posted",
+                # Patterns are the viewer's: not from an account they only
+                # track (ADR F0001). Background detection has no viewer.
+                counts_for_viewer(Transaction.account_id),
             )
         )
         .order_by(Transaction.date.asc())

@@ -53,6 +53,7 @@ import { OAuthConnectDialog } from '@/components/oauth-connect-dialog'
 import { TokenConnectDialog } from '@/components/token-connect-dialog'
 import { ConnectionSettingsDialog } from '@/components/connection-settings-dialog'
 import { AccountLogoField } from '@/components/account-logo-field'
+import { AccountTrackingField } from '@/components/account-tracking-field'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { useAuth } from '@/contexts/auth-context'
 import { useCollectionFilter } from '@/contexts/collection-filter-context'
@@ -432,6 +433,7 @@ export default function AccountsPage() {
                             {t(cfg.label)}
                             {accountMask && <> · <span className="tabular-nums">{accountMask}</span></>}
                             {acc.shared_balance_group && <> · <span>{t('accounts.sharedCreditBalance')}</span></>}
+                            {acc.tracking_only && <> · <span>{t('accounts.trackingOnlyBadge')}</span></>}
                             {dueText && <> · <span className={dueClass}>{dueText}</span></>}
                           </p>
                         </div>
@@ -639,6 +641,7 @@ export default function AccountsPage() {
                                     {t(cfg.label)}
                                     {accountMask && <> · <span className="tabular-nums">{accountMask}</span></>}
                                     {acc.shared_balance_group && <> · <span>{t('accounts.sharedCreditBalance')}</span></>}
+                                    {acc.tracking_only && <> · <span>{t('accounts.trackingOnlyBadge')}</span></>}
                                     {dueText && <> · <span className={dueClass}>{dueText}</span></>}
                                   </p>
                                 </div>
@@ -1116,6 +1119,7 @@ export function AccountDialog({
           </div>
           {/* Needs the account's id, so it appears once the account exists. */}
           {account && <AccountLogoField key={account.id} account={account} />}
+          {account && <AccountTrackingField key={`tracking-${account.id}`} account={account} />}
           {account?.connection_id && (
             <div className="space-y-2">
               <Label>{t('accounts.displayName')}</Label>

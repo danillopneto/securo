@@ -269,6 +269,46 @@ async def test_budget_thresholds_follow_what_was_spent_not_the_projection(
     assert [row.data["threshold"] for row in rows] == [100]
 
 
+async def test_budget_alerts_leave_out_an_account_the_member_only_tracks(
+    session: AsyncSession, test_user: User, test_workspace: Workspace, test_account: Account, test_categories,
+    viewer_auth_headers,
+):
+    """Each member's alert is read as that member (ADR F0001): spending on an
+    account they only track fills nobody's budget but the other member's."""
+    from app.services import account_view_preference_service
+
+    category = test_categories[0]
+    currency = test_user.primary_currency
+    month = app_today().replace(day=1)
+    session.add(
+        Budget(
+            user_id=test_user.id, workspace_id=test_workspace.id, category_id=category.id,
+            amount=Decimal("100"), month=month, currency=currency,
+        )
+    )
+    session.add(
+        Transaction(
+            user_id=test_user.id, workspace_id=test_workspace.id, account_id=test_account.id,
+            category_id=category.id, description="Pharmacy", amount=Decimal("100"), amount_primary=Decimal("100"),
+            currency=currency, date=month, effective_date=month, type="debit", source="manual", status="posted",
+        )
+    )
+    await session.commit()
+    await account_view_preference_service.set_mode(
+        session, test_workspace.id, test_user.id, test_account.id, "tracking_only"
+    )
+
+    await _evaluate(session, test_workspace)
+    rows = await _open(session, "budget_threshold")
+    assert {row.user_id for row in rows} == {await _viewer_id(session)}
+
+    # Counted again, the owner is told too.
+    await account_view_preference_service.set_mode(session, test_workspace.id, test_user.id, test_account.id, None)
+    await _evaluate(session, test_workspace)
+    rows = await _open(session, "budget_threshold")
+    assert {row.user_id for row in rows} == {test_user.id, await _viewer_id(session)}
+
+
 async def test_evaluating_never_fetches_exchange_rates(
     session: AsyncSession, test_user: User, test_workspace: Workspace, test_categories
 ):

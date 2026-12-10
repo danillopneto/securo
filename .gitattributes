@@ -1,0 +1,7 @@
+# Files that run inside Linux containers or a POSIX shell must keep LF line
+# endings, even on a Windows checkout with core.autocrlf=true. A CRLF here
+# breaks the script: `sh` reads `set -e\r` and fails with "Illegal option -".
+*.sh            text eol=lf
+*.envsh         text eol=lf
+Dockerfile      text eol=lf
+Dockerfile.*    text eol=lf

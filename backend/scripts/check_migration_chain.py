@@ -32,6 +32,17 @@ _REVISION_RE = re.compile(r"^revision(?:\s*:\s*[^=]+)?\s*=\s*['\"]([^'\"]+)['\"]
 _DOWN_RE = re.compile(r"^down_revision(?:\s*:\s*[^=]+)?\s*=\s*(?:['\"]([^'\"]+)['\"]|None)", re.M)
 
 
+# This fork keeps its own migrations on a second line, so the numbers
+# upstream adds never collide with them: ids start with this prefix
+# (fork001, fork002, ...), the first branches off an upstream revision, and
+# `alembic upgrade heads` applies both lines.
+FORK_PREFIX = "fork"
+
+
+def is_fork(revision: str) -> bool:
+    return revision.startswith(FORK_PREFIX)
+
+
 class Revision:
     def __init__(self, path: Path, revision: str, down_revision: str | None):
         self.path = path
@@ -66,6 +77,12 @@ def load_revisions(versions_dir: Path) -> tuple[list[Revision], list[str]]:
         revisions.append(Revision(path, revision_match.group(1), down_match.group(1)))
 
     return revisions, errors
+
+
+def line_heads(line: list[Revision]) -> list[Revision]:
+    """The revisions of one line that nothing in that line chains off."""
+    parents = {rev.down_revision for rev in line if rev.down_revision}
+    return [rev for rev in line if rev.revision not in parents]
 
 
 def check(versions_dir: Path) -> list[str]:
@@ -103,15 +120,36 @@ def check(versions_dir: Path) -> list[str]:
         )
 
     # A head is a revision nothing chains off. More than one means the history
-    # forked, which is what `alembic upgrade head` refuses to resolve.
-    parents = {rev.down_revision for rev in revisions if rev.down_revision}
-    heads = [rev for rev in revisions if rev.revision not in parents]
+    # forked, which is what `alembic upgrade head` refuses to resolve. The
+    # upstream line and the fork's own line are each checked on their own.
+    upstream = [rev for rev in revisions if not is_fork(rev.revision)]
+    fork = [rev for rev in revisions if is_fork(rev.revision)]
+    heads = line_heads(upstream)
     if len(heads) != 1:
         listed = ", ".join(f"{rev.revision} ({rev.name})" for rev in sorted(heads, key=lambda r: r.name))
         errors.append(
             f"expected exactly one head, found {len(heads)}: {listed}. "
             f"`alembic upgrade head` cannot pick between them."
         )
+
+    if fork:
+        fork_heads = line_heads(fork)
+        if len(fork_heads) != 1:
+            listed = ", ".join(f"{rev.revision} ({rev.name})" for rev in sorted(fork_heads, key=lambda r: r.name))
+            errors.append(f"expected exactly one head on the fork line, found {len(fork_heads)}: {listed}")
+        roots = [rev for rev in fork if rev.down_revision is None or not is_fork(rev.down_revision)]
+        if len(roots) != 1 or roots[0].down_revision is None:
+            listed = ", ".join(sorted(rev.name for rev in roots)) or "none"
+            errors.append(
+                f"the fork line must start with one migration that branches off an "
+                f"upstream revision, found: {listed}"
+            )
+        for rev in upstream:
+            if rev.down_revision is not None and is_fork(rev.down_revision):
+                errors.append(
+                    f"{rev.name}: an upstream migration cannot chain off the fork line "
+                    f"({rev.down_revision!r})"
+                )
 
     # Repo convention: the filename is the revision id plus a description, so
     # `ls versions/` reads in apply order.
@@ -147,11 +185,14 @@ def main() -> int:
         return 1
 
     revisions, _ = load_revisions(versions_dir)
-    parents = {rev.down_revision for rev in revisions if rev.down_revision}
-    head = next(rev for rev in revisions if rev.revision not in parents)
+    (head,) = line_heads([rev for rev in revisions if not is_fork(rev.revision)])
+    fork_heads = line_heads([rev for rev in revisions if is_fork(rev.revision)])
+    fork_note = (
+        f"; fork line head {fork_heads[0].revision} ({fork_heads[0].name})" if fork_heads else ""
+    )
     print(
         f"Alembic revision chain is a single line: {len(revisions)} migrations, "
-        f"head {head.revision} ({head.name})."
+        f"head {head.revision} ({head.name}){fork_note}."
     )
     return 0
 

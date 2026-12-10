@@ -123,3 +123,43 @@ def test_empty_directory_is_reported(tmp_path: Path):
     empty.mkdir()
 
     assert any("no migration files found" in p for p in check(empty))
+
+
+# The fork's own line: ids start with "fork", branch off an upstream revision,
+# and leave the upstream numbers free.
+
+
+def test_fork_line_off_an_older_upstream_revision_passes(versions: Path):
+    _write(versions, "fork001_first.py", "fork001", "002")
+    _write(versions, "fork002_second.py", "fork002", "fork001")
+    # Upstream keeps numbering after the fork branched off.
+    _write(versions, "004_upstream.py", "004", "003")
+
+    assert check(versions) == []
+
+
+def test_fork_line_with_two_heads_is_reported(versions: Path):
+    _write(versions, "fork001_first.py", "fork001", "003")
+    _write(versions, "fork002_a.py", "fork002", "fork001")
+    _write(versions, "fork003_b.py", "fork003", "fork001")
+
+    problems = check(versions)
+
+    assert any("one head on the fork line, found 2" in p for p in problems)
+
+
+def test_fork_line_needs_an_upstream_parent(versions: Path):
+    _write(versions, "fork001_first.py", "fork001", None)
+
+    problems = check(versions)
+
+    assert any("must start with one migration that branches off" in p for p in problems)
+
+
+def test_upstream_cannot_chain_off_the_fork_line(versions: Path):
+    _write(versions, "fork001_first.py", "fork001", "003")
+    _write(versions, "004_upstream.py", "004", "fork001")
+
+    problems = check(versions)
+
+    assert any("cannot chain off the fork line" in p for p in problems)

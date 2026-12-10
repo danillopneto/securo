@@ -86,6 +86,7 @@ from app.services import admin_service
 from app.services import quota_service
 from app.services import category_line_service, notification_service, reconciliation_service, recurring_match_service
 from app.services import recurring_detection_service
+from app.services import reserved_investment_service
 from app.services.text_similarity import normalize_words, token_overlap
 from app.services.account_service import (
     LIABILITY_ACCOUNT_TYPES,
@@ -415,7 +416,11 @@ async def holding_trade_import_status(
         await session.execute(
             select(BankConnection).where(
                 BankConnection.workspace_id == workspace_id,
-                exists().where(Asset.connection_id == BankConnection.id),
+                # Reserves counted as investments (ADR F0002) have no trades.
+                exists().where(
+                    Asset.connection_id == BankConnection.id,
+                    Asset.source != reserved_investment_service.RESERVED_SOURCE,
+                ),
             )
         )
     ).scalars().all()
@@ -525,6 +530,18 @@ def _new_account_balance(
 
 
 async def _sync_reserved_balances(
+    session: AsyncSession, account: Account, acc_data: AccountData
+) -> None:
+    """Store the account's reserved balances, then, when the account counts
+    them as investments, bring their assets in line (ADR F0002). The assets
+    follow the stored rows, so a read that leaves them untouched leaves the
+    assets as they were, with today's value recorded."""
+    await _store_reserved_balances(session, account, acc_data)
+    if account.id is not None and account.reserves_as_investments:
+        await reserved_investment_service.mirror(session, account)
+
+
+async def _store_reserved_balances(
     session: AsyncSession, account: Account, acc_data: AccountData
 ) -> None:
     """Mirror the provider's reserved balances for one account.

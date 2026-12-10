@@ -108,6 +108,20 @@ describe('account-detail reserved balances (ADR 0022)', () => {
     expect(totalRow).toHaveTextContent(/4,000\.00/)
   })
 
+  it("offers counting a connected account's reserves as investments (ADR F0002)", async () => {
+    renderPage({ ...reservedAccount, connection_id: 'conn-1' } as ReservedAccountFixture)
+
+    const toggle = await screen.findByRole('switch', { name: i18n.t('accounts.reservesAsInvestments') })
+    expect(toggle).toHaveAttribute('aria-checked', 'false')
+  })
+
+  it('offers no such switch on a manual account', async () => {
+    renderPage(reservedAccount)
+
+    await screen.findByText(i18n.t('accounts.reservedBalances'))
+    expect(screen.queryByRole('switch', { name: i18n.t('accounts.reservesAsInvestments') })).not.toBeInTheDocument()
+  })
+
   it('falls back to a localized label when the provider gives no name', async () => {
     renderPage({
       ...base,

@@ -408,6 +408,10 @@ export interface Account {
   // its balance, left out of their totals, reports and transaction list.
   // Personal; set through accounts.setViewPreference.
   tracking_only?: boolean
+  // The workspace counts this account's reserved balances as investments,
+  // mirrored as assets (ADR F0002). Set through
+  // accounts.setReservesAsInvestments.
+  reserves_as_investments?: boolean
   type: string
   secured_asset_id?: string | null
   // Loan accounts only: contract terms the payment schedule is computed from.

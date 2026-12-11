@@ -5774,5 +5774,22 @@
     "lastCharge": "Poslední platba: {{amount}}",
     "habitsHint": "Častá útrata na stejném místě, různé částky.",
     "onlyActive": "Jen aktivní"
+  },
+  "categoryMonths": {
+    "title": "Kategorie po měsících",
+    "libraryHint": "Zvolené kategorie měsíc po měsíci, za všechny účty včetně těch, které jen sledujete.",
+    "settings": "Možnosti přehledu Kategorie po měsících",
+    "months": "Měsíce",
+    "categories": "Kategorie",
+    "accounts": "Účty",
+    "allAccounts": "Všechny účty",
+    "chooseCategories": "V možnostech vedle měsíce zvolte kategorie, které chcete sledovat.",
+    "note": "Sčítá všechny účty pracovního prostoru včetně těch, které jen sledujete. Ignorované transakce se nepočítají.",
+    "month": "Měsíc",
+    "total": "Celkem",
+    "periodTotal": "Celkem za období",
+    "average": "Měsíční průměr",
+    "averageHint": "Průměr uzavřených měsíců",
+    "chartLabel": "Celkem po měsících"
   }
 }

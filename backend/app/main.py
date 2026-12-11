@@ -50,6 +50,7 @@ from app.api.public_invoices import router as public_invoices_router
 from app.api.operator import router as operator_router
 from app.api.quotas import router as quotas_router
 from app.api.provider_credentials import router as provider_credentials_router
+from app.api.category_months import router as category_months_router
 from app.api.notifications import router as notifications_router
 from app.api.payees import router as payees_router
 from app.api.reimbursements import router as reimbursements_router
@@ -421,6 +422,7 @@ app.include_router(public_invoices_router)
 app.include_router(operator_router)
 app.include_router(quotas_router)
 app.include_router(provider_credentials_router)
+app.include_router(category_months_router)
 app.include_router(products_router)
 app.include_router(settings_router)
 app.include_router(workspaces_router)

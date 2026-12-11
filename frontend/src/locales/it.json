@@ -5568,5 +5568,22 @@
     "lastCharge": "Ultimo addebito: {{amount}}",
     "habitsHint": "Spese frequenti nello stesso posto, importi variabili.",
     "onlyActive": "Solo attive"
+  },
+  "categoryMonths": {
+    "title": "Categorie per mese",
+    "libraryHint": "Le categorie che scegli, mese per mese, sommando tutti i conti, anche quelli che segui soltanto.",
+    "settings": "Opzioni di Categorie per mese",
+    "months": "Mesi",
+    "categories": "Categorie",
+    "accounts": "Conti",
+    "allAccounts": "Tutti i conti",
+    "chooseCategories": "Scegli nelle opzioni accanto al mese le categorie da seguire.",
+    "note": "Somma tutti i conti dello spazio di lavoro, anche quelli che segui soltanto. Le transazioni ignorate non contano.",
+    "month": "Mese",
+    "total": "Totale",
+    "periodTotal": "Totale del periodo",
+    "average": "Media mensile",
+    "averageHint": "Media dei mesi chiusi",
+    "chartLabel": "Totale per mese"
   }
 }

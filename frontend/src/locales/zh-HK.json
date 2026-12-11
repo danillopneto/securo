@@ -5544,5 +5544,22 @@
     "lastCharge": "最近一次扣費：{{amount}}",
     "habitsHint": "在同一處頻繁消費，金額不固定。",
     "onlyActive": "僅顯示有效"
+  },
+  "categoryMonths": {
+    "title": "按月分類",
+    "libraryHint": "您選擇的類別，按月合計所有帳戶，包括只追蹤的帳戶。",
+    "settings": "按月分類選項",
+    "months": "月數",
+    "categories": "類別",
+    "accounts": "帳戶",
+    "allAccounts": "所有帳戶",
+    "chooseCategories": "在月份旁邊的選項中選擇要追蹤的類別。",
+    "note": "合計工作區的所有帳戶，包括只追蹤的帳戶。已忽略的交易不計算在內。",
+    "month": "月份",
+    "total": "合計",
+    "periodTotal": "期間合計",
+    "average": "每月平均",
+    "averageHint": "已結束月份的平均值",
+    "chartLabel": "每月合計"
   }
 }

@@ -5544,5 +5544,22 @@
     "lastCharge": "最終請求: {{amount}}",
     "habitsHint": "同じ店での頻繁な支出（金額は毎回異なる）。",
     "onlyActive": "有効のみ"
+  },
+  "categoryMonths": {
+    "title": "月別カテゴリ",
+    "libraryHint": "選んだカテゴリを月ごとに、追跡のみの口座を含むすべての口座で合計します。",
+    "settings": "月別カテゴリのオプション",
+    "months": "月数",
+    "categories": "カテゴリ",
+    "accounts": "口座",
+    "allAccounts": "すべての口座",
+    "chooseCategories": "月の横にあるオプションで、追いかけたいカテゴリを選んでください。",
+    "note": "ワークスペースのすべての口座を合計します（追跡のみの口座を含む）。無視した取引は含まれません。",
+    "month": "月",
+    "total": "合計",
+    "periodTotal": "期間の合計",
+    "average": "月平均",
+    "averageHint": "締まった月の平均",
+    "chartLabel": "月別の合計"
   }
 }

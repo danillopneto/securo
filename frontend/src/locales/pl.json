@@ -5724,5 +5724,22 @@
     "lastCharge": "Ostatnie obciążenie: {{amount}}",
     "habitsHint": "Częste wydatki w tym samym miejscu, różne kwoty.",
     "onlyActive": "Tylko aktywne"
+  },
+  "categoryMonths": {
+    "title": "Kategorie według miesięcy",
+    "libraryHint": "Wybrane kategorie, miesiąc po miesiącu, łącznie ze wszystkich kont, także tych tylko obserwowanych.",
+    "settings": "Opcje raportu Kategorie według miesięcy",
+    "months": "Miesiące",
+    "categories": "Kategorie",
+    "accounts": "Konta",
+    "allAccounts": "Wszystkie konta",
+    "chooseCategories": "Wybierz w opcjach obok miesiąca kategorie, które chcesz śledzić.",
+    "note": "Sumuje wszystkie konta obszaru roboczego, także te tylko obserwowane. Zignorowane transakcje się nie liczą.",
+    "month": "Miesiąc",
+    "total": "Suma",
+    "periodTotal": "Suma za okres",
+    "average": "Średnia miesięczna",
+    "averageHint": "Średnia z zamkniętych miesięcy",
+    "chartLabel": "Suma według miesięcy"
   }
 }

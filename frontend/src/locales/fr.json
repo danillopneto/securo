@@ -5568,5 +5568,22 @@
     "lastCharge": "Dernier prélèvement : {{amount}}",
     "habitsHint": "Dépenses fréquentes au même endroit, montants variables.",
     "onlyActive": "Actives seulement"
+  },
+  "categoryMonths": {
+    "title": "Catégories par mois",
+    "libraryHint": "Les catégories de votre choix, mois par mois, sur tous les comptes, y compris ceux que vous suivez seulement.",
+    "settings": "Options de Catégories par mois",
+    "months": "Mois",
+    "categories": "Catégories",
+    "accounts": "Comptes",
+    "allAccounts": "Tous les comptes",
+    "chooseCategories": "Choisissez dans les options à côté du mois les catégories à suivre.",
+    "note": "Additionne tous les comptes de l'espace de travail, y compris ceux que vous suivez seulement. Les transactions ignorées ne comptent pas.",
+    "month": "Mois",
+    "total": "Total",
+    "periodTotal": "Total de la période",
+    "average": "Moyenne mensuelle",
+    "averageHint": "Moyenne des mois clôturés",
+    "chartLabel": "Total par mois"
   }
 }

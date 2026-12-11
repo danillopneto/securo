@@ -5546,5 +5546,22 @@
     "lastCharge": "Laatste afschrijving: {{amount}}",
     "habitsHint": "Vaak uitgaven op dezelfde plek, wisselende bedragen.",
     "onlyActive": "Alleen actieve"
+  },
+  "categoryMonths": {
+    "title": "Categorieën per maand",
+    "libraryHint": "De gekozen categorieën, maand voor maand, over alle rekeningen, ook die je alleen volgt.",
+    "settings": "Opties van Categorieën per maand",
+    "months": "Maanden",
+    "categories": "Categorieën",
+    "accounts": "Rekeningen",
+    "allAccounts": "Alle rekeningen",
+    "chooseCategories": "Kies in de opties naast de maand de categorieën die je wilt volgen.",
+    "note": "Telt alle rekeningen van de werkruimte op, ook die je alleen volgt. Genegeerde transacties tellen niet mee.",
+    "month": "Maand",
+    "total": "Totaal",
+    "periodTotal": "Totaal over de periode",
+    "average": "Maandgemiddelde",
+    "averageHint": "Gemiddelde van de afgesloten maanden",
+    "chartLabel": "Totaal per maand"
   }
 }

@@ -5544,5 +5544,22 @@
     "lastCharge": "最近一次扣费：{{amount}}",
     "habitsHint": "在同一处频繁消费，金额不固定。",
     "onlyActive": "仅显示有效"
+  },
+  "categoryMonths": {
+    "title": "按月分类",
+    "libraryHint": "您选择的类别，按月汇总所有账户，包括仅跟踪的账户。",
+    "settings": "按月分类选项",
+    "months": "月数",
+    "categories": "类别",
+    "accounts": "账户",
+    "allAccounts": "所有账户",
+    "chooseCategories": "在月份旁边的选项中选择要跟踪的类别。",
+    "note": "汇总工作区的所有账户，包括仅跟踪的账户。已忽略的交易不计入。",
+    "month": "月份",
+    "total": "合计",
+    "periodTotal": "期间合计",
+    "average": "月平均",
+    "averageHint": "已结束月份的平均值",
+    "chartLabel": "每月合计"
   }
 }

@@ -1376,6 +1376,10 @@ async def get_projected_transactions(
     )
     if account_id is not None:
         stmt = stmt.where(RecurringTransaction.account_id == account_id)
+    else:
+        # Unless the viewer names it, an account they only track projects
+        # nothing for them (ADR F0001); its own page still shows its rows.
+        stmt = stmt.where(counts_for_viewer(RecurringTransaction.account_id))
     result = await session.execute(stmt)
     recurring_list = list(result.scalars().all())
     card_cycles = (

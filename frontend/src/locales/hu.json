@@ -1417,6 +1417,11 @@
     "dueIn": "Esedékes {{count}} nap múlva",
     "dueToday": "Ma esedékes",
     "overdue": "Lejárt",
+    "billPaid": "Kifizetve",
+    "billPaidOn": "{{amount}} kifizetve: {{date}}",
+    "billProcessing": "Fizetés feldolgozás alatt",
+    "billPartlyPaid": "{{paid}} kifizetve, hátravan {{remaining}}",
+    "billRemaining": "Hátravan {{amount}}",
     "cycleMissing": "Ciklus beállítása",
     "cycleMissingHint": "Add meg a kivonat zárónapját és a fizetési határidőt, hogy elérd a ciklusszűrést, a határidő-értesítéseket és a számlanézetet.",
     "ccSettingsHint": "Ezek a mezők nem kötelezők, de kitöltésükkel elérhetővé válik a ciklusszűrés, a határidő-értesítések és a vásárlások megfelelő számlához sorolása.",
@@ -1426,7 +1431,7 @@
     "syncDone": "Szinkronizálás kész",
     "syncRateLimited": "Elérted a bank napi korlátját, nem érkeztek új adatok. Próbáld újra később.",
     "syncPartial": "Néhány számla frissült, de a többinél elérted a bank napi korlátját. Ezeket később újra megpróbáljuk.",
-    "syncTimedOut": "A szinkronizálás túllépte a válaszra várás időkorlátját. A háttérben még befejeződhet — frissítsd az oldalt egy pillanat múlva az ellenőrzéshez.",
+    "syncTimedOut": "A szinkronizálás túllépte a válaszra várás időkorlátját. A háttérben még befejeződhet; frissítsd az oldalt egy pillanat múlva az ellenőrzéshez.",
     "syncError": "Sikertelen szinkronizálás",
     "syncFailure": {
       "failedAt": "Az utolsó szinkronizálás sikertelen volt: {{when}}.",
@@ -1554,7 +1559,17 @@
     "disconnectAlsoDelete": "A számlák és tranzakciók törlése is",
     "disconnectedKept": "Bank leválasztva. A számlák és az előzmények megmaradtak.",
     "removeConnection": "Kapcsolat eltávolítása",
-    "connectionDisconnected": "Leválasztva. Csatlakoztasd újra a szinkronizáláshoz"
+    "connectionDisconnected": "Leválasztva. Csatlakoztasd újra a szinkronizáláshoz",
+    "connectionReconnected": "Ez a kapcsolat szinkronizálás közben újracsatlakozott. Próbáld meg újra a szinkronizálást.",
+    "jointAccount": "Közös számla",
+    "jointSecondaryFeed": "Közös · másodlagos forrás",
+    "pendingLinkCandidateTitle": "Lehetséges közös számla egyezés",
+    "pendingLinkCandidateDesc": "Ez a kapcsolat egy a(z) „{{account}}” számlával egyező számlát talált (már szinkronizálva a(z) {{connection}} kapcsolaton). Összekapcsolod közös számlaként, vagy külön tartod?",
+    "pendingLinkCandidateDescNoConnection": "Ez a kapcsolat egy a(z) „{{account}}” számlával egyező számlát talált. Összekapcsolod közös számlaként, vagy külön tartod?",
+    "confirmJointAccount": "Összekapcsolás közösként",
+    "keepSeparateAccount": "Külön tartás",
+    "jointAccountConfirmed": "Számlák összekapcsolva közös számlaként",
+    "jointAccountKeptSeparate": "Külön számlaként megtartva"
   },
   "loans": {
     "title": "Hitelszerződés",
@@ -1837,6 +1852,7 @@
     "priceHistory": "Price history",
     "viewPriceHistory": "View price history",
     "duplicateAction": "Másolat",
+    "closedAccountOption": "{{name}} (lezárva)",
     "priceChangesTitle": "Recent price changes (elmúlt 30 nap)",
     "priceChangesEmpty": "No stable price changes detected",
     "priceChangeBadge": "Price changed",
@@ -2918,7 +2934,8 @@
     "deleteMultipleConfirm": "Biztosan törlöd a kiválasztott {{count}} partnert? A kapcsolódó tranzakciókról is lekerülnek.",
     "deletedMultiple": "{{count}} partner törölve",
     "typeUnset": "Nincs megadva",
-    "website": "Weboldal"
+    "website": "Weboldal",
+    "hasSchedules": "Ennek a partnernek ismétlődő számlái vannak. Az összevonás előtt zárd le őket."
   },
   "fiscal": {
     "kind": {
@@ -3847,7 +3864,8 @@
         "create_asset": "Eszköz hozzáadása",
         "update_asset": "Eszköz frissítése",
         "archive_assets": "Eszközök archiválása",
-        "asset_purchase_backfill": "Eszköz vásárlási előzményeinek pótlása"
+        "asset_purchase_backfill": "Eszköz vásárlási előzményeinek pótlása",
+        "update_transaction": "Tranzakció szerkesztése"
       },
       "summary": {
         "categorize": "{{count}} tranzakció → {{category}}",
@@ -3894,8 +3912,15 @@
         "instructions": "új utasítások: {{instructions}}"
       },
       "stale": "elavult",
-      "staleTargets": "{{count}} céleszköz már nem létezik — kérjen új javaslatot",
-      "staleTargetsPartial": "{{updated}} eszköz frissítve, de {{missing}} céleszköz már nem létezik — kérjen új javaslatot"
+      "staleTargets": "{{count}} céleszköz már nem létezik; kérjen új javaslatot",
+      "staleTargetsPartial": "{{updated}} eszköz frissítve, de {{missing}} céleszköz már nem létezik; kérjen új javaslatot",
+      "yes": "Igen",
+      "no": "Nem",
+      "favorite": "Kedvenc",
+      "estimatedConversion": "Az átváltás a legközelebbi tárolt árfolyam alapján becsült érték. Mentés után eltérhet.",
+      "otherTransferSide": "Az átvezetés másik oldala is változik: {{fields}}",
+      "transactionsMoved": "Áthelyezett tranzakciók",
+      "documentsDeleted": "Törölt azonosítók"
     },
     "conversation": {
       "rename": "Átnevezés",
@@ -5002,7 +5027,8 @@
     "distribution": {
       "title": "Kiadások megoszlása",
       "hint": "Hová ment a hónap pénze, kategóriánként.",
-      "total": "Összes kiadás"
+      "total": "Összes kiadás",
+      "other": "Egyéb"
     },
     "monthResult": {
       "title": "Havi eredmény",

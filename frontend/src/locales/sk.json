@@ -1477,6 +1477,11 @@
     "dueIn_other": "Splatné o {{count}} dní",
     "dueToday": "Splatné dnes",
     "overdue": "Po splatnosti",
+    "billPaid": "Zaplatené",
+    "billPaidOn": "Zaplatené {{amount}} dňa {{date}}",
+    "billProcessing": "Platba sa spracúva",
+    "billPartlyPaid": "Zaplatené {{paid}}, zostáva {{remaining}}",
+    "billRemaining": "Zostáva {{amount}}",
     "cycleMissing": "Nastaviť cyklus",
     "cycleMissingHint": "Vyplň deň uzávierky výpisu a deň splatnosti — odomkneš tým filtrovanie podľa cyklu, upozornenia na splatnosť a zobrazenie vyúčtovania.",
     "ccSettingsHint": "Tieto polia sú voliteľné, ale ich vyplnením odomkneš filtrovanie podľa cyklu, upozornenia na splatnosť a zaraďovanie nákupov do správneho vyúčtovania.",
@@ -1492,7 +1497,7 @@
     "syncDone": "Synchronizácia dokončená",
     "syncRateLimited": "Dosiahnutý denný limit banky, žiadne nové údaje neboli stiahnuté. Skúste to prosím neskôr.",
     "syncPartial": "Niektoré účty boli aktualizované, ale pri ostatných bol dosiahnutý denný limit banky. Skúsime ich znova neskôr.",
-    "syncTimedOut": "Synchronizácia vypršala pri čakaní na odpoveď. Môže sa ešte dokončiť na pozadí — skúste stránku o chvíľu obnoviť.",
+    "syncTimedOut": "Synchronizácia vypršala pri čakaní na odpoveď. Môže sa ešte dokončiť na pozadí; skúste stránku o chvíľu obnoviť.",
     "syncError": "Synchronizácia zlyhala",
     "syncFailure": {
       "failedAt": "Posledná synchronizácia zlyhala {{when}}.",
@@ -1624,7 +1629,17 @@
     "disconnectAlsoDelete": "Zmazať aj účty a transakcie",
     "disconnectedKept": "Banka odpojená. Účty a história zostali zachované.",
     "removeConnection": "Odstrániť pripojenie",
-    "connectionDisconnected": "Odpojené. Pripojte znova pre synchronizáciu"
+    "connectionDisconnected": "Odpojené. Pripojte znova pre synchronizáciu",
+    "connectionReconnected": "Toto pripojenie bolo počas synchronizácie znova pripojené. Skúste synchronizáciu znova.",
+    "jointAccount": "Spoločný účet",
+    "jointSecondaryFeed": "Spoločný · záložný zdroj",
+    "pendingLinkCandidateTitle": "Možná zhoda spoločného účtu",
+    "pendingLinkCandidateDesc": "Toto pripojenie našlo účet zodpovedajúci „{{account}}“ (už synchronizovaný cez {{connection}}). Prepojiť ako jeden spoločný účet alebo ponechať oddelene?",
+    "pendingLinkCandidateDescNoConnection": "Toto pripojenie našlo účet zodpovedajúci „{{account}}“. Prepojiť ako jeden spoločný účet alebo ponechať oddelene?",
+    "confirmJointAccount": "Prepojiť ako spoločný",
+    "keepSeparateAccount": "Ponechať oddelene",
+    "jointAccountConfirmed": "Účty prepojené ako spoločný účet",
+    "jointAccountKeptSeparate": "Ponechané ako oddelené účty"
   },
   "loans": {
     "title": "Úverová zmluva",
@@ -1919,6 +1934,7 @@
     "priceHistory": "História cien",
     "viewPriceHistory": "Zobraziť históriu cien",
     "duplicateAction": "Duplikovať",
+    "closedAccountOption": "{{name}} (zatvorený)",
     "priceChangesTitle": "Nedávne zmeny cien (posledných 30 dní)",
     "priceChangesEmpty": "Neboli zistené stabilné zmeny cien",
     "priceChangeBadge": "Cena sa zmenila",
@@ -3060,7 +3076,8 @@
     "deleteMultipleConfirm": "Naozaj chceš vymazať vybraných príjemcov ({{count}})? Odstránia sa aj zo všetkých priradených transakcií.",
     "deletedMultiple": "Vymazaní príjemcovia: {{count}}",
     "typeUnset": "Neurčené",
-    "website": "Web"
+    "website": "Web",
+    "hasSchedules": "Tento príjemca má opakované faktúry. Pred zlúčením ich ukončite."
   },
   "fiscal": {
     "kind": {
@@ -4017,7 +4034,8 @@
         "create_asset": "Pridať aktívum",
         "update_asset": "Aktualizovať aktívum",
         "archive_assets": "Archivovať aktíva",
-        "asset_purchase_backfill": "Doplniť históriu nákupu aktíva"
+        "asset_purchase_backfill": "Doplniť históriu nákupu aktíva",
+        "update_transaction": "Upraviť transakciu"
       },
       "summary": {
         "categorize": "{{count}} transakcií → {{category}}",
@@ -4068,8 +4086,15 @@
         "instructions": "nové pokyny: {{instructions}}"
       },
       "stale": "zastarané",
-      "staleTargets": "{{count}} cieľových aktív už neexistuje — požiadajte o nový návrh",
-      "staleTargetsPartial": "Aktualizovaných aktív: {{updated}}, ale {{missing}} cieľových aktív už neexistuje — požiadajte o nový návrh"
+      "staleTargets": "{{count}} cieľových aktív už neexistuje; požiadajte o nový návrh",
+      "staleTargetsPartial": "Aktualizovaných aktív: {{updated}}, ale {{missing}} cieľových aktív už neexistuje; požiadajte o nový návrh",
+      "yes": "Áno",
+      "no": "Nie",
+      "favorite": "Obľúbené",
+      "estimatedConversion": "Prepočet je odhad podľa najbližšieho uloženého kurzu. Po uložení sa môže líšiť.",
+      "otherTransferSide": "Zmení sa aj druhá strana prevodu: {{fields}}",
+      "transactionsMoved": "Preradené transakcie",
+      "documentsDeleted": "Vymazané doklady"
     },
     "conversation": {
       "rename": "Premenovať",
@@ -5194,7 +5219,8 @@
     "distribution": {
       "title": "Rozdelenie výdavkov",
       "hint": "Kam išli peniaze za mesiac, podľa kategórií.",
-      "total": "Spolu minuté"
+      "total": "Spolu minuté",
+      "other": "Ostatné"
     },
     "monthResult": {
       "title": "Výsledok mesiaca",

@@ -1411,6 +1411,11 @@
     "dueIn": "Due in {{count}} days",
     "dueToday": "Due today",
     "overdue": "Overdue",
+    "billPaid": "Paid",
+    "billPaidOn": "{{amount}} paid on {{date}}",
+    "billProcessing": "Payment processing",
+    "billPartlyPaid": "{{paid}} paid, {{remaining}} left",
+    "billRemaining": "{{amount}} left",
     "cycleMissing": "Set up cycle",
     "cycleMissingHint": "Fill in the statement close and due days to unlock cycle filtering, due-date alerts, and the bill view.",
     "ccSettingsHint": "These fields are optional, but filling them in unlocks cycle filtering, due-date alerts, and bucketing purchases into the correct bill.",
@@ -1426,7 +1431,7 @@
     "syncDone": "Sync completed",
     "syncRateLimited": "Bank daily limit reached, no new data was fetched. Try again later.",
     "syncPartial": "Some accounts were updated, but the bank's daily limit was reached for the others. They will be retried later.",
-    "syncTimedOut": "Sync timed out waiting for a response. It may still complete in the background — refresh in a moment to check.",
+    "syncTimedOut": "Sync timed out waiting for a response. It may still complete in the background; refresh in a moment to check.",
     "syncError": "Sync failed",
     "syncFailure": {
       "failedAt": "Last sync failed on {{when}}.",
@@ -1554,7 +1559,17 @@
     "disconnectAlsoDelete": "Also delete accounts and transactions",
     "disconnectedKept": "Bank disconnected. Accounts and history were kept.",
     "removeConnection": "Remove connection",
-    "connectionDisconnected": "Disconnected. Reconnect to sync again"
+    "connectionDisconnected": "Disconnected. Reconnect to sync again",
+    "connectionReconnected": "This connection was reconnected during the sync. Try syncing again.",
+    "jointAccount": "Joint account",
+    "jointSecondaryFeed": "Joint · secondary feed",
+    "pendingLinkCandidateTitle": "Possible joint account match",
+    "pendingLinkCandidateDesc": "This connection found an account matching \"{{account}}\" (already synced via {{connection}}). Link them as one joint account or keep them separate?",
+    "pendingLinkCandidateDescNoConnection": "This connection found an account matching \"{{account}}\". Link them as one joint account or keep them separate?",
+    "confirmJointAccount": "Link as joint account",
+    "keepSeparateAccount": "Keep separate",
+    "jointAccountConfirmed": "Accounts linked as a joint account",
+    "jointAccountKeptSeparate": "Kept as separate accounts"
   },
   "loans": {
     "title": "Loan contract",
@@ -1837,6 +1852,7 @@
     "priceHistory": "Price history",
     "viewPriceHistory": "View price history",
     "duplicateAction": "Duplicate",
+    "closedAccountOption": "{{name}} (closed)",
     "priceChangesTitle": "Recent price changes (last 30 days)",
     "priceChangesEmpty": "No stable price changes detected",
     "priceChangeBadge": "Price changed",
@@ -2918,7 +2934,8 @@
     "deleteMultipleConfirm": "Are you sure you want to delete the {{count}} selected payees? This will also remove them from any associated transactions.",
     "deletedMultiple": "{{count}} payees deleted",
     "typeUnset": "Not specified",
-    "website": "Website"
+    "website": "Website",
+    "hasSchedules": "This payee has recurring invoices. End them before merging."
   },
   "fiscal": {
     "kind": {
@@ -3847,7 +3864,8 @@
         "create_asset": "Add asset",
         "update_asset": "Update asset",
         "archive_assets": "Archive assets",
-        "asset_purchase_backfill": "Backfill asset purchase history"
+        "asset_purchase_backfill": "Backfill asset purchase history",
+        "update_transaction": "Edit transaction"
       },
       "summary": {
         "categorize": "{{count}} transaction(s) → {{category}}",
@@ -3894,8 +3912,15 @@
         "instructions": "new instructions: {{instructions}}"
       },
       "stale": "stale",
-      "staleTargets": "{{count}} target asset(s) no longer exist — ask for a new proposal",
-      "staleTargetsPartial": "{{updated}} asset(s) updated, but {{missing}} target asset(s) no longer exist — ask for a new proposal"
+      "staleTargets": "{{count}} target asset(s) no longer exist; ask for a new proposal",
+      "staleTargetsPartial": "{{updated}} asset(s) updated, but {{missing}} target asset(s) no longer exist; ask for a new proposal",
+      "yes": "Yes",
+      "no": "No",
+      "favorite": "Favorite",
+      "estimatedConversion": "The conversion is an estimate from the closest stored rate. It may differ once saved.",
+      "otherTransferSide": "Also changes the other side of the transfer: {{fields}}",
+      "transactionsMoved": "Transactions reassigned",
+      "documentsDeleted": "Documents deleted"
     },
     "conversation": {
       "rename": "Rename",
@@ -5002,7 +5027,8 @@
     "distribution": {
       "title": "Spending breakdown",
       "hint": "Where the month's money went, by category.",
-      "total": "Total spent"
+      "total": "Total spent",
+      "other": "Other"
     },
     "monthResult": {
       "title": "Month result",

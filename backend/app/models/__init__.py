@@ -10,6 +10,7 @@ from app.models.bank_connection import BankConnection
 from app.models.institution import Institution
 from app.models.account import Account
 from app.models.account_card import AccountCard
+from app.models.account_connection_link import AccountConnectionLink
 from app.models.account_reserved_balance import AccountReservedBalance
 from app.models.account_view_preference import AccountViewPreference
 from app.models.transaction import Transaction
@@ -94,6 +95,7 @@ __all__ = [
     "Institution",
     "Account",
     "AccountCard",
+    "AccountConnectionLink",
     "AccountReservedBalance",
     "AccountViewPreference",
     "Transaction",

@@ -4539,6 +4539,30 @@
     "workspaceCreatedBy": "作成者: {{email}}",
     "workspaceSearch": "ワークスペースを検索"
   },
+  "providerCredentials": {
+    "menu": "銀行クライアント",
+    "title": "あなたの銀行プロバイダーのクライアント",
+    "description": "どのワークスペースでも、あなたが作成する銀行接続はあなた自身のクライアントを使います。他のメンバーは各自のもの、またはワークスペースのものを使います。",
+    "own": "自分のクライアント",
+    "notSet": "未設定：ワークスペースのクライアントを使用",
+    "invalid": "読み取れません",
+    "connections": "あなたの接続：{{count}}",
+    "set": "クライアントを設定",
+    "replace": "置き換え",
+    "remove": "削除",
+    "saved": "クライアントを保存しました",
+    "removed": "クライアントを削除しました",
+    "cannotStore": "認証情報を保存するには、インスタンスに 32 文字以上の SECRET_KEY が必要です。",
+    "unreachable": "認証情報を確認するためにプロバイダーに接続できませんでした。何も保存されていません。しばらくしてからもう一度お試しください。",
+    "pluggy": {
+      "name": "Pluggy",
+      "description": "Pluggy の無料プランでは、クライアントは所有者本人の銀行にしかアクセスできません。銀行を接続する前に自分のクライアントを設定してください。",
+      "clientChanged": "別のクライアントの Pluggy 接続があります。先に削除してください。",
+      "removeTitle": "Pluggy クライアントを削除しますか？",
+      "removeDescription": "あなたの Pluggy 接続は再びワークスペースのクライアントを使います。",
+      "rejected": "Pluggy がこの Client ID と Secret を拒否しました。Pluggy のダッシュボードからもう一度コピーしてください。"
+    }
+  },
   "categoryLines": {
     "title": "カテゴリーで分割",
     "start": "カテゴリーで分割",

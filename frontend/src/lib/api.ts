@@ -492,6 +492,21 @@ export const quotas = {
   },
 }
 
+// The signed-in person's own bank provider clients (ADR F0003). About the
+// caller alone, in every workspace, so no workspace is involved.
+export const providerCredentials = {
+  mine: async (): Promise<MyProviderCredentialStatus[]> => {
+    const { data } = await api.get('/users/me/provider-credentials')
+    return data
+  },
+  set: async (provider: string, values: Record<string, string>): Promise<void> => {
+    await api.put(`/users/me/provider-credentials/${encodeURIComponent(provider)}`, { values })
+  },
+  remove: async (provider: string): Promise<void> => {
+    await api.delete(`/users/me/provider-credentials/${encodeURIComponent(provider)}`)
+  },
+}
+
 // Access tokens. Created, listed, and revoked in one workspace. `workspaceId`
 // pins each request to the workspace the screen shows, whatever the
 // interceptor would send if another tab switched in the meantime. An owner's
@@ -2523,6 +2538,18 @@ export interface ProviderSettingStatus {
   }>
   /** Callback URL to register with the provider, derived from the server URL. */
   redirect_uri?: string | null
+}
+
+/** A provider the signed-in person can bring their own account to (ADR F0003). Never carries a value. */
+export interface MyProviderCredentialStatus {
+  name: string
+  fields: string[]
+  has_credentials: boolean
+  /** A saved value that can no longer be decrypted. */
+  invalid: boolean
+  /** The person's own connections of the provider, in every workspace. */
+  connections: number
+  can_store_secrets: boolean
 }
 
 export interface WorkspaceProviderCredentialStatus {

@@ -218,6 +218,7 @@ def seed_credentials(url: str, old_key: str) -> dict:
         "enable_banking": agents_old.encrypt(b"eb-session-id").decode(),
         "setting": agents_old.encrypt(b"pluggy-client-secret").decode(),
         "workspace": agents_old.encrypt(b"workspace-client-secret").decode(),
+        "person": agents_old.encrypt(b"person-client-secret").decode(),
         "unreadable": unrelated.encrypt(b"lost-already").decode(),
     }
     run(execute(
@@ -230,6 +231,10 @@ def seed_credentials(url: str, old_key: str) -> dict:
          " (workspace_id TEXT, key TEXT, value TEXT, PRIMARY KEY (workspace_id, key))", {}),
         ("INSERT INTO workspace_provider_credentials VALUES ('w1', 'pluggy_client_secret', :v),"
          " ('w2', 'pluggy_client_secret', :u)", {"v": values["workspace"], "u": values["unreadable"]}),
+        ("CREATE TABLE user_provider_credentials"
+         " (user_id TEXT, key TEXT, value TEXT, PRIMARY KEY (user_id, key))", {}),
+        ("INSERT INTO user_provider_credentials VALUES ('u1', 'pluggy_client_secret', :v),"
+         " ('u2', 'pluggy_client_secret', :u)", {"v": values["person"], "u": values["unreadable"]}),
         ("INSERT INTO agent_llm_connections VALUES (1, :v), (2, NULL), (3, :u)",
          {"v": values["llm"], "u": values["unreadable"]}),
         ("INSERT INTO plugin_connections VALUES (1, :v)", {"v": values["plugin"]}),
@@ -252,6 +257,7 @@ def read_credentials(url: str) -> dict:
         "bank": {i: (json.loads(c) if c else None) for i, c in run(fetch(url, "SELECT id, credentials FROM bank_connections"))},
         "settings": dict(run(fetch(url, "SELECT key, value FROM app_settings"))),
         "workspace": dict(run(fetch(url, "SELECT workspace_id, value FROM workspace_provider_credentials"))),
+        "person": dict(run(fetch(url, "SELECT user_id, value FROM user_provider_credentials"))),
     }
 
 
@@ -281,6 +287,8 @@ def test_credentials_under_a_public_default_move_to_the_new_key(db_url, monkeypa
     assert after["settings"]["timezone"] == "Europe/Paris"
     assert agents_new.decrypt(after["workspace"]["w1"].encode()) == b"workspace-client-secret"
     assert after["workspace"]["w2"] == seeded["unreadable"]
+    assert agents_new.decrypt(after["person"]["u1"].encode()) == b"person-client-secret"
+    assert after["person"]["u2"] == seeded["unreadable"]
     # The public key no longer opens anything that was moved.
     for token in (after["llm"][1], after["bank"][1]["access_url_enc"], after["settings"]["pluggy_client_secret"]):
         with pytest.raises(Exception):

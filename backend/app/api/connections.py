@@ -67,7 +67,10 @@ async def get_available_providers(
     from app.services.provider_settings import resolve_settings
 
     return {
-        "providers": all_known_providers(await resolve_settings(session, ctx.workspace.id)),
+        # As the person connecting sees them: their own account counts (ADR F0003).
+        "providers": all_known_providers(
+            await resolve_settings(session, ctx.workspace.id, ctx.user_id)
+        ),
         "managed": get_settings().managed_instance,
     }
 
@@ -139,7 +142,8 @@ async def list_provider_institutions(
 ):
     try:
         return await connection_service.list_provider_institutions(
-            provider, country, session=session, workspace_id=ctx.workspace.id
+            provider, country, session=session, workspace_id=ctx.workspace.id,
+            user_id=ctx.user_id,
         )
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
@@ -307,6 +311,8 @@ async def get_reconnect_token(
         token_data = await connection_service.create_connect_token(
             connection.provider, ctx.user_id, item_id=item_id, session=session,
             workspace_id=ctx.workspace.id,
+            # The item lives under its creator's account (ADR F0003).
+            account_user_id=connection.user_id,
         )
         return ReconnectTokenResponse(**token_data)
     except Exception:

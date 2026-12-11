@@ -4681,6 +4681,30 @@
     "workspaceCreatedBy": "Utworzone przez {{email}}",
     "workspaceSearch": "Szukaj obszarów roboczych"
   },
+  "providerCredentials": {
+    "menu": "Klienci bankowi",
+    "title": "Twoi klienci dostawców bankowych",
+    "description": "Połączenia bankowe, które tworzysz w dowolnym obszarze roboczym, używają Twojego własnego klienta. Pozostali członkowie zachowują swojego lub klienta obszaru roboczego.",
+    "own": "Własny klient",
+    "notSet": "Nie ustawiono: używany jest klient obszaru roboczego",
+    "invalid": "Nie można odczytać",
+    "connections": "Twoje połączenia: {{count}}",
+    "set": "Ustaw klienta",
+    "replace": "Zastąp",
+    "remove": "Usuń",
+    "saved": "Klient zapisany",
+    "removed": "Klient usunięty",
+    "cannotStore": "Instancja potrzebuje SECRET_KEY o długości co najmniej 32 znaków, zanim będzie można zapisać dane uwierzytelniające.",
+    "unreachable": "Nie udało się połączyć z dostawcą, aby sprawdzić dane. Nic nie zapisano; spróbuj ponownie za chwilę.",
+    "pluggy": {
+      "name": "Pluggy",
+      "description": "W darmowym planie Pluggy klient ma dostęp tylko do banków swojego właściciela. Ustaw swojego przed połączeniem banku.",
+      "clientChanged": "Masz połączenia Pluggy pod innym klientem. Najpierw je usuń.",
+      "removeTitle": "Usunąć Twojego klienta Pluggy?",
+      "removeDescription": "Twoje połączenia Pluggy znów będą używać klienta obszaru roboczego.",
+      "rejected": "Pluggy odrzucił ten Client ID i Secret. Skopiuj je ponownie z panelu Pluggy."
+    }
+  },
   "categoryLines": {
     "title": "Podziel na kategorie",
     "start": "Podziel na kategorie",

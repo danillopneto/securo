@@ -43,6 +43,8 @@ PERSONAL_TABLES = (
     "ui_layouts",
     "user_module_limits",
     "user_passkeys",
+    # The person's own provider client (ADR F0003): their secret, not the workspace's.
+    "user_provider_credentials",
     "user_quotas",
     "workspace_members",
 )

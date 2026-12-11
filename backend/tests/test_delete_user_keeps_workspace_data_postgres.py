@@ -30,6 +30,7 @@ from app.models.rule import Rule
 from app.models.transaction import Transaction
 from app.models.transaction_split import TransactionSplit
 from app.models.user import User
+from app.models.user_provider_credential import UserProviderCredential
 from app.models.workspace import Workspace, WorkspaceMember
 from app.schemas.admin import AdminUserUpdate
 from app.services import admin_service, user_removal_service, workspace_service
@@ -211,11 +212,17 @@ async def test_personal_rows_go_with_the_editor(postgres_sessions):
                 token_hash="x" * 64, token_prefix="sk",
             ),
         )
+        await _add(
+            session,
+            UserProviderCredential(user_id=editor_id, key="pluggy_client_secret", value="ciphertext"),
+        )
         await session.commit()
 
         assert await admin_service.delete_user(session, editor_id, admin.id, reason=REASON)
 
         assert await session.scalar(select(func.count()).select_from(AccessToken)) == 0
+        # Their row stays behind as an author, but their own secret goes (ADR F0003).
+        assert await session.scalar(select(func.count()).select_from(UserProviderCredential)) == 0
 
 
 async def test_an_editor_with_nothing_written_is_deleted_outright(postgres_sessions):

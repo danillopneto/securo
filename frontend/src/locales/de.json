@@ -4540,6 +4540,30 @@
     "workspaceCreatedBy": "Erstellt von {{email}}",
     "workspaceSearch": "Arbeitsbereiche durchsuchen"
   },
+  "providerCredentials": {
+    "menu": "Bank-Clients",
+    "title": "Ihre Bankanbieter-Clients",
+    "description": "Die Bankverbindungen, die Sie in einem beliebigen Workspace anlegen, nutzen Ihren eigenen Client. Andere Mitglieder behalten ihren eigenen oder den des Workspaces.",
+    "own": "Eigener Client",
+    "notSet": "Nicht festgelegt: der Client des Workspaces wird verwendet",
+    "invalid": "Nicht lesbar",
+    "connections": "Ihre Verbindungen: {{count}}",
+    "set": "Client festlegen",
+    "replace": "Ersetzen",
+    "remove": "Entfernen",
+    "saved": "Client gespeichert",
+    "removed": "Client entfernt",
+    "cannotStore": "Die Instanz braucht einen SECRET_KEY mit mindestens 32 Zeichen, bevor Zugangsdaten gespeichert werden können.",
+    "unreachable": "Der Bankanbieter war zur Prüfung nicht erreichbar. Es wurde nichts gespeichert; versuchen Sie es gleich noch einmal.",
+    "pluggy": {
+      "name": "Pluggy",
+      "description": "Im kostenlosen Pluggy-Tarif erreicht ein Client nur die Banken seines Inhabers. Legen Sie Ihren fest, bevor Sie eine Bank verbinden.",
+      "clientChanged": "Sie haben Pluggy-Verbindungen unter einem anderen Client. Löschen Sie diese zuerst.",
+      "removeTitle": "Ihren Pluggy-Client entfernen?",
+      "removeDescription": "Ihre Pluggy-Verbindungen nutzen wieder den Client des Workspaces.",
+      "rejected": "Pluggy hat diese Client-ID und dieses Secret abgelehnt. Kopieren Sie sie erneut aus dem Pluggy-Dashboard."
+    }
+  },
   "categoryLines": {
     "title": "Auf Kategorien aufteilen",
     "start": "Auf Kategorien aufteilen",

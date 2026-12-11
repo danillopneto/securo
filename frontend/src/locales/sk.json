@@ -4715,6 +4715,30 @@
     "workspaceCreatedBy": "Vytvoril(a) {{email}}",
     "workspaceSearch": "Hľadať pracovné priestory"
   },
+  "providerCredentials": {
+    "menu": "Bankoví klienti",
+    "title": "Vaši klienti bankových poskytovateľov",
+    "description": "Bankové pripojenia, ktoré vytvoríte v akomkoľvek pracovnom priestore, používajú vášho vlastného klienta. Ostatní členovia si ponechajú svojho alebo klienta pracovného priestoru.",
+    "own": "Vlastný klient",
+    "notSet": "Nenastavené: používa sa klient pracovného priestoru",
+    "invalid": "Nedá sa prečítať",
+    "connections": "Vaše pripojenia: {{count}}",
+    "set": "Nastaviť klienta",
+    "replace": "Nahradiť",
+    "remove": "Odstrániť",
+    "saved": "Klient uložený",
+    "removed": "Klient odstránený",
+    "cannotStore": "Inštancia potrebuje SECRET_KEY s aspoň 32 znakmi, kým bude možné ukladať prihlasovacie údaje.",
+    "unreachable": "Poskytovateľa sa nepodarilo kontaktovať kvôli overeniu údajov. Nič sa neuložilo; skúste to o chvíľu znova.",
+    "pluggy": {
+      "name": "Pluggy",
+      "description": "V bezplatnom pláne Pluggy klient dosiahne iba na banky svojho vlastníka. Nastavte si svojho pred pripojením banky.",
+      "clientChanged": "Máte pripojenia Pluggy pod iným klientom. Najprv ich odstráňte.",
+      "removeTitle": "Odstrániť vášho klienta Pluggy?",
+      "removeDescription": "Vaše pripojenia Pluggy budú znova používať klienta pracovného priestoru.",
+      "rejected": "Pluggy odmietol toto Client ID a Secret. Skopírujte ich znova z panela Pluggy."
+    }
+  },
   "categoryLines": {
     "title": "Rozdeliť do kategórií",
     "start": "Rozdeliť do kategórií",

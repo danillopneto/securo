@@ -4539,6 +4539,30 @@
     "workspaceCreatedBy": "Létrehozta: {{email}}",
     "workspaceSearch": "Munkaterületek keresése"
   },
+  "providerCredentials": {
+    "menu": "Banki kliensek",
+    "title": "Saját banki szolgáltató kliensei",
+    "description": "A bármely munkaterületen létrehozott bankkapcsolatai a saját kliensét használják. A többi tag megtartja a sajátját vagy a munkaterületét.",
+    "own": "Saját kliens",
+    "notSet": "Nincs beállítva: a munkaterület kliense használatos",
+    "invalid": "Nem olvasható",
+    "connections": "Kapcsolatai: {{count}}",
+    "set": "Kliens beállítása",
+    "replace": "Csere",
+    "remove": "Eltávolítás",
+    "saved": "Kliens mentve",
+    "removed": "Kliens eltávolítva",
+    "cannotStore": "A példánynak legalább 32 karakteres SECRET_KEY kell a hitelesítő adatok mentéséhez.",
+    "unreachable": "Nem sikerült elérni a szolgáltatót az adatok ellenőrzéséhez. Semmi sem lett mentve; próbálja újra kicsit később.",
+    "pluggy": {
+      "name": "Pluggy",
+      "description": "A Pluggy ingyenes csomagjában egy kliens csak a tulajdonosa bankjait éri el. Állítsa be a sajátját, mielőtt bankot kapcsol.",
+      "clientChanged": "Pluggy-kapcsolatai egy másik kliens alatt vannak. Előbb törölje őket.",
+      "removeTitle": "Eltávolítja a Pluggy-kliensét?",
+      "removeDescription": "Pluggy-kapcsolatai ismét a munkaterület kliensét használják.",
+      "rejected": "A Pluggy elutasította ezt a Client ID-t és Secretet. Másolja ki újra őket a Pluggy irányítópultjáról."
+    }
+  },
   "categoryLines": {
     "title": "Felosztás kategóriákra",
     "start": "Felosztás kategóriákra",

@@ -4539,6 +4539,30 @@
     "workspaceCreatedBy": "创建者：{{email}}",
     "workspaceSearch": "搜索工作区"
   },
+  "providerCredentials": {
+    "menu": "银行客户端",
+    "title": "你的银行提供商客户端",
+    "description": "你在任何工作区创建的银行连接都使用你自己的客户端。其他成员保留各自的客户端，或使用工作区的客户端。",
+    "own": "自己的客户端",
+    "notSet": "未设置：使用工作区的客户端",
+    "invalid": "无法读取",
+    "connections": "你的连接：{{count}}",
+    "set": "设置客户端",
+    "replace": "替换",
+    "remove": "移除",
+    "saved": "客户端已保存",
+    "removed": "客户端已移除",
+    "cannotStore": "保存凭据前，实例需要至少 32 个字符的 SECRET_KEY。",
+    "unreachable": "无法连接提供商来检查这些凭据。未保存任何内容，请稍后重试。",
+    "pluggy": {
+      "name": "Pluggy",
+      "description": "在 Pluggy 免费套餐中，客户端只能访问其所有者本人的银行。连接银行前请先设置你自己的客户端。",
+      "clientChanged": "你有使用其他客户端的 Pluggy 连接。请先删除它们。",
+      "removeTitle": "移除你的 Pluggy 客户端？",
+      "removeDescription": "你的 Pluggy 连接将重新使用工作区的客户端。",
+      "rejected": "Pluggy 拒绝了这个 Client ID 和 Secret。请从 Pluggy 控制台重新复制。"
+    }
+  },
   "categoryLines": {
     "title": "按分类拆分",
     "start": "按分类拆分",

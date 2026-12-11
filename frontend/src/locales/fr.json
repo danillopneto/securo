@@ -4554,6 +4554,30 @@
     "workspaceCreatedBy": "Créé par {{email}}",
     "workspaceSearch": "Rechercher des espaces de travail"
   },
+  "providerCredentials": {
+    "menu": "Clients bancaires",
+    "title": "Vos clients de fournisseurs bancaires",
+    "description": "Les connexions bancaires que vous créez, dans n'importe quel espace de travail, utilisent votre propre client. Les autres membres gardent le leur, ou celui de l'espace de travail.",
+    "own": "Votre propre client",
+    "notSet": "Non défini : le client de l'espace de travail est utilisé",
+    "invalid": "Illisible",
+    "connections": "Vos connexions : {{count}}",
+    "set": "Définir le client",
+    "replace": "Remplacer",
+    "remove": "Retirer",
+    "saved": "Client enregistré",
+    "removed": "Client retiré",
+    "cannotStore": "L'instance a besoin d'une SECRET_KEY d'au moins 32 caractères avant d'enregistrer des identifiants.",
+    "unreachable": "Impossible de joindre le fournisseur pour vérifier ces identifiants. Rien n'a été enregistré ; réessayez dans un instant.",
+    "pluggy": {
+      "name": "Pluggy",
+      "description": "Avec l'offre gratuite de Pluggy, un client n'accède qu'aux banques de son propriétaire. Définissez le vôtre avant de connecter une banque.",
+      "clientChanged": "Vous avez des connexions Pluggy sous un autre client. Supprimez-les d'abord.",
+      "removeTitle": "Retirer votre client Pluggy ?",
+      "removeDescription": "Vos connexions Pluggy utiliseront de nouveau le client de l'espace de travail.",
+      "rejected": "Pluggy a refusé ce Client ID et ce Secret. Copiez-les de nouveau depuis le tableau de bord Pluggy."
+    }
+  },
   "categoryLines": {
     "title": "Répartir par catégorie",
     "start": "Répartir par catégorie",

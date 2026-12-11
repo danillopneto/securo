@@ -4541,6 +4541,30 @@
     "workspaceCreatedBy": "Aangemaakt door {{email}}",
     "workspaceSearch": "Werkruimten zoeken"
   },
+  "providerCredentials": {
+    "menu": "Bankclients",
+    "title": "Je bankproviderclients",
+    "description": "De bankkoppelingen die je maakt, in elke workspace, gebruiken je eigen client. Andere leden houden de hunne, of die van de workspace.",
+    "own": "Eigen client",
+    "notSet": "Niet ingesteld: de client van de workspace wordt gebruikt",
+    "invalid": "Onleesbaar",
+    "connections": "Je koppelingen: {{count}}",
+    "set": "Client instellen",
+    "replace": "Vervangen",
+    "remove": "Verwijderen",
+    "saved": "Client opgeslagen",
+    "removed": "Client verwijderd",
+    "cannotStore": "De instantie heeft een SECRET_KEY van minstens 32 tekens nodig voordat inloggegevens kunnen worden opgeslagen.",
+    "unreachable": "De bankprovider was niet bereikbaar om deze gegevens te controleren. Er is niets opgeslagen; probeer het zo opnieuw.",
+    "pluggy": {
+      "name": "Pluggy",
+      "description": "Met het gratis Pluggy-abonnement bereikt een client alleen de banken van de eigenaar. Stel de jouwe in voordat je een bank koppelt.",
+      "clientChanged": "Je hebt Pluggy-koppelingen onder een andere client. Verwijder die eerst.",
+      "removeTitle": "Je Pluggy-client verwijderen?",
+      "removeDescription": "Je Pluggy-koppelingen gebruiken weer de client van de workspace.",
+      "rejected": "Pluggy heeft deze Client ID en Secret geweigerd. Kopieer ze opnieuw uit het Pluggy-dashboard."
+    }
+  },
   "categoryLines": {
     "title": "Verdelen over categorieën",
     "start": "Verdelen over categorieën",

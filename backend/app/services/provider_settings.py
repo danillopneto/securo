@@ -15,6 +15,7 @@ from app.core.database import async_session_maker
 from app.models.app_settings import AppSetting
 from app.models.bank_connection import BankConnection
 from app.models.user import User
+from app.models.user_provider_credential import UserProviderCredential
 from app.models.workspace import Workspace
 from app.models.workspace_provider_credential import WorkspaceProviderCredential
 from app.providers.credentials import (
@@ -45,7 +46,9 @@ class WorkspaceProvider:
     account_field: str
 
 
-#: Providers that take credentials per workspace. To add one, list it here with
+#: Providers that take credentials per workspace, and per person (ADR F0003),
+#: whose values win over the workspace's for that person's own connections.
+#: To add one, list it here with
 #: its fields from PROVIDER_FIELDS, cache anything keyed by credentials per
 #: account rather than per process, and give it texts under
 #: `providerSettings.workspaces.<provider>` in the frontend locales. The admin
@@ -56,6 +59,14 @@ WORKSPACE_PROVIDERS: dict[str, WorkspaceProvider] = {
 
 
 _WORKSPACE_FIELDS = {field for spec in WORKSPACE_PROVIDERS.values() for field in spec.fields}
+
+
+class ProviderCredentialsRejected(ValueError):
+    """The provider refused the submitted credentials."""
+
+
+class ProviderUnreachable(RuntimeError):
+    """The provider couldn't be asked whether it accepts the credentials."""
 
 
 class ProviderAccountChangeError(ValueError):
@@ -83,18 +94,23 @@ async def lock_provider_accounts(session: AsyncSession, provider: str) -> None:
 
 
 async def ensure_account_unchanged(
-    session: AsyncSession, provider: str, workspace_id: uuid.UUID, used: Settings
+    session: AsyncSession,
+    provider: str,
+    workspace_id: uuid.UUID,
+    used: Settings,
+    user_id: uuid.UUID | None = None,
 ) -> None:
-    """Before a new connection is saved: is the workspace still on the account it was made under?
+    """Before a new connection is saved: is it still on the account it was made under?
 
-    The lock is then held until the connection commits, so an admin can't
-    move the workspace to another account in between.
+    The account is the workspace's, or `user_id`'s own when they have one
+    (ADR F0003). The lock is then held until the connection commits, so
+    neither an admin nor the person can move it to another account in between.
     """
     spec = WORKSPACE_PROVIDERS.get(provider)
     if spec is None:
         return
     await lock_provider_accounts(session, provider)
-    current = getattr(await resolve_settings(session, workspace_id), spec.account_field)
+    current = getattr(await resolve_settings(session, workspace_id, user_id), spec.account_field)
     if current != getattr(used, spec.account_field):
         raise ProviderAccountChangeError(
             "The provider account changed while connecting. Connect the bank again."
@@ -141,18 +157,44 @@ async def _workspace_overrides(session: AsyncSession, workspace_id: uuid.UUID) -
     return {key: value for key, value in rows.all()}
 
 
+async def _user_overrides(session: AsyncSession, user_id: uuid.UUID) -> dict[str, str]:
+    rows = await session.execute(
+        select(UserProviderCredential.key, UserProviderCredential.value).where(
+            UserProviderCredential.user_id == user_id,
+            UserProviderCredential.key.in_(_WORKSPACE_FIELDS),
+        )
+    )
+    return {key: value for key, value in rows.all()}
+
+
+def _accounts_of_their_own(spec: "WorkspaceProvider"):
+    """The people who have their own account for the provider (ADR F0003)."""
+    return select(UserProviderCredential.user_id).where(
+        UserProviderCredential.key == spec.account_field
+    )
+
+
 class WorkspaceNotBound(RuntimeError):
     """Row security is on and the session works for another workspace, or none."""
 
 
 async def resolve_settings(
-    session: AsyncSession | None = None, workspace_id: uuid.UUID | None = None
+    session: AsyncSession | None = None,
+    workspace_id: uuid.UUID | None = None,
+    user_id: uuid.UUID | None = None,
 ) -> Settings:
+    """The instance settings, then the workspace's own values, then the person's.
+
+    `user_id` is whose account a connection lives under: the person
+    connecting a bank, or a connection's `user_id` for everything done to it
+    afterwards (ADR F0003). Their values win, field by field, only for the
+    providers in `WORKSPACE_PROVIDERS`.
+    """
     if session is None:
         async with async_session_maker() as owned_session:
             if workspace_id is not None:
                 await row_security.bind_workspace(owned_session, workspace_id)
-            return await resolve_settings(owned_session, workspace_id)
+            return await resolve_settings(owned_session, workspace_id, user_id)
     overrides = await _overrides(session)
     if workspace_id is not None:
         # Under row security a session bound elsewhere reads no workspace rows,
@@ -160,7 +202,14 @@ async def resolve_settings(
         if row_security.enabled() and row_security.bound_to(session) != workspace_id:
             raise WorkspaceNotBound("Session is not bound to the workspace being resolved")
         overrides |= await _workspace_overrides(session, workspace_id)
+    if user_id is not None:
+        overrides |= await _user_overrides(session, user_id)
     return _resolve(overrides)
+
+
+async def resolve_for_connection(session: AsyncSession | None, connection: BankConnection) -> Settings:
+    """The settings a connection lives under: its workspace's, or its creator's own."""
+    return await resolve_settings(session, connection.workspace_id, connection.user_id)
 
 
 async def _rows_by_workspace(
@@ -181,17 +230,27 @@ async def _rows_by_workspace(
 
 
 async def _workspace_usage(
-    session: AsyncSession, provider: str, workspace_ids: list[uuid.UUID]
+    session: AsyncSession,
+    provider: str,
+    workspace_ids: list[uuid.UUID],
+    *,
+    only_on_workspace_account: bool = False,
 ) -> tuple[dict[uuid.UUID, int], dict[uuid.UUID, list[str]]]:
-    """Each workspace's connections of `provider`, and its saved values for it."""
+    """Each workspace's connections of `provider`, and its saved values for it.
+
+    With `only_on_workspace_account`, a connection made by someone with their
+    own account isn't counted: it lives there, and a change to the
+    workspace's or the instance's account doesn't move it (ADR F0003).
+    """
     spec = WORKSPACE_PROVIDERS[provider]
-    counts = await _rows_by_workspace(
-        session,
-        workspace_ids,
+    count_query = (
         select(BankConnection.workspace_id, func.count())
         .where(BankConnection.provider == provider)
-        .group_by(BankConnection.workspace_id),
+        .group_by(BankConnection.workspace_id)
     )
+    if only_on_workspace_account:
+        count_query = count_query.where(BankConnection.user_id.not_in(_accounts_of_their_own(spec)))
+    counts = await _rows_by_workspace(session, workspace_ids, count_query)
     saved = await _rows_by_workspace(
         session,
         workspace_ids,
@@ -337,7 +396,12 @@ async def _ensure_keeps_account(
     connected = await session.scalar(
         select(func.count())
         .select_from(BankConnection)
-        .where(BankConnection.workspace_id == workspace_id, BankConnection.provider == provider)
+        .where(
+            BankConnection.workspace_id == workspace_id,
+            BankConnection.provider == provider,
+            # Connections of people with their own account stay there (ADR F0003).
+            BankConnection.user_id.not_in(_accounts_of_their_own(WORKSPACE_PROVIDERS[provider])),
+        )
     )
     if connected:
         raise ProviderAccountChangeError("Workspace has connections under another account")
@@ -411,8 +475,161 @@ async def _ensure_fallback_keeps_account(session: AsyncSession, provider: str, v
     if not current or current == next_account:
         return
     workspace_ids = list((await session.scalars(select(Workspace.id))).all())
-    counts, saved = await _workspace_usage(session, provider, workspace_ids)
+    counts, saved = await _workspace_usage(
+        session, provider, workspace_ids, only_on_workspace_account=True
+    )
     if any(total and workspace_id not in saved for workspace_id, total in counts.items()):
         raise ProviderAccountChangeError(
             "Workspaces on the instance account have connections under it"
         )
+
+
+# --- A person's own account (ADR F0003) ---------------------------------------
+
+
+async def _connections_by_workspace(
+    session: AsyncSession, provider: str, user_id: uuid.UUID
+) -> dict[uuid.UUID, int]:
+    """How many connections of `provider` the person made, in each workspace.
+
+    Every workspace is looked at, not only those the person still belongs
+    to: a connection outlives its creator's membership and keeps syncing
+    under their account.
+    """
+    workspace_ids = list((await session.scalars(select(Workspace.id))).all())
+    rows = await _rows_by_workspace(
+        session,
+        workspace_ids,
+        select(BankConnection.workspace_id, func.count())
+        .where(BankConnection.provider == provider, BankConnection.user_id == user_id)
+        .group_by(BankConnection.workspace_id),
+    )
+    return {workspace_id: total for workspace_id, total in rows}
+
+
+async def _ensure_person_keeps_account(
+    session: AsyncSession,
+    provider: str,
+    user_id: uuid.UUID,
+    next_account: str | None,
+) -> None:
+    """Refuse a change that would move the person's connections to another account.
+
+    `next_account` is the account their own values will name, or None when
+    they are removed and each workspace's account applies again. An
+    unreadable current value stays replaceable, so the person can recover.
+    """
+    field = WORKSPACE_PROVIDERS[provider].account_field
+    for workspace_id in await _connections_by_workspace(session, provider, user_id):
+        await row_security.bind_workspace(session, workspace_id)
+        current = getattr(await resolve_settings(session, workspace_id, user_id), field)
+        after = (
+            next_account
+            if next_account is not None
+            else getattr(await resolve_settings(session, workspace_id), field)
+        )
+        if current and current != after:
+            raise ProviderAccountChangeError("Person has connections under another account")
+
+
+async def user_provider_status(session: AsyncSession, user_id: uuid.UUID) -> list[dict]:
+    """The providers a person can bring their own account to. Never returns a value."""
+    result = []
+    for provider, spec in WORKSPACE_PROVIDERS.items():
+        saved = (
+            await session.scalars(
+                select(UserProviderCredential.value).where(
+                    UserProviderCredential.user_id == user_id,
+                    UserProviderCredential.key.in_(spec.fields),
+                )
+            )
+        ).all()
+        connections = await _connections_by_workspace(session, provider, user_id)
+        result.append(
+            {
+                "name": provider,
+                "fields": list(spec.fields),
+                "has_credentials": bool(saved),
+                "invalid": not all(decrypt(value) for value in saved),
+                "connections": sum(connections.values()),
+                "can_store_secrets": can_store_secrets(),
+            }
+        )
+    return result
+
+
+async def verify_account(provider: str, values: dict[str, str]) -> None:
+    """Ask the provider whether it accepts `values`, before they are saved.
+
+    A pair the provider refuses would otherwise be saved and only fail when
+    the person connects a bank (ADR F0003). Raises ProviderCredentialsRejected
+    when it refuses them, ProviderUnreachable when it can't be asked. A
+    provider without a way to check is taken at its word.
+    """
+    from app.providers import get_provider
+
+    settings = get_settings().model_copy(deep=True)
+    for key, value in values.items():
+        current = getattr(settings, key)
+        setattr(settings, key, SecretStr(value) if isinstance(current, SecretStr) else value)
+    try:
+        built = get_provider(provider, settings=settings)
+    except ValueError:
+        raise ProviderCredentialsRejected("Provider credentials are incomplete") from None
+    verify = getattr(built, "verify_credentials", None)
+    if verify is None:
+        return
+    try:
+        accepted = await verify()
+    except Exception as exc:
+        # Never the response body: a provider may echo what it was sent.
+        raise ProviderUnreachable(f"{provider} could not be reached") from exc
+    if not accepted:
+        raise ProviderCredentialsRejected(f"{provider} refused the credentials")
+
+
+async def set_user_credentials(
+    session: AsyncSession, provider: str, user_id: uuid.UUID, values: dict
+) -> None:
+    spec = _workspace_provider(provider)
+    if set(values) != set(spec.fields):
+        raise ValueError("Every credential field of the provider is required")
+    for value in values.values():
+        if not isinstance(value, str) or not value.strip() or len(value) > 16000:
+            raise ValueError("Credentials must be nonempty strings of at most 16000 characters")
+    if not can_store_secrets():
+        raise SecretStorageUnavailable(
+            "Set a unique SECRET_KEY of at least 32 characters before saving credentials"
+        )
+    # Before the lock: no transaction lock is held while the provider answers.
+    await verify_account(provider, {key: value.strip() for key, value in values.items()})
+    await lock_provider_accounts(session, provider)
+    await _ensure_person_keeps_account(
+        session, provider, user_id, values[spec.account_field].strip()
+    )
+    for key, value in values.items():
+        row = await session.get(UserProviderCredential, (user_id, key))
+        stored = encrypt(value.strip())
+        if stored is None:
+            raise ValueError("Credential cannot be empty")
+        if row is None:
+            session.add(UserProviderCredential(user_id=user_id, key=key, value=stored))
+        else:
+            row.value = stored
+    await session.commit()
+
+
+async def remove_user_credentials(
+    session: AsyncSession, provider: str, user_id: uuid.UUID
+) -> None:
+    spec = _workspace_provider(provider)
+    await lock_provider_accounts(session, provider)
+    # Without their own values the person's connections use each workspace's account.
+    await _ensure_person_keeps_account(session, provider, user_id, None)
+    await session.execute(
+        delete(UserProviderCredential).where(
+            UserProviderCredential.user_id == user_id,
+            UserProviderCredential.key.in_(spec.fields),
+        )
+    )
+    await session.commit()

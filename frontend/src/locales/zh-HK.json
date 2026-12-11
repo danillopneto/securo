@@ -4539,6 +4539,30 @@
     "workspaceCreatedBy": "建立者：{{email}}",
     "workspaceSearch": "搜尋工作區"
   },
+  "providerCredentials": {
+    "menu": "銀行客戶端",
+    "title": "你的銀行供應商客戶端",
+    "description": "你在任何工作區建立的銀行連接都使用你自己的客戶端。其他成員保留各自的客戶端，或使用工作區的客戶端。",
+    "own": "自己的客戶端",
+    "notSet": "未設定：使用工作區的客戶端",
+    "invalid": "無法讀取",
+    "connections": "你的連接：{{count}}",
+    "set": "設定客戶端",
+    "replace": "取代",
+    "remove": "移除",
+    "saved": "客戶端已儲存",
+    "removed": "客戶端已移除",
+    "cannotStore": "儲存憑證前，實例需要至少 32 個字元的 SECRET_KEY。",
+    "unreachable": "無法連接供應商來檢查這些憑證。未儲存任何內容，請稍後再試。",
+    "pluggy": {
+      "name": "Pluggy",
+      "description": "在 Pluggy 免費方案中，客戶端只能存取其擁有者本人的銀行。連接銀行前請先設定你自己的客戶端。",
+      "clientChanged": "你有使用其他客戶端的 Pluggy 連接。請先刪除它們。",
+      "removeTitle": "移除你的 Pluggy 客戶端？",
+      "removeDescription": "你的 Pluggy 連接將重新使用工作區的客戶端。",
+      "rejected": "Pluggy 拒絕了這個 Client ID 和 Secret。請從 Pluggy 控制台重新複製。"
+    }
+  },
   "categoryLines": {
     "title": "按分類拆分",
     "start": "按分類拆分",

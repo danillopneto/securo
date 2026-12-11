@@ -90,7 +90,9 @@ async def _fresh(session: AsyncSession, account_id) -> Account:
     """The account as the database holds it now: the route wrote through
     its own session, so the test session's copy may be stale."""
     session.expire_all()
-    return await session.get(Account, account_id)
+    account = await session.get(Account, account_id)
+    assert account is not None
+    return account
 
 
 async def _assets_value(client: AsyncClient, headers: dict) -> dict:

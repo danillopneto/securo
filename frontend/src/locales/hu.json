@@ -5544,5 +5544,22 @@
     "lastCharge": "Utolsó terhelés: {{amount}}",
     "habitsHint": "Gyakori költés ugyanott, változó összegekkel.",
     "onlyActive": "Csak aktívak"
+  },
+  "categoryMonths": {
+    "title": "Kategóriák havonta",
+    "libraryHint": "A kiválasztott kategóriák hónapról hónapra, az összes számlán, a csak követettekkel együtt.",
+    "settings": "A Kategóriák havonta beállításai",
+    "months": "Hónapok",
+    "categories": "Kategóriák",
+    "accounts": "Számlák",
+    "allAccounts": "Minden számla",
+    "chooseCategories": "Válaszd ki a hónap melletti beállításokban a követni kívánt kategóriákat.",
+    "note": "A munkaterület összes számláját összeadja, a csak követetteket is. A figyelmen kívül hagyott tranzakciók nem számítanak.",
+    "month": "Hónap",
+    "total": "Összesen",
+    "periodTotal": "Az időszak összesen",
+    "average": "Havi átlag",
+    "averageHint": "A lezárt hónapok átlaga",
+    "chartLabel": "Összesen havonta"
   }
 }

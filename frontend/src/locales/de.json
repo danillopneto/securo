@@ -5545,5 +5545,22 @@
     "lastCharge": "Letzte Abbuchung: {{amount}}",
     "habitsHint": "Häufige Ausgaben am selben Ort, wechselnde Beträge.",
     "onlyActive": "Nur aktive"
+  },
+  "categoryMonths": {
+    "title": "Kategorien pro Monat",
+    "libraryHint": "Die gewählten Kategorien, Monat für Monat, über alle Konten, auch die nur verfolgten.",
+    "settings": "Optionen für Kategorien pro Monat",
+    "months": "Monate",
+    "categories": "Kategorien",
+    "accounts": "Konten",
+    "allAccounts": "Alle Konten",
+    "chooseCategories": "Wähle in den Optionen neben dem Monat die Kategorien, die du verfolgen möchtest.",
+    "note": "Summiert alle Konten des Arbeitsbereichs, auch die, die du nur verfolgst. Ignorierte Transaktionen zählen nicht.",
+    "month": "Monat",
+    "total": "Summe",
+    "periodTotal": "Summe im Zeitraum",
+    "average": "Monatsdurchschnitt",
+    "averageHint": "Durchschnitt der abgeschlossenen Monate",
+    "chartLabel": "Summe pro Monat"
   }
 }

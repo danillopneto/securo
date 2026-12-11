@@ -5544,5 +5544,22 @@
     "lastCharge": "Last charge: {{amount}}",
     "habitsHint": "Frequent spending at the same place, amounts vary.",
     "onlyActive": "Active only"
+  },
+  "categoryMonths": {
+    "title": "Categories by month",
+    "libraryHint": "The categories you choose, month by month, across every account, tracked ones included.",
+    "settings": "Categories by month options",
+    "months": "Months",
+    "categories": "Categories",
+    "accounts": "Accounts",
+    "allAccounts": "All accounts",
+    "chooseCategories": "Choose the categories you want to follow in the options next to the month.",
+    "note": "Adds up every account of the workspace, including the ones you only track. Ignored transactions don't count.",
+    "month": "Month",
+    "total": "Total",
+    "periodTotal": "Total for the period",
+    "average": "Monthly average",
+    "averageHint": "Average of the closed months",
+    "chartLabel": "Total by month"
   }
 }

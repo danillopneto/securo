@@ -1,6 +1,8 @@
 import type { LucideIcon } from 'lucide-react'
 import { CalendarClock, CalendarRange, ChartArea, ChartBarDecreasing, ChartColumnBig, ChartPie, ChartSpline, Sigma, CreditCard, FileClock, Flag, Gauge, HandCoins, Hourglass, LayoutList, Network, PiggyBank, Receipt, Repeat, Scale, Sparkles, Table2, Tags, Target, TrendingUp, Wallet } from 'lucide-react'
 
+// The fork's categories-by-month report (ADR F0004), on its own line to stay clear of upstream's list.
+import { Coins } from 'lucide-react'
 import type { ModuleId } from '@/lib/modules'
 import type { InstalledPlugin, LocalizedText, PluginReportDefinition, PluginWidgetDefinition } from '@/types'
 
@@ -140,12 +142,20 @@ export const DASHBOARD_WIDGETS: WidgetEntry[] = [
   { id: 'recurring-revenue', titleKey: 'widgets.recurringRevenue.title', descriptionKey: 'widgets.recurringRevenue.hint', icon: Repeat, span: 4, minSpan: 4, optional: true, requires: 'invoices' },
 ]
 
+// The fork's categories-by-month report (ADR F0004). Like a new widget, it waits in the
+// library instead of joining everyone's reports page; `defaultLayout` reads
+// `optional` off any entry.
+const CATEGORY_MONTHS_REPORT: LibraryEntry & { optional: boolean } = {
+  id: 'category_months', titleKey: 'categoryMonths.title', descriptionKey: 'categoryMonths.libraryHint', icon: Coins, optional: true,
+}
+
 export const REPORTS: LibraryEntry[] = [
   { id: 'net_worth', titleKey: 'reports.netWorth', descriptionKey: 'library.report.netWorthHint', icon: TrendingUp },
   { id: 'income_expenses', titleKey: 'reports.incomeExpenses', descriptionKey: 'library.report.incomeExpensesHint', icon: PiggyBank },
   { id: 'cash_flow', titleKey: 'reports.cashFlow', descriptionKey: 'library.report.cashFlowHint', icon: CalendarRange },
   { id: 'money_map', titleKey: 'reports.moneyMap', descriptionKey: 'library.report.moneyMapHint', icon: Network },
   { id: 'statement', titleKey: 'reports.statement', descriptionKey: 'library.report.statementHint', icon: Table2 },
+  CATEGORY_MONTHS_REPORT,
 ]
 
 export const SURFACE_ENTRIES: Record<Surface, LibraryEntry[]> = {

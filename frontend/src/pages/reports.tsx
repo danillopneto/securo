@@ -37,6 +37,8 @@ import { Hint } from '@/components/ui/tooltip'
 import { PageHeader } from '@/components/page-header'
 import { CashflowSankey } from '@/components/reports/CashflowSankey'
 import { IncomeExpenseStatement, StatementControls } from '@/components/reports/IncomeExpenseStatement'
+import { CategoryMonthsControls, CategoryMonthsReport } from '@/components/reports/CategoryMonthsReport'
+import { useCategoryMonthsState } from '@/hooks/use-category-months-state'
 import { loadStatementSettings, saveStatementSettings, type StatementSettings } from '@/lib/category-statement'
 import { currentMonth } from '@/lib/month-utils'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
@@ -230,6 +232,12 @@ const REPORT_TABS: ReportTab[] = [
     rangeOptions: HISTORICAL_RANGE_OPTIONS, intervalOptions: HISTORICAL_INTERVAL_OPTIONS,
     supportsCustomRange: true, fallbackRangeKey: '1y', fallbackInterval: 'monthly',
   },
+  // The fork's categories-by-month report (ADR F0004): its own month and options, like the statement.
+  {
+    key: 'category_months', labelKey: 'categoryMonths.title', enabled: true,
+    rangeOptions: HISTORICAL_RANGE_OPTIONS, intervalOptions: HISTORICAL_INTERVAL_OPTIONS,
+    supportsCustomRange: true, fallbackRangeKey: '1y', fallbackInterval: 'monthly',
+  },
 ]
 
 /** The range last used on `tab`, if it is still one the tab offers. */
@@ -377,6 +385,7 @@ export default function ReportsPage() {
     setStatementSettings(next)
     saveStatementSettings(next)
   }
+  const categoryMonthsState = useCategoryMonthsState()
   // Active Collection filter (issue #105): scope all report tabs to its
   // accounts; net worth also includes the collection's wallets' assets.
   const { activeAccountIds, activeWalletIds } = useCollectionFilter()
@@ -396,6 +405,9 @@ export default function ReportsPage() {
   // composition, aggregated over the selected historical range.
   const isMoneyMap = activeTab === 'money_map'
   const isStatement = activeTab === 'statement'
+  const isCategoryMonths = activeTab === 'category_months'
+  // Tabs that fetch and render on their own, outside the shared range query.
+  const hasOwnView = isStatement || isCategoryMonths
   const rangeOptions = currentTab.rangeOptions
   // Cash flow's forecast presets don't make sense with a past-only calendar
   // range, so custom is only offered for the historical tabs (Net Worth,
@@ -608,7 +620,7 @@ export default function ReportsPage() {
           ? reports.incomeExpenses(months, interval, acctIds, period, days, apiStart, apiEnd, !isCustomRange)
           : reports.netWorth(months, interval, acctIds, walletIds, period, apiStart, apiEnd),
     // Only request a custom report with both committed endpoints.
-    enabled: currentTab.enabled && reportsLayout.ready && activeShown && !isStatement && !isPluginReport && !(noAccounts && activeTab !== 'net_worth') && (!isCustomRange || hasCustomRange),
+    enabled: currentTab.enabled && reportsLayout.ready && activeShown && !hasOwnView && !isPluginReport && !(noAccounts && activeTab !== 'net_worth') && (!isCustomRange || hasCustomRange),
   })
 
   // Waiting on the saved list of reports counts as loading, not as an empty report.
@@ -828,7 +840,9 @@ export default function ReportsPage() {
       <PageHeader
         section={t('reports.section')}
         title={currentTab.label ?? t(currentTab.labelKey)}
-        action={isStatement ? (
+        action={isCategoryMonths ? (
+          <CategoryMonthsControls state={categoryMonthsState} />
+        ) : isStatement ? (
           <StatementControls
             month={statementMonth}
             onMonthChange={setStatementMonth}
@@ -1053,6 +1067,8 @@ export default function ReportsPage() {
         <IncomeExpenseStatement accountIds={acctIds} month={statementMonth} settings={statementSettings} />
       ))}
 
+      {isCategoryMonths && <CategoryMonthsReport state={categoryMonthsState} />}
+
       {isPluginReport && pluginReport && (noAccounts ? (
         // A collection with no accounts: nothing to add up, as on Securo's own tabs.
         <p className="py-10 text-center text-sm text-muted-foreground">{t('reports.noData')}</p>
@@ -1066,7 +1082,7 @@ export default function ReportsPage() {
         />
       ))}
 
-      {!isStatement && !isPluginReport && isError && (
+      {!hasOwnView && !isPluginReport && isError && (
         <div className="flex items-center justify-between gap-3 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 rounded-lg px-4 py-2.5 mb-5">
           <div className="flex items-center gap-2.5 min-w-0">
             <AlertCircle size={16} className="shrink-0 text-rose-600 dark:text-rose-400" />
@@ -1084,7 +1100,7 @@ export default function ReportsPage() {
         </div>
       )}
 
-      {!isStatement && !isPluginReport && !isError && (
+      {!hasOwnView && !isPluginReport && !isError && (
       <>
       {/* Hero Card */}
       <div className="bg-card rounded-xl border border-border shadow-sm mb-5">

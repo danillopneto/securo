@@ -5568,5 +5568,22 @@
     "lastCharge": "Último cargo: {{amount}}",
     "habitsHint": "Gastos frecuentes en el mismo lugar, con importes variables.",
     "onlyActive": "Solo activas"
+  },
+  "categoryMonths": {
+    "title": "Categorías por mes",
+    "libraryHint": "Las categorías que elijas, mes a mes, sumando todas las cuentas, incluso las que solo sigues.",
+    "settings": "Opciones de Categorías por mes",
+    "months": "Meses",
+    "categories": "Categorías",
+    "accounts": "Cuentas",
+    "allAccounts": "Todas las cuentas",
+    "chooseCategories": "Elige en las opciones junto al mes las categorías que quieres seguir.",
+    "note": "Suma todas las cuentas del espacio de trabajo, incluso las que solo sigues. Las transacciones ignoradas no cuentan.",
+    "month": "Mes",
+    "total": "Total",
+    "periodTotal": "Total del período",
+    "average": "Promedio mensual",
+    "averageHint": "Promedio de los meses cerrados",
+    "chartLabel": "Total por mes"
   }
 }

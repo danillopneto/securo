@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { getAccountName } from '@/lib/account-utils'
 import { useTranslation } from 'react-i18next'
 
 import { formatCurrency } from '@/lib/format'
@@ -36,7 +37,7 @@ export function PropertyEquitySummary({
         {linked.map(loan => (
           <div key={loan.id} className="flex items-center justify-between gap-3 text-xs">
             <Link to={`/accounts/${loan.id}`} className="text-muted-foreground hover:underline truncate">
-              {loan.display_name || loan.name}
+              {getAccountName(loan)}
             </Link>
             <span className="tabular-nums shrink-0">
               {mask(formatCurrency(getLoanDebtPrimary(loan), currency, locale))}

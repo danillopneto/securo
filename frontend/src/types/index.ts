@@ -394,6 +394,9 @@ export interface Account {
   external_id: string | null
   name: string
   display_name: string | null
+  // First name of the member who created the account, only in a workspace
+  // with more than one member. getAccountName appends it: "Nubank (Ana)".
+  owner_name?: string | null
   // Last 4 chars of the bank's identifier for the account, when the provider
   // exposes one. Tells apart accounts a bank reports under an identical name.
   masked_number: string | null

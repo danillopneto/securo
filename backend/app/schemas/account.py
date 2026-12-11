@@ -111,6 +111,10 @@ class AccountRead(AccountBase):
     # balance but stays out of their totals and reports (ADR F0001). Personal,
     # set through PUT /api/accounts/{id}/view-preference, never by PATCH.
     tracking_only: bool = False
+    # First name of the member who created the account, so a shared workspace
+    # can tell two "Nubank" accounts apart. Null in a workspace with one
+    # member. Read-only.
+    owner_name: Optional[str] = None
     # The workspace counts this account's reserved balances as investments,
     # mirrored as assets (ADR F0002). Set through
     # PUT /api/accounts/{id}/reserves-as-investments, never by PATCH.

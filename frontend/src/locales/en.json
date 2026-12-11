@@ -4539,6 +4539,30 @@
     "workspaceCreatedBy": "Created by {{email}}",
     "workspaceSearch": "Search workspaces"
   },
+  "providerCredentials": {
+    "menu": "Bank clients",
+    "title": "Your bank provider clients",
+    "description": "The bank connections you make, in any workspace, use your own client. Other members keep theirs, or the workspace's.",
+    "own": "Your own client",
+    "notSet": "Not set: the workspace's client is used",
+    "invalid": "Cannot be read",
+    "connections": "Your connections: {{count}}",
+    "set": "Set client",
+    "replace": "Replace",
+    "remove": "Remove",
+    "saved": "Client saved",
+    "removed": "Client removed",
+    "cannotStore": "The instance needs a SECRET_KEY of at least 32 characters before credentials can be saved.",
+    "unreachable": "Couldn't reach the bank provider to check these credentials. Nothing was saved; try again in a moment.",
+    "pluggy": {
+      "name": "Pluggy",
+      "description": "On Pluggy's free plan a client only reaches its owner's own banks. Set yours before connecting a bank.",
+      "clientChanged": "You have Pluggy connections under another client. Delete them first.",
+      "removeTitle": "Remove your Pluggy client?",
+      "removeDescription": "Your Pluggy connections will use the workspace's client again.",
+      "rejected": "Pluggy refused this Client ID and Secret. Copy them again from the Pluggy dashboard."
+    }
+  },
   "categoryLines": {
     "title": "Split across categories",
     "start": "Split across categories",

@@ -90,6 +90,8 @@ interface AccountMenuProps {
   onPasskeys: () => void
   /** Open the access token dialog. */
   onAccessTokens: () => void
+  /** Open the person's own bank provider clients (ADR F0003). */
+  onProviderCredentials?: () => void
   /** Trigger a backup download. */
   onBackup: () => void
   /** Open the access log of the account and of the workspaces it owns. */
@@ -120,6 +122,7 @@ export function WorkspaceSwitcher({
   onTwoFactor,
   onPasskeys,
   onAccessTokens,
+  onProviderCredentials,
   onBackup,
   onAccessLog,
   onUsageLimits,
@@ -285,6 +288,7 @@ export function WorkspaceSwitcher({
             onTwoFactor={onTwoFactor}
             onPasskeys={onPasskeys}
             onAccessTokens={onAccessTokens}
+            onProviderCredentials={onProviderCredentials}
             onBackup={onBackup}
             onAccessLog={onAccessLog}
           />

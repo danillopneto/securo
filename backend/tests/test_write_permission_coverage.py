@@ -116,6 +116,10 @@ ALLOWLIST: dict[tuple[str, str], str] = {
     ("PATCH", "/api/agents/connections/{conn_id}"): "the requester's own LLM credentials",
     ("DELETE", "/api/agents/connections/{conn_id}"): "the requester's own LLM credentials",
     ("POST", "/api/agents/connections/{conn_id}/test"): "probes the requester's own credential",
+    # A person's own bank provider client (ADR F0003), scoped by `user.id`
+    # and used for their connections in every workspace, like their LLM keys.
+    ("PUT", "/api/users/me/provider-credentials/{provider}"): "the requester's own provider credentials",
+    ("DELETE", "/api/users/me/provider-credentials/{provider}"): "the requester's own provider credentials",
     # Global, not workspace data: FX rates are shared by the whole instance.
     # The manual refresh is an administrator action since #636 (the provider
     # app id is the instance's, and a success clears the quota pause), and it

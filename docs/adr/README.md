@@ -96,3 +96,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0079](0079-installed-rule-packs-follow-their-updates.md) | Installed built-in rule packs follow their updates, never the user's edits |
 | [0081](0081-synced-holdings-priced-by-a-market-ticker.md) | A synced holding can be priced by a market ticker; the provider keeps its position |
 | [F0001](F0001-a-member-can-only-track-an-account.md) | A member can only track an account, without it counting in their totals (this fork's own line) |
+| [F0003](F0003-a-person-can-use-their-own-provider-account.md) | A person can use their own provider account, in every workspace (this fork's own line) |

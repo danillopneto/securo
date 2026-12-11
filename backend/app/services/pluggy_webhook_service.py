@@ -33,7 +33,7 @@ from app.models.bank_connection import BankConnection
 from app.providers import get_provider
 from app.services import notification_service
 from app.services.connection_service import DISCONNECTED_STATUS
-from app.services.provider_settings import resolve_settings
+from app.services.provider_settings import resolve_for_connection
 from app.services.workspace_status_service import hold_active, is_suspended
 
 logger = logging.getLogger(__name__)
@@ -316,10 +316,11 @@ async def refresh_item_status(
     item_id = connection.external_id
     if provider is None:
         # The registry types every provider as BankProvider; this one is Pluggy's.
-        # The item lives under the client of the connection's workspace (ADR 0058).
+        # The item lives under the client of the connection's workspace (ADR 0058),
+        # or of its creator when they have their own (ADR F0003).
         provider = cast(
             Any,
-            get_provider("pluggy", settings=await resolve_settings(session, connection.workspace_id)),
+            get_provider("pluggy", settings=await resolve_for_connection(session, connection)),
         )
     # No transaction stays open, and no row stays locked, while Pluggy answers.
     await session.rollback()

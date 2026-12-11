@@ -73,6 +73,7 @@ import { useMyQuotas } from '@/hooks/use-quota'
 import { TwoFactorSetup } from '@/components/two-factor-setup'
 import { PasskeyManagementDialog } from '@/components/passkey-management-dialog'
 import { AccessTokensDialog } from '@/components/access-tokens-dialog'
+import { MyProviderCredentialsDialog } from '@/components/my-provider-credentials-dialog'
 import { CommandPalette } from '@/components/command-palette'
 import { useCommandPaletteHotkey } from '@/hooks/use-command-palette-hotkey'
 import { GlobalChatPanel } from '@/components/global-chat-panel'
@@ -139,6 +140,7 @@ export function AppLayout() {
   const [twoFactorOpen, setTwoFactorOpen] = useState(false)
   const [passkeysOpen, setPasskeysOpen] = useState(false)
   const [accessTokensOpen, setAccessTokensOpen] = useState(false)
+  const [providerCredentialsOpen, setProviderCredentialsOpen] = useState(false)
   const [backupOpen, setBackupOpen] = useState(false)
   const [accessLogOpen, setAccessLogOpen] = useState(false)
   const [usageLimitsOpen, setUsageLimitsOpen] = useState(false)
@@ -443,6 +445,7 @@ export function AppLayout() {
             onTwoFactor={() => setTwoFactorOpen(true)}
             onPasskeys={() => setPasskeysOpen(true)}
             onAccessTokens={() => setAccessTokensOpen(true)}
+            onProviderCredentials={() => setProviderCredentialsOpen(true)}
             localAuthEnabled={localAuthEnabled}
             agentsEnabled={agentsEnabled}
             onBackup={() => setBackupOpen(true)}
@@ -760,6 +763,7 @@ export function AppLayout() {
               onTwoFactor={() => setTwoFactorOpen(true)}
               onPasskeys={() => setPasskeysOpen(true)}
               onAccessTokens={() => setAccessTokensOpen(true)}
+              onProviderCredentials={() => setProviderCredentialsOpen(true)}
               localAuthEnabled={localAuthEnabled}
               onBackup={() => setBackupOpen(true)}
               onAccessLog={() => setAccessLogOpen(true)}
@@ -852,6 +856,10 @@ export function AppLayout() {
         open={accessTokensOpen}
         onClose={() => setAccessTokensOpen(false)}
       />
+      <MyProviderCredentialsDialog
+        open={providerCredentialsOpen}
+        onClose={() => setProviderCredentialsOpen(false)}
+      />
       <BackupDialog open={backupOpen} onClose={() => setBackupOpen(false)} />
       <AccessLogDialog open={accessLogOpen} onClose={() => setAccessLogOpen(false)} />
       <UsageLimitsDialog open={usageLimitsOpen} onClose={() => setUsageLimitsOpen(false)} />
@@ -898,6 +906,7 @@ function UserMenu({
   onTwoFactor,
   onPasskeys,
   onAccessTokens,
+  onProviderCredentials,
   localAuthEnabled,
   onBackup,
   onAccessLog,
@@ -912,6 +921,7 @@ function UserMenu({
   onTwoFactor: () => void
   onPasskeys: () => void
   onAccessTokens: () => void
+  onProviderCredentials?: () => void
   localAuthEnabled: boolean
   onBackup: () => void
   onAccessLog: () => void
@@ -968,6 +978,7 @@ function UserMenu({
           onTwoFactor={onTwoFactor}
           onPasskeys={onPasskeys}
           onAccessTokens={onAccessTokens}
+          onProviderCredentials={onProviderCredentials}
           onBackup={onBackup}
           onAccessLog={onAccessLog}
         />

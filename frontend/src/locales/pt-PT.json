@@ -4553,6 +4553,30 @@
     "workspaceCreatedBy": "Criado por {{email}}",
     "workspaceSearch": "Pesquisar áreas de trabalho"
   },
+  "providerCredentials": {
+    "menu": "Clientes de bancos",
+    "title": "Os seus clientes de fornecedores bancários",
+    "description": "As ligações bancárias que cria, em qualquer workspace, usam o seu próprio cliente. Os outros membros mantêm o deles, ou o do workspace.",
+    "own": "Cliente próprio",
+    "notSet": "Não definido: usa o cliente do workspace",
+    "invalid": "Não pode ser lido",
+    "connections": "As suas ligações: {{count}}",
+    "set": "Definir cliente",
+    "replace": "Substituir",
+    "remove": "Remover",
+    "saved": "Cliente guardado",
+    "removed": "Cliente removido",
+    "cannotStore": "A instância precisa de uma SECRET_KEY com pelo menos 32 caracteres antes de guardar credenciais.",
+    "unreachable": "Não foi possível contactar o fornecedor para verificar as credenciais. Nada foi guardado; tente novamente daqui a pouco.",
+    "pluggy": {
+      "name": "Pluggy",
+      "description": "No plano gratuito do Pluggy, um cliente só acede aos bancos do próprio dono. Defina o seu antes de ligar um banco.",
+      "clientChanged": "Tem ligações Pluggy noutro cliente. Elimine-as primeiro.",
+      "removeTitle": "Remover o seu cliente Pluggy?",
+      "removeDescription": "As suas ligações Pluggy voltarão a usar o cliente do workspace.",
+      "rejected": "O Pluggy recusou este Client ID e Secret. Copie-os novamente do painel do Pluggy."
+    }
+  },
   "categoryLines": {
     "title": "Dividir por categoria",
     "start": "Dividir por categoria",

@@ -6,6 +6,7 @@ import {
   History,
   KeyRound,
   KeySquare,
+  Landmark,
   LockKeyhole,
   ShieldCheck,
 } from 'lucide-react'
@@ -28,6 +29,8 @@ interface AccountSecurityItemsProps {
   onTwoFactor: () => void
   onPasskeys: () => void
   onAccessTokens: () => void
+  /** Open the person's own bank provider clients (ADR F0003); self-hosted only. */
+  onProviderCredentials?: () => void
   onBackup: () => void
   onAccessLog: () => void
 }
@@ -48,6 +51,7 @@ export function AccountSecurityItems({
   onTwoFactor,
   onPasskeys,
   onAccessTokens,
+  onProviderCredentials,
   onBackup,
   onAccessLog,
 }: AccountSecurityItemsProps) {
@@ -102,10 +106,19 @@ export function AccountSecurityItems({
     </DropdownMenuItem>
   )
 
+  // The operator sets the providers up on a hosted instance (ADR 0045).
+  const providerCredentials = onProviderCredentials && (
+    <DropdownMenuItem onClick={onProviderCredentials} className="flex items-center gap-2">
+      <Landmark size={14} />
+      {t('providerCredentials.menu')}
+    </DropdownMenuItem>
+  )
+
   if (!managed) {
     return (
       <>
         {signIn}
+        {providerCredentials}
         {backup}
         {accessLog}
       </>

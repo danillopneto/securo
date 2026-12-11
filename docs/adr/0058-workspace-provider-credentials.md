@@ -1,6 +1,6 @@
 # 0058. A workspace can use its own provider account, set by an instance admin
 
-- Status: Proposed
+- Status: Proposed; extended by [F0003](F0003-a-person-can-use-their-own-provider-account.md) (a person's own account wins for their connections)
 - Date: 2026-11-26
 - Origin: #1945 (issue #1351)
 

@@ -310,6 +310,7 @@ def reencrypt_with(old_keys: Iterable[str]) -> OnCreated:
             "workspace_provider_credentials": await _rewrite_workspace_credentials(
                 conn, agents_value
             ),
+            "user_provider_credentials": await _rewrite_user_credentials(conn, agents_value),
         }
         logger.warning("Re-encrypted saved credentials under the new instance key: %s", counts)
 
@@ -356,6 +357,30 @@ async def _rewrite_workspace_credentials(
                     "WHERE workspace_id = :w AND key = :k"
                 ),
                 {"v": new_value, "w": workspace_id, "k": key},
+            )
+            changed += 1
+    return changed
+
+
+async def _rewrite_user_credentials(
+    conn: AsyncConnection, rewrite: Callable[[str], str | None]
+) -> int:
+    if not await _table_exists(conn, "user_provider_credentials"):
+        return 0
+    rows = (await conn.execute(text(
+        "SELECT user_id, key, value FROM user_provider_credentials"
+        f"{_locking(conn)}"
+    ))).all()
+    changed = 0
+    for user_id, key, value in rows:
+        new_value = rewrite(value)
+        if new_value is not None:
+            await conn.execute(
+                text(
+                    "UPDATE user_provider_credentials SET value = :v "
+                    "WHERE user_id = :u AND key = :k"
+                ),
+                {"v": new_value, "u": user_id, "k": key},
             )
             changed += 1
     return changed

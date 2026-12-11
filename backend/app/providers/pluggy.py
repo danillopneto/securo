@@ -1158,6 +1158,21 @@ class PluggyProvider(BankProvider):
         PluggyProvider._api_keys[credential_key] = (data["apiKey"], now + 7200)
         return data["apiKey"]
 
+    async def verify_credentials(self) -> bool:
+        """Whether Pluggy accepts this client id and secret.
+
+        False when Pluggy refuses them; a network failure or a Pluggy error
+        raises, so a caller can tell "wrong credentials" from "try again".
+        An accepted pair leaves its API key cached, as a first call would.
+        """
+        try:
+            await self._ensure_api_key()
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code in (400, 401, 403):
+                return False
+            raise
+        return True
+
     async def _headers(self) -> dict:
         api_key = await self._ensure_api_key()
         return {

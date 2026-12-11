@@ -248,3 +248,70 @@ async def test_forecast_starts_without_it(client, world):
     start_before = Decimal(str(before.json()["summary"]["starting_liquid_balance"]))
     start_after = Decimal(str(after.json()["summary"]["starting_liquid_balance"]))
     assert start_before - start_after == Decimal("650.00")
+
+
+async def _recurring(client: AsyncClient, headers: dict, account_id: str, description: str) -> None:
+    from datetime import timedelta
+
+    response = await client.post(
+        "/api/recurring-transactions",
+        json={
+            "description": description,
+            "amount": "80.00",
+            "currency": "BRL",
+            "type": "debit",
+            "frequency": "monthly",
+            "start_date": (app_today() + timedelta(days=3)).isoformat(),
+            "account_id": account_id,
+            "auto_generate": False,
+        },
+        headers=headers,
+    )
+    assert response.status_code == 201, response.text
+
+
+async def test_upcoming_transactions_leave_it_out_unless_named(client, world):
+    """The dashboard's upcoming list and the month drill-down read projected
+    rows; a recurring bill on a tracked account is not one of the viewer's."""
+    from datetime import timedelta
+
+    await _recurring(client, world["owner"], world["mine"], "Internet")
+    await _recurring(client, world["owner"], world["hers"], "Gym")
+    await _track_only(client, world["owner"], world["hers"])
+    window = {
+        "from": (app_today() + timedelta(days=1)).isoformat(),
+        "to": (app_today() + timedelta(days=40)).isoformat(),
+    }
+
+    async def upcoming(headers: dict, **extra) -> set[str]:
+        response = await client.get(
+            "/api/dashboard/projected-transactions", params={**window, **extra}, headers=headers
+        )
+        assert response.status_code == 200, response.text
+        return {row["description"] for row in response.json()}
+
+    assert await upcoming(world["owner"]) == {"Internet"}
+    # Its own page names it, and still shows what is coming.
+    assert await upcoming(world["owner"], account_id=world["hers"]) == {"Gym"}
+    assert await upcoming(world["partner"]) == {"Internet", "Gym"}
+
+
+async def test_calendar_leaves_out_its_upcoming_bills(client, world):
+    from datetime import timedelta
+
+    await _recurring(client, world["owner"], world["hers"], "Gym")
+    await _track_only(client, world["owner"], world["hers"])
+    month = (app_today() + timedelta(days=3)).replace(day=1).isoformat()
+
+    async def projected(headers: dict) -> set[str]:
+        response = await client.get("/api/transactions/calendar", params={"month": month}, headers=headers)
+        assert response.status_code == 200, response.text
+        return {
+            item["description"]
+            for day in response.json()["days"]
+            for item in day["items"]
+            if item["kind"] == "projected"
+        }
+
+    assert "Gym" not in await projected(world["owner"])
+    assert "Gym" in await projected(world["partner"])

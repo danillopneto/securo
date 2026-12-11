@@ -605,6 +605,8 @@ async def _project_recurring_items(
             RecurringTransaction.is_active == True,
             RecurringTransaction.start_date < end + timedelta(days=MAX_EFFECTIVE_SHIFT_DAYS),
             Account.is_closed == False,
+            # Like the actual rows: not an account the viewer only tracks (ADR F0001).
+            counts_for_viewer(RecurringTransaction.account_id),
         )
         .options(
             selectinload(RecurringTransaction.account),

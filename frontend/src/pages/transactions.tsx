@@ -1341,6 +1341,13 @@ export default function TransactionsPage() {
     )
   }
 
+  // The other side of a transfer, named like every other account when it is
+  // in the loaded list; the server's name otherwise.
+  const counterpartName = (counterpart: { account_id: string; account_name: string }) => {
+    const account = accountById.get(counterpart.account_id)
+    return account ? getAccountName(account) : counterpart.account_name
+  }
+
   const renderDescriptionCell = (tx: Transaction) => {
     const showInlineDate = !grid.isVisible('date')
     const showInlineNotes = !grid.isVisible('notes')
@@ -1449,10 +1456,10 @@ export default function TransactionsPage() {
                   <Link
                     to={`/accounts/${tx.transfer_counterpart.account_id}`}
                     onClick={(e) => e.stopPropagation()}
-                    title={tx.transfer_counterpart.account_name}
+                    title={counterpartName(tx.transfer_counterpart)}
                     className="normal-case tracking-normal font-medium max-w-[180px] truncate hover:underline"
                   >
-                    {tx.transfer_counterpart.account_name}
+                    {counterpartName(tx.transfer_counterpart)}
                   </Link>
                 )}
                 <span className="shrink-0" title={t('transactions.transferTooltip')}><HelpCircle className="h-3 w-3 text-blue-400" /></span>
@@ -1953,6 +1960,7 @@ export default function TransactionsPage() {
                     key={tx.id}
                     tx={tx}
                     account={tx.account_id ? accountById.get(tx.account_id) : undefined}
+                    counterpartAccount={tx.transfer_counterpart ? accountById.get(tx.transfer_counterpart.account_id) : undefined}
                     groupName={tx.group_id ? groupNameById.get(tx.group_id) : undefined}
                     selected={selectedIds.has(tx.id)}
                     selectable={canWrite && !tx.is_shared}

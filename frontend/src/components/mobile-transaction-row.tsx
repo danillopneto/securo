@@ -24,6 +24,8 @@ function hasWordBreaks(text: string): boolean {
 interface MobileTransactionRowProps {
   tx: Transaction
   account: Account | undefined
+  // The other side of a transfer, when it is in the loaded account list.
+  counterpartAccount?: Account
   groupName: string | undefined
   selected: boolean
   selectable: boolean
@@ -52,6 +54,7 @@ interface MobileTransactionRowProps {
 export function MobileTransactionRow({
   tx,
   account,
+  counterpartAccount,
   groupName,
   selected,
   selectable,
@@ -253,7 +256,7 @@ export function MobileTransactionRow({
                 <>
                   <ArrowLeftRight className="h-3 w-3 text-blue-600 shrink-0" aria-hidden="true" />
                   <span className="text-xs text-muted-foreground truncate">
-                    {tx.transfer_counterpart.account_name}
+                    {counterpartAccount ? getAccountName(counterpartAccount) : tx.transfer_counterpart.account_name}
                   </span>
                 </>
               )}

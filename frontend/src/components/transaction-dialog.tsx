@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useId, useMemo, useRef, useContext } from 'react'
-import { getAccountLabel, getAccountName, sortAccountsByDisplayName } from '@/lib/account-utils'
+import { getAccountBaseName, getAccountLabel, getAccountName, sortAccountsByDisplayName } from '@/lib/account-utils'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
@@ -1623,7 +1623,7 @@ function TransactionForm({
                       />
                       <span className="min-w-0 wrap-anywhere">
                         <span>{getAccountLabel(sourceAccount)}</span>
-                        {sourceAccount.institution_name && sourceAccount.institution_name !== getAccountName(sourceAccount) && (
+                        {sourceAccount.institution_name && sourceAccount.institution_name !== getAccountBaseName(sourceAccount) && (
                           <>
                             <span aria-hidden="true" className="text-muted-foreground"> · </span>
                             <span className="text-muted-foreground">{sourceAccount.institution_name}</span>
@@ -2609,7 +2609,7 @@ function MortgagePaymentEditor({
         return (
           <div key={loan.id} className="rounded-md bg-muted/40 p-3 space-y-2">
             <div className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
-              <span>{loan.display_name || loan.name}</span>
+              <span>{getAccountName(loan)}</span>
               {propertyName ? (
                 <span className="text-xs font-normal text-muted-foreground">· {propertyName}</span>
               ) : loanKindLabel ? (

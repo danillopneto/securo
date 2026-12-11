@@ -1,6 +1,22 @@
 import type { Account } from '@/types'
 
-export function getAccountName(account: { name: string; display_name?: string | null }): string {
+/**
+ * The name users see for an account: the name they gave it, else the bank's.
+ * In a workspace with more than one member the backend also sends the first
+ * name of whoever created it, appended as "Nubank (Ana)" so two people's
+ * accounts at the same bank can be told apart.
+ */
+export function getAccountName(account: {
+  name: string
+  display_name?: string | null
+  owner_name?: string | null
+}): string {
+  const name = getAccountBaseName(account)
+  return account.owner_name ? `${name} (${account.owner_name})` : name
+}
+
+/** The account's own name, without the creator's first name. */
+export function getAccountBaseName(account: { name: string; display_name?: string | null }): string {
   return account.display_name ?? account.name
 }
 
@@ -91,7 +107,7 @@ export function sumAccountsTotal(
  * The input is never mutated, which keeps React Query's cached account list intact.
  */
 export function sortAccountsByDisplayName<
-  T extends { name: string; display_name?: string | null },
+  T extends { name: string; display_name?: string | null; owner_name?: string | null },
 >(accounts: readonly T[]): T[] {
   return [...accounts].sort((left, right) =>
     getAccountName(left).localeCompare(getAccountName(right), undefined, {
@@ -141,6 +157,7 @@ export function formatAccountMask(account: { masked_number?: string | null }): s
 export function getAccountLabel(account: {
   name: string
   display_name?: string | null
+  owner_name?: string | null
   masked_number?: string | null
 }): string {
   const name = getAccountName(account)

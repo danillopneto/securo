@@ -12,6 +12,7 @@
  *  you see is what we ship with whatever you changed applied over it, so a
  *  rule you never touched keeps improving when we improve it.
  */
+import { getAccountName } from '@/lib/account-utils'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -649,7 +650,7 @@ function RuleEditor({ open, node, rule, onClose }: EditorProps) {
               t('reconciliation.field.accounts'),
               null,
               <MultiPicker
-                options={accountList.map((a) => ({ id: a.id, label: a.name }))}
+                options={accountList.map((a) => ({ id: a.id, label: getAccountName(a) }))}
                 selected={when.accounts?.in ?? []}
                 onChange={(ids) =>
                   setWhen({ ...when, accounts: ids.length ? { in: ids } : undefined })

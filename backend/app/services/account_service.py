@@ -54,6 +54,7 @@ from app.services._query_filters import (
     with_category_lines,
 )
 from app.services import account_logo_service, loan_schedule, mortgage_service
+from app.services.account_owner_service import owner_first_names
 from app.services.credit_card_service import (
     apply_effective_date,
     bill_purchase_window,
@@ -443,9 +444,10 @@ async def get_accounts(session: AsyncSession, workspace_id: uuid.UUID, include_c
     query = _accounts_with_balances_query(
         workspace_id, account_ids, app_today()
     ).order_by(Account.name)
-    result = await session.execute(query)
+    rows = (await session.execute(query)).all()
     # Listed with its balance either way; only the viewer's totals skip it.
     tracked = await tracking_only_account_ids(session)
+    owners = await owner_first_names(session, workspace_id, (row[0].user_id for row in rows))
     return [
             serialize_account(
                 acc,
@@ -456,6 +458,7 @@ async def get_accounts(session: AsyncSession, workspace_id: uuid.UUID, include_c
                 open_bill_total=open_bill_total,
                 balance_date=balance_date,
                 tracking_only=acc.id in tracked,
+                owner_name=owners.get(acc.user_id),
             )
             for (
                 acc,
@@ -465,7 +468,7 @@ async def get_accounts(session: AsyncSession, workspace_id: uuid.UUID, include_c
                 future_charges,
                 open_bill_total,
                 balance_date,
-            ) in result.all()
+            ) in rows
         ]
 
 
@@ -490,6 +493,7 @@ async def get_account_with_balances(
         open_bill_total=open_bill_total,
         balance_date=balance_date,
         tracking_only=acc.id in await tracking_only_account_ids(session),
+        owner_name=(await owner_first_names(session, workspace_id, [acc.user_id])).get(acc.user_id),
     )
 
 
@@ -525,6 +529,7 @@ def serialize_account(
     open_bill_total: Optional[Decimal] = None,
     balance_date: Optional[_Date] = None,
     tracking_only: bool = False,
+    owner_name: Optional[str] = None,
 ) -> dict:
     # Connected credit cards and loans store positive for debt → negate.
     # Manual accounts: transaction math already gives correct sign.
@@ -593,6 +598,9 @@ def serialize_account(
         "logo_id": acc.logo_id,
         # The viewer only tracks it: shown, never in their totals (ADR F0001).
         "tracking_only": tracking_only,
+        # First name of whoever created it, only in a workspace with more
+        # than one member (account_owner_service).
+        "owner_name": owner_name,
         "balance_date": balance_date,
         "available_credit": None,
         "next_close_date": None,

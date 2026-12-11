@@ -37,6 +37,7 @@ from app.services import (
     account_view_preference_service,
     reserved_investment_service,
 )
+from app.services.account_owner_service import owner_first_names
 from app.services.workspace_status_service import account_write_refusal, write_hold
 from app.services.fx_rate_service import _resolve_rate
 
@@ -349,7 +350,10 @@ async def create_account(
         account = await account_service.create_account(session, ctx.workspace.id, ctx.user_id, data)
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
-    return account_service.serialize_account(account, None, None)
+    owners = await owner_first_names(session, ctx.workspace.id, [account.user_id])
+    return account_service.serialize_account(
+        account, None, None, owner_name=owners.get(account.user_id)
+    )
 
 
 @router.patch("/{account_id}", response_model=AccountRead)

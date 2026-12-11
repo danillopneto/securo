@@ -1,12 +1,47 @@
 import { describe, expect, it } from 'vitest'
 import {
   countedAccounts,
+  getAccountBaseName,
+  getAccountLabel,
+  getAccountName,
   sidebarAccountBalance,
   sidebarAccounts,
   sortAccountsByAbsoluteBalance,
   sortAccountsByDisplayName,
   sumAccountsTotal,
 } from './account-utils'
+
+describe('getAccountName', () => {
+  it("appends the creator's first name when the backend sends one", () => {
+    expect(getAccountName({ name: 'Nubank', display_name: null, owner_name: 'Ana' })).toBe('Nubank (Ana)')
+    expect(getAccountName({ name: 'NU PAGAMENTOS', display_name: 'Nubank', owner_name: 'Ana' })).toBe(
+      'Nubank (Ana)',
+    )
+  })
+
+  it('reads as before without one', () => {
+    expect(getAccountName({ name: 'Nubank', display_name: null, owner_name: null })).toBe('Nubank')
+    expect(getAccountName({ name: 'Nubank', display_name: 'Conta' })).toBe('Conta')
+  })
+
+  it('keeps the base name free of the owner', () => {
+    expect(getAccountBaseName({ name: 'Nubank', display_name: null })).toBe('Nubank')
+  })
+})
+
+describe('getAccountLabel', () => {
+  it('puts the mask after the owner on an unnamed account', () => {
+    expect(
+      getAccountLabel({ name: 'Nubank', display_name: null, owner_name: 'Ana', masked_number: '1234' }),
+    ).toBe('Nubank (Ana) •••• 1234')
+  })
+
+  it('keeps the owner on a renamed account, which drops the mask', () => {
+    expect(
+      getAccountLabel({ name: 'NU', display_name: 'Nubank', owner_name: 'Bruno', masked_number: '1234' }),
+    ).toBe('Nubank (Bruno)')
+  })
+})
 
 describe('sortAccountsByDisplayName', () => {
   it('orders accounts by display name when present and falls back to name', () => {

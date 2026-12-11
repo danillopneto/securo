@@ -165,6 +165,12 @@ export default function GoalsPage() {
     queryFn: () => accountsApi.list(),
   })
 
+  // The goal's account, named like everywhere else when it is loaded.
+  const goalAccountName = (goal: { account_id?: string | null; account_name?: string | null }) => {
+    const account = goal.account_id ? accountsList?.find((a) => a.id === goal.account_id) : undefined
+    return account ? getAccountName(account) : goal.account_name
+  }
+
   const { data: assetsList } = useQuery({
     queryKey: ['assets'],
     queryFn: () => assetsApi.list(),
@@ -387,7 +393,7 @@ export default function GoalsPage() {
                           <span>{t('goals.noTargetDate')}</span>
                         )}
                         {goal.account_name && (
-                          <span>{goal.account_name}</span>
+                          <span>{goalAccountName(goal)}</span>
                         )}
                         {goal.asset_name && (
                           <span>{goal.asset_name}</span>

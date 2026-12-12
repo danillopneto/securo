@@ -5740,6 +5740,9 @@
     "periodTotal": "Suma za okres",
     "average": "Średnia miesięczna",
     "averageHint": "Średnia z zamkniętych miesięcy",
-    "chartLabel": "Suma według miesięcy"
+    "chartLabel": "Suma według miesięcy",
+    "detailsHint": "Kliknij miesiąc, aby zobaczyć jego transakcje.",
+    "monthDetails": "Transakcje z {{month}}",
+    "noTransactions": "Brak transakcji w tym miesiącu."
   }
 }

@@ -5560,6 +5560,9 @@
     "periodTotal": "期间合计",
     "average": "月平均",
     "averageHint": "已结束月份的平均值",
-    "chartLabel": "每月合计"
+    "chartLabel": "每月合计",
+    "detailsHint": "点击某个月份即可查看其交易。",
+    "monthDetails": "{{month}} 的交易",
+    "noTransactions": "本月没有交易。"
   }
 }

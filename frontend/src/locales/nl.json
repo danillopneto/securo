@@ -5562,6 +5562,9 @@
     "periodTotal": "Totaal over de periode",
     "average": "Maandgemiddelde",
     "averageHint": "Gemiddelde van de afgesloten maanden",
-    "chartLabel": "Totaal per maand"
+    "chartLabel": "Totaal per maand",
+    "detailsHint": "Klik op een maand om de transacties te zien.",
+    "monthDetails": "Transacties van {{month}}",
+    "noTransactions": "Geen transacties in deze maand."
   }
 }

@@ -5560,6 +5560,9 @@
     "periodTotal": "Total for the period",
     "average": "Monthly average",
     "averageHint": "Average of the closed months",
-    "chartLabel": "Total by month"
+    "chartLabel": "Total by month",
+    "detailsHint": "Click a month to see its transactions.",
+    "monthDetails": "Transactions of {{month}}",
+    "noTransactions": "No transactions in this month."
   }
 }

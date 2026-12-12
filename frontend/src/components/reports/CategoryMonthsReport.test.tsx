@@ -131,4 +131,63 @@ describe('CategoryMonthsReport', () => {
     await user.click(screen.getByRole('checkbox', { name: t('categoryMonths.allAccounts') }))
     expect(JSON.parse(localStorage.getItem(categoryMonthsSettingsKey(null)) ?? '{}')).toMatchObject({ accountIds: [] })
   })
+
+  it('opens a month under its row with the transactions behind it, and closes it again', async () => {
+    storeSettings({ categoryIds: ['div'], accountIds: ['acc-1'], months: 12 })
+    api.get.mockImplementation((url: string) =>
+      Promise.resolve({
+        data: url.endsWith('/transactions')
+          ? {
+              currency: 'USD',
+              month: '2026-08',
+              items: [
+                { transaction_id: 't1', date: '2026-08-15', description: 'ACME dividend', account_id: 'acc-1', account_name: 'Checking', category_id: 'div', amount: '22.00' },
+                { transaction_id: 't2', date: '2026-08-15', description: 'Tax withheld', account_id: 'acc-1', account_name: 'Checking', category_id: 'div', amount: '-2.00' },
+              ],
+              total: '20.00',
+            }
+          : report,
+      }),
+    )
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    renderWithProviders(<Tab />)
+
+    const august = await screen.findByRole('button', { name: 'August 2026' })
+    expect(august).toHaveAttribute('aria-expanded', 'false')
+    await user.click(august)
+
+    expect(august).toHaveAttribute('aria-expanded', 'true')
+    const detail = await screen.findByRole('region', {
+      name: t('categoryMonths.monthDetails', { month: 'August 2026' }),
+    })
+    expect(await within(detail).findByText('ACME dividend')).toBeInTheDocument()
+    expect(within(detail).getByText('Tax withheld')).toBeInTheDocument()
+    expect(within(detail).getByText('-$2.00')).toBeInTheDocument()
+    // Named as everywhere else: with the owner's name.
+    expect(within(detail).getAllByText('Checking (Ana)')).toHaveLength(2)
+    expect(api.get).toHaveBeenCalledWith('/reports/category-months/transactions', expect.objectContaining({
+      params: { month: '2026-08', category_ids: ['div'], account_ids: ['acc-1'] },
+    }))
+
+    await user.click(august)
+    expect(august).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('region')).not.toBeInTheDocument()
+  })
+
+  it('says so when a month has no transactions', async () => {
+    storeSettings({ categoryIds: ['div'], accountIds: [], months: 12 })
+    api.get.mockImplementation((url: string) =>
+      Promise.resolve({
+        data: url.endsWith('/transactions')
+          ? { currency: 'USD', month: '2026-07', items: [], total: '0' }
+          : report,
+      }),
+    )
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    renderWithProviders(<Tab />)
+
+    await user.click(await screen.findByRole('button', { name: 'July 2026' }))
+
+    expect(await screen.findByText(t('categoryMonths.noTransactions'))).toBeInTheDocument()
+  })
 })

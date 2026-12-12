@@ -5560,6 +5560,9 @@
     "periodTotal": "Az időszak összesen",
     "average": "Havi átlag",
     "averageHint": "A lezárt hónapok átlaga",
-    "chartLabel": "Összesen havonta"
+    "chartLabel": "Összesen havonta",
+    "detailsHint": "Kattintson egy hónapra a tranzakciói megtekintéséhez.",
+    "monthDetails": "{{month}} tranzakciói",
+    "noTransactions": "Ebben a hónapban nincs tranzakció."
   }
 }

@@ -5774,6 +5774,9 @@
     "periodTotal": "Spolu za obdobie",
     "average": "Mesačný priemer",
     "averageHint": "Priemer uzavretých mesiacov",
-    "chartLabel": "Spolu po mesiacoch"
+    "chartLabel": "Spolu po mesiacoch",
+    "detailsHint": "Kliknutím na mesiac zobrazíte jeho transakcie.",
+    "monthDetails": "Transakcie za {{month}}",
+    "noTransactions": "V tomto mesiaci nie sú žiadne transakcie."
   }
 }

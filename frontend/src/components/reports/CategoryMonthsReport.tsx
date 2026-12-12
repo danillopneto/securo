@@ -1,9 +1,9 @@
 // The categories-by-month tab (ADR F0004): the chosen categories' net amount per
 // month, across every account of the workspace, tracked ones included.
-import { useMemo } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { AlertCircle, SlidersHorizontal } from 'lucide-react'
+import { AlertCircle, ChevronRight, SlidersHorizontal } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { accounts as accountsApi, categories as categoriesApi } from '@/lib/api'
 import { extractApiError } from '@/lib/api-errors'
@@ -14,8 +14,11 @@ import type { CategoryMonthsState } from '@/hooks/use-category-months-state'
 import { cn } from '@/lib/utils'
 import {
   CATEGORY_MONTHS_OPTIONS,
+  fetchCategoryMonthTransactions,
   fetchCategoryMonthsReport,
   monthlyAverage,
+  type CategoryMonthsRow,
+  type CategoryMonthsSettings,
 } from '@/lib/category-months'
 import { useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
@@ -139,6 +142,100 @@ export function CategoryMonthsControls({ state }: { state: CategoryMonthsState }
   )
 }
 
+/** The rows behind one month, shown under it in the table. */
+function CategoryMonthDetail({
+  month,
+  settings,
+  categories,
+  money,
+}: {
+  month: string
+  settings: CategoryMonthsSettings
+  categories: CategoryMonthsRow[]
+  money: (value: number | string) => string
+}) {
+  const { t, i18n } = useTranslation()
+  const dateLocale = i18n.resolvedLanguage ?? i18n.language
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ['reports', 'category_months', 'transactions', month, settings],
+    queryFn: () => fetchCategoryMonthTransactions(month, settings),
+  })
+  const byId = useMemo(() => new Map(categories.map((row) => [row.category_id, row])), [categories])
+  // Accounts are named as everywhere else (display name, then the owner's);
+  // the name the API sends is the fallback for one the list doesn't carry.
+  const { data: accountList = [] } = useQuery({ queryKey: ['accounts'], queryFn: () => accountsApi.list() })
+  const accountNames = useMemo(
+    () => new Map(accountList.map((account) => [account.id, getAccountName(account)])),
+    [accountList],
+  )
+  // With a single category every row would repeat it.
+  const showCategory = categories.length > 1
+
+  if (isError) {
+    return (
+      <div className="flex items-center gap-3 px-4 py-3 text-sm text-rose-700 dark:text-rose-300">
+        <AlertCircle size={16} className="shrink-0" />
+        <span className="truncate">{extractApiError(error, t('reports.loadError'))}</span>
+        <button type="button" onClick={() => refetch()} className="shrink-0 font-semibold hover:underline">
+          {t('common.retry')}
+        </button>
+      </div>
+    )
+  }
+  if (isLoading || !data) {
+    return (
+      <div className="space-y-2 px-4 py-3">
+        {Array.from({ length: 3 }, (_, i) => (
+          <Skeleton key={i} className="h-6 w-full" />
+        ))}
+      </div>
+    )
+  }
+  if (data.items.length === 0) {
+    return <p className="px-4 py-3 text-sm text-muted-foreground">{t('categoryMonths.noTransactions')}</p>
+  }
+  return (
+    <ul className="divide-y divide-border">
+      {data.items.map((item) => {
+        const category = byId.get(item.category_id)
+        const amount = Number(item.amount)
+        const [y, m, d] = item.date.split('-').map(Number)
+        return (
+          <li
+            key={`${item.transaction_id}-${item.category_id}`}
+            className="flex items-center gap-3 px-4 py-2 text-sm"
+          >
+            <span className="w-14 shrink-0 tabular-nums text-muted-foreground">
+              {new Date(y, m - 1, d).toLocaleDateString(dateLocale, { day: '2-digit', month: 'short' })}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-foreground">{item.description}</span>
+              <span className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
+                {showCategory && category && (
+                  <>
+                    <CategoryIcon icon={category.icon} color={category.color} size="xs" />
+                    <span className="truncate">{category.label}</span>
+                    <span aria-hidden="true">·</span>
+                  </>
+                )}
+                <span className="truncate">{accountNames.get(item.account_id) ?? item.account_name}</span>
+              </span>
+            </span>
+            <span
+              className={cn(
+                'shrink-0 tabular-nums font-medium',
+                amount < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400',
+              )}
+            >
+              {money(item.amount)}
+            </span>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 export function CategoryMonthsReport({ state }: { state: CategoryMonthsState }) {
   const { t, i18n } = useTranslation()
   const locale = useDisplayLocale()
@@ -147,6 +244,9 @@ export function CategoryMonthsReport({ state }: { state: CategoryMonthsState }) 
   const { user } = useAuth()
   const { month, settings } = state
   const hasCategories = settings.categoryIds.length > 0
+  // The month whose transactions are open under it in the table.
+  const [expanded, setExpanded] = useState<string | null>(null)
+  const toggleMonth = (key: string) => setExpanded((open) => (open === key ? null : key))
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['reports', 'category_months', month, settings],
@@ -206,7 +306,9 @@ export function CategoryMonthsReport({ state }: { state: CategoryMonthsState }) 
 
   return (
     <div className="space-y-4">
-      <p className="text-xs text-muted-foreground">{t('categoryMonths.note')}</p>
+      <p className="text-xs text-muted-foreground">
+        {t('categoryMonths.note')} {t('categoryMonths.detailsHint')}
+      </p>
 
       <div className="grid grid-cols-2 gap-3">
         <div className="bg-card rounded-xl border border-border shadow-sm px-4 py-3">
@@ -241,7 +343,22 @@ export function CategoryMonthsReport({ state }: { state: CategoryMonthsState }) 
                   return key ? capitalize(monthLabel(key, dateLocale)) : ''
                 }}
               />
-              <Bar dataKey="value" name={t('categoryMonths.total')} radius={[4, 4, 0, 0]}>
+              <Bar
+                dataKey="value"
+                name={t('categoryMonths.total')}
+                radius={[4, 4, 0, 0]}
+                className="cursor-pointer"
+                onClick={(entry: { payload?: { key?: string } }) => {
+                  const key = entry?.payload?.key
+                  if (!key) return
+                  setExpanded(key)
+                  // The table is below the chart: bring the opened month into view.
+                  requestAnimationFrame(() =>
+                    document.getElementById(`category-months-detail-${key}`)
+                      ?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }),
+                  )
+                }}
+              >
                 {chartData.map((entry) => (
                   <Cell key={entry.key} fill={entry.value < 0 ? 'rgb(244 63 94)' : 'rgb(16 185 129)'} />
                 ))}
@@ -270,19 +387,63 @@ export function CategoryMonthsReport({ state }: { state: CategoryMonthsState }) 
             </tr>
           </thead>
           <tbody>
-            {tableIndexes.map((i) => (
-              <tr key={data.months[i]} className="border-t border-border hover:bg-muted/30 transition-colors">
-                <th scope="row" className="sticky start-0 z-[1] bg-card px-4 py-2 text-start font-normal whitespace-nowrap">
-                  {capitalize(monthLabel(data.months[i], dateLocale))}
-                </th>
-                {data.rows.map((row) => (
-                  <td key={row.category_id} className="px-3 py-2 text-end tabular-nums whitespace-nowrap">
-                    {money(row.values[i])}
-                  </td>
-                ))}
-                <td className="px-4 py-2 text-end font-semibold tabular-nums whitespace-nowrap">{money(data.totals[i])}</td>
-              </tr>
-            ))}
+            {tableIndexes.map((i) => {
+              const key = data.months[i]
+              const label = capitalize(monthLabel(key, dateLocale))
+              const open = expanded === key
+              const detailId = `category-months-detail-${key}`
+              return (
+                <Fragment key={key}>
+                  <tr
+                    onClick={() => toggleMonth(key)}
+                    className={cn(
+                      'border-t border-border cursor-pointer hover:bg-muted/30 transition-colors',
+                      open && 'bg-muted/30',
+                    )}
+                  >
+                    <th scope="row" className="sticky start-0 z-[1] bg-card px-4 py-2 text-start font-normal whitespace-nowrap">
+                      <button
+                        type="button"
+                        aria-expanded={open}
+                        aria-controls={open ? detailId : undefined}
+                        onClick={(event) => {
+                          // The row toggles too; one click, one toggle.
+                          event.stopPropagation()
+                          toggleMonth(key)
+                        }}
+                        className="inline-flex items-center gap-1.5 hover:text-foreground"
+                      >
+                        <ChevronRight
+                          size={14}
+                          aria-hidden="true"
+                          className={cn('shrink-0 text-muted-foreground transition-transform', open && 'rotate-90')}
+                        />
+                        {label}
+                      </button>
+                    </th>
+                    {data.rows.map((row) => (
+                      <td key={row.category_id} className="px-3 py-2 text-end tabular-nums whitespace-nowrap">
+                        {money(row.values[i])}
+                      </td>
+                    ))}
+                    <td className="px-4 py-2 text-end font-semibold tabular-nums whitespace-nowrap">{money(data.totals[i])}</td>
+                  </tr>
+                  {open && (
+                    <tr className="bg-muted/20">
+                      <td colSpan={data.rows.length + 2} className="p-0">
+                        <section
+                          id={detailId}
+                          aria-label={t('categoryMonths.monthDetails', { month: label })}
+                          className="sticky start-0 max-w-[100vw] border-s-2 border-primary/40"
+                        >
+                          <CategoryMonthDetail month={key} settings={settings} categories={data.rows} money={money} />
+                        </section>
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              )
+            })}
           </tbody>
           <tfoot>
             <tr className="border-t-2 border-border">

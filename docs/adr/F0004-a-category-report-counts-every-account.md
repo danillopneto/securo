@@ -17,6 +17,7 @@ A **Categories by month** report, its own tab on the reports page, sums the cate
 - **Every account**: the accounts the viewer only tracks count, so it reads `Transaction` directly instead of `counts_as_user_pnl`. The tab can narrow it to some accounts.
 - **Ignored rows stay out**, as in every other total: a duplicate is ignored, and so is money that never reaches an account (a savings box's earnings, already inside the asset F0002 mirrors). An ignored category reads nothing, and the tab does not offer one.
 - **Like the statement otherwise**: posted rows only, no opening balances, nothing dated after today, closed accounts keep their history, amounts in the viewer's currency.
+- **The rows behind a month**: clicking a month in the table (or its bar in the chart) opens its transactions under it. They come from `GET /api/reports/category-months/transactions`, read through the same filters as the totals (`_row_filters`), not from the transaction list: that list leaves out the accounts the viewer only tracks, and its P/L filter would also drop rows the report counts. Each item is one row's part in one chosen category, so the detail adds up to the month's value.
 - **Where**: `GET /api/reports/category-months` (`backend/app/api/category_months.py`, `backend/app/services/category_months_service.py`), read-only on `current_workspace`; access tokens reach it through the `reports` scope, whose prefix covers it. The tab is `frontend/src/components/reports/CategoryMonthsReport.tsx`, with its state in `frontend/src/hooks/use-category-months-state.ts` and its request and types in `frontend/src/lib/category-months.ts`, kept out of the shared `api.ts` and `types/index.ts` so upstream merges touch fewer lines.
 
 ## Consequences
@@ -27,6 +28,6 @@ A **Categories by month** report, its own tab on the reports page, sums the cate
 
 ## Enforced by
 
-- `backend/tests/test_category_months.py`: tracked accounts count; ignored rows and ignored categories do not; debits net; pending rows, opening balances and rows after today stay out; the account filter; split rows; a category from another workspace reads nothing.
-- `frontend/src/components/reports/CategoryMonthsReport.test.tsx`: the request, the table, the average of closed months, the options, and the tab waiting in the library.
+- `backend/tests/test_category_months.py`: tracked accounts count; ignored rows and ignored categories do not; debits net; pending rows, opening balances and rows after today stay out; the account filter; split rows; a category from another workspace reads nothing; a month's detail lists the same rows its total counts.
+- `frontend/src/components/reports/CategoryMonthsReport.test.tsx`: the request, the table, opening a month's transactions, the average of closed months, the options, and the tab waiting in the library.
 - `backend/tests/api_contract/baseline.json`.

@@ -5583,6 +5583,9 @@
     "periodTotal": "Total no período",
     "average": "Média mensal",
     "averageHint": "Média dos meses já fechados",
-    "chartLabel": "Total por mês"
+    "chartLabel": "Total por mês",
+    "detailsHint": "Clique num mês para ver as transações.",
+    "monthDetails": "Transações de {{month}}",
+    "noTransactions": "Nenhuma transação neste mês."
   }
 }

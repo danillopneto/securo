@@ -5561,6 +5561,9 @@
     "periodTotal": "Summe im Zeitraum",
     "average": "Monatsdurchschnitt",
     "averageHint": "Durchschnitt der abgeschlossenen Monate",
-    "chartLabel": "Summe pro Monat"
+    "chartLabel": "Summe pro Monat",
+    "detailsHint": "Klicken Sie auf einen Monat, um seine Buchungen zu sehen.",
+    "monthDetails": "Buchungen im {{month}}",
+    "noTransactions": "Keine Buchungen in diesem Monat."
   }
 }

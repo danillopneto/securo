@@ -5790,6 +5790,9 @@
     "periodTotal": "Celkem za období",
     "average": "Měsíční průměr",
     "averageHint": "Průměr uzavřených měsíců",
-    "chartLabel": "Celkem po měsících"
+    "chartLabel": "Celkem po měsících",
+    "detailsHint": "Kliknutím na měsíc zobrazíte jeho transakce.",
+    "monthDetails": "Transakce za {{month}}",
+    "noTransactions": "V tomto měsíci nejsou žádné transakce."
   }
 }

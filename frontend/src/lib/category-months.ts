@@ -23,6 +23,25 @@ export interface CategoryMonthsResponse {
   total: string
 }
 
+/** One row behind a month: its part in one chosen category. */
+export interface CategoryMonthTransaction {
+  transaction_id: string
+  date: string
+  description: string
+  account_id: string
+  account_name: string
+  category_id: string
+  /** Signed, in the primary currency: credits positive, debits negative. */
+  amount: string
+}
+
+export interface CategoryMonthTransactionsResponse {
+  currency: string
+  month: string
+  items: CategoryMonthTransaction[]
+  total: string
+}
+
 export const CATEGORY_MONTHS_OPTIONS = [6, 12, 24] as const
 
 export interface CategoryMonthsSettings {
@@ -79,6 +98,22 @@ export async function fetchCategoryMonthsReport(
       ...(settings.accountIds.length > 0 ? { account_ids: settings.accountIds } : {}),
     },
     // Repeated `category_ids=a&category_ids=b`, as FastAPI's list params expect.
+    paramsSerializer: { indexes: null },
+  })
+  return data
+}
+
+/** The rows behind one month ("YYYY-MM"), read with the report's own rules so they add up to its total. */
+export async function fetchCategoryMonthTransactions(
+  month: string,
+  settings: CategoryMonthsSettings,
+): Promise<CategoryMonthTransactionsResponse> {
+  const { data } = await api.get('/reports/category-months/transactions', {
+    params: {
+      month,
+      category_ids: settings.categoryIds,
+      ...(settings.accountIds.length > 0 ? { account_ids: settings.accountIds } : {}),
+    },
     paramsSerializer: { indexes: null },
   })
   return data

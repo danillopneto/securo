@@ -161,6 +161,13 @@ function CategoryMonthDetail({
     queryFn: () => fetchCategoryMonthTransactions(month, settings),
   })
   const byId = useMemo(() => new Map(categories.map((row) => [row.category_id, row])), [categories])
+  // Accounts are named as everywhere else (display name, then the owner's);
+  // the name the API sends is the fallback for one the list doesn't carry.
+  const { data: accountList = [] } = useQuery({ queryKey: ['accounts'], queryFn: () => accountsApi.list() })
+  const accountNames = useMemo(
+    () => new Map(accountList.map((account) => [account.id, getAccountName(account)])),
+    [accountList],
+  )
   // With a single category every row would repeat it.
   const showCategory = categories.length > 1
 
@@ -211,7 +218,7 @@ function CategoryMonthDetail({
                     <span aria-hidden="true">·</span>
                   </>
                 )}
-                <span className="truncate">{item.account_name}</span>
+                <span className="truncate">{accountNames.get(item.account_id) ?? item.account_name}</span>
               </span>
             </span>
             <span

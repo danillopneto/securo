@@ -163,6 +163,8 @@ describe('CategoryMonthsReport', () => {
     expect(await within(detail).findByText('ACME dividend')).toBeInTheDocument()
     expect(within(detail).getByText('Tax withheld')).toBeInTheDocument()
     expect(within(detail).getByText('-$2.00')).toBeInTheDocument()
+    // Named as everywhere else: with the owner's name.
+    expect(within(detail).getAllByText('Checking (Ana)')).toHaveLength(2)
     expect(api.get).toHaveBeenCalledWith('/reports/category-months/transactions', expect.objectContaining({
       params: { month: '2026-08', category_ids: ['div'], account_ids: ['acc-1'] },
     }))

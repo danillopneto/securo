@@ -1,3 +1,4 @@
+from datetime import date
 from decimal import Decimal
 
 from pydantic import BaseModel
@@ -24,4 +25,25 @@ class CategoryMonthsResponse(BaseModel):
     months: list[str]
     rows: list[CategoryMonthsRow]
     totals: list[Decimal]
+    total: Decimal
+
+
+class CategoryMonthTransaction(BaseModel):
+    """One row behind a month of the report: its part in one chosen category,
+    signed (credits positive) and in the primary currency."""
+
+    transaction_id: str
+    date: date
+    description: str
+    account_id: str
+    account_name: str
+    category_id: str
+    amount: Decimal
+
+
+class CategoryMonthTransactionsResponse(BaseModel):
+    currency: str
+    # "YYYY-MM"
+    month: str
+    items: list[CategoryMonthTransaction]
     total: Decimal

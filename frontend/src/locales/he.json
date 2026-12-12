@@ -5609,6 +5609,9 @@
     "periodTotal": "סה\"כ לתקופה",
     "average": "ממוצע חודשי",
     "averageHint": "ממוצע החודשים הסגורים",
-    "chartLabel": "סה\"כ לפי חודש"
+    "chartLabel": "סה\"כ לפי חודש",
+    "detailsHint": "לחצו על חודש כדי לראות את התנועות שלו.",
+    "monthDetails": "תנועות של {{month}}",
+    "noTransactions": "אין תנועות בחודש הזה."
   }
 }

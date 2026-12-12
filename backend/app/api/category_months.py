@@ -10,7 +10,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.app_clock import app_today
 from app.core.database import get_async_session
 from app.core.workspace_context import WorkspaceContext, current_workspace
-from app.schemas.category_months import CategoryMonthsResponse
+from app.schemas.category_months import (
+    CategoryMonthTransactionsResponse,
+    CategoryMonthsResponse,
+)
 from app.services import category_months_service
 
 router = APIRouter(prefix="/api/reports/category-months", tags=["reports"])
@@ -38,6 +41,26 @@ async def get_category_months(
         ctx.workspace.id,
         selected,
         months,
+        category_ids,
+        primary_currency=ctx.user.primary_currency,
+        account_ids=account_ids,
+    )
+
+
+@router.get("/transactions", response_model=CategoryMonthTransactionsResponse)
+async def get_category_month_transactions(
+    month: str = Query(..., pattern=r"^\d{4}-(0[1-9]|1[0-2])$"),
+    category_ids: list[uuid.UUID] = Query(default=[]),
+    account_ids: Optional[list[uuid.UUID]] = Query(None),
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """The rows behind `month` (YYYY-MM) of the report, read with the same
+    rules as its totals, so they add up to the month's value."""
+    return await category_months_service.get_category_month_transactions(
+        session,
+        ctx.workspace.id,
+        date.fromisoformat(f"{month}-01"),
         category_ids,
         primary_currency=ctx.user.primary_currency,
         account_ids=account_ids,

@@ -5560,6 +5560,9 @@
     "periodTotal": "期間の合計",
     "average": "月平均",
     "averageHint": "締まった月の平均",
-    "chartLabel": "月別の合計"
+    "chartLabel": "月別の合計",
+    "detailsHint": "月をクリックすると取引が表示されます。",
+    "monthDetails": "{{month}}の取引",
+    "noTransactions": "この月の取引はありません。"
   }
 }

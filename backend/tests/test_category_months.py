@@ -13,7 +13,11 @@ from app.models.account_view_preference import TRACKING_ONLY, AccountViewPrefere
 from app.models.category import Category
 from app.models.transaction import Transaction
 from app.models.transaction_category_line import TransactionCategoryLine
-from app.services.category_months_service import get_category_months, shift_month
+from app.services.category_months_service import (
+    get_category_month_transactions,
+    get_category_months,
+    shift_month,
+)
 
 pytestmark = pytest.mark.asyncio
 
@@ -199,3 +203,120 @@ async def test_endpoint_ignores_a_category_from_another_workspace(
 async def test_endpoint_rejects_too_many_months(client: AsyncClient, auth_headers):
     response = await client.get("/api/reports/category-months", params={"months": 25}, headers=auth_headers)
     assert response.status_code == 422
+
+
+async def test_month_detail_lists_the_rows_behind_the_months_total(
+    session: AsyncSession, test_user, test_workspace,
+):
+    mine = await _account(session, test_user, "Mine")
+    hers = await _account(session, test_user, "Hers")
+    session.add(AccountViewPreference(
+        workspace_id=test_workspace.id, user_id=test_user.id,
+        account_id=hers.id, mode=TRACKING_ONLY,
+    ))
+    dividends = await _category(session, test_user, "Dividendos")
+    other = await _category(session, test_user, "Outros")
+    month = _this_month()
+    split = _txn(test_user, mine, "100.00", month, "credit", dividends)
+    session.add_all([
+        _txn(test_user, mine, "10.00", month, "credit", dividends),
+        _txn(test_user, mine, "1.50", month, "debit", dividends),
+        _txn(test_user, hers, "20.00", month, "credit", dividends),
+        split,
+        # Not in the month's total, so not in its detail either.
+        _txn(test_user, mine, "10.00", month, "credit", dividends, is_ignored=True),
+        _txn(test_user, mine, "99.00", month, "credit", dividends, status="pending"),
+        _txn(test_user, mine, "7.00", shift_month(month, -1), "credit", dividends),
+        _txn(test_user, mine, "5000.00", month, "credit", other),
+    ])
+    await session.flush()
+    session.add_all([
+        TransactionCategoryLine(
+            transaction_id=split.id, category_id=dividends.id, amount=Decimal("30.00"), position=0,
+        ),
+        TransactionCategoryLine(
+            transaction_id=split.id, category_id=other.id, amount=Decimal("70.00"), position=1,
+        ),
+    ])
+    await session.commit()
+
+    report = await get_category_months(session, test_workspace.id, month, 1, [dividends.id], "BRL")
+    detail = await get_category_month_transactions(
+        session, test_workspace.id, month, [dividends.id], "BRL",
+    )
+
+    assert detail.month == f"{month.year:04d}-{month.month:02d}"
+    assert sorted(item.amount for item in detail.items) == [
+        Decimal("-1.50"), Decimal("10.00"), Decimal("20.00"), Decimal("30.00"),
+    ]
+    assert {item.account_name for item in detail.items} == {"Mine", "Hers"}
+    assert {item.category_id for item in detail.items} == {str(dividends.id)}
+    assert detail.total == report.total == Decimal("58.50")
+
+    only_hers = await get_category_month_transactions(
+        session, test_workspace.id, month, [dividends.id], "BRL", account_ids=[hers.id],
+    )
+    none = await get_category_month_transactions(
+        session, test_workspace.id, month, [dividends.id], "BRL", account_ids=[],
+    )
+    assert [item.amount for item in only_hers.items] == [Decimal("20.00")]
+    assert none.items == []
+
+
+async def test_month_detail_leaves_out_rows_dated_after_today(
+    session: AsyncSession, test_user, test_workspace,
+):
+    account = await _account(session, test_user, "Mine")
+    dividends = await _category(session, test_user, "Dividendos")
+    tomorrow = app_today() + timedelta(days=1)
+    session.add(_txn(test_user, account, "99.00", tomorrow, "credit", dividends))
+    await session.commit()
+
+    detail = await get_category_month_transactions(
+        session, test_workspace.id, tomorrow.replace(day=1), [dividends.id], "BRL",
+    )
+
+    assert detail.items == []
+
+
+async def test_month_detail_endpoint_ignores_another_workspaces_category(
+    client: AsyncClient, auth_headers, session: AsyncSession, test_user,
+):
+    from app.services.workspace_service import create_workspace
+
+    other_ws = await create_workspace(session, name="Other", creator=test_user)
+    account = Account(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=other_ws.id, name="Theirs",
+        type="checking", balance=Decimal("0"), currency="BRL",
+    )
+    foreign = Category(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=other_ws.id,
+        name="Foreign", icon="x", color="#000000",
+    )
+    session.add_all([account, foreign])
+    await session.flush()
+    month = _this_month()
+    session.add(Transaction(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=other_ws.id, account_id=account.id,
+        category_id=foreign.id, description="Theirs", amount=Decimal("10.00"), date=month,
+        type="credit", source="manual", created_at=datetime.now(timezone.utc),
+    ))
+    await session.commit()
+
+    response = await client.get(
+        "/api/reports/category-months/transactions",
+        params={"month": f"{month.year:04d}-{month.month:02d}", "category_ids": [str(foreign.id)]},
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["items"] == []
+
+
+async def test_month_detail_endpoint_requires_a_valid_month(client: AsyncClient, auth_headers):
+    missing = await client.get("/api/reports/category-months/transactions", headers=auth_headers)
+    invalid = await client.get(
+        "/api/reports/category-months/transactions", params={"month": "2026-13"}, headers=auth_headers,
+    )
+    assert missing.status_code == 422
+    assert invalid.status_code == 422

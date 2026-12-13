@@ -891,6 +891,7 @@
     "investmentAccounts": "חשבונות השקעה",
     "netWorth": "שווי נקי",
     "netWorthTooltip": "חשבונות + השקעות, פחות חיובי כרטיסי אשראי פתוחים.",
+    "netWorthBeforeDebts": "לפני חובות",
     "creditCardBalance": "חיובי כרטיסי אשראי פתוחים",
     "loanBalance": "הלוואות",
     "pendingSharesOwe": "נטו {{net}} אחרי חובות בקבוצות ({{owed}} ממתינים)",

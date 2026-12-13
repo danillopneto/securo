@@ -877,6 +877,7 @@
     "availableBalance": "Beschikbaar saldo op rekeningen",
     "netWorth": "Nettovermogen",
     "netWorthTooltip": "Contant + beleggingsrekeningen + geïnvesteerde activa, min openstaande creditcardafschriften. Beleggingen tellen niet als beschikbaar geld.",
+    "netWorthBeforeDebts": "Vóór schulden",
     "creditCardBalance": "Openstaande creditcardafschriften",
     "loanBalance": "Leningen en financieringen",
     "pendingSharesOwe": "Netto {{net}} na groepsschulden ({{owed}} in behandeling)",

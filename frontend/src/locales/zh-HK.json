@@ -879,6 +879,7 @@
     "investmentAccounts": "投資帳戶",
     "netWorth": "淨資產",
     "netWorthTooltip": "現金 + 投資帳戶 + 投資資產，減去未還信用卡月結單。投資不計入可用現金。",
+    "netWorthBeforeDebts": "扣除負債前",
     "creditCardBalance": "未還信用卡月結單",
     "loanBalance": "貸款",
     "pendingSharesOwe": "扣除群組欠款後淨額 {{net}}（待結算 {{owed}}）",

@@ -885,6 +885,7 @@
     "availableBalance": "Dostępne saldo na kontach",
     "netWorth": "Majątek netto",
     "netWorthTooltip": "Gotówka + konta inwestycyjne + zainwestowane aktywa, pomniejszone o otwarte rachunki karty kredytowej. Inwestycje nie liczą się jako dostępna gotówka.",
+    "netWorthBeforeDebts": "Przed długami",
     "creditCardBalance": "Otwarte rachunki karty kredytowej",
     "loanBalance": "Kredyty i finansowania",
     "pendingSharesOwe": "Netto {{net}} po długach grupowych ({{owed}} oczekuje)",

@@ -877,6 +877,7 @@
     "availableBalance": "Verfügbarer Kontostand",
     "netWorth": "Nettovermögen",
     "netWorthTooltip": "Liquide Mittel + Anlagekonten + investiertes Vermögen, abzüglich offener Kreditkartenrechnungen. Anlagen gelten nicht als verfügbares Geld.",
+    "netWorthBeforeDebts": "Vor Schulden",
     "creditCardBalance": "Offene Kreditkartenrechnungen",
     "loanBalance": "Kredite und Finanzierungen",
     "pendingSharesOwe": "Netto {{net}} nach Gruppenschulden ({{owed}} ausstehend)",

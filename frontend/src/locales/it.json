@@ -879,6 +879,7 @@
     "availableBalance": "Saldo disponibile in conto",
     "netWorth": "Patrimonio netto",
     "netWorthTooltip": "Liquidità + conti di investimento + beni investiti, meno le fatture della carta di credito aperte. Gli investimenti non contano come denaro disponibile.",
+    "netWorthBeforeDebts": "Prima dei debiti",
     "creditCardBalance": "Fatture della carta aperte",
     "loanBalance": "Prestiti e finanziamenti",
     "pendingSharesOwe": "Netto {{net}} dopo i debiti di gruppo ({{owed}} in sospeso)",

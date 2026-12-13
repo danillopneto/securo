@@ -879,6 +879,7 @@
     "availableBalance": "Solde disponible en compte",
     "netWorth": "Valeur nette",
     "netWorthTooltip": "Liquidités + comptes d'investissement + actifs investis, moins les factures de carte ouvertes. L'investissement n'est pas traité comme de l'argent disponible.",
+    "netWorthBeforeDebts": "Avant dettes",
     "creditCardBalance": "Factures de carte ouvertes",
     "loanBalance": "Prêts et financements",
     "pendingSharesOwe": "Net {{net}} après dettes de groupe ({{owed}} en attente)",

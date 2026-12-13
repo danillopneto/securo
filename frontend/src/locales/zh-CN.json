@@ -879,6 +879,7 @@
     "investmentAccounts": "投资账户",
     "netWorth": "净资产",
     "netWorthTooltip": "现金 + 投资账户 + 投资资产，减去未还信用卡账单。投资不计入可用现金。",
+    "netWorthBeforeDebts": "扣除负债前",
     "creditCardBalance": "未还信用卡账单",
     "loanBalance": "贷款",
     "pendingSharesOwe": "扣除群组欠款后净额 {{net}}（待结算 {{owed}}）",

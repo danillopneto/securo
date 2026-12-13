@@ -879,6 +879,7 @@
     "investmentAccounts": "Investment accounts",
     "netWorth": "Net Worth",
     "netWorthTooltip": "Cash + investment accounts + invested assets, minus open credit card bills. Investment is not treated as available cash.",
+    "netWorthBeforeDebts": "Before debts",
     "creditCardBalance": "Open credit card bills",
     "loanBalance": "Loans",
     "pendingSharesOwe": "Net {{net}} after group debts ({{owed}} pending)",

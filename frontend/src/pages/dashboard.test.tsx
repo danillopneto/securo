@@ -228,6 +228,46 @@ describe('Dashboard net worth breakdown', () => {
     expect(cardRow).toHaveTextContent(formatCurrency(-500, 'USD', 'en-US'))
   })
 
+  it('shows net worth before debts, which the debt rows bring down to the headline', async () => {
+    api.accounts.list.mockResolvedValue([
+      ...accounts,
+      account({ id: 'loan', name: 'Loan', type: 'loan', current_balance: -1500 }),
+    ])
+    api.dashboard.summary.mockResolvedValue({ ...summary, total_balance_primary: -1000 })
+    const { user } = renderWithProviders(
+      <TooltipProvider delayDuration={0}>
+        <DashboardPage />
+      </TooltipProvider>,
+    )
+
+    await screen.findByText(formatCurrency(-1000, 'USD', 'en-US'))
+    await user.hover(screen.getByRole('button', { name: 'i' }))
+
+    const tooltip = await screen.findByRole('tooltip')
+    // -1000 headline, less the -500 of cards and the -1500 loan.
+    const beforeRow = within(tooltip).getByText(t('dashboard.netWorthBeforeDebts')).parentElement!
+    expect(beforeRow).toHaveTextContent(formatCurrency(1000, 'USD', 'en-US'))
+    // It sits above the debt rows it is reduced by.
+    const cardRow = within(tooltip).getByText(t('dashboard.creditCardBalance')).parentElement!
+    expect(beforeRow.compareDocumentPosition(cardRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('leaves out net worth before debts when there are no debts', async () => {
+    // Not 500, so the available balance and the net worth headline differ.
+    api.accounts.list.mockResolvedValue([account({ id: 'checking', name: 'Checking', current_balance: 700 })])
+    const { user } = renderWithProviders(
+      <TooltipProvider delayDuration={0}>
+        <DashboardPage />
+      </TooltipProvider>,
+    )
+
+    await screen.findByText(formatCurrency(500, 'USD', 'en-US'))
+    await user.hover(screen.getByRole('button', { name: 'i' }))
+
+    const tooltip = await screen.findByRole('tooltip')
+    expect(within(tooltip).queryByText(t('dashboard.netWorthBeforeDebts'))).not.toBeInTheDocument()
+  })
+
   it('lists mortgage debt as its own row instead of cash', async () => {
     api.accounts.list.mockResolvedValue([
       ...accounts,

@@ -724,6 +724,11 @@ export default function DashboardPage() {
   const loanBalance = countedAccounts(accountsList ?? [])
     .filter((a) => (activeAccountIds ? activeAccountIds.includes(a.id) : true) && a.type === 'loan')
     .reduce((sum, a) => sum + Number(a.balance_primary ?? a.current_balance), 0)
+  // Net worth before the debts the tooltip lists below it, taken back out of
+  // the headline instead of re-summed from the lines above, so this line plus
+  // the debt lines always lands on the headline figure.
+  const hasDebtLines = creditCardBalance !== 0 || loanBalance !== 0
+  const netWorthBeforeDebts = totalBalance - creditCardBalance - loanBalance
 
   // Savings rate & projection
   const income = Number(summary?.monthly_income_primary ?? summary?.monthly_income ?? 0)
@@ -1136,6 +1141,12 @@ export default function DashboardPage() {
                       <div className="flex justify-between gap-3">
                         <span>{t('dashboard.assetsValue')}</span>
                         <span className="whitespace-nowrap">{mask(formatCurrency(assetsValue, primaryCurrency, locale))}</span>
+                      </div>
+                    )}
+                    {hasDebtLines && (
+                      <div className="flex justify-between gap-3 font-medium border-t border-border pt-0.5">
+                        <span>{t('dashboard.netWorthBeforeDebts')}</span>
+                        <span className="whitespace-nowrap">{mask(formatCurrency(netWorthBeforeDebts, primaryCurrency, locale))}</span>
                       </div>
                     )}
                     {creditCardBalance !== 0 && (

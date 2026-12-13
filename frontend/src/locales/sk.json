@@ -885,6 +885,7 @@
     "availableBalance": "Dostupný zostatok na účtoch",
     "netWorth": "Čisté imanie",
     "netWorthTooltip": "Hotovosť + investičné účty + investované aktíva, po odpočítaní otvorených faktúr kreditnej karty. Investície sa nepovažujú za dostupné peniaze.",
+    "netWorthBeforeDebts": "Pred dlhmi",
     "creditCardBalance": "Otvorené faktúry kreditnej karty",
     "loanBalance": "Úvery a financovanie",
     "pendingSharesOwe": "Netto {{net}} po skupinových dlhoch ({{owed}} čaká na vyrovnanie)",

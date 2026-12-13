@@ -903,6 +903,7 @@
     "investmentAccounts": "Investiční účty",
     "netWorth": "Čisté jmění",
     "netWorthTooltip": "Účty + investice, po odečtení otevřených výpisů kreditní karty.",
+    "netWorthBeforeDebts": "Před dluhy",
     "creditCardBalance": "Otevřené výpisy kreditní karty",
     "loanBalance": "Úvěry a financování",
     "pendingSharesOwe": "Netto {{net}} po skupinových dluzích ({{owed}} čeká na vyrovnání)",

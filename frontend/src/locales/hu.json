@@ -879,6 +879,7 @@
     "investmentAccounts": "Befektetési számlák",
     "netWorth": "Nettó vagyon",
     "netWorthTooltip": "Számlák + befektetések, mínusz a nyitott hitelkártya-számlák.",
+    "netWorthBeforeDebts": "Tartozások előtt",
     "creditCardBalance": "Nyitott hitelkártya-számlák",
     "loanBalance": "Hitelek és finanszírozások",
     "pendingSharesOwe": "Nettó {{net}} a csoportos tartozások után ({{owed}} függőben)",

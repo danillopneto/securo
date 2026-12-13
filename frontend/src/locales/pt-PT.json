@@ -879,6 +879,7 @@
     "availableBalance": "Saldo disponível em contas",
     "netWorth": "Património líquido",
     "netWorthTooltip": "Caixa + contas de investimento + património investido, descontando faturas de cartão em aberto. O investimento não conta como dinheiro disponível.",
+    "netWorthBeforeDebts": "Antes das dívidas",
     "creditCardBalance": "Faturas de cartão em aberto",
     "loanBalance": "Empréstimos e financiamentos",
     "pendingSharesOwe": "Líquido {{net}} após dívidas de grupo ({{owed}} pendente)",

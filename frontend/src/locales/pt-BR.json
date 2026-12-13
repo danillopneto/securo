@@ -881,6 +881,7 @@
     "investmentAccounts": "Contas de investimento",
     "netWorth": "Patrimônio líquido",
     "netWorthTooltip": "Caixa + contas de investimento + patrimônio investido, descontando faturas de cartão em aberto. Investimento não conta como dinheiro disponível.",
+    "netWorthBeforeDebts": "Antes das dívidas",
     "creditCardBalance": "Faturas de cartão em aberto",
     "loanBalance": "Empréstimos e financiamentos",
     "pendingSharesOwe": "Líquido {{net}} após dívidas de grupo ({{owed}} pendente)",

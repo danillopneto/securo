@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { CalendarClock, CalendarRange, ChartArea, ChartBarDecreasing, ChartColumnBig, ChartPie, ChartSpline, Sigma, CreditCard, FileClock, Flag, Gauge, HandCoins, Hourglass, LayoutList, Network, PiggyBank, Receipt, Repeat, Scale, Sparkles, Table2, Tags, Target, TrendingUp, Wallet } from 'lucide-react'
+import { CalendarClock, CalendarRange, ChartArea, ChartBarDecreasing, ChartColumnBig, ChartSpline, Sigma, CreditCard, FileClock, Flag, Gauge, HandCoins, Hourglass, LayoutList, Network, PiggyBank, Receipt, Repeat, Scale, Sparkles, Table2, Tags, Target, TrendingUp, Wallet } from 'lucide-react'
 
 // The fork's categories-by-month report (ADR F0004), on its own line to stay clear of upstream's list.
 import { Coins } from 'lucide-react'
@@ -35,7 +35,7 @@ const CHART_ICONS: Record<PluginReportDefinition['chart'], LucideIcon> = {
   bar: ChartColumnBig,
   line: ChartSpline,
   area: ChartArea,
-  pie: ChartPie,
+  pie: ChartBarDecreasing,
   table: Table2,
 }
 

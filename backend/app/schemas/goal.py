@@ -11,6 +11,8 @@ from app.schemas.category import ICON_MAX_LENGTH
 #: How a goal's current amount is found. ``net_worth_gross`` is net worth
 #: before debts: accounts and assets, without credit cards and loans.
 TRACKING_TYPES = ("manual", "account", "asset", "asset_group", "net_worth", "net_worth_gross")
+#: The tracking types that sum the workspace, or a Collection of it.
+NET_WORTH_TRACKING_TYPES = ("net_worth", "net_worth_gross")
 
 
 def _require_finite(v: Optional[Decimal]) -> Optional[Decimal]:
@@ -40,6 +42,7 @@ class GoalCreate(BaseModel):
     account_id: Optional[uuid.UUID] = None
     asset_id: Optional[uuid.UUID] = None
     asset_group_id: Optional[uuid.UUID] = None
+    collection_id: Optional[uuid.UUID] = None
     icon: Optional[str] = Field(None, max_length=ICON_MAX_LENGTH)
     color: Optional[str] = None
     metadata_json: Optional[Any] = None
@@ -73,6 +76,7 @@ class GoalUpdate(BaseModel):
     account_id: Optional[uuid.UUID] = None
     asset_id: Optional[uuid.UUID] = None
     asset_group_id: Optional[uuid.UUID] = None
+    collection_id: Optional[uuid.UUID] = None
     status: Optional[str] = None
     icon: Optional[str] = Field(None, max_length=ICON_MAX_LENGTH)
     color: Optional[str] = None
@@ -121,6 +125,7 @@ class GoalRead(BaseModel):
     account_id: Optional[uuid.UUID] = None
     asset_id: Optional[uuid.UUID] = None
     asset_group_id: Optional[uuid.UUID] = None
+    collection_id: Optional[uuid.UUID] = None
     status: str
     icon: Optional[str] = None
     color: Optional[str] = None
@@ -140,6 +145,10 @@ class GoalRead(BaseModel):
     account_name: Optional[str] = None
     asset_name: Optional[str] = None
     asset_group_name: Optional[str] = None
+    collection_name: Optional[str] = None
+    # The collection's members, for the client's history chart (ADR F0005).
+    collection_account_ids: Optional[list[uuid.UUID]] = None
+    collection_asset_group_ids: Optional[list[uuid.UUID]] = None
 
     model_config = ConfigDict(from_attributes=True)
 

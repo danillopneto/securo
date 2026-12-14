@@ -329,6 +329,37 @@ describe('existing history APIs', () => {
     expect(result.notes).toEqual(['netWorth'])
   })
 
+  it('charts a net worth goal over its collection only', async () => {
+    api.reports.netWorth.mockResolvedValue({
+      meta: { currency: 'USD' },
+      trend: [{ date: '2026-W47', value: 46900 }],
+    })
+    await loadGoalHistory(
+      goal({
+        tracking_type: 'net_worth',
+        collection_id: 'col-1',
+        collection_account_ids: ['acc-1'],
+        collection_asset_group_ids: ['wal-1'],
+      }, today),
+      today,
+    )
+    expect(api.reports.netWorth.mock.calls[0].slice(2, 4)).toEqual([['acc-1'], ['wal-1']])
+  })
+
+  it('charts nothing for a goal over an empty collection', async () => {
+    const result = await loadGoalHistory(
+      goal({
+        tracking_type: 'net_worth',
+        collection_id: 'col-empty',
+        collection_account_ids: [],
+        collection_asset_group_ids: [],
+      }, today),
+      today,
+    )
+    expect(api.reports.netWorth).not.toHaveBeenCalled()
+    expect(result.points).toEqual([])
+  })
+
   it('does not invent manual history', async () => {
     expect(await loadGoalHistory(goal({}, today), today)).toEqual({ points: [], notes: ['manual'] })
     expect(api.transactions.list).not.toHaveBeenCalled()

@@ -11,9 +11,10 @@ from app.core.config import get_settings
 from app.models.account import Account
 from app.models.asset import Asset
 from app.models.asset_group import AssetGroup
+from app.models.collection import Collection, collection_accounts, collection_asset_groups
 from app.models.goal import Goal
 from app.models.user import User
-from app.schemas.goal import GoalCreate, GoalRead, GoalSummary, GoalUpdate
+from app.schemas.goal import NET_WORTH_TRACKING_TYPES, GoalCreate, GoalRead, GoalSummary, GoalUpdate
 from app.services.asset_service import _compute_current_value, _get_value_as_of, get_asset_values_at
 from app.services.dashboard_service import _account_balance_at, _get_open_accounts
 from app.services.account_service import get_account_name, get_account_with_balances
@@ -21,6 +22,21 @@ from app.services.fx_rate_service import convert
 
 #: The accounts a "net worth before debts" goal leaves out.
 _DEBT_ACCOUNT_TYPES = frozenset({"credit_card", "loan"})
+
+
+async def _collection_members(
+    session: AsyncSession, collection_id: uuid.UUID
+) -> tuple[list[uuid.UUID], list[uuid.UUID]]:
+    """A collection's account ids and wallet ids (ADR F0005)."""
+    account_ids = list((await session.execute(
+        select(collection_accounts.c.account_id)
+        .where(collection_accounts.c.collection_id == collection_id)
+    )).scalars().all())
+    group_ids = list((await session.execute(
+        select(collection_asset_groups.c.asset_group_id)
+        .where(collection_asset_groups.c.collection_id == collection_id)
+    )).scalars().all())
+    return account_ids, group_ids
 
 
 async def _get_primary_currency(session: AsyncSession, user_id: uuid.UUID) -> str:
@@ -105,10 +121,17 @@ async def _resolve_current_amount(
             )
             return await _sum_native_totals_in_currency(session, assets_by_currency, goal_currency)
         return goal.current_amount
-    elif goal.tracking_type in ("net_worth", "net_worth_gross"):
+    elif goal.tracking_type in NET_WORTH_TRACKING_TYPES:
+        # Under a Collection, only its accounts and wallets, as the dashboard
+        # sums them with that collection active (ADR F0005). Empty lists mean
+        # nothing, not everything, like the dashboard.
+        account_ids: Optional[list[uuid.UUID]] = None
+        group_ids: Optional[list[uuid.UUID]] = None
+        if goal.collection_id:
+            account_ids, group_ids = await _collection_members(session, goal.collection_id)
         # Reuse dashboard's account query and balance logic so manual accounts
         # (whose balance is computed from transactions) are handled correctly.
-        accounts = await _get_open_accounts(session, workspace_id)
+        accounts = await _get_open_accounts(session, workspace_id, account_ids)
         if goal.tracking_type == "net_worth_gross":
             # Before debts, as the dashboard's net worth tooltip counts them:
             # by account type, so a card in credit stays out too.
@@ -129,7 +152,8 @@ async def _resolve_current_amount(
         # Add asset values (scoped by the goal's workspace), at today like the
         # dashboard's net worth, so a future-dated valuation stays out (#640).
         assets_by_currency, _ = await get_asset_values_at(
-            session, workspace_id, as_of_date=today, by_workspace=True
+            session, workspace_id, as_of_date=today, by_workspace=True,
+            group_ids=group_ids,
         )
         total += await _sum_native_totals_in_currency(session, assets_by_currency, goal_currency)
 
@@ -146,6 +170,7 @@ async def _ensure_goal_link_scope(
         (data.account_id, Account, "Linked account not found"),
         (data.asset_id, Asset, "Linked asset not found"),
         (data.asset_group_id, AssetGroup, "Linked wallet not found"),
+        (data.collection_id, Collection, "Linked collection not found"),
     ]
     for item_id, model, error in checks:
         if not item_id:
@@ -163,6 +188,8 @@ def _clear_inactive_tracking_links(goal: Goal) -> None:
         goal.asset_id = None
     if goal.tracking_type != "asset_group":
         goal.asset_group_id = None
+    if goal.tracking_type not in NET_WORTH_TRACKING_TYPES:
+        goal.collection_id = None
 
 
 def _is_debt_payoff_goal(initial: Decimal, target: Decimal) -> bool:
@@ -277,6 +304,12 @@ async def _enrich_goal(
     account_name = await _linked_name(session, Account, goal.account_id)
     asset_name = await _linked_name(session, Asset, goal.asset_id)
     asset_group_name = await _linked_name(session, AssetGroup, goal.asset_group_id)
+    collection_name = await _linked_name(session, Collection, goal.collection_id)
+    collection_account_ids = collection_asset_group_ids = None
+    if goal.collection_id and collection_name is not None:
+        collection_account_ids, collection_asset_group_ids = await _collection_members(
+            session, goal.collection_id
+        )
 
     # Convert to primary currency if needed
     primary_currency = await _get_primary_currency(session, user_id)
@@ -301,6 +334,7 @@ async def _enrich_goal(
         account_id=goal.account_id,
         asset_id=goal.asset_id,
         asset_group_id=goal.asset_group_id,
+        collection_id=goal.collection_id,
         status=goal.status,
         icon=goal.icon,
         color=goal.color,
@@ -316,6 +350,9 @@ async def _enrich_goal(
         account_name=account_name,
         asset_name=asset_name,
         asset_group_name=asset_group_name,
+        collection_name=collection_name,
+        collection_account_ids=collection_account_ids,
+        collection_asset_group_ids=collection_asset_group_ids,
     )
 
 
@@ -367,6 +404,7 @@ async def create_goal(
         account_id=data.account_id,
         asset_id=data.asset_id,
         asset_group_id=data.asset_group_id,
+        collection_id=data.collection_id,
         icon=data.icon,
         color=data.color,
         metadata_json=data.metadata_json,

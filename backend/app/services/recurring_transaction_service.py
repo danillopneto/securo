@@ -871,6 +871,7 @@ async def get_month_summary(
     month: date,
     primary_currency: str,
     source: Optional[str] = None,
+    account_ids: Optional[list[uuid.UUID]] = None,
 ) -> RecurringMonthSummary:
     """Income, expenses and net the definitions expect in ``month``.
 
@@ -890,7 +891,9 @@ async def get_month_summary(
     counted, never read 1:1.
 
     ``source="detected"`` keeps only the definitions Securo detected, so the
-    totals match the list the notification's link shows.
+    totals match the list the notification's link shows. ``account_ids`` keeps
+    only the definitions on those accounts, an active Collection (ADR F0006);
+    a definition without an account is then left out, as the list leaves it.
     """
     month_start = month.replace(day=1)
     month_end = _advance_months(month_start, 1, 1)
@@ -915,6 +918,10 @@ async def get_month_summary(
             < month_end + timedelta(days=MAX_EFFECTIVE_SHIFT_DAYS),
             or_(Account.id.is_(None), Account.is_closed == False),
             *([RecurringTransaction.source == source] if source else []),
+            *(
+                [RecurringTransaction.account_id.in_(account_ids)]
+                if account_ids is not None else []
+            ),
         )
         .options(selectinload(RecurringTransaction.category))
     )

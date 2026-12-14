@@ -1714,9 +1714,16 @@ export const recurring = {
   monthSummary: async (
     month: string,
     source?: 'detected',
+    /** Only the definitions on these accounts: the active Collection (ADR F0006). */
+    accountIds?: string[],
   ): Promise<RecurringMonthSummary> => {
     const { data } = await api.get('/recurring-transactions/summary', {
-      params: source ? { month: `${month}-01`, source } : { month: `${month}-01` },
+      params: {
+        month: `${month}-01`,
+        ...(source ? { source } : {}),
+        ...(accountIds && accountIds.length > 0 ? { account_ids: accountIds } : {}),
+      },
+      ...(accountIds && accountIds.length > 0 ? { paramsSerializer: { indexes: null as null } } : {}),
     })
     return data
   },

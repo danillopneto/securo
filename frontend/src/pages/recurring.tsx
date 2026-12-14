@@ -53,6 +53,7 @@ import { DatePickerInput } from '@/components/ui/date-picker-input'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { useAuth } from '@/contexts/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
+import { useCollectionFilter } from '@/contexts/collection-filter-context'
 import { formatCurrency } from '@/lib/format'
 import { countryName } from '@/lib/country-name'
 
@@ -169,10 +170,19 @@ function RecurringTab() {
   const [deletingRecurring, setDeletingRecurring] = useState<RecurringTransaction | null>(null)
   const [historySeries, setHistorySeries] = useState<RecurringTransaction | null>(null)
 
-  const { data: recurringList, isError: recurringListFailed } = useQuery({
+  const { data: allRecurring, isError: recurringListFailed } = useQuery({
     queryKey: ['recurring'],
     queryFn: recurringApi.list,
   })
+  // Within the active collection, like the dashboard: a definition counts
+  // when its account is in it (ADR F0006).
+  const { activeAccountIds } = useCollectionFilter()
+  const recurringList = useMemo(
+    () => (activeAccountIds
+      ? allRecurring?.filter((rt) => rt.account_id != null && activeAccountIds.includes(rt.account_id))
+      : allRecurring),
+    [activeAccountIds, allRecurring],
+  )
 
   // `?source=detected` (the notification's link, ADR 0077) shows only the
   // records Securo created from patterns in the transactions.
@@ -188,7 +198,7 @@ function RecurringTab() {
     setSearchParams(next, { replace: true })
   }
 
-  const { data: recentChanges, isPending: recentChangesPending, isError: recentChangesFailed } =
+  const { data: allRecentChanges, isPending: recentChangesPending, isError: recentChangesFailed } =
     useQuery({
       queryKey: ['recurring', 'recent-price-changes', RECENT_CHANGES_LIMIT],
       queryFn: () => recurringApi.recentPriceChanges(RECENT_CHANGES_LIMIT),
@@ -196,6 +206,13 @@ function RecurringTab() {
       // focus; no polling.
       staleTime: 30_000,
     })
+  // Only the changes of the definitions listed (ADR F0006).
+  const recentChanges = useMemo(
+    () => (activeAccountIds
+      ? allRecentChanges?.filter((event) => recurringList?.some((rt) => rt.id === event.recurring_id))
+      : allRecentChanges),
+    [activeAccountIds, allRecentChanges, recurringList],
+  )
 
   const { data: priceHistory, isPending: priceHistoryPending, isError: priceHistoryFailed } =
     useQuery({
@@ -328,7 +345,7 @@ function RecurringTab() {
           }
         />
         {recurringList && recurringList.length > 0 && (
-          <RecurringMonthSummary source={onlyDetected ? 'detected' : undefined} />
+          <RecurringMonthSummary source={onlyDetected ? 'detected' : undefined} accountIds={activeAccountIds} />
         )}
         {onlyDetected && (
           <div

@@ -21,25 +21,15 @@ export function getAccountBaseName(account: { name: string; display_name?: strin
 }
 
 /**
- * The accounts whose balance counts in the person's totals. One they only
- * track (ADR F0001) is listed with its balance but never summed, the same way
- * the backend leaves it out of their summary.
- */
-export function countedAccounts<T extends { tracking_only?: boolean }>(accounts: readonly T[]): T[] {
-  return accounts.filter((account) => !account.tracking_only)
-}
-
-/**
  * Total of the accounts' primary-currency balances. Cards on one shared credit
  * line each report the whole line's balance, so each `shared_balance_group`
- * counts once, the same way the backend totals it. Accounts the person only
- * tracks are left out (`countedAccounts`).
+ * counts once, the same way the backend totals it.
  */
 export function sumAccountBalances(
-  accounts: readonly (Pick<Account, 'balance_primary' | 'current_balance' | 'shared_balance_group'> & { tracking_only?: boolean })[],
+  accounts: readonly Pick<Account, 'balance_primary' | 'current_balance' | 'shared_balance_group'>[],
 ): number {
   const seenGroups = new Set<string>()
-  return countedAccounts(accounts).reduce((sum, a) => {
+  return accounts.reduce((sum, a) => {
     if (a.shared_balance_group) {
       if (seenGroups.has(a.shared_balance_group)) return sum
       seenGroups.add(a.shared_balance_group)
@@ -97,7 +87,7 @@ export function sidebarAccountBalance(
  * net worth already counts, so they stay out of this money-on-hand total.
  */
 export function sumAccountsTotal(
-  accounts: readonly (Pick<Account, 'type' | 'balance_primary' | 'current_balance' | 'shared_balance_group'> & { tracking_only?: boolean })[],
+  accounts: readonly Pick<Account, 'type' | 'balance_primary' | 'current_balance' | 'shared_balance_group'>[],
 ): number {
   return sumAccountBalances(accounts.filter((account) => account.type !== 'loan'))
 }

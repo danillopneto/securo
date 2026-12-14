@@ -5,9 +5,7 @@ one becomes a row with its net amount for each month: credits minus debits,
 so a withheld tax lowers a dividend and a refund lowers a spending category.
 
 It answers "how much does the household move here", not "how much is mine",
-so it reads past one rule the other reports keep: accounts the viewer only
-tracks (ADR F0001) count. The report covers every account of the workspace
-unless the request names some.
+so it reads every account of the workspace unless the request names some.
 
 Ignored rows stay out, as everywhere else: a person ignores a duplicate, or
 money that never reached an account (a savings box's earnings, already

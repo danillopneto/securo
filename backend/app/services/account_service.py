@@ -20,7 +20,6 @@ from sqlalchemy.orm import contains_eager
 from app.core import row_security
 from app.core.app_clock import app_today
 from app.core.money import MoneyOutOfRange
-from app.core.viewer_scope import tracking_only_account_ids
 from app.models.account import Account
 from app.models.account_card import AccountCard
 from app.models.account_connection_link import AccountConnectionLink
@@ -505,8 +504,6 @@ async def get_accounts(session: AsyncSession, workspace_id: uuid.UUID, include_c
         workspace_id, account_ids, app_today()
     ).order_by(Account.name)
     rows = (await session.execute(query)).all()
-    # Listed with its balance either way; only the viewer's totals skip it.
-    tracked = await tracking_only_account_ids(session)
     owners = await owner_first_names(session, workspace_id, (row[0].user_id for row in rows))
     links_by_account = await _load_active_connection_links(
         session, workspace_id, [acc.id for acc, *_ in rows]
@@ -521,7 +518,6 @@ async def get_accounts(session: AsyncSession, workspace_id: uuid.UUID, include_c
             future_charges=future_charges,
             open_bill_total=open_bill_total,
             balance_date=balance_date,
-            tracking_only=acc.id in tracked,
             owner_name=owners.get(acc.user_id),
             connection_links=links_by_account.get(acc.id, []),
             current_bill=current_bills.get(acc.id),
@@ -560,7 +556,6 @@ async def get_account_with_balances(
         future_charges=future_charges,
         open_bill_total=open_bill_total,
         balance_date=balance_date,
-        tracking_only=acc.id in await tracking_only_account_ids(session),
         owner_name=(await owner_first_names(session, workspace_id, [acc.user_id])).get(acc.user_id),
         connection_links=links_by_account.get(acc.id, []),
         current_bill=current_bills.get(acc.id),
@@ -598,7 +593,6 @@ def serialize_account(
     future_charges: Optional[Decimal] = None,
     open_bill_total: Optional[Decimal] = None,
     balance_date: Optional[_Date] = None,
-    tracking_only: bool = False,
     owner_name: Optional[str] = None,
     connection_links: Optional[list[dict]] = None,
     current_bill: Optional[Settlement] = None,
@@ -668,8 +662,6 @@ def serialize_account(
         "institution_name": institution_name,
         "institution_logo_url": institution_logo_url,
         "logo_id": acc.logo_id,
-        # The viewer only tracks it: shown, never in their totals (ADR F0001).
-        "tracking_only": tracking_only,
         # First name of whoever created it, only in a workspace with more
         # than one member (account_owner_service).
         "owner_name": owner_name,

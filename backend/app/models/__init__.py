@@ -12,7 +12,6 @@ from app.models.account import Account
 from app.models.account_card import AccountCard
 from app.models.account_connection_link import AccountConnectionLink
 from app.models.account_reserved_balance import AccountReservedBalance
-from app.models.account_view_preference import AccountViewPreference
 from app.models.transaction import Transaction
 from app.models.rule import Rule
 from app.models.workspace_plugin import WorkspacePlugin
@@ -97,7 +96,6 @@ __all__ = [
     "AccountCard",
     "AccountConnectionLink",
     "AccountReservedBalance",
-    "AccountViewPreference",
     "Transaction",
     "Rule",
     "WorkspacePlugin",

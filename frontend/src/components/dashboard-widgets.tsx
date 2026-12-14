@@ -7,7 +7,7 @@ import { ArrowRight, Flag, MoreHorizontal, RefreshCw, SendHorizontal, Sparkles }
 import { accounts as accountsApi, budgets, dashboard, invoiceSchedules, invoices as invoicesApi, transactions as transactionsApi } from '@/lib/api'
 import { flagState } from '@/lib/transaction-flag'
 import { AGING_BUCKETS, displayNumber } from '@/lib/invoice-utils'
-import { countedAccounts, sumAccountBalances, getAccountLabel } from '@/lib/account-utils'
+import { sumAccountBalances, getAccountLabel } from '@/lib/account-utils'
 import { dueDateToPay } from '@/lib/card-bill-status'
 import { formatCurrency } from '@/lib/format'
 import { foldIntoSlots, rowsThatFit } from '@/lib/breakdown-rows'
@@ -529,7 +529,7 @@ export function CreditCardsWidget({ scope }: { scope: DashboardScope }) {
   const scoped = (list ?? []).filter((a) => !a.is_closed && (scope.activeAccountIds ? scope.activeAccountIds.includes(a.id) : true))
   const cards = scoped.filter((a) => a.type === 'credit_card')
   const owed = Math.max(0, -sumAccountBalances(cards))
-  const available = countedAccounts(scoped)
+  const available = scoped
     .filter((a) => a.type === 'checking' || a.type === 'savings')
     .reduce((sum, a) => sum + Number(a.balance_primary ?? a.current_balance), 0)
   const money = (value: number, currency = scope.currency) => mask(formatCurrency(value, currency, locale))

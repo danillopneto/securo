@@ -101,7 +101,8 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0086](0086-the-category-decides-what-a-credit-means.md) | The category decides whether a credit is income or money back |
 | [0087](0087-plugin-pie-and-donut-drawn-as-bars.md) | A plugin's pie or donut is drawn as ranked bars; both stay in the contract |
 | [0089](0089-plugin-catalog-offers-the-newest-release-that-runs.md) | The plugin catalog offers the newest release this Securo can run |
-| [F0001](F0001-a-member-can-only-track-an-account.md) | A member can only track an account, without it counting in their totals (this fork's own line) |
+| [F0001](F0001-a-member-can-only-track-an-account.md) | A member can only track an account, without it counting in their totals (this fork's own line; superseded by F0006) |
 | [F0003](F0003-a-person-can-use-their-own-provider-account.md) | A person can use their own provider account, in every workspace (this fork's own line) |
 | [F0004](F0004-a-category-report-counts-every-account.md) | A report of chosen categories by month counts every account (this fork's own line) |
 | [F0005](F0005-a-net-worth-goal-can-follow-a-collection.md) | A net worth goal can follow a Collection (this fork's own line) |
+| [F0006](F0006-collections-replace-only-tracking-an-account.md) | Collections, not a per-member flag, give each person their own view (this fork's own line; supersedes F0001) |

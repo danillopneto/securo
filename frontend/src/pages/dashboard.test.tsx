@@ -524,6 +524,31 @@ it('dates card rows by the bill due date the server reports (#1379)', async () =
   expect(screen.queryByText(formatDateEnUs('2026-11-17'))).not.toBeInTheDocument()
 })
 
+it('lists only the active collection\'s projected rows (ADR F0006)', async () => {
+  collectionFilter.activeAccountIds = ['checking']
+  const projection = (recurring_id: string, account_id: string | null, description: string) => ({
+    recurring_id, account_id, description,
+    amount: 10, amount_primary: null, currency: 'USD', type: 'debit',
+    date: '2026-12-20', reporting_date: null,
+    category_id: null, category_name: null, category_icon: null, category_color: null,
+  })
+  api.dashboard.projectedTransactions.mockResolvedValue([
+    projection('rec-mine', 'checking', 'My rent'),
+    projection('rec-theirs', 'card-c', 'Their streaming'),
+    projection('rec-none', null, 'No account'),
+  ])
+
+  renderWithProviders(
+    <TooltipProvider delayDuration={0}>
+      <DashboardPage />
+    </TooltipProvider>,
+  )
+
+  expect((await screen.findAllByText('My rent')).length).toBeGreaterThan(0)
+  expect(screen.queryByText('Their streaming')).not.toBeInTheDocument()
+  expect(screen.queryByText('No account')).not.toBeInTheDocument()
+})
+
 function formatDateEnUs(isoDate: string) {
   return new Date(isoDate + 'T00:00:00').toLocaleDateString('en-US')
 }

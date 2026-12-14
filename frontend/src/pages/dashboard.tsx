@@ -889,6 +889,9 @@ export default function DashboardPage() {
       })
     }
     for (const pt of projectedTxs ?? []) {
+      // Within the active collection, like the posted rows above and the
+      // Upcoming widget: a projection counts when its account is in it.
+      if (activeAccountIds && (!pt.account_id || !activeAccountIds.includes(pt.account_id))) continue
       // A split template's occurrence shows its parts like a split row.
       const projectedSplit = projectedSplitSource(pt) as Transaction | null
       rows.push({
@@ -922,7 +925,7 @@ export default function DashboardPage() {
     }
     rows.sort((a, b) => txSortDesc ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date))
     return rows
-  }, [currentMonthTxs, projectedTxs, txSortDesc, groupNameById, hideIgnored])
+  }, [currentMonthTxs, projectedTxs, txSortDesc, groupNameById, hideIgnored, activeAccountIds])
 
   const txTotalPages = Math.ceil(allDisplayRows.length / txPerPage)
   const pagedRows = allDisplayRows.slice((txPage - 1) * txPerPage, txPage * txPerPage)

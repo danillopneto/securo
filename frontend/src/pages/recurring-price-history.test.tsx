@@ -36,6 +36,13 @@ const workspace = vi.hoisted(() => ({ canWrite: true }))
 const privacy = vi.hoisted(() => ({ enabled: false }))
 const display = vi.hoisted(() => ({ locale: 'en-US' }))
 
+const collectionFilter = vi.hoisted(() => ({ activeAccountIds: null as string[] | null, activeWalletIds: null as string[] | null }))
+
+vi.mock('@/contexts/collection-filter-context', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/contexts/collection-filter-context')>(),
+  useCollectionFilter: () => collectionFilter,
+}))
+
 vi.mock('@/lib/api', () => api)
 // The card-detected section has its own tests; these cover price history.
 vi.mock('@/components/card-recurring-section', () => ({ CardRecurringSection: () => null }))

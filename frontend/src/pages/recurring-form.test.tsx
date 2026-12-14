@@ -7,6 +7,13 @@ import { renderWithProviders, t } from '@/test/utils'
 import type { RecurringTransaction } from '@/types'
 
 // Space grouping, comma decimal: the format from issue #1072.
+const collectionFilter = vi.hoisted(() => ({ activeAccountIds: null as string[] | null, activeWalletIds: null as string[] | null }))
+
+vi.mock('@/contexts/collection-filter-context', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/contexts/collection-filter-context')>(),
+  useCollectionFilter: () => collectionFilter,
+}))
+
 vi.mock('@/hooks/use-display-locale', () => ({
   useDateLocale: () => 'en-GB',
   useDisplayLocale: () => 'fr-FR',

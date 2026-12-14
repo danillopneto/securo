@@ -4,7 +4,7 @@
  * notification's link) showing only those.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 
 import RecurringPage from '@/pages/recurring'
 import { localDateString } from '@/lib/date-utils'
@@ -27,6 +27,13 @@ const api = vi.hoisted(() => ({
     priceHistory: vi.fn(),
     monthSummary: vi.fn(),
   },
+}))
+
+const collectionFilter = vi.hoisted(() => ({ activeAccountIds: null as string[] | null, activeWalletIds: null as string[] | null }))
+
+vi.mock('@/contexts/collection-filter-context', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/contexts/collection-filter-context')>(),
+  useCollectionFilter: () => collectionFilter,
 }))
 
 vi.mock('@/lib/api', () => api)
@@ -92,6 +99,8 @@ function row(description: string) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  collectionFilter.activeAccountIds = null
+  collectionFilter.activeWalletIds = null
   api.categories.list.mockResolvedValue([])
   api.categories.listIncludingHidden.mockResolvedValue([])
   api.categoryGroups.list.mockResolvedValue([])
@@ -305,5 +314,21 @@ describe('A recurring record on a closed account', () => {
     expect(accountField).toHaveDisplayValue('Checking')
     expect(within(accountField).getAllByRole('option')).toHaveLength(openAccounts.length)
     expect(api.accounts.list).not.toHaveBeenCalledWith(true)
+  })
+})
+
+describe('With a collection active (ADR F0006)', () => {
+  it("lists only the collection's records and sums only its accounts", async () => {
+    collectionFilter.activeAccountIds = ['acct-mine']
+    api.recurring.list.mockResolvedValue([
+      { ...rent, account_id: 'acct-mine' },
+      { ...streaming, account_id: 'acct-theirs' },
+    ])
+    renderWithProviders(<RecurringPage />, { route: '/recurring' })
+
+    await screen.findByText('Rent')
+    expect(screen.queryByText('Streaming Plus')).not.toBeInTheDocument()
+    await waitFor(() =>
+      expect(api.recurring.monthSummary).toHaveBeenCalledWith(expect.any(String), undefined, ['acct-mine']))
   })
 })

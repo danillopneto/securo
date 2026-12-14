@@ -79,6 +79,9 @@ async def recurring_month_summary(
     source: Optional[Literal["detected"]] = Query(
         None, description="Only the definitions Securo detected (ADR 0077)"
     ),
+    account_ids: Optional[list[uuid.UUID]] = Query(
+        None, description="Only the definitions on these accounts: an active Collection (ADR F0006)"
+    ),
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
 ):
@@ -98,6 +101,7 @@ async def recurring_month_summary(
         month,
         ctx.user.primary_currency or get_settings().default_currency,
         source=source,
+        account_ids=account_ids,
     )
 
 

@@ -14,16 +14,22 @@ import { MonthStepper } from '@/components/month-stepper'
  * a weekly definition adds four or five times and a yearly one only in its
  * own month; transfers stay out of the totals. With `source="detected"`
  * (the notification's filtered list) only the detected definitions count.
+ * With `accountIds` (an active Collection, ADR F0006) only the definitions on
+ * those accounts count.
  */
-export function RecurringMonthSummary({ source }: { source?: 'detected' } = {}) {
+export function RecurringMonthSummary(
+  { source, accountIds }: { source?: 'detected'; accountIds?: string[] | null } = {},
+) {
   const { t, i18n } = useTranslation()
   const locale = useDisplayLocale()
   const { mask } = usePrivacyMode()
   const [month, setMonth] = useState(currentMonth)
 
   const { data, isError } = useQuery({
-    queryKey: ['recurring', 'month-summary', month, source ?? 'all'],
-    queryFn: () => (source ? recurringApi.monthSummary(month, source) : recurringApi.monthSummary(month)),
+    queryKey: ['recurring', 'month-summary', month, source ?? 'all', accountIds ?? null],
+    queryFn: () => (accountIds
+      ? recurringApi.monthSummary(month, source, accountIds)
+      : source ? recurringApi.monthSummary(month, source) : recurringApi.monthSummary(month)),
   })
 
   const money = (value: string) => mask(formatCurrency(Number(value), data?.currency, locale))

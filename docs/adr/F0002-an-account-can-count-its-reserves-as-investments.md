@@ -24,7 +24,7 @@ A writer can mark one account's reserves as investments. The decision stays with
 ## Consequences
 
 - Before the setting was turned on, net worth had no history for these reserves. It starts on the day the setting goes on, and grows one value per sync.
-- A member who only tracks the account (ADR F0001) still sees its reserves in net worth, as with every asset a connection brings. Hiding them takes a collection without the wallet.
+- Hiding the reserves from someone's view takes a collection without the wallet (ADR F0006).
 - Disconnecting the connection archives these assets with the others (`connection_id`), and reconnecting brings them back.
 - Turning the setting off loses the values recorded while it was on. Turning it on again starts over from that day.
 

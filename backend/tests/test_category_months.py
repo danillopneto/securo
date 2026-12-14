@@ -9,7 +9,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.app_clock import app_today
 from app.models.account import Account
-from app.models.account_view_preference import TRACKING_ONLY, AccountViewPreference
 from app.models.category import Category
 from app.models.transaction import Transaction
 from app.models.transaction_category_line import TransactionCategoryLine
@@ -57,15 +56,11 @@ def _this_month() -> date:
     return app_today().replace(day=1)
 
 
-async def test_counts_tracked_accounts_and_nets_debits_but_not_ignored_rows(
+async def test_counts_every_account_and_nets_debits_but_not_ignored_rows(
     session: AsyncSession, test_user, test_workspace,
 ):
     mine = await _account(session, test_user, "Mine")
     hers = await _account(session, test_user, "Hers")
-    session.add(AccountViewPreference(
-        workspace_id=test_workspace.id, user_id=test_user.id,
-        account_id=hers.id, mode=TRACKING_ONLY,
-    ))
     dividends = await _category(session, test_user, "Dividendos")
     savings = await _category(session, test_user, "Rendimentos")
     ignored_category = await _category(session, test_user, "Ignorada", is_ignored=True)
@@ -210,10 +205,6 @@ async def test_month_detail_lists_the_rows_behind_the_months_total(
 ):
     mine = await _account(session, test_user, "Mine")
     hers = await _account(session, test_user, "Hers")
-    session.add(AccountViewPreference(
-        workspace_id=test_workspace.id, user_id=test_user.id,
-        account_id=hers.id, mode=TRACKING_ONLY,
-    ))
     dividends = await _category(session, test_user, "Dividendos")
     other = await _category(session, test_user, "Outros")
     month = _this_month()

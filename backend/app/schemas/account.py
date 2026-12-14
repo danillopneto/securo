@@ -124,10 +124,6 @@ class AccountRead(AccountBase):
     # Read-only here: set and cleared through that route, never by PATCH.
     # Shown instead of institution_logo_url when set.
     logo_id: Optional[uuid.UUID] = None
-    # The member reading this only tracks the account: it is listed with its
-    # balance but stays out of their totals and reports (ADR F0001). Personal,
-    # set through PUT /api/accounts/{id}/view-preference, never by PATCH.
-    tracking_only: bool = False
     # First name of the member who created the account, so a shared workspace
     # can tell two "Nubank" accounts apart. Null in a workspace with one
     # member. Read-only.
@@ -311,14 +307,6 @@ class LoanBalanceAdjustment(BaseModel):
     transaction_id: Optional[uuid.UUID] = None
 
 
-class AccountViewPreferenceUpdate(BaseModel):
-    """How the requester sees one account (ADR F0001). ``None`` counts it
-    normally; ``tracking_only`` lists it with its balance but leaves it out of
-    the requester's totals, reports and transaction list."""
-
-    mode: Optional[Literal["tracking_only"]] = None
-
-
 class ReservesAsInvestmentsUpdate(BaseModel):
     """Whether the account's reserved balances count as investments
     (ADR F0002). Off keeps them display-only (ADR 0022)."""
@@ -329,9 +317,3 @@ class ReservesAsInvestmentsUpdate(BaseModel):
 class ReservesAsInvestmentsRead(BaseModel):
     account_id: uuid.UUID
     reserves_as_investments: bool
-
-
-class AccountViewPreferenceRead(BaseModel):
-    account_id: uuid.UUID
-    mode: Optional[Literal["tracking_only"]] = None
-    tracking_only: bool = False

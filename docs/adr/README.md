@@ -96,7 +96,11 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0079](0079-installed-rule-packs-follow-their-updates.md) | Installed built-in rule packs follow their updates, never the user's edits |
 | [0081](0081-synced-holdings-priced-by-a-market-ticker.md) | A synced holding can be priced by a market ticker; the provider keeps its position |
 | [0083](0083-card-credits-by-the-banks-word.md) | A card credit is a refund or a payment by the bank's word first |
+| [0084](0084-every-agent-replies-in-the-account-language.md) | Every agent replies in the language of the person's account |
 | [0085](0085-card-bill-settlement.md) | A card bill is settled by the payments made after it closes |
+| [0086](0086-the-category-decides-what-a-credit-means.md) | The category decides whether a credit is income or money back |
+| [0087](0087-plugin-pie-and-donut-drawn-as-bars.md) | A plugin's pie or donut is drawn as ranked bars; both stay in the contract |
+| [0089](0089-plugin-catalog-offers-the-newest-release-that-runs.md) | The plugin catalog offers the newest release this Securo can run |
 | [F0001](F0001-a-member-can-only-track-an-account.md) | A member can only track an account, without it counting in their totals (this fork's own line) |
 | [F0003](F0003-a-person-can-use-their-own-provider-account.md) | A person can use their own provider account, in every workspace (this fork's own line) |
 | [F0004](F0004-a-category-report-counts-every-account.md) | A report of chosen categories by month counts every account (this fork's own line) |

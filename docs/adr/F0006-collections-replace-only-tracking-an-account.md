@@ -28,7 +28,7 @@ Each person's own view is a Collection. The per-member flag goes.
 
 - Each person keeps a Collection of their own accounts and wallets and switches between it and all accounts. An account or wallet added later counts in it only once added.
 - The header's choice is kept per browser. On another device the view starts at all accounts.
-- Screens that ignore the Collection show everyone's rows there: projected transactions, the recurring page and search, until they follow it; budget alerts and the assistant read the whole workspace.
+- Screens that ignore the Collection show everyone's rows there: the recurring page and search, until they follow it; budget alerts and the assistant read the whole workspace. The dashboard's transaction list keeps only the collection's projected rows, as its posted rows, the Upcoming widget and the drill-down already did.
 
 ## Enforced by
 

@@ -104,3 +104,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [F0001](F0001-a-member-can-only-track-an-account.md) | A member can only track an account, without it counting in their totals (this fork's own line) |
 | [F0003](F0003-a-person-can-use-their-own-provider-account.md) | A person can use their own provider account, in every workspace (this fork's own line) |
 | [F0004](F0004-a-category-report-counts-every-account.md) | A report of chosen categories by month counts every account (this fork's own line) |
+| [F0005](F0005-a-net-worth-goal-can-follow-a-collection.md) | A net worth goal can follow a Collection (this fork's own line) |

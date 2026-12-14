@@ -111,8 +111,15 @@ export async function loadGoalHistory(goal: Goal, today: string): Promise<GoalHi
 
   // historical net worth values are computed from the net worth report.
   if (goal.tracking_type === 'net_worth' || goal.tracking_type === 'net_worth_gross') {
+    // Under a Collection, only its accounts and wallets (ADR F0005). One with
+    // no members sums nothing, like the goal's current amount.
+    const accountIds = goal.collection_id ? (goal.collection_account_ids ?? []) : undefined
+    const walletIds = goal.collection_id ? (goal.collection_asset_group_ids ?? []) : undefined
+    if (accountIds && walletIds && accountIds.length === 0 && walletIds.length === 0) {
+      return result([], ['netWorth'])
+    }
     const report = await reports.netWorth(
-      undefined, 'weekly', undefined, undefined, undefined, earliest, today,
+      undefined, 'weekly', accountIds, walletIds, undefined, earliest, today,
     )
     if (report.meta.currency !== goal.currency) {
       return { points: [], notes: ['currency'] }

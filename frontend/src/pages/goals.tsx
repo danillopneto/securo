@@ -4,7 +4,7 @@ import { getAccountName, sortAccountsByDisplayName } from '@/lib/account-utils'
 import { useTranslation } from 'react-i18next'
 import { useDisplayLocale } from '@/hooks/use-display-locale'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { goals as goalsApi, accounts as accountsApi, assets as assetsApi, assetGroups as assetGroupsApi, currencies as currenciesApi } from '@/lib/api'
+import { goals as goalsApi, accounts as accountsApi, assets as assetsApi, assetGroups as assetGroupsApi, collections as collectionsApi, currencies as currenciesApi } from '@/lib/api'
 import { toast } from 'sonner'
 import { extractApiError } from '@/lib/api-errors'
 import { Button } from '@/components/ui/button'
@@ -23,7 +23,7 @@ import {
   PopoverTrigger,
   PopoverContent,
 } from '@/components/ui/popover'
-import type { Account, Asset, AssetGroup, Goal } from '@/types'
+import type { Account, Asset, AssetGroup, Collection, Goal } from '@/types'
 import {
   Pencil, Trash2, Plus, Pause, Play, CheckCircle2, Archive, ArchiveRestore,
   ChevronDown,
@@ -52,6 +52,7 @@ function LinkedResourceSelect<T extends { id: string }>({
   items,
   renderOption,
   hint,
+  optional = false,
 }: {
   name: string
   label: string
@@ -60,13 +61,15 @@ function LinkedResourceSelect<T extends { id: string }>({
   items: T[] | undefined
   renderOption: (item: T) => React.ReactNode
   hint?: string
+  /** The empty first option is a valid choice, not a prompt. */
+  optional?: boolean
 }) {
   const id = useId()
 
   return (
     <div className="space-y-2">
       <Label htmlFor={`${id}-${name}`}>{label}</Label>
-      <select id={`${id}-${name}`} name={name} defaultValue={defaultValue ?? ''} className={SELECT_CLASS} required>
+      <select id={`${id}-${name}`} name={name} defaultValue={defaultValue ?? ''} className={SELECT_CLASS} required={!optional}>
         <option value="">{placeholder}</option>
         {items?.map((item) => (
           <option key={item.id} value={item.id}>
@@ -179,6 +182,11 @@ export default function GoalsPage() {
   const { data: walletsList } = useQuery({
     queryKey: ['asset-groups'],
     queryFn: () => assetGroupsApi.list(),
+  })
+
+  const { data: collectionsList } = useQuery({
+    queryKey: ['collections'],
+    queryFn: () => collectionsApi.list(),
   })
 
   const { data: supportedCurrencies } = useQuery({
@@ -401,6 +409,9 @@ export default function GoalsPage() {
                         {goal.asset_group_name && (
                           <span>{goal.asset_group_name}</span>
                         )}
+                        {goal.collection_name && (
+                          <span>{goal.collection_name}</span>
+                        )}
                       </div>
                     </div>
 
@@ -524,6 +535,10 @@ export default function GoalsPage() {
               }
               if (tt === 'asset_group') {
                 payload.asset_group_id = (formData.get('asset_group_id') as string) || null
+              }
+              if (tt === 'net_worth' || tt === 'net_worth_gross') {
+                // Empty sums the whole workspace (ADR F0005).
+                payload.collection_id = (formData.get('collection_id') as string) || null
               }
 
               if (editing) {
@@ -661,6 +676,19 @@ export default function GoalsPage() {
                 items={walletsList}
                 renderOption={(wallet) => wallet.name}
                 hint={t('goals.walletHint')}
+              />
+            )}
+
+            {(trackingType === 'net_worth' || trackingType === 'net_worth_gross') && (
+              <LinkedResourceSelect<Collection>
+                name="collection_id"
+                label={t('goals.collection')}
+                placeholder={t('goals.wholeWorkspace')}
+                defaultValue={editing?.collection_id}
+                items={collectionsList}
+                renderOption={(collection) => collection.name}
+                hint={t('goals.collectionHint')}
+                optional
               />
             )}
 

@@ -2221,6 +2221,8 @@ export interface Goal {
   account_id: string | null
   asset_id: string | null
   asset_group_id: string | null
+  // A net worth goal may sum only this Collection (ADR F0005).
+  collection_id?: string | null
   status: 'active' | 'completed' | 'paused' | 'archived'
   icon: string | null
   color: string | null
@@ -2236,6 +2238,10 @@ export interface Goal {
   account_name: string | null
   asset_name: string | null
   asset_group_name: string | null
+  collection_name?: string | null
+  // The collection's members, for the history chart (ADR F0005).
+  collection_account_ids?: string[] | null
+  collection_asset_group_ids?: string[] | null
 }
 
 export interface GoalSummary {

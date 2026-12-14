@@ -98,6 +98,7 @@ Everything beyond the core is off by default and costs nothing until you turn it
 - **Document reading**: PDF statements and receipt photos read by one of your AI providers, picked in the workspace settings. [Guide](https://docs.usesecuro.com/docs/features/agents/#document-reading)
 - **Voice input**: dictate chat messages through a transcription model, turned on per workspace under **Voice input**. [Guide](https://docs.usesecuro.com/docs/features/agents/#voice-input)
 - **Agent for what the rules miss**: with agents on, an agent can suggest or set the category no rule matched, chosen on the last line of the rules. ([ADR 0076](docs/adr/0076-an-agent-for-what-the-rules-miss.md))
+- **Your own name and logo**: `APP_NAME` and `APP_LOGO_PATH` (a PNG, JPEG, WebP or GIF in `./branding`) replace Securo's name and logo for every visitor: sidebar, sign-in, browser tab, installed app, emails and authenticator apps. Running on a VM: [Oracle Cloud guide](docs/deploy/oracle-cloud.md). ([ADR F0007](docs/adr/F0007-the-instance-has-its-own-name-and-logo.md))
 - **Hosted instances**: `MANAGED_INSTANCE`, with `ACCOUNT_MANAGEMENT_URL` (account link), `MANAGED_ASSISTANT_*` (one assistant per workspace) and `MANAGED_CATEGORY_FALLBACK*`, is for operators running Securo as a service; see `.env.example`.
 
 ## AI-Assisted Development

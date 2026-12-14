@@ -1,0 +1,16 @@
+# HTTPS in front of Securo (docs/deploy/oracle-cloud.md). Caddy obtains and
+# renews the certificate for {$DOMAIN} on its own; ports 80 and 443 must be
+# open to the internet for that.
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# The frontend's nginx serves the app and proxies /api to the backend.
+	reverse_proxy frontend:8080
+}

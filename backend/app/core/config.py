@@ -40,7 +40,12 @@ def parse_trusted_proxy_networks(
 
 class Settings(BaseSettings):
     # App
+    # The instance's name and logo (ADR F0007): shown in the shell, the sign-in
+    # screens, the browser tab, the installed app, emails and authenticator
+    # apps. The logo is a PNG, JPEG, WebP or GIF file the operator mounts
+    # (Compose mounts ./branding at /branding); empty keeps Securo's own.
     app_name: str = "Securo"
+    app_logo_path: str = ""
     debug: bool = False
     # Hosted instances (ADR 0045). On, the instance-side settings (bank and
     # rate providers, open registration, defaults and timezone) are the

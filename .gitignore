@@ -31,3 +31,6 @@ backend/data/
 # Python bytecode. A .pyc from .github/ci/ was committed once.
 __pycache__/
 *.pyc
+
+# The instance's own logo (APP_LOGO_PATH), mounted by Compose
+/branding/

@@ -25,6 +25,9 @@ x-backend-env: &backend-env
   DB_JIT: ${DB_JIT:-off}
   # Optional. Left empty, Securo generates a unique key on first start and
   # keeps it in the database. Set one (openssl rand -hex 32) to manage it yourself.
+  # The instance's own name and logo (ADR F0007); unset keeps Securo's.
+  APP_NAME: ${APP_NAME:-Securo}
+  APP_LOGO_PATH: ${APP_LOGO_PATH:-}
   SECRET_KEY: ${SECRET_KEY:-}
   # true refuses to start without a SECRET_KEY of your own.
   REQUIRE_SECRET_KEY: ${REQUIRE_SECRET_KEY:-false}
@@ -180,6 +183,7 @@ x-backend-base: &backend-base
   volumes:
     - ./backend:/app
     - ./secrets:/app/secrets:ro
+    - ${BRANDING_HOST_PATH:-./branding}:/branding:ro
     - attachments:/app/data/attachments
     # Managed/scheduled backup ZIPs are written inside containers to /app/data/backups.
     # Set BACKUP_HOST_PATH to expose that internal directory wherever you want on

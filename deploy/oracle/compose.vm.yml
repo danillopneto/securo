@@ -1,0 +1,56 @@
+# Runs this fork's own code on a single VM, behind Caddy for HTTPS.
+# Used on top of docker-compose.prod.yml (docs/deploy/oracle-cloud.md):
+#
+#   docker compose -f docker-compose.prod.yml -f deploy/oracle/compose.vm.yml up -d --build
+#
+# docker-compose.prod.yml pulls upstream's published images, which have
+# neither this fork's features nor its migrations (fork001...). Here the
+# backend and frontend images are built from this checkout instead, once:
+# `migrate` builds the backend image and every other backend service reuses it.
+# Relative paths resolve from the repository root (the first file's folder).
+
+x-fork-backend-image: &fork-backend-image
+  image: securo-fork-backend:local
+  pull_policy: never
+
+services:
+  migrate:
+    image: securo-fork-backend:local
+    build:
+      context: ./backend
+
+  backend: *fork-backend-image
+  celery-worker: *fork-backend-image
+  celery-beat: *fork-backend-image
+  mcp-server: *fork-backend-image
+  plugins-runner: *fork-backend-image
+  plugins-egress: *fork-backend-image
+
+  frontend:
+    image: securo-fork-frontend:local
+    build:
+      context: ./frontend
+    # Only Caddy is reachable from outside; the frontend stays on the
+    # Compose network.
+    ports: !reset []
+
+  caddy:
+    image: docker.io/library/caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [frontend]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      # The domain the instance answers on, e.g. minhascontas.duckdns.org.
+      # Caddy obtains and renews its certificate from Let's Encrypt.
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env to the domain that points at this VM}
+    volumes:
+      - ./deploy/oracle/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

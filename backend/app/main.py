@@ -27,6 +27,7 @@ from app.api.forecast import router as forecast_router
 from app.api.import_transactions import router as import_router
 from app.api.onboarding import router as onboarding_router
 from app.api.info import router as info_router
+from app.api.branding import router as branding_router
 from app.api.recurring_transactions import router as recurring_router
 from app.api.reconciliation import router as reconciliation_router
 from app.api.rules import router as rules_router
@@ -434,6 +435,7 @@ app.include_router(ui_layouts_router)
 app.include_router(admin_router)
 app.include_router(access_log_router)
 app.include_router(info_router)
+app.include_router(branding_router)
 app.include_router(onboarding_router)
 
 # Pluggy's webhook (issue #2210): only an instance with a signing secret from

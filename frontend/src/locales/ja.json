@@ -1722,6 +1722,7 @@
     "trackingAccount": "連携口座",
     "trackingAsset": "連携資産",
     "trackingNetWorth": "純資産",
+    "trackingNetWorthGross": "負債控除前の純資産",
     "account": "口座",
     "selectAccount": "口座を選択",
     "asset": "資産",

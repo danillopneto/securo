@@ -19,6 +19,9 @@ from app.services.dashboard_service import _account_balance_at, _get_open_accoun
 from app.services.account_service import get_account_name, get_account_with_balances
 from app.services.fx_rate_service import convert
 
+#: The accounts a "net worth before debts" goal leaves out.
+_DEBT_ACCOUNT_TYPES = frozenset({"credit_card", "loan"})
+
 
 async def _get_primary_currency(session: AsyncSession, user_id: uuid.UUID) -> str:
     user = await session.get(User, user_id)
@@ -102,10 +105,14 @@ async def _resolve_current_amount(
             )
             return await _sum_native_totals_in_currency(session, assets_by_currency, goal_currency)
         return goal.current_amount
-    elif goal.tracking_type == "net_worth":
+    elif goal.tracking_type in ("net_worth", "net_worth_gross"):
         # Reuse dashboard's account query and balance logic so manual accounts
         # (whose balance is computed from transactions) are handled correctly.
         accounts = await _get_open_accounts(session, workspace_id)
+        if goal.tracking_type == "net_worth_gross":
+            # Before debts, as the dashboard's net worth tooltip counts them:
+            # by account type, so a card in credit stays out too.
+            accounts = [a for a in accounts if a.type not in _DEBT_ACCOUNT_TYPES]
         today = app_today()
         total = Decimal("0")
         seen_shared: set[str] = set()

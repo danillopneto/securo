@@ -2201,7 +2201,7 @@ export interface Goal {
   target_amount_primary: number | null
   current_amount_primary: number | null
   target_date: string | null
-  tracking_type: 'manual' | 'account' | 'asset' | 'asset_group' | 'net_worth'
+  tracking_type: 'manual' | 'account' | 'asset' | 'asset_group' | 'net_worth' | 'net_worth_gross'
   account_id: string | null
   asset_id: string | null
   asset_group_id: string | null

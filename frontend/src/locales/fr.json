@@ -1728,6 +1728,7 @@
     "trackingAccount": "Compte lié",
     "trackingAsset": "Actif lié",
     "trackingNetWorth": "Valeur nette",
+    "trackingNetWorthGross": "Patrimoine net avant dettes",
     "account": "Compte",
     "selectAccount": "Sélectionner un compte",
     "asset": "Actif",

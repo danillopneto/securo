@@ -250,6 +250,10 @@ describe('Dashboard net worth breakdown', () => {
     // It sits above the debt rows it is reduced by.
     const cardRow = within(tooltip).getByText(t('dashboard.creditCardBalance')).parentElement!
     expect(beforeRow.compareDocumentPosition(cardRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // Also under the headline, readable without hovering.
+    expect(screen.getByTestId('net-worth-before-debts-caption')).toHaveTextContent(
+      `${t('dashboard.netWorthBeforeDebts')} ${formatCurrency(1000, 'USD', 'en-US')}`,
+    )
   })
 
   it('leaves out net worth before debts when there are no debts', async () => {
@@ -266,6 +270,7 @@ describe('Dashboard net worth breakdown', () => {
 
     const tooltip = await screen.findByRole('tooltip')
     expect(within(tooltip).queryByText(t('dashboard.netWorthBeforeDebts'))).not.toBeInTheDocument()
+    expect(screen.queryByTestId('net-worth-before-debts-caption')).not.toBeInTheDocument()
   })
 
   it('lists mortgage debt as its own row instead of cash', async () => {

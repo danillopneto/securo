@@ -1745,6 +1745,7 @@
     "trackingAccount": "Пов'язаний рахунок",
     "trackingAsset": "Пов'язаний актив",
     "trackingNetWorth": "Власний капітал",
+    "trackingNetWorthGross": "Чисті активи до вирахування боргів",
     "account": "Рахунок",
     "selectAccount": "Оберіть рахунок",
     "asset": "Актив",

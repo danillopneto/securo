@@ -1737,6 +1737,7 @@
     "trackingAccount": "חשבון מקושר",
     "trackingAsset": "נכס מקושר",
     "trackingNetWorth": "שווי נקי",
+    "trackingNetWorthGross": "שווי נקי לפני חובות",
     "account": "חשבון",
     "selectAccount": "בחירת חשבון",
     "asset": "נכס",

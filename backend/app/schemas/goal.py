@@ -8,6 +8,10 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from app.core.currency import parse_supported_currency
 from app.schemas.category import ICON_MAX_LENGTH
 
+#: How a goal's current amount is found. ``net_worth_gross`` is net worth
+#: before debts: accounts and assets, without credit cards and loans.
+TRACKING_TYPES = ("manual", "account", "asset", "asset_group", "net_worth", "net_worth_gross")
+
 
 def _require_finite(v: Optional[Decimal]) -> Optional[Decimal]:
     if v is not None and not v.is_finite():
@@ -53,8 +57,8 @@ class GoalCreate(BaseModel):
     @field_validator("tracking_type")
     @classmethod
     def validate_tracking_type(cls, v: str) -> str:
-        if v not in ("manual", "account", "asset", "asset_group", "net_worth"):
-            raise ValueError("tracking_type must be manual, account, asset, asset_group, or net_worth")
+        if v not in TRACKING_TYPES:
+            raise ValueError(f"tracking_type must be one of: {', '.join(TRACKING_TYPES)}")
         return v
 
 
@@ -97,8 +101,8 @@ class GoalUpdate(BaseModel):
     @field_validator("tracking_type")
     @classmethod
     def validate_tracking_type(cls, v: Optional[str]) -> Optional[str]:
-        if v is not None and v not in ("manual", "account", "asset", "asset_group", "net_worth"):
-            raise ValueError("tracking_type must be manual, account, asset, asset_group, or net_worth")
+        if v is not None and v not in TRACKING_TYPES:
+            raise ValueError(f"tracking_type must be one of: {', '.join(TRACKING_TYPES)}")
         return v
 
 

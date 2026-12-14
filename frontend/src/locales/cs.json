@@ -1808,6 +1808,7 @@
     "trackingAccount": "Propojený účet",
     "trackingAsset": "Propojené aktivum",
     "trackingNetWorth": "Čisté jmění",
+    "trackingNetWorthGross": "Čisté jmění před dluhy",
     "account": "Účet",
     "selectAccount": "Vybrat účet",
     "asset": "Aktivum",

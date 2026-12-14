@@ -1722,6 +1722,7 @@
     "trackingAccount": "关联账户",
     "trackingAsset": "关联资产",
     "trackingNetWorth": "净资产",
+    "trackingNetWorthGross": "扣除负债前的净资产",
     "account": "账户",
     "selectAccount": "选择账户",
     "asset": "资产",

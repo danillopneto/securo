@@ -1728,6 +1728,7 @@
     "trackingAccount": "Cuenta vinculada",
     "trackingAsset": "Activo vinculado",
     "trackingNetWorth": "Patrimonio neto",
+    "trackingNetWorthGross": "Patrimonio neto antes de deudas",
     "account": "Cuenta",
     "selectAccount": "Seleccionar cuenta",
     "asset": "Activo",

@@ -35,7 +35,7 @@ from app.core.webauthn import resolve_webauthn_context
 from app.api.two_factor import _parse_temp_token_payload
 from app.models.passkey import UserPasskey
 from app.models.user import User
-from app.services import account_lookup_service
+from app.services import account_lookup_service, branding_service
 from app.schemas.passkey import (
     PasskeyAuthenticateOptionsRequest,
     PasskeyAuthenticateVerifyRequest,
@@ -212,7 +212,6 @@ async def passkey_registration_options(
     user: User = Depends(current_active_user),
     session: AsyncSession = Depends(get_async_session),
 ):
-    settings = get_settings()
     context = resolve_webauthn_context(request)
     existing = await session.execute(select(UserPasskey).where(UserPasskey.user_id == user.id))
     exclude_credentials = [
@@ -222,7 +221,7 @@ async def passkey_registration_options(
 
     options = generate_registration_options(
         rp_id=context.rp_id,
-        rp_name=settings.webauthn_rp_name,
+        rp_name=branding_service.passkey_rp_name(),
         user_id=str(user.id).encode("utf-8"),
         user_name=user.email,
         user_display_name=user.email,

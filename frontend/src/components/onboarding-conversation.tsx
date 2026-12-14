@@ -17,6 +17,7 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useChooseLanguage } from '@/hooks/use-choose-language'
 import { connections, onboarding as onboardingApi } from '@/lib/api'
 import { resolveSupportedLang, SUPPORTED_LANGS } from '@/lib/i18n'
+import { useBranding } from '@/lib/branding'
 import { markOnboardingDoneHere } from '@/lib/onboarding-done'
 import { cn } from '@/lib/utils'
 import type { OnboardingAudience, OnboardingCatalog, UserPreferences } from '@/types'
@@ -78,6 +79,7 @@ const isNoAssistant = (err: unknown) =>
  * and the assistant speaks first once it ends.
  */
 export function OnboardingConversation({ onLeaving, onDone }: Props) {
+  const { name: appName } = useBranding()
   const { t, i18n } = useTranslation()
   const { user } = useAuth()
   const { current, workspaces, hasModule, refresh, switchWorkspace } = useWorkspace()
@@ -549,7 +551,7 @@ export function OnboardingConversation({ onLeaving, onDone }: Props) {
       >
         <div className="flex items-center gap-2">
           <ShellLogo size={22} className="text-primary" />
-          <h1 id="onboarding-title" className="sr-only text-sm font-semibold sm:not-sr-only">Securo</h1>
+          <h1 id="onboarding-title" className="sr-only text-sm font-semibold sm:not-sr-only">{appName}</h1>
         </div>
         <div className="flex items-center gap-2">
           <Select value={language} onValueChange={(lng) => void i18n.changeLanguage(lng)}>

@@ -262,6 +262,7 @@ async def create_invitation(
             link,
             (user.preferences or {}).get("language"),
             invitation_service.INVITATION_DAYS,
+            app_name=settings.app_name,
         )
         background_tasks.add_task(
             email_service.deliver, message, kind="workspace invitation"

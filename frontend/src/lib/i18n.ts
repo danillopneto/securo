@@ -1,9 +1,10 @@
-import i18n, { type BackendModule, type ResourceLanguage } from 'i18next'
+import i18n, { type BackendModule, type PostProcessorModule, type ResourceLanguage } from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
 
 import ptBR from '@/locales/pt-BR.json'
 import en from '@/locales/en.json'
+import { getBranding, subscribeBranding, withAppName } from '@/lib/branding'
 
 // Keep the default and Brazilian Portuguese bundles available immediately;
 // other languages are separate build assets loaded by i18next when selected.
@@ -34,6 +35,13 @@ export const i18nReady = i18n
       )
     },
   })
+  // The instance's own name in every string that names Securo (ADR F0007),
+  // without touching the locale files.
+  .use<PostProcessorModule>({
+    type: 'postProcessor',
+    name: 'appName',
+    process: (value: string) => (typeof value === 'string' ? withAppName(value, getBranding().name) : value),
+  })
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
@@ -42,6 +50,7 @@ export const i18nReady = i18n
       en: { translation: en },
     },
     partialBundledLanguages: true,
+    postProcess: ['appName'],
     initAsync: false,
     fallbackLng: 'en',
     // English is the default. Honour an explicit, persisted choice
@@ -69,6 +78,10 @@ export const i18nReady = i18n
 
 syncHtmlLang(i18n.language || 'en')
 i18n.on('languageChanged', syncHtmlLang)
+// Re-render translated text when the instance's name arrives or changes.
+subscribeBranding(() => {
+  i18n.emit('languageChanged', i18n.language)
+})
 
 export type SupportedLang =
   | 'pt-BR'

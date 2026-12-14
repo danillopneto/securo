@@ -13,6 +13,7 @@ from app.core.database import get_async_session
 from app.core.rate_limit import login_rate_limit
 from app.core.redis import get_redis
 from app.models.user import User
+from app.services import branding_service
 from app.schemas.two_factor import (
     TwoFactorDisableRequest,
     TwoFactorEnableRequest,
@@ -69,7 +70,7 @@ async def setup_2fa(
     await session.commit()
 
     totp = pyotp.TOTP(secret)
-    otpauth_uri = totp.provisioning_uri(name=user.email, issuer_name="Securo")
+    otpauth_uri = totp.provisioning_uri(name=user.email, issuer_name=branding_service.app_name())
 
     return TwoFactorSetupResponse(secret=secret, otpauth_uri=otpauth_uri)
 

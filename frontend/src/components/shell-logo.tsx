@@ -1,9 +1,26 @@
+import { useBranding } from '@/lib/branding'
+
 interface ShellLogoProps {
   size?: number
   className?: string
 }
 
 export function ShellLogo({ size = 24, className }: ShellLogoProps) {
+  const { logo_url: logoUrl } = useBranding()
+  // The instance's own logo (ADR F0007). Decorative: every place that shows
+  // the mark names the app next to it or in its own label.
+  if (logoUrl) {
+    return (
+      <img
+        src={logoUrl}
+        alt=""
+        width={size}
+        height={size}
+        className={className}
+        style={{ width: size, height: size, objectFit: 'contain' }}
+      />
+    )
+  }
   return (
     <svg
       width={size}

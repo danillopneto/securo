@@ -2824,6 +2824,21 @@ export const info = {
   },
 }
 
+// The instance's own name and logo (ADR F0007). Public: read before sign-in.
+export interface Branding {
+  name: string
+  logo_url: string | null
+  icon_url: string | null
+  apple_touch_icon_url: string | null
+}
+
+export const branding = {
+  get: async (): Promise<Branding> => {
+    const { data } = await api.get('/branding')
+    return data
+  },
+}
+
 // What happens to a transaction no rule categorized (ADR 0076) -- only
 // reachable when info.features.category_fallback === true.
 export type CategoryFallbackMode = 'suggest' | 'apply'

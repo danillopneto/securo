@@ -62,10 +62,11 @@ async def _wallets_in_workspace(
 async def get_collections(
     session: AsyncSession, workspace_id: uuid.UUID
 ) -> list[CollectionRead]:
+    """The workspace's collections in alphabetical order, case ignored."""
     result = await session.execute(
         select(Collection)
         .where(Collection.workspace_id == workspace_id)
-        .order_by(Collection.position, Collection.name)
+        .order_by(func.lower(Collection.name), Collection.name)
     )
     return [_to_read(c) for c in result.scalars().all()]
 

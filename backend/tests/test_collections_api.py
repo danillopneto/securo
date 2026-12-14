@@ -66,6 +66,24 @@ async def test_create_and_list_collection(
 
 
 @pytest.mark.asyncio
+async def test_collections_are_listed_alphabetically(
+    client: AsyncClient, auth_headers
+):
+    """Not by creation order, and with case ignored."""
+    for name in ["Patrimônio", "dayanne – pessoal", "Família", "Danillo"]:
+        resp = await client.post("/api/collections", headers=auth_headers, json={"name": name})
+        assert resp.status_code == 201, resp.text
+
+    listed = (await client.get("/api/collections", headers=auth_headers)).json()
+    assert [c["name"] for c in listed] == [
+        "Danillo",
+        "dayanne – pessoal",
+        "Família",
+        "Patrimônio",
+    ]
+
+
+@pytest.mark.asyncio
 async def test_create_empty_collection_allowed(
     client: AsyncClient, auth_headers, test_user: User
 ):

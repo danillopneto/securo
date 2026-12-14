@@ -134,3 +134,27 @@ async def test_asset_goals_leave_out_a_future_valuation(
     summary = await client.get("/api/dashboard/summary", headers=auth_headers)
     assert summary.status_code == 200, summary.text
     assert summary.json()["assets_value"] == {"BRL": 1000.0}
+
+
+@pytest.mark.asyncio
+async def test_net_worth_gross_goal_is_accepted_and_unknown_types_are_not(
+    client: AsyncClient,
+    auth_headers: dict,
+):
+    goal = await _create_goal(
+        client, auth_headers, target_amount="5000", tracking_type="net_worth_gross",
+    )
+    assert goal["tracking_type"] == "net_worth_gross"
+
+    switched = await client.patch(
+        f"/api/goals/{goal['id']}", json={"tracking_type": "net_worth"}, headers=auth_headers,
+    )
+    assert switched.status_code == 200, switched.text
+    assert switched.json()["tracking_type"] == "net_worth"
+
+    bad = await client.post(
+        "/api/goals",
+        json={"name": "Goal", "currency": "BRL", "target_amount": "1", "tracking_type": "gross"},
+        headers=auth_headers,
+    )
+    assert bad.status_code == 422

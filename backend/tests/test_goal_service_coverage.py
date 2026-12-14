@@ -530,6 +530,49 @@ async def test_resolve_net_worth_counts_shared_credit_line_once(session, test_us
 
 
 @pytest.mark.asyncio
+async def test_resolve_net_worth_gross_leaves_out_cards_and_loans(session, test_user, test_workspace):
+    acc = await _make_account(session, test_user.id, test_workspace.id, currency="BRL")
+    await _add_txn(session, test_user.id, acc.id, test_workspace.id, 2000, "credit", date.today())
+    asset = await _make_asset(session, test_user.id, test_workspace.id, currency="BRL", price="3000")
+    session.add(AssetValue(
+        id=uuid.uuid4(), asset_id=asset.id, workspace_id=test_workspace.id,
+        amount=Decimal("3000"), date=date.today(), source="manual",
+    ))
+    conn = BankConnection(
+        id=uuid.uuid4(), user_id=test_user.id, provider="pluggy",
+        external_id="ext-goal-gross", institution_name="Bank",
+        credentials={}, status="active", created_at=datetime.now(timezone.utc),
+    )
+    session.add(conn)
+    await session.flush()
+    session.add(Account(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id,
+        connection_id=conn.id, name="Card", type="credit_card",
+        balance=Decimal("500"), currency="BRL",
+    ))
+    session.add(Account(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id,
+        connection_id=conn.id, name="Loan", type="loan",
+        # A connected loan, like a card, reports what is owed as positive.
+        balance=Decimal("10000"), currency="BRL",
+    ))
+    await session.commit()
+
+    gross = await _make_goal(
+        session, test_user.id, test_workspace.id,
+        tracking_type="net_worth_gross", currency="BRL",
+    )
+    net = await _make_goal(
+        session, test_user.id, test_workspace.id,
+        tracking_type="net_worth", currency="BRL",
+    )
+    # 2000 account + 3000 asset, before the card and the loan.
+    assert float(await _resolve_current_amount(session, gross, test_user.id)) == pytest.approx(5000.0, abs=1.0)
+    # The plain net worth goal still takes both debts off: 5000 - 500 - 10000.
+    assert float(await _resolve_current_amount(session, net, test_user.id)) == pytest.approx(-5500.0, abs=1.0)
+
+
+@pytest.mark.asyncio
 async def test_resolve_net_worth_cross_currency(session, test_user, test_workspace):
     today = date.today()
     for quote, rate in [("BRL", "5.0"), ("USD", "1.0")]:

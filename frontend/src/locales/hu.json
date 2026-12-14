@@ -1722,6 +1722,7 @@
     "trackingAccount": "Kapcsolt számla",
     "trackingAsset": "Kapcsolt eszköz",
     "trackingNetWorth": "Nettó vagyon",
+    "trackingNetWorthGross": "Nettó vagyon tartozások előtt",
     "account": "Számla",
     "selectAccount": "Válassz számlát",
     "asset": "Eszköz",

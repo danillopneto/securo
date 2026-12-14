@@ -1722,6 +1722,7 @@
     "trackingAccount": "जुड़ा हुआ खाता",
     "trackingAsset": "जुड़ी हुई संपत्ति",
     "trackingNetWorth": "निवल संपत्ति",
+    "trackingNetWorthGross": "कर्ज़ से पहले शुद्ध संपत्ति",
     "account": "खाता",
     "selectAccount": "खाता चुनें",
     "asset": "संपत्ति",

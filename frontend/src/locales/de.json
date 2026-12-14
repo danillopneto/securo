@@ -1723,6 +1723,7 @@
     "trackingAccount": "Verknüpftes Konto",
     "trackingAsset": "Verknüpfter Vermögenswert",
     "trackingNetWorth": "Nettovermögen",
+    "trackingNetWorthGross": "Nettovermögen vor Schulden",
     "account": "Konto",
     "selectAccount": "Konto auswählen",
     "asset": "Vermögenswert",

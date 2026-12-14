@@ -315,6 +315,20 @@ describe('existing history APIs', () => {
     ])
   })
 
+  it('charts net worth before debts from the report breakdown', async () => {
+    api.reports.netWorth.mockResolvedValue({
+      meta: { currency: 'USD' },
+      trend: [
+        { date: '2026-W46', value: 41300, breakdowns: { accounts: 3000, assets: 40000, liabilities: 1700 } },
+        { date: '2026-W47', value: 46900, breakdowns: { accounts: 4000, assets: 45000, liabilities: 2100 } },
+      ],
+    })
+    const result = await loadGoalHistory(goal({ tracking_type: 'net_worth_gross' }, today), today)
+    // accounts + assets, without the liabilities taken off `value`.
+    expect(result.points.map(point => point.amount)).toEqual([43000, 49000])
+    expect(result.notes).toEqual(['netWorth'])
+  })
+
   it('does not invent manual history', async () => {
     expect(await loadGoalHistory(goal({}, today), today)).toEqual({ points: [], notes: ['manual'] })
     expect(api.transactions.list).not.toHaveBeenCalled()

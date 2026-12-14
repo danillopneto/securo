@@ -1722,6 +1722,7 @@
     "trackingAccount": "Linked Account",
     "trackingAsset": "Linked Asset",
     "trackingNetWorth": "Net Worth",
+    "trackingNetWorthGross": "Net Worth before debts",
     "account": "Account",
     "selectAccount": "Select account",
     "asset": "Asset",

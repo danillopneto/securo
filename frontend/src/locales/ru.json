@@ -1745,6 +1745,7 @@
     "trackingAccount": "Связанный счёт",
     "trackingAsset": "Связанный актив",
     "trackingNetWorth": "Собственный капитал",
+    "trackingNetWorthGross": "Чистые активы до вычета долгов",
     "account": "Счёт",
     "selectAccount": "Выберите счёт",
     "asset": "Актив",

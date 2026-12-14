@@ -1728,6 +1728,7 @@
     "trackingAccount": "Conta Vinculada",
     "trackingAsset": "Ativo Vinculado",
     "trackingNetWorth": "Patrimônio Líquido",
+    "trackingNetWorthGross": "Patrimônio Líquido antes das dívidas",
     "account": "Conta",
     "selectAccount": "Selecionar conta",
     "asset": "Ativo",

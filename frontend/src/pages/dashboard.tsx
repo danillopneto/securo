@@ -1181,6 +1181,12 @@ export default function DashboardPage() {
                 <p className={`text-lg sm:text-xl font-bold tabular-nums ${totalBalance < 0 ? 'text-rose-500' : 'text-foreground'}`}>
                   {mask(formatCurrency(totalBalance, primaryCurrency, locale))}
                 </p>
+                {/* The same figure as the tooltip's row, readable without hovering. */}
+                {hasDebtLines && (
+                  <p data-testid="net-worth-before-debts-caption" className="text-xs text-muted-foreground tabular-nums mt-1">
+                    {t('dashboard.netWorthBeforeDebts')} {mask(formatCurrency(netWorthBeforeDebts, primaryCurrency, locale))}
+                  </p>
+                )}
                 {/* Visible text, not a hover title, so touch users can read it. */}
                 {summary?.fx_fallback === true && (
                   <p className="mt-1 flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-400">

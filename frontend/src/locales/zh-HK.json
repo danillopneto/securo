@@ -1722,6 +1722,7 @@
     "trackingAccount": "關聯帳戶",
     "trackingAsset": "關聯資產",
     "trackingNetWorth": "淨資產",
+    "trackingNetWorthGross": "扣除負債前的淨資產",
     "account": "帳戶",
     "selectAccount": "選擇帳戶",
     "asset": "資產",

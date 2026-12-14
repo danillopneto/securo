@@ -1728,6 +1728,7 @@
     "trackingAccount": "Conto collegato",
     "trackingAsset": "Bene collegato",
     "trackingNetWorth": "Patrimonio netto",
+    "trackingNetWorthGross": "Patrimonio netto prima dei debiti",
     "account": "Conto",
     "selectAccount": "Seleziona conto",
     "asset": "Bene",

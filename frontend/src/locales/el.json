@@ -1722,6 +1722,7 @@
     "trackingAccount": "Συνδεδεμένος λογαριασμός",
     "trackingAsset": "Συνδεδεμένο περιουσιακό στοιχείο",
     "trackingNetWorth": "Καθαρή θέση",
+    "trackingNetWorthGross": "Καθαρή θέση πριν από τις οφειλές",
     "account": "Λογαριασμός",
     "selectAccount": "Επιλογή λογαριασμού",
     "asset": "Περιουσιακό στοιχείο",

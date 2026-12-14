@@ -110,7 +110,7 @@ export async function loadGoalHistory(goal: Goal, today: string): Promise<GoalHi
   }
 
   // historical net worth values are computed from the net worth report.
-  if (goal.tracking_type === 'net_worth') {
+  if (goal.tracking_type === 'net_worth' || goal.tracking_type === 'net_worth_gross') {
     const report = await reports.netWorth(
       undefined, 'weekly', undefined, undefined, undefined, earliest, today,
     )
@@ -119,7 +119,13 @@ export async function loadGoalHistory(goal: Goal, today: string): Promise<GoalHi
     }
     const points = report.trend.map(point => ({
       date: weeklySnapshotDate(point.date, earliest, today),
-      amount: point.value,
+      // Before debts: the report's accounts and assets, without what it
+      // counts as liabilities (negative balances). The goal's current amount
+      // leaves out card and loan accounts instead, which is the same figure
+      // unless a card is in credit or another account is overdrawn.
+      amount: goal.tracking_type === 'net_worth_gross'
+        ? (point.breakdowns?.accounts ?? 0) + (point.breakdowns?.assets ?? 0)
+        : point.value,
     }))
     return result(points, ['netWorth'])
   }

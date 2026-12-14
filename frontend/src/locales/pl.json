@@ -1777,6 +1777,7 @@
     "trackingAccount": "Powiązane konto",
     "trackingAsset": "Powiązane aktywo",
     "trackingNetWorth": "Majątek netto",
+    "trackingNetWorthGross": "Wartość netto przed długami",
     "account": "Konto",
     "selectAccount": "Wybierz konto",
     "asset": "Aktywo",

@@ -613,6 +613,7 @@ export default function GoalsPage() {
                 <option value="asset">{t('goals.trackingAsset')}</option>
                 <option value="asset_group">{t('goals.trackingWallet')}</option>
                 <option value="net_worth">{t('goals.trackingNetWorth')}</option>
+                <option value="net_worth_gross">{t('goals.trackingNetWorthGross')}</option>
               </select>
             </div>
 

@@ -1792,6 +1792,7 @@
     "trackingAccount": "Prepojený účet",
     "trackingAsset": "Prepojené aktívum",
     "trackingNetWorth": "Čisté imanie",
+    "trackingNetWorthGross": "Čisté imanie pred dlhmi",
     "account": "Účet",
     "selectAccount": "Vybrať účet",
     "asset": "Aktívum",

@@ -1,0 +1,123 @@
+import { useState } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
+
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { useDisplayLocale } from '@/hooks/use-display-locale'
+import { usePrivacyMode } from '@/hooks/use-privacy-mode'
+import { assets } from '@/lib/api'
+import { extractApiError } from '@/lib/api-errors'
+import { getAssetLabel } from '@/lib/asset-label'
+import { assetTypeKey, canEnterAveragePrice, syncedTypeOptions } from '@/lib/asset-types'
+import { formatAmountInput, formatCurrency, parseAmountInput } from '@/lib/format'
+import type { Asset } from '@/types'
+
+/**
+ * What the person can correct on a holding a bank connection keeps
+ * (ADR F0010): its type, and the average price when the provider sends no
+ * purchase history. Everything else stays the connection's.
+ */
+export function SyncedHoldingDialog({ asset, onClose }: { asset: Asset | null; onClose: () => void }) {
+  return (
+    <Dialog open={!!asset} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        {asset && <SyncedHoldingForm key={asset.id} asset={asset} onClose={onClose} />}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function SyncedHoldingForm({ asset, onClose }: { asset: Asset; onClose: () => void }) {
+  const { t } = useTranslation()
+  const locale = useDisplayLocale()
+  const { mask } = usePrivacyMode()
+  const queryClient = useQueryClient()
+  const priceEditable = canEnterAveragePrice(asset)
+  const initialPrice = asset.average_price != null ? formatAmountInput(asset.average_price, locale, 6, 2) : ''
+  const [type, setType] = useState(asset.type)
+  const [priceText, setPriceText] = useState(initialPrice)
+
+  const price = parseAmountInput(priceText, locale)
+  const invalid = priceEditable && priceText.trim() !== '' && (price == null || price <= 0)
+  const typeChanged = type !== asset.type
+  const priceChanged = priceEditable && priceText.trim() !== initialPrice
+
+  const mutation = useMutation({
+    mutationFn: () => assets.update(asset.id, {
+      ...(typeChanged ? { type } : {}),
+      ...(priceChanged ? { entered_average_price: price } : {}),
+    }),
+    onSuccess: () => {
+      for (const key of ['assets', 'stock-market', 'portfolio-trend', 'dashboard', 'asset-performance']) {
+        void queryClient.invalidateQueries({ queryKey: [key] })
+      }
+      toast.success(t('assets.updated'))
+      onClose()
+    },
+    onError: (error) => toast.error(extractApiError(error, t('common.error'))),
+  })
+
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>{t('assets.syncedEditTitle', { name: getAssetLabel(asset).primary })}</DialogTitle>
+        <DialogDescription>{t('assets.syncedEditHint')}</DialogDescription>
+      </DialogHeader>
+      <form
+        className="min-w-0 space-y-4"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (!invalid && (typeChanged || priceChanged)) mutation.mutate()
+        }}
+      >
+        <div className="space-y-2">
+          <Label htmlFor="synced-holding-type">{t('assets.type')}</Label>
+          <Select value={type} onValueChange={setType}>
+            <SelectTrigger id="synced-holding-type" className="w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {syncedTypeOptions(asset).map((option) => (
+                <SelectItem key={option} value={option}>{t(assetTypeKey(option))}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        {asset.valuation_method === 'market_price' && !asset.is_sold && (
+          <div className="space-y-2">
+            <Label htmlFor="synced-holding-price">{t('assets.colAvgPrice')} ({asset.currency})</Label>
+            <Input
+              id="synced-holding-price"
+              inputMode="decimal"
+              autoComplete="off"
+              value={priceText}
+              disabled={!priceEditable}
+              aria-invalid={invalid || undefined}
+              aria-describedby="synced-holding-price-note"
+              onChange={(event) => setPriceText(event.target.value)}
+            />
+            {/* The total catches a misplaced decimal separator before it is saved. */}
+            <p id="synced-holding-price-note" aria-live="polite" className="min-h-8 text-xs text-muted-foreground">
+              {!priceEditable
+                ? t('assets.avgPriceFromTrades')
+                : invalid
+                  ? <span className="text-rose-700 dark:text-rose-400">{t('assets.avgPriceInvalid')}</span>
+                  : price != null
+                    ? t('assets.avgPriceInvested', { amount: mask(formatCurrency(price * (asset.units ?? 0), asset.currency, locale)) })
+                    : t('assets.avgPriceHint')}
+            </p>
+          </div>
+        )}
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
+          <Button type="submit" disabled={invalid || mutation.isPending || !(typeChanged || priceChanged)}>
+            {mutation.isPending ? t('common.loading') : t('common.save')}
+          </Button>
+        </DialogFooter>
+      </form>
+    </>
+  )
+}

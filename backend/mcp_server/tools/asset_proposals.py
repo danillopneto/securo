@@ -42,6 +42,8 @@ _ASSET_TYPES = (
     "valuable",
     "investment",
     "stock",
+    "reit",
+    "bdr",
     "etf",
     "crypto",
     "fund",

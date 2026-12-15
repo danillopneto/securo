@@ -16,6 +16,8 @@ export interface StockPosition {
   currency: string
   units: string
   average_price: string | null
+  /** Typed by the person on the assets page, not worked out from trades. */
+  average_price_entered?: boolean
   price: string | null
   day_change_pct: string | null
   price_date: string | null
@@ -80,6 +82,35 @@ export function stockTotals(positions: StockPosition[]): StockTotals {
   return { ...totals, profitPct: cost > 0 ? (totals.profit / cost) * 100 : null }
 }
 
+export interface StockFilter {
+  type: string | null
+  wallet: string | null
+  currency: string | null
+}
+
+export const NO_STOCK_FILTER: StockFilter = { type: null, wallet: null, currency: null }
+
+const FILTER_FIELDS = { type: 'type', wallet: 'wallet_name', currency: 'currency' } as const
+
+/** The values a filter can take, each once. A broker is its wallet's name, so
+ * two wallets of one name are one choice. */
+export function stockFilterOptions(positions: StockPosition[], key: keyof StockFilter): string[] {
+  const values = positions.map((position) => position[FILTER_FIELDS[key]])
+  return [...new Set(values.filter((value): value is string => !!value))]
+}
+
+/** A choice no holding has any more (the last one was sold) filters nothing. */
+export function currentStockFilter(positions: StockPosition[], filter: StockFilter): StockFilter {
+  const keep = (key: keyof StockFilter) =>
+    filter[key] != null && stockFilterOptions(positions, key).includes(filter[key]) ? filter[key] : null
+  return { type: keep('type'), wallet: keep('wallet'), currency: keep('currency') }
+}
+
+export function filterStocks(positions: StockPosition[], filter: StockFilter): StockPosition[] {
+  return positions.filter((position) => (Object.keys(FILTER_FIELDS) as (keyof StockFilter)[])
+    .every((key) => filter[key] == null || position[FILTER_FIELDS[key]] === filter[key]))
+}
+
 /** When the oldest quote on the page was read, leaving saved prices out. */
 export function oldestQuote(positions: StockPosition[]): string | null {
   const times = positions
@@ -89,19 +120,21 @@ export function oldestQuote(positions: StockPosition[]): string | null {
 }
 
 export type StockSortKey =
-  | 'asset' | 'wallet' | 'units' | 'averagePrice' | 'price' | 'dayChange'
+  | 'asset' | 'type' | 'wallet' | 'units' | 'averagePrice' | 'price' | 'dayChange'
   | 'invested' | 'value' | 'usd' | 'profit' | 'profitPct'
 export type StockSort = { key: StockSortKey; direction: 'asc' | 'desc' } | null
 
 /** First direction, the opposite, then the order of the assets page. */
 export function nextStockSort(current: StockSort, key: StockSortKey): StockSort {
-  const first = key === 'asset' || key === 'wallet' ? 'asc' : 'desc'
+  const first = key === 'asset' || key === 'type' || key === 'wallet' ? 'asc' : 'desc'
   if (current?.key !== key) return { key, direction: first }
   if (current.direction === first) return { key, direction: first === 'asc' ? 'desc' : 'asc' }
   return null
 }
 
-function sortValue(position: StockPosition, key: StockSortKey): string | number | null {
+function sortValue(
+  position: StockPosition, key: StockSortKey, typeName: (type: string) => string,
+): string | number | null {
   // Amounts of holdings in different currencies only compare once converted.
   const value = toNumber(position.value)
   const primary = toNumber(position.value_primary)
@@ -110,6 +143,7 @@ function sortValue(position: StockPosition, key: StockSortKey): string | number 
     amount == null || rate == null ? null : Number(amount) * rate
   switch (key) {
     case 'asset': return displayTicker(position.ticker)
+    case 'type': return typeName(position.type)
     case 'wallet': return position.wallet_name
     case 'units': return toNumber(position.units)
     case 'averagePrice': return converted(position.average_price)
@@ -126,12 +160,13 @@ function sortValue(position: StockPosition, key: StockSortKey): string | number 
 /** Rows with no value stay at the bottom in both directions; ties keep their order. */
 export function sortStocks(
   positions: StockPosition[], sort: StockSort, locale: string,
+  typeName: (type: string) => string = (type) => type,
 ): StockPosition[] {
   if (!sort) return positions
   const direction = sort.direction === 'asc' ? 1 : -1
   const collator = new Intl.Collator(locale, { sensitivity: 'base', numeric: true })
   return positions
-    .map((position) => ({ position, value: sortValue(position, sort.key) }))
+    .map((position) => ({ position, value: sortValue(position, sort.key, typeName) }))
     .sort((a, b) => {
       if (a.value == null || b.value == null) {
         return Number(a.value == null) - Number(b.value == null)

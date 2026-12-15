@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-11-20
 - Origin: issue #1731 (Pluggy reports the B3 symbol of exchange-traded positions, and Securo ignored it)
+- Amended by: [F0010](F0010-a-synced-holdings-type-and-average-price-can-be-corrected.md) (FIIs are `reit` and BDRs `bdr`; the type and a missing average price can be edited)
 - Extends: [0006](0006-bank-sync-providers.md), [0016](0016-outbound-calls-and-no-telemetry.md)
 
 ## Context

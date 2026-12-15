@@ -67,6 +67,8 @@ import {
   LineChart,
   Layers,
   Bitcoin,
+  Building2,
+  Globe,
   PieChart,
   AlertTriangle,
   Upload,
@@ -95,7 +97,10 @@ import { ExchangeRateSetupAction, ExchangeRateSetupIcon } from '@/components/exc
 import { needsConversion, useExchangeRatesNeedSetup } from '@/hooks/use-exchange-rates-need-setup'
 import { PropertyEquitySummary } from '@/components/property-equity-summary'
 import { getAssetLabel } from '@/lib/asset-label'
+import { EnteredPriceMark } from '@/components/entered-price-mark'
 import { LinkTickerDialog } from '@/components/link-ticker-dialog'
+import { SyncedHoldingDialog } from '@/components/synced-holding-dialog'
+import { ASSET_TYPES, assetTypeKey, canEnterAveragePrice } from '@/lib/asset-types'
 import { LOAN_COLLATERAL_TYPES } from '@/lib/property-equity'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { useAuth } from '@/contexts/auth-context'
@@ -194,6 +199,8 @@ const ASSET_TYPE_CONFIG: Record<string, { icon: React.ElementType; color: string
   valuable: { icon: Gem, color: 'text-amber-600', bg: 'bg-amber-100' },
   investment: { icon: TrendingUp, color: 'text-emerald-600', bg: 'bg-emerald-100' },
   stock: { icon: LineChart, color: 'text-sky-600', bg: 'bg-sky-100' },
+  reit: { icon: Building2, color: 'text-violet-600', bg: 'bg-violet-100' },
+  bdr: { icon: Globe, color: 'text-cyan-600', bg: 'bg-cyan-100' },
   etf: { icon: Layers, color: 'text-teal-600', bg: 'bg-teal-100' },
   crypto: { icon: Bitcoin, color: 'text-orange-600', bg: 'bg-orange-100' },
   fund: { icon: PieChart, color: 'text-indigo-600', bg: 'bg-indigo-100' },
@@ -203,18 +210,6 @@ const ASSET_TYPE_CONFIG: Record<string, { icon: React.ElementType; color: string
 function getTypeConfig(type: string) {
   return ASSET_TYPE_CONFIG[type] ?? ASSET_TYPE_CONFIG['other']
 }
-
-const ASSET_TYPES = [
-  'stock',
-  'etf',
-  'crypto',
-  'fund',
-  'real_estate',
-  'vehicle',
-  'valuable',
-  'investment',
-  'other',
-] as const
 
 // Map a yfinance `quoteType` to Securo's asset type. Lives here (not the
 // backend) so if we ever swap the market-price provider the service stays
@@ -287,7 +282,7 @@ const HOLDINGS_GRID = 'minmax(0,2.4fr) 0.7fr 1.1fr 1fr 0.9fr 1.3fr 0.6fr 4.5rem'
 // Holding types a market ticker can price. Providers tag exchange-traded
 // positions with these (a synced CDB or pension stays the generic 'investment').
 // One that sends no type (SimpleFIN) still sends the symbol, which counts too.
-const LINKABLE_TICKER_TYPES = new Set(['stock', 'etf', 'crypto', 'fund'])
+const LINKABLE_TICKER_TYPES = new Set(['stock', 'reit', 'bdr', 'etf', 'crypto', 'fund'])
 
 /** Whether archived holdings are shown, kept across visits (issue #1046). */
 const SHOW_ARCHIVED_KEY = 'securo:assets:showArchived'
@@ -451,6 +446,7 @@ export default function AssetsPage() {
   // Asset being moved to a wallet (null = no picker open)
   const [movingAsset, setMovingAsset] = useState<Asset | null>(null)
   const [linkingAsset, setLinkingAsset] = useState<Asset | null>(null)
+  const [editingSynced, setEditingSynced] = useState<Asset | null>(null)
 
   // Form state
   const [formName, setFormName] = useState('')
@@ -1206,9 +1202,8 @@ export default function AssetsPage() {
         key: 'edit',
         label: t('common.edit'),
         icon: Pencil,
-        onSelect: () => openEdit(asset),
-        disabled: isProviderOwned,
-        hint: isProviderOwned ? t('assets.syncedReadOnly') : undefined,
+        // The connection keeps the rest of a synced holding (ADR F0010).
+        onSelect: () => (isProviderOwned ? setEditingSynced(asset) : openEdit(asset)),
       },
     ]
     if (isConnectionSynced && !asset.is_sold && (LINKABLE_TICKER_TYPES.has(asset.type) || asset.ticker)) {
@@ -1393,7 +1388,7 @@ export default function AssetsPage() {
                   <Badge variant="outline" className="text-[9px] px-1 py-0 text-sky-600 border-sky-200">{t('assets.synced')}</Badge>
                 )}
               </div>
-              <span className="text-[11px] text-muted-foreground truncate block">{label.secondary ?? t(`assets.type${asset.type.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase()).replace(/^./, c => c.toUpperCase())}`)}</span>
+              <span className="text-[11px] text-muted-foreground truncate block"><span>{t(assetTypeKey(asset.type))}</span>{label.secondary && <> · <span>{label.secondary}</span></>}</span>
             </div>
           </div>
           {variant === 'sold' ? (
@@ -1434,8 +1429,22 @@ export default function AssetsPage() {
           </div>
           {/* Preço Médio */}
           <div className="text-end tabular-nums">
-            {asset.average_price != null ? mask(formatCurrency(asset.average_price, asset.currency, locale)) : (
-              needsBuys && canWrite ? (
+            {asset.average_price != null ? (
+              <>
+                {mask(formatCurrency(asset.average_price, asset.currency, locale))}
+                {asset.average_price_entered && <EnteredPriceMark />}
+              </>
+            ) : (
+              canWrite && canEnterAveragePrice(asset) ? (
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); setEditingSynced(asset) }}
+                  aria-label={t('assets.enterAvgPriceFor', { name: displayName })}
+                  className="cursor-pointer rounded-sm text-[11px] font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  + {t('assets.enterAvgPrice')}
+                </button>
+              ) : needsBuys && canWrite ? (
                 <button
                   onClick={(e) => { e.stopPropagation(); openAddTransaction(asset.id) }}
                   className="text-[11px] font-medium text-primary hover:underline"
@@ -2213,7 +2222,7 @@ export default function AssetsPage() {
                 >
                   {ASSET_TYPES.map(at => (
                     <option key={at} value={at}>
-                      {t(`assets.type${at.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase()).replace(/^./, c => c.toUpperCase())}`)}
+                      {t(assetTypeKey(at))}
                     </option>
                   ))}
                 </select>
@@ -2678,6 +2687,7 @@ export default function AssetsPage() {
       </Dialog>
 
       {/* Move Asset to Wallet Picker */}
+      <SyncedHoldingDialog asset={editingSynced} onClose={() => setEditingSynced(null)} />
       <LinkTickerDialog asset={linkingAsset} onClose={() => setLinkingAsset(null)} />
 
       <Dialog open={!!movingAsset} onOpenChange={() => setMovingAsset(null)}>

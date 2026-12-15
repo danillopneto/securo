@@ -1946,6 +1946,8 @@ export interface Asset {
   // cost basis of held units, cumulative realized gain, and whether the holding
   // is driven by the transactions ledger.
   average_price: number | null
+  /** `average_price` was typed by the person, not worked out from trades (ADR F0010). */
+  average_price_entered?: boolean
   total_invested: number | null
   realized_gain: number | null
   transaction_count: number

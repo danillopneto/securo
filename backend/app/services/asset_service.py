@@ -219,6 +219,26 @@ def _provider_value_date(
         return None
 
 
+def entered_average_price(asset: Asset) -> Optional[Decimal]:
+    """The average price the person typed, while it is the one that counts.
+
+    A purchase history always wins: once the provider sends one (or orders are
+    imported), the typed figure is kept but no longer read (ADR F0010).
+    """
+    if asset.average_price is not None or not asset.units or asset.units <= 0:
+        return None
+    return asset.entered_average_price
+
+
+def held_cost(asset: Asset) -> Optional[Decimal]:
+    """What the units held today cost: the typed average price times today's
+    units, else the ledger's basis or the purchase price on the holding."""
+    entered = entered_average_price(asset)
+    if entered is not None and asset.units is not None:
+        return (entered * Decimal(str(asset.units))).quantize(Decimal("0.01"))
+    return asset.purchase_price
+
+
 def _asset_to_read(
     asset: Asset,
     latest_value: Optional[AssetValue],
@@ -228,18 +248,17 @@ def _asset_to_read(
     """Convert an Asset model + computed fields to AssetRead schema."""
     current_value = _compute_current_value(asset, latest_value)
     gain_loss = None
-    if current_value is not None and asset.purchase_price is not None:
-        gain_loss = current_value - float(asset.purchase_price)
+    cost = held_cost(asset)
+    if current_value is not None and cost is not None:
+        gain_loss = current_value - float(cost)
 
     # For ledger-backed holdings `purchase_price` caches the cost basis of the
     # held units, so it doubles as `total_invested`. `average_price != None`
     # is the signal that the holding is driven by the transactions ledger.
-    is_ledger = asset.average_price is not None
-    total_invested = (
-        float(asset.purchase_price)
-        if is_ledger and asset.purchase_price is not None
-        else None
-    )
+    # A typed average price (ADR F0010) gives the same two figures without one.
+    entered = entered_average_price(asset)
+    average_price = entered if entered is not None else asset.average_price
+    total_invested = float(cost) if average_price is not None and cost is not None else None
 
     return AssetRead(
         id=asset.id,
@@ -275,7 +294,8 @@ def _asset_to_read(
         last_price_at=asset.last_price_at,
         logo_url=asset.logo_url,
         provider_value_date=_provider_value_date(asset, latest_value),
-        average_price=float(asset.average_price) if asset.average_price is not None else None,
+        average_price=float(average_price) if average_price is not None else None,
+        average_price_entered=entered is not None,
         total_invested=total_invested,
         realized_gain=float(asset.realized_gain) if asset.realized_gain is not None else None,
         transaction_count=transaction_count,
@@ -1581,6 +1601,15 @@ async def update_asset(
     if is_ledger:
         for key in _LEDGER_DERIVED_FIELDS:
             update_data.pop(key, None)
+    if update_data.get("entered_average_price") is not None and (
+        is_ledger or asset.connection_id is None or asset.valuation_method != "market_price"
+    ):
+        # Anywhere else the cost already has a place: the trades, or the
+        # purchase price of a holding kept by hand.
+        raise ValueError(
+            "An average price can only be entered on a market-priced holding synced "
+            "from a bank connection that has no purchase history"
+        )
 
     date_changed = (
         ("purchase_date" in update_data and update_data["purchase_date"] != asset.purchase_date)

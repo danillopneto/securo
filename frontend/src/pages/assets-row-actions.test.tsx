@@ -145,17 +145,17 @@ describe('Holding row actions menu', () => {
     expect(menuNames()).toContain(t('assets.refreshPrice'))
   })
 
-  it('disables Edit for a holding a provider owns', async () => {
+  it('opens only the fields a connection leaves to the person', async () => {
     api.assets.list.mockResolvedValue([asset({ ...MANUAL, source: 'pluggy', connection_id: 'conn-1' })])
     renderWithProviders(<AssetsPage />)
     await screen.findByText('Old Car')
 
     openMenu('Old Car')
+    fireEvent.click(await screen.findByRole('menuitem', { name: t('common.edit') }))
 
-    const edit = await screen.findByRole('menuitem', { name: new RegExp(`^${t('common.edit')}`) })
-    expect(edit).toHaveAttribute('data-disabled')
-    // Shown as text: a disabled item gets no hover for a tooltip.
-    expect(within(edit).getByText(t('assets.syncedReadOnly'))).toBeVisible()
+    const dialog = await screen.findByRole('dialog', { name: t('assets.syncedEditTitle', { name: 'Old Car' }) })
+    expect(within(dialog).getByRole('combobox', { name: t('assets.type') })).toBeVisible()
+    expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument()
   })
 
   it('offers no price refresh for a sold holding', async () => {

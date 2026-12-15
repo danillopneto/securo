@@ -66,6 +66,36 @@ describe('Stock market page', () => {
     expect(footer).toHaveTextContent('$5,364.09')
   })
 
+  it('filters by type and broker, and adds up only what is left', async () => {
+    const etf = { ...SUZB3, asset_id: 'hash', ticker: 'HASH11.SA', type: 'etf' }
+    answer([SUZB3, etf, AAPL])
+    const { user } = renderWithProviders(<StockMarketPage />)
+    const footer = (await screen.findByText(t('stockMarket.total'))).closest('tr') as HTMLElement
+
+    await user.click(screen.getByRole('combobox', { name: t('assets.type') }))
+    await user.click(await screen.findByRole('option', { name: t('assets.typeStock') }))
+    expect(screen.queryByText('HASH11')).not.toBeInTheDocument()
+    expect(footer).toHaveTextContent('R$30,978.20')
+
+    await user.click(screen.getByRole('combobox', { name: t('stockMarket.colWallet') }))
+    await user.click(await screen.findByRole('option', { name: 'XP' }))
+    expect(screen.queryByText('AAPL')).not.toBeInTheDocument()
+    expect(footer).toHaveTextContent('R$19,428.00')
+    expect(screen.getByRole('status')).toHaveTextContent(t('stockMarket.filteredCount', { shown: 1, total: 3 }))
+
+    await user.click(screen.getByRole('button', { name: t('transactions.clearFilters') }))
+    expect(screen.getByText('AAPL')).toBeVisible()
+    expect(screen.getByText('HASH11')).toBeVisible()
+  })
+
+  it('marks an average price typed by the person', async () => {
+    answer([{ ...SUZB3, average_price_entered: true }, AAPL])
+    renderWithProviders(<StockMarketPage />)
+
+    expect(within(await rowOf('SUZB3')).getByRole('img', { name: t('assets.avgPriceEntered') })).toBeVisible()
+    expect(within(await rowOf('AAPL')).queryByRole('img')).not.toBeInTheDocument()
+  })
+
   it('opens the purchases by date, each with its change since', async () => {
     api.assets.transactions.mockResolvedValue([{
       id: 't1', asset_id: 'suzb', kind: 'buy', quantity: 400, price: 50.38, fee: 0,

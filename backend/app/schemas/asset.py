@@ -9,6 +9,10 @@ from app.core.currency import clean_currency_input, parse_supported_currency
 from app.core.money import MAX_MONEY_AMOUNT, bounded_asset_value
 from app.schemas.ordering import OrderedIds
 
+# assets.entered_average_price is Numeric(18, 6).
+_PRICE_STEP = Decimal("0.000001")
+_MAX_PRICE = Decimal("999999999999.999999")
+
 
 def _bounded_asset_amount(value: Optional[Decimal], field: str) -> Optional[Decimal]:
     """A price or opening value as its column holds it, or a readable 422.
@@ -117,6 +121,21 @@ class AssetUpdate(BaseModel):
     group_id: Optional[uuid.UUID] = None
     ticker: Optional[str] = None
     ticker_exchange: Optional[str] = None
+    # Average cost per unit of a synced holding without a purchase history
+    # (ADR F0010). Null takes it back.
+    entered_average_price: Optional[Decimal] = None
+
+    @field_validator("entered_average_price")
+    @classmethod
+    def clean_entered_average_price(cls, value: Optional[Decimal]) -> Optional[Decimal]:
+        if value is None:
+            return None
+        if not value.is_finite() or value > _MAX_PRICE:
+            raise ValueError("entered_average_price is out of range")
+        value = value.quantize(_PRICE_STEP)
+        if value <= 0:
+            raise ValueError("entered_average_price must be greater than zero")
+        return value
 
     @field_validator("purchase_price", "sell_price")
     @classmethod
@@ -183,6 +202,8 @@ class AssetRead(BaseModel):
     # realized_gain = cumulative gain/loss from sells; transaction_count lets
     # the UI know whether a holding is ledger-backed.
     average_price: Optional[float] = None
+    # `average_price` was typed by the person, not derived from trades.
+    average_price_entered: bool = False
     total_invested: Optional[float] = None
     realized_gain: Optional[float] = None
     transaction_count: int = 0

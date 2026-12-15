@@ -38,7 +38,6 @@ import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useAuth } from '@/contexts/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
-import { AccountReservesInvestmentsField } from '@/components/account-reserves-investments-field'
 import { useCreateTransaction } from '@/hooks/use-create-transaction'
 import { resolveDateFnsLocale } from '@/lib/date-fns-locale'
 import { formatCompactCurrency, formatCurrency } from '@/lib/format'
@@ -1469,9 +1468,6 @@ export default function AccountDetailPage() {
               {mask(formatCurrency(Number(account.reserved_total ?? 0), account.currency, locale))}
             </span>
           </div>
-          {account.connection_id && (
-            <AccountReservesInvestmentsField account={account} canWrite={canWrite} />
-          )}
         </div>
       )}
 

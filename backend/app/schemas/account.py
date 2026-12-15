@@ -128,10 +128,6 @@ class AccountRead(AccountBase):
     # can tell two "Nubank" accounts apart. Null in a workspace with one
     # member. Read-only.
     owner_name: Optional[str] = None
-    # The workspace counts this account's reserved balances as investments,
-    # mirrored as assets (ADR F0002). Set through
-    # PUT /api/accounts/{id}/reserves-as-investments, never by PATCH.
-    reserves_as_investments: bool = False
     current_balance: float = 0.0
     # Provider-owned reserves are a separate display-only breakdown. Their
     # relationship to the provider's balance is not guaranteed (ADR 0022).
@@ -305,15 +301,3 @@ class LoanBalanceAdjustment(BaseModel):
     adjustment: float
     current_debt: float
     transaction_id: Optional[uuid.UUID] = None
-
-
-class ReservesAsInvestmentsUpdate(BaseModel):
-    """Whether the account's reserved balances count as investments
-    (ADR F0002). Off keeps them display-only (ADR 0022)."""
-
-    enabled: bool
-
-
-class ReservesAsInvestmentsRead(BaseModel):
-    account_id: uuid.UUID
-    reserves_as_investments: bool

@@ -109,3 +109,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [F0005](F0005-a-net-worth-goal-can-follow-a-collection.md) | A net worth goal can follow a Collection (this fork's own line) |
 | [F0006](F0006-collections-replace-only-tracking-an-account.md) | Collections, not a per-member flag, give each person their own view (this fork's own line; supersedes F0001) |
 | [F0007](F0007-the-instance-has-its-own-name-and-logo.md) | The instance has its own name and logo, the same for every visitor (this fork's own line) |
+| [F0008](F0008-reserves-count-through-the-connections-switch.md) | Reserves count as assets through the connection's switch, not an account setting (this fork's own line; supersedes F0002) |

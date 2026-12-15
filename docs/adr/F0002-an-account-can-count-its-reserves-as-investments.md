@@ -1,6 +1,6 @@
 # F0002. An account can count its reserved balances as investments
 
-- Status: Accepted
+- Status: Superseded by [F0008](F0008-reserves-count-through-the-connections-switch.md)
 - Date: 2026-12-10
 - Origin: this fork (on the fork's own line, like F0001)
 - Amends: ADR 0022, for the accounts that opt in
@@ -20,7 +20,6 @@ A writer can mark one account's reserves as investments. The decision stays with
 - **Following the reserves**: `connection_service._sync_reserved_balances` stores the reserves as before, then calls `reserved_investment_service.mirror` when the account opts in. The assets are built from the stored rows, never from the payload. An incomplete read keeps the stored rows (ADR 0022), so it keeps the assets too. A reserve gone from a complete read archives its asset with a sale date, like a redeemed holding, and one that comes back is held again. An empty reserve gets no asset until it holds money.
 - **Kept apart from the holdings sync**: the source is not a provider's name, so `_sync_holdings` (which reads its own provider's source) never archives, adopts or re-buckets these assets. `holding_trade_import_status` leaves them out, since they have no trades.
 - **Setting it**: `PUT /api/accounts/{account_id}/reserves-as-investments` with `{"enabled": true|false}`. It takes `current_writable_workspace` and refuses a manual account (400), which has no reserves. Turning it off deletes the mirrored assets, their values and their wallet: the reserves were not investments after all. The switch sits in the reserved balances panel of the account page (`frontend/src/components/account-reserves-investments-field.tsx`). Access tokens reach it through the `accounts` scope.
-- **Beside the connection's switch**: upstream later added `reserves_as_assets`, a switch for a whole connection (ADR 0093). Both stay, and this account setting wins: `connection_service._sync_reserve_assets` treats the reserves of an account that opts in here as gone, on every sync and as soon as either switch is saved, so they never count twice.
 
 ## Consequences
 
@@ -32,6 +31,5 @@ A writer can mark one account's reserves as investments. The decision stays with
 ## Enforced by
 
 - `backend/tests/test_reserves_as_investments.py`: off by default; on mirrors each reserve into net worth in one wallet; a sync moves the values and archives a reserve that is gone; an incomplete read keeps the assets; an account that does not opt in is left alone; off removes the assets and the wallet; empty reserves get no asset; a manual account is refused, an unknown one not found, a viewer forbidden; no trade import is asked for.
-  Also there: with the connection's switch on as well, each reserve counts once.
 - `frontend/src/components/account-reserves-investments-field.test.tsx` and `frontend/src/pages/account-detail-reserved-balances.test.tsx`: the switch, its failure and a viewer's read-only view.
 - `backend/tests/api_contract/baseline.json` and `backend/tests/test_write_permission_coverage.py`.

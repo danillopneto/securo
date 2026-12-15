@@ -111,7 +111,6 @@ from app.services import admin_service
 from app.services import quota_service
 from app.services import category_line_service, notification_service, reconciliation_service, recurring_match_service
 from app.services import recurring_detection_service
-from app.services import reserved_investment_service
 from app.services.card_credits import (
     bill_closing_date,
     compute_bill_close_date,
@@ -539,8 +538,6 @@ async def holding_trade_import_status(
                 BankConnection.workspace_id == workspace_id,
                 exists().where(
                     Asset.connection_id == BankConnection.id,
-                    # Reserves counted as investments (ADR F0002) have no trades.
-                    Asset.source != reserved_investment_service.RESERVED_SOURCE,
                     # Reserves synced as assets have no trades to import.
                     or_(
                         Asset.external_id.is_(None),
@@ -658,18 +655,6 @@ def _new_account_balance(
 
 
 async def _sync_reserved_balances(
-    session: AsyncSession, account: Account, acc_data: AccountData
-) -> None:
-    """Store the account's reserved balances, then, when the account counts
-    them as investments, bring their assets in line (ADR F0002). The assets
-    follow the stored rows, so a read that leaves them untouched leaves the
-    assets as they were, with today's value recorded."""
-    await _store_reserved_balances(session, account, acc_data)
-    if account.id is not None and account.reserves_as_investments:
-        await reserved_investment_service.mirror(session, account)
-
-
-async def _store_reserved_balances(
     session: AsyncSession, account: Account, acc_data: AccountData
 ) -> None:
     """Mirror the provider's reserved balances for one account.
@@ -1299,10 +1284,6 @@ async def _sync_reserve_assets(
     today = app_today()
     wallet: Optional[AssetGroup] = None
     for account, reserves in accounts:
-        if account.reserves_as_investments:
-            # This account's reserves already count as investments of their own
-            # (ADR F0002): here they count as gone, or they would count twice.
-            reserves = []
         if reserves is None or not account.external_id:
             continue
         prefix = _reserve_account_namespace(connection, account.external_id)

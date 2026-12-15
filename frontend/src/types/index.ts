@@ -431,10 +431,6 @@ export interface Account {
   // A logo the workspace uploaded for this account, shown instead of the
   // institution's. Fetched from /accounts/{id}/logo; null when there is none.
   logo_id?: string | null
-  // The workspace counts this account's reserved balances as investments,
-  // mirrored as assets (ADR F0002). Set through
-  // accounts.setReservesAsInvestments.
-  reserves_as_investments?: boolean
   type: string
   secured_asset_id?: string | null
   // Loan accounts only: contract terms the payment schedule is computed from.

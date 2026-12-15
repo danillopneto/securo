@@ -617,8 +617,9 @@ async def test_workspaces_sharing_a_ticker_download_its_close_once(fake_redis, y
     assert downloaded == [["AAPL"], ["MSFT"]]
     close = LatestClose(price=Decimal("190.5"), on=date(2026, 11, 25))
     # Everyone reads the same answer, the moment it was fetched included.
-    assert {s: c[:2] for s, c in answers[2].items()} == {"AAPL": close[:2], "MSFT": close[:2]}
-    assert answers[0]["AAPL"].fetched_at is not None
+    assert {s: c and c[:2] for s, c in answers[2].items()} == {"AAPL": close[:2], "MSFT": close[:2]}
+    first = answers[0]["AAPL"]
+    assert first is not None and first.fetched_at is not None
     assert answers[2]["AAPL"] == answers[0]["AAPL"]
     assert yahoo["price"] == 0
 
@@ -639,7 +640,9 @@ async def test_a_batch_during_the_cooldown_answers_from_the_cache_only(fake_redi
             await YFinanceProvider().get_latest_closes(["MSFT"])
 
     assert downloaded == [["AAPL"]]
-    assert closes["AAPL"][:2] == (Decimal("190.5"), date(2026, 11, 25))
+    cached = closes["AAPL"]
+    assert cached is not None
+    assert cached[:2] == (Decimal("190.5"), date(2026, 11, 25))
     assert closes["MSFT"] is None
     assert yahoo["price"] == 0
 

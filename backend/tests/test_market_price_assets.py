@@ -677,7 +677,7 @@ async def test_yfinance_batch_closes_keep_their_trading_day():
         closes = await provider.get_latest_closes(["EQQQ.L", "AAPL"])
 
     # The previous close is scaled out of pence with the price.
-    assert {symbol: close[:3] for symbol, close in closes.items()} == {
+    assert {symbol: close and close[:3] for symbol, close in closes.items()} == {
         "EQQQ.L": (Decimal("384.50"), _CLOSE_DAY, Decimal("380.00")),
         "AAPL": (Decimal("181.25"), _CLOSE_DAY, None),
     }

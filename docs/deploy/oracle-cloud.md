@@ -64,14 +64,18 @@ São **duas camadas**, e as duas precisam ser abertas.
 | `0.0.0.0/0` | TCP | 443 |
 | `0.0.0.0/0` | UDP | 443 |
 
+Deixe **Source Port Range** vazio (aparece como **All**). É a porta de saída de quem acessa, que é aleatória: com 80 ou 443 ali, ninguém consegue entrar.
+
 **3.2 Na VM (iptables).** As imagens Ubuntu da Oracle trazem regras próprias que bloqueiam tudo além do SSH, mesmo com a Security List aberta:
 
 ```bash
-sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
-sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
-sudo iptables -I INPUT 6 -m state --state NEW -p udp --dport 443 -j ACCEPT
+sudo iptables -I INPUT 5 -m state --state NEW -p tcp --dport 80 -j ACCEPT
+sudo iptables -I INPUT 5 -m state --state NEW -p tcp --dport 443 -j ACCEPT
+sudo iptables -I INPUT 5 -m state --state NEW -p udp --dport 443 -j ACCEPT
 sudo netfilter-persistent save
 ```
+
+O `5` é a posição da regra `REJECT` nessas imagens: as novas precisam ficar **antes** dela. Confira com `sudo iptables -L INPUT --line-numbers -n` e, se o `REJECT` estiver em outra linha, use o número dela.
 
 **Nunca abra** 3000, 8000 (backend), 5432 (Postgres) ou 6379 (Redis). Tudo passa pelo Caddy.
 

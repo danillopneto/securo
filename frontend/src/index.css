@@ -190,6 +190,13 @@
   }
 }
 
+/* A paragraph directly inside a clipped box wraps instead of being cut with an
+   ellipsis: the account summary labels and a transaction's description stay
+   readable in full. Unlayered, so it wins over Tailwind's `truncate`. */
+.overflow-hidden > p {
+  text-wrap: auto;
+}
+
 /* Installed PWA: there is no browser chrome to refresh from, so a rubber-band
    pull on the page itself only reads as a glitch. Browser tabs keep the
    native pull-to-refresh. */

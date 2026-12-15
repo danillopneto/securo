@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from 'react'
 import { formatAccountMask, getAccountLabel, getAccountName } from '@/lib/account-utils'
 import { getConnectionName } from '@/lib/connection-utils'
 import {
@@ -1188,6 +1188,7 @@ export function AccountDialog({
   }) => void
   loading: boolean
 }) {
+  const formId = useId()
   const { t } = useTranslation()
   const { user } = useAuth()
   const timeZone = useEffectiveTimezone()
@@ -1268,13 +1269,16 @@ export function AccountDialog({
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent>
-        <DialogHeader>
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden">
+        <DialogHeader className="shrink-0">
           <DialogTitle>
             {account ? t('accounts.editAccount') : t('accounts.addManual')}
           </DialogTitle>
         </DialogHeader>
+        {/* The fields scroll and the footer stays: with a loan's contract open
+            they are taller than a short window, and Save has to stay reachable. */}
         <form
+          id={formId}
           key={account?.id ?? 'new'}
           onSubmit={(e) => {
             e.preventDefault()
@@ -1306,7 +1310,7 @@ export function AccountDialog({
               }),
             })
           }}
-          className="space-y-4"
+          className="-mx-1 min-h-0 flex-1 space-y-4 overflow-y-auto px-1"
         >
           <div className="space-y-2">
             <Label>{t('accounts.accountName')}</Label>
@@ -1510,15 +1514,15 @@ export function AccountDialog({
               </div>
             </div>
           )}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit" disabled={loading}>
-              {loading ? t('common.loading') : t('common.save')}
-            </Button>
-          </DialogFooter>
         </form>
+        <DialogFooter className="shrink-0">
+          <Button type="button" variant="outline" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button type="submit" form={formId} disabled={loading}>
+            {loading ? t('common.loading') : t('common.save')}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

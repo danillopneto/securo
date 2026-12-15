@@ -59,6 +59,8 @@ How Securo's screens behave, for anyone changing the frontend. This is a living 
 - **A dialog does not squeeze the page.** Radix stands in for the scrollbar it hides with a `margin-right` on `body[data-scroll-locked]`; with the gutter reserved that would count it twice, so `index.css` sets it back to 0, inside `@supports (scrollbar-gutter: stable)`: a browser that cannot reserve the gutter (Safari before 18.2) keeps Radix's margin.
 - **A component that sizes itself from its own width keeps its height until it has measured.** Before the first measurement it reserves the height it will have at least, and it measures in a layout effect, so it never paints an empty frame. An empty frame collapses the page for that moment, and the browser sends a scrolled page back to the top. `CashflowSankey` in `frontend/src/components/reports/CashflowSankey.tsx` does this.
 
+- **A form dialog taller than the window scrolls its fields, not its footer.** The dialog is capped at `max-h-[calc(100dvh-2rem)]` and only the body scrolls, so Save stays reachable. `frontend/src/pages/accounts-dialog-loan-terms.test.tsx` and `frontend/src/pages/products.test.tsx` cover it.
+
 - **A calendar reserves room for six weeks.** Changing between five- and six-week months keeps the day grid’s height, so the navigation arrows stay in place and a constrained popup does not switch sides just because the month changed. `frontend/src/components/ui/calendar.tsx` reserves this space. Date-picker popups are bounded by the available viewport height and scroll internally on short windows.
 
 ## Optional dates

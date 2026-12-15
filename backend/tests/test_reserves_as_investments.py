@@ -21,7 +21,12 @@ from app.models.asset import Asset
 from app.models.asset_group import AssetGroup
 from app.models.bank_connection import BankConnection
 from app.providers.base import AccountData, ReservedBalanceData
-from app.services.connection_service import _sync_reserved_balances, holding_trade_import_status
+from app.services.connection_service import (
+    _sync_reserve_assets,
+    _sync_reserved_balances,
+    holding_trade_import_status,
+    update_connection_settings,
+)
 from app.services.reserved_investment_service import RESERVED_SOURCE
 
 POCKETS = [("cofrinho-ml", "Cofrinho Mercado Livre", "1382.41"), ("cdb-120", "CDB 120", "10180.68")]
@@ -269,3 +274,68 @@ async def test_mirrored_reserves_do_not_ask_for_trade_import(
     enabled, has_issues, issues = await holding_trade_import_status(session, test_workspace.id)
     # No connection holds a holding with trades, so there is nothing to turn on.
     assert (enabled, has_issues, issues) == (False, False, [])
+
+
+async def _switch_connection(session, account: Account, on: bool) -> None:
+    """The connection's own reserves switch (ADR 0093)."""
+    assert account.connection_id is not None
+    await update_connection_settings(
+        session, account.connection_id, account.workspace_id, {"reserves_as_assets": on}
+    )
+
+
+async def _connection_reserve_assets(session: AsyncSession) -> list[Asset]:
+    """The active assets the connection's switch made."""
+    session.expire_all()
+    return list(
+        (
+            await session.execute(
+                select(Asset).where(
+                    Asset.external_id.startswith("reserved:"), Asset.is_archived.is_(False)
+                )
+            )
+        ).scalars().all()
+    )
+
+
+@pytest.mark.asyncio
+async def test_both_switches_on_count_each_reserve_once(
+    client, auth_headers, session, mercado_pago
+):
+    """The connection's switch first: this account's setting takes over at once."""
+    account_id = mercado_pago.id
+    await _switch_connection(session, mercado_pago, True)
+    assert len(await _connection_reserve_assets(session)) == 2
+
+    assert (await _turn(client, auth_headers, account_id, True)).status_code == 200
+    assert await _connection_reserve_assets(session) == []
+    assert (await _assets_value(client, auth_headers))["BRL"] == pytest.approx(11563.09)
+
+    # Off again, the connection's switch decides for this account.
+    assert (await _turn(client, auth_headers, account_id, False)).status_code == 200
+    assert len(await _connection_reserve_assets(session)) == 2
+    assert await _mirrored(session) == []
+    assert (await _assets_value(client, auth_headers))["BRL"] == pytest.approx(11563.09)
+
+
+@pytest.mark.asyncio
+async def test_the_connection_switch_and_its_syncs_leave_an_opted_in_account_out(
+    client, auth_headers, session, mercado_pago
+):
+    account_id = mercado_pago.id
+    await _turn(client, auth_headers, account_id, True)
+    account = await _fresh(session, account_id)
+    await _switch_connection(session, account, True)
+    assert await _connection_reserve_assets(session) == []
+
+    account = await _fresh(session, account_id)
+    connection = await session.get(BankConnection, account.connection_id)
+    assert connection is not None
+    read = _pluggy_read(*POCKETS)
+    await _sync_reserved_balances(session, account, read)
+    await _sync_reserve_assets(
+        session, account.user_id, connection, [(account, read.reserved_balances)]
+    )
+    await session.commit()
+    assert await _connection_reserve_assets(session) == []
+    assert (await _assets_value(client, auth_headers))["BRL"] == pytest.approx(11563.09)

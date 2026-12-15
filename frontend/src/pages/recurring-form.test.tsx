@@ -82,7 +82,7 @@ function amountField() {
 }
 
 function accountField() {
-  return screen.getByRole('option', { name: account.name }).closest('select') as HTMLSelectElement
+  return screen.getByRole('combobox', { name: t('recurring.account') })
 }
 
 beforeEach(() => {
@@ -103,7 +103,8 @@ describe('RecurringForm amount field', () => {
 
     await user.type(screen.getByLabelText(t('recurring.description')), 'Rent')
     await user.type(amountField(), '1234,56')
-    await user.selectOptions(accountField(), account.id)
+    await user.click(accountField())
+    await user.click(screen.getByRole('option', { name: account.name }))
     await user.click(screen.getByRole('button', { name: t('common.save') }))
 
     expect(onSave).toHaveBeenCalledTimes(1)
@@ -115,7 +116,8 @@ describe('RecurringForm amount field', () => {
 
     await user.type(screen.getByLabelText(t('recurring.description')), 'Rent')
     await user.type(amountField(), '50,25')
-    await user.selectOptions(accountField(), account.id)
+    await user.click(accountField())
+    await user.click(screen.getByRole('option', { name: account.name }))
     await user.click(screen.getByRole('button', { name: t('common.save') }))
 
     expect(onSave.mock.calls[0][0].amount).toBe(50.25)
@@ -126,7 +128,8 @@ describe('RecurringForm amount field', () => {
 
     await user.type(screen.getByLabelText(t('recurring.description')), 'Rent')
     await user.type(amountField(), '50.25')
-    await user.selectOptions(accountField(), account.id)
+    await user.click(accountField())
+    await user.click(screen.getByRole('option', { name: account.name }))
 
     expect(screen.getByRole('alert')).toHaveTextContent(
       t('common.invalidAmount', { example: '1234,56' }),
@@ -166,6 +169,7 @@ describe('RecurringForm holiday calendars', () => {
     expect(await screen.findByText(t('recurring.holidayCalendarsLoadError'))).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: t('common.retry') }))
 
+    await user.click(screen.getByRole('combobox', { name: t('recurring.holidayCalendar') }))
     expect(await screen.findByRole('option', { name: /bra/i })).toBeInTheDocument()
     expect(screen.queryByText(t('recurring.holidayCalendarsLoadError'))).not.toBeInTheDocument()
     expect(recurringApi.holidayCalendars).toHaveBeenCalledTimes(2)
@@ -240,7 +244,7 @@ describe('RecurringForm end date', () => {
   it('pauses a stored end before the start, without the dates', async () => {
     const { user, onSave } = renderForm({ ...recurring(100), ...storedInvalid })
 
-    await user.click(screen.getByRole('checkbox', { name: t('recurring.active') }))
+    await user.click(screen.getByRole('switch', { name: t('recurring.active') }))
     await user.click(screen.getByRole('button', { name: t('common.save') }))
 
     expect(onSave).toHaveBeenCalledTimes(1)

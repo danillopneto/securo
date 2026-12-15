@@ -25,6 +25,7 @@ from app.models.account_reserved_balance import AccountReservedBalance
 from app.models.asset import Asset
 from app.models.asset_group import AssetGroup
 from app.models.asset_value import AssetValue
+from app.models.bank_connection import BankConnection
 
 # The `source` of the mirrored assets and their wallet. Not a provider's name,
 # so a holdings sync (which reads its own provider's source) never archives or
@@ -66,9 +67,30 @@ async def set_enabled(
         raise NotConnected()
     account.reserves_as_investments = enabled
     await mirror(session, account)
+    await _refresh_connection_reserves(session, account)
     await session.commit()
     await session.refresh(account)
     return account
+
+
+async def _refresh_connection_reserves(session: AsyncSession, account: Account) -> None:
+    """Bring the assets of the connection's own reserves switch in line.
+
+    A connection can count every reserve as an asset too (ADR 0093). This
+    account's setting wins there, so switching it must add or archive those
+    assets now, or its reserves would count twice until the next sync.
+    """
+    # connection_service imports this module.
+    from app.services import connection_service
+
+    if account.connection_id is None:
+        return
+    connection = await session.get(BankConnection, account.connection_id)
+    if connection is None or not (connection.settings or {}).get("reserves_as_assets"):
+        return
+    await session.refresh(connection, with_for_update=True)
+    if (connection.settings or {}).get("reserves_as_assets"):
+        await connection_service._apply_reserves_as_assets(session, connection)
 
 
 async def mirror(session: AsyncSession, account: Account) -> None:

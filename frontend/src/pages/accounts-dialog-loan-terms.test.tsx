@@ -60,3 +60,25 @@ it('starts with the contract terms closed for a loan without them', () => {
 
   expect(termsSection().open).toBe(false)
 })
+
+// jsdom has no layout, so this pins the classes that make the fields the part
+// that scrolls: without the cap or min-h-0 the footer leaves a short window.
+it('scrolls the fields and keeps Save outside them', () => {
+  renderWithProviders(<AccountDialog open onClose={vi.fn()} account={loan} onSave={vi.fn()} loading={false} />)
+
+  const form = termsSection().closest('form') as HTMLFormElement
+  expect(form).toHaveClass('min-h-0', 'flex-1', 'overflow-y-auto')
+  expect(screen.getByRole('dialog')).toHaveClass('flex', 'flex-col', 'max-h-[calc(100dvh-2rem)]', 'overflow-hidden')
+  expect(form).not.toContainElement(screen.getByRole('button', { name: t('common.save') }))
+})
+
+// Save sits outside the form and submits it through its `form` attribute.
+it('saves from the Save button', async () => {
+  const onSave = vi.fn()
+  // The form shows what is owed as a positive amount.
+  const owed = { ...loan, balance: 30000 } as Account
+  const { user } = renderWithProviders(<AccountDialog open onClose={vi.fn()} account={owed} onSave={onSave} loading={false} />)
+
+  await user.click(screen.getByRole('button', { name: t('common.save') }))
+  expect(onSave).toHaveBeenCalledTimes(1)
+})

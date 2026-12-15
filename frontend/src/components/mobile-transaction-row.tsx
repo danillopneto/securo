@@ -2,7 +2,7 @@ import { getAccountName } from '@/lib/account-utils'
 import { AccountIcon } from '@/components/account-icon'
 import { CategorySplitBadge, TransactionCategoryIcon } from '@/components/category-lines-display'
 import { isSplitByCategory } from '@/lib/category-lines'
-import type { Transaction, Account } from '@/types'
+import type { Transaction, Account, AccountCard } from '@/types'
 import { AlertTriangle, ArrowLeftRight, CalendarClock, ChartNoAxesColumn, CircleDashed, Clock, EyeClosed, Paperclip, Repeat } from 'lucide-react'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { TransactionFlagMarker } from '@/components/transaction-flag-marker'
@@ -15,6 +15,7 @@ import { ReportingDateBadge } from '@/components/reporting-date-badge'
 import { ReimbursementAmountNote, ReimbursementBadge } from '@/components/reimbursement-display'
 import { isFullyAllocatedReimbursement } from '@/lib/reimbursements'
 import { PaybackBadge } from '@/components/payback-badge'
+import { TransactionCardLabel } from '@/components/transaction-card-label'
 
 /** Keep long merchant references on one line when there are no word breaks. */
 function hasWordBreaks(text: string): boolean {
@@ -49,6 +50,8 @@ interface MobileTransactionRowProps {
    * should show it, or the dot would stay after the row is opened.
    */
   showUnread?: boolean
+  /** The workspace's cards; passing them shows which card made the purchase. */
+  linkedCards?: AccountCard[]
 }
 
 export function MobileTransactionRow({
@@ -70,6 +73,7 @@ export function MobileTransactionRow({
   showPayee = false,
   localizeOpeningBalance = false,
   showUnread = false,
+  linkedCards,
 }: MobileTransactionRowProps) {
   const { mask } = usePrivacyMode()
   const { t } = useTranslation()
@@ -263,6 +267,7 @@ export function MobileTransactionRow({
             </div>
           )
         )}
+        {linkedCards && <TransactionCardLabel tx={tx} cards={linkedCards} className="mt-0.5" />}
         <ReportingDateBadge tx={tx} locale={dateLocale ?? locale} />
       </div>
 

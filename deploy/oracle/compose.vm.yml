@@ -19,7 +19,12 @@ services:
     build:
       context: ./backend
 
-  backend: *fork-backend-image
+  backend:
+    <<: *fork-backend-image
+    environment:
+      # Caddy and the frontend's nginx: the visitor's address is two hops
+      # away. With 1, every visitor would share Caddy's login rate limit.
+      TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-2}
   celery-worker: *fork-backend-image
   celery-beat: *fork-backend-image
   mcp-server: *fork-backend-image

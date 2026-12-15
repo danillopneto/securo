@@ -129,6 +129,9 @@ SECRET_KEY=
 # Nome e logo da instância (opcional).
 APP_NAME=Finanças da Família
 APP_LOGO_PATH=/branding/logo.png
+
+# Idioma da tela de login para quem ainda não escolheu um (padrão: inglês).
+APP_LANGUAGE=pt-BR
 ```
 
 **Nome e logo.** Coloque a imagem em `~/securo/branding/logo.png` (PNG, JPEG, WebP ou GIF; SVG não é aceito). Quadrada e com 512×512 ou mais fica melhor. Sem `APP_NAME` e `APP_LOGO_PATH`, o app continua como Securo.
@@ -254,7 +257,7 @@ docker image prune -f         # remove imagens antigas
 ## 11. Trocar nome ou logo
 
 - **Só trocar a imagem**: substitua `~/securo/branding/logo.png`. Vale no próximo carregamento da página, sem reiniciar.
-- **Mudar `APP_NAME` ou `APP_LOGO_PATH`**: edite o `.env` e rode `dc up -d`. Use `up -d`, não `restart`: o `restart` não relê o `.env`.
+- **Mudar `APP_NAME`, `APP_LOGO_PATH` ou `APP_LANGUAGE`**: edite o `.env` e rode `dc up -d`. Use `up -d`, não `restart`: o `restart` não relê o `.env`.
 
 Quem instalou o app (PWA) pode continuar vendo o ícone antigo até reinstalar; é cache do sistema operacional.
 

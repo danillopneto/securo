@@ -52,6 +52,13 @@ describe('accountLanguageToApply', () => {
     expect(accountLanguageToApply('pt-BR', 'en', english)).toBeNull()
   })
 
+  it('applies the account language over the instance default', () => {
+    const store = storage({ i18nextLng: 'pt-BR' })
+    expect(accountLanguageToApply('en', 'pt-BR', store, 'pt-BR')).toBe('en')
+    expect(accountLanguageToApply('es', 'en', storage({ i18nextLng: 'en' }), 'pt-BR')).toBe('es')
+    expect(accountLanguageToApply('en', 'fr', storage({ i18nextLng: 'fr' }), 'pt-BR')).toBeNull()
+  })
+
   it('remembers which language came from the account', () => {
     const store = storage()
     markLanguageFromAccount('pt-BR', store)

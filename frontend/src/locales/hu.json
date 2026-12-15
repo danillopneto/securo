@@ -160,6 +160,7 @@
     "settings": "Beállítások",
     "recurring": "Ismétlődő",
     "assets": "Eszközök",
+    "stockMarket": "Tőzsde",
     "payees": "Partnerek",
     "splitGroups": "Csoportok",
     "goals": "Célok",
@@ -5618,5 +5619,26 @@
     "detailsHint": "Kattintson egy hónapra a tranzakciói megtekintéséhez.",
     "monthDetails": "{{month}} tranzakciói",
     "noTransactions": "Ebben a hónapban nincs tranzakció."
+  },
+  "stockMarket": {
+    "title": "Tőzsde",
+    "colWallet": "Bróker",
+    "colDayChange": "Ma",
+    "colValue": "Érték",
+    "colUsd": "US$-ban",
+    "colProfit": "Nyereség",
+    "colProfitPct": "Nyereség %",
+    "colDate": "Dátum",
+    "colSince": "Azóta",
+    "total": "Összesen",
+    "quotedAt": "Árfolyamok lekérve: {{time}}.",
+    "delayNote": "A B3 árai körülbelül 15 percet késnek, és minden árfolyamot legfeljebb további 15 percig őrzünk meg.",
+    "savedPrice": "mentett ár",
+    "savedPriceHint": "Most nincs árfolyam. Ez a {{date}} időpontban mentett ár.",
+    "showTransactions": "{{ticker}} tranzakciói",
+    "openAssets": "Megnyitás az Eszközökben",
+    "partialTotal": "Egy költség, ár vagy átváltási árfolyam nélküli tétel hiányzik egyes összegekből.",
+    "empty": "Még nincs tickerrel rendelkező részvény, ETF vagy tőzsdei alap. Add hozzá őket az Eszközökben, és itt megjelennek.",
+    "loadError": "A tőzsde betöltése nem sikerült."
   }
 }

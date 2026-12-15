@@ -21,7 +21,7 @@ PAGE_FILES = {
     "recurring": "pages/recurring.tsx", "categories": "pages/categories.tsx", "payees": "pages/payees.tsx",
     "rules": "pages/rules.tsx", "assets": "pages/assets.tsx", "reports": "pages/reports.tsx",
     "groups": "pages/groups.tsx", "import": "pages/import.tsx", "notifications": "pages/notifications.tsx",
-    "settings": "pages/workspace-settings.tsx",
+    "settings": "pages/workspace-settings.tsx", "stock_market": "pages/stock-market.tsx",
 }
 
 

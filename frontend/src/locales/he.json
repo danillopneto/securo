@@ -160,6 +160,7 @@
     "settings": "הגדרות",
     "recurring": "חוזרות",
     "assets": "נכסים",
+    "stockMarket": "בורסה",
     "payees": "מוטבים",
     "splitGroups": "קבוצות",
     "goals": "יעדים",
@@ -5669,5 +5670,26 @@
     "detailsHint": "לחצו על חודש כדי לראות את התנועות שלו.",
     "monthDetails": "תנועות של {{month}}",
     "noTransactions": "אין תנועות בחודש הזה."
+  },
+  "stockMarket": {
+    "title": "בורסה",
+    "colWallet": "ברוקר",
+    "colDayChange": "היום",
+    "colValue": "שווי",
+    "colUsd": "ב-US$",
+    "colProfit": "רווח",
+    "colProfitPct": "רווח %",
+    "colDate": "תאריך",
+    "colSince": "מאז",
+    "total": "סה״כ",
+    "quotedAt": "השערים נקראו בשעה {{time}}.",
+    "delayNote": "המחירים של B3 מתעכבים בכ-15 דקות, וכל שער נשמר עד 15 דקות נוספות.",
+    "savedPrice": "מחיר שמור",
+    "savedPriceHint": "אין שער כרגע. זה המחיר שנשמר ב-{{date}}.",
+    "showTransactions": "עסקאות של {{ticker}}",
+    "openAssets": "פתיחה בנכסים",
+    "partialTotal": "אחזקה ללא עלות, מחיר או שער חליפין חסרה בחלק מהסכומים.",
+    "empty": "עדיין אין מניות, קרנות סל או קרנות נסחרות עם סימול. הוסיפו אותן בנכסים והן יופיעו כאן.",
+    "loadError": "לא ניתן לטעון את הבורסה."
   }
 }

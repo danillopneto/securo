@@ -40,11 +40,14 @@ describe('nav catalog', () => {
 
   it('has a link for every module in the catalog', () => {
     const covered = navItems.filter((i) => i.type === 'link').map((i) => i.module)
-    expect([...covered].sort()).toEqual([...MODULE_IDS].sort())
+    expect([...new Set(covered)].sort()).toEqual([...MODULE_IDS].sort())
   })
 
-  it('gives every link a distinct module', () => {
-    const covered = navItems.filter((i) => i.type === 'link').map((i) => i.module)
+  it('gives every link a distinct module, except the stock market view of assets', () => {
+    const covered = navItems
+      .filter((i) => i.type === 'link')
+      .filter((i) => i.key !== 'stockMarket')
+      .map((i) => i.module)
     expect(new Set(covered).size).toBe(covered.length)
   })
 })
@@ -58,6 +61,7 @@ describe('visibleNavItems', () => {
       'import',
       'reports',
       'assets',
+      'stockMarket',
       'budgets',
       'goals',
       'recurring',

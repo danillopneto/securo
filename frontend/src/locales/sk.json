@@ -160,6 +160,7 @@
     "settings": "Nastavenia",
     "recurring": "Opakované",
     "assets": "Aktíva",
+    "stockMarket": "Burza",
     "payees": "Príjemcovia",
     "splitGroups": "Skupiny",
     "goals": "Ciele",
@@ -5836,5 +5837,26 @@
     "detailsHint": "Kliknutím na mesiac zobrazíte jeho transakcie.",
     "monthDetails": "Transakcie za {{month}}",
     "noTransactions": "V tomto mesiaci nie sú žiadne transakcie."
+  },
+  "stockMarket": {
+    "title": "Burza",
+    "colWallet": "Broker",
+    "colDayChange": "Dnes",
+    "colValue": "Hodnota",
+    "colUsd": "V US$",
+    "colProfit": "Zisk",
+    "colProfitPct": "Zisk %",
+    "colDate": "Dátum",
+    "colSince": "Odvtedy",
+    "total": "Spolu",
+    "quotedAt": "Kurzy načítané o {{time}}.",
+    "delayNote": "Ceny z B3 majú oneskorenie asi 15 minút a každý kurz sa uchováva až ďalších 15.",
+    "savedPrice": "uložená cena",
+    "savedPriceHint": "Kurz teraz nie je dostupný. Toto je cena uložená {{date}}.",
+    "showTransactions": "Transakcie {{ticker}}",
+    "openAssets": "Otvoriť v Aktívach",
+    "partialTotal": "Položka bez nákladov, ceny alebo výmenného kurzu v niektorých súčtoch chýba.",
+    "empty": "Zatiaľ žiadne akcie, ETF ani burzové fondy s tickerom. Pridajte ich v Aktívach a zobrazia sa tu.",
+    "loadError": "Burzu sa nepodarilo načítať."
   }
 }

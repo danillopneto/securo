@@ -26,13 +26,10 @@ from app.schemas.account import (
     AccountSummary,
     AccountUpdate,
     CreditCardBillRead,
-    ReservesAsInvestmentsRead,
-    ReservesAsInvestmentsUpdate,
 )
 from app.services import (
     account_logo_service,
     account_service,
-    reserved_investment_service,
 )
 from app.services.account_owner_service import owner_first_names
 from app.services.fx_rate_service import _resolve_rate
@@ -267,34 +264,6 @@ async def update_linked_cards(
     if cards is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found")
     return cards
-
-
-@router.put("/{account_id}/reserves-as-investments", response_model=ReservesAsInvestmentsRead)
-async def set_reserves_as_investments(
-    account_id: uuid.UUID,
-    data: ReservesAsInvestmentsUpdate,
-    ctx: WorkspaceContext = Depends(current_writable_workspace),
-    session: AsyncSession = Depends(get_async_session),
-):
-    """Count the account's reserved balances as investments, or stop (ADR F0002).
-
-    A workspace setting, so it takes a writer. On mirrors each reserve as an
-    asset at once; off removes those assets.
-    """
-    try:
-        account = await reserved_investment_service.set_enabled(
-            session, ctx.workspace.id, account_id, data.enabled
-        )
-    except reserved_investment_service.AccountNotFound:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found")
-    except reserved_investment_service.NotConnected:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Only a connected account has reserved balances",
-        )
-    return ReservesAsInvestmentsRead(
-        account_id=account.id, reserves_as_investments=account.reserves_as_investments
-    )
 
 
 @router.get("/{account_id}", response_model=AccountRead)

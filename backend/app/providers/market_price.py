@@ -36,7 +36,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from abc import ABC, abstractmethod
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Any, NamedTuple, Optional
 
@@ -51,10 +51,15 @@ class LatestClose(NamedTuple):
     """A symbol's latest price and the trading day it closed on.
 
     ``on`` is None when the provider can't say which day the price is from.
+    ``previous`` is the close of the trading day before it, on the same scale
+    (Yahoo adjusts both for a split), and ``fetched_at`` when the source was
+    asked; either is None when unknown.
     """
 
     price: Decimal
     on: Optional[date]
+    previous: Optional[Decimal] = None
+    fetched_at: Optional[datetime] = None
 
 
 # Yahoo Finance occasionally reports prices in minor units (pence, cents).
@@ -130,7 +135,12 @@ def _daily_closes_from_cache(raw: object) -> Optional[DailyCloses]:
 
 
 def _close_to_cache(close: LatestClose) -> dict:
-    return {"price": str(close.price), "on": close.on.isoformat() if close.on else None}
+    return {
+        "price": str(close.price),
+        "on": close.on.isoformat() if close.on else None,
+        "previous": str(close.previous) if close.previous is not None else None,
+        "fetched_at": close.fetched_at.isoformat() if close.fetched_at else None,
+    }
 
 
 def _close_from_cache(raw: object) -> Optional[LatestClose]:
@@ -140,11 +150,14 @@ def _close_from_cache(raw: object) -> Optional[LatestClose]:
     try:
         price = Decimal(raw["price"])
         on = date.fromisoformat(raw["on"]) if raw.get("on") else None
+        # Absent in an entry written before these fields existed.
+        previous = Decimal(raw["previous"]) if raw.get("previous") else None
+        fetched_at = datetime.fromisoformat(raw["fetched_at"]) if raw.get("fetched_at") else None
     except (KeyError, TypeError, ValueError, ArithmeticError):
         return None
-    if not price.is_finite():
+    if not price.is_finite() or (previous is not None and not previous.is_finite()):
         return None
-    return LatestClose(price, on)
+    return LatestClose(price, on, previous, fetched_at)
 
 
 def _normalize_currency_and_price(currency: str, price: float) -> tuple[str, float]:
@@ -415,10 +428,19 @@ class YFinanceProvider(MarketPriceProvider):
                     conv = _MINOR_UNIT_CURRENCIES.get(currency)
                     close = chunk_prices[sym]
                     if conv is not None and close is not None:
-                        chunk_prices[sym] = close._replace(price=close.price * Decimal(str(conv[1])))
+                        scale = Decimal(str(conv[1]))
+                        chunk_prices[sym] = close._replace(
+                            price=close.price * scale,
+                            previous=close.previous * scale if close.previous is not None else None,
+                        )
 
             # The closes that did come back are part of the answer as soon as
             # they arrive: a refusal found below must not take them back.
+            fetched_at = datetime.now(timezone.utc)
+            chunk_prices = {
+                sym: close._replace(fetched_at=fetched_at) if close is not None else None
+                for sym, close in chunk_prices.items()
+            }
             out.update(chunk_prices)
             for sym, close in chunk_prices.items():
                 if close is not None:
@@ -870,6 +892,7 @@ def _last_decimal_close(series) -> Optional[LatestClose]:
     whole series is empty or all-NaN we return None so the caller can
     skip the asset instead of writing garbage. The row's index is the
     trading day; a row without a readable date comes back with ``on=None``.
+    The row before it, when there is one, is the previous close.
     """
     if series is None:
         return None
@@ -889,7 +912,13 @@ def _last_decimal_close(series) -> Optional[LatestClose]:
         price = Decimal(str(float(val)))
     except (TypeError, ValueError):
         return None
-    return LatestClose(price, _trading_day(cleaned.index[-1]))
+    previous: Optional[Decimal] = None
+    if len(cleaned) > 1:
+        try:
+            previous = Decimal(str(float(cleaned.iloc[-2])))
+        except (TypeError, ValueError):
+            previous = None
+    return LatestClose(price, _trading_day(cleaned.index[-1]), previous)
 
 
 def _trading_day(label) -> Optional[date]:

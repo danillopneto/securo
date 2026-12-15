@@ -160,6 +160,7 @@
     "settings": "設定",
     "recurring": "定期取引",
     "assets": "資産",
+    "stockMarket": "株式市場",
     "payees": "取引相手",
     "splitGroups": "グループ",
     "goals": "目標",
@@ -5618,5 +5619,26 @@
     "detailsHint": "月をクリックすると取引が表示されます。",
     "monthDetails": "{{month}}の取引",
     "noTransactions": "この月の取引はありません。"
+  },
+  "stockMarket": {
+    "title": "株式市場",
+    "colWallet": "証券会社",
+    "colDayChange": "本日",
+    "colValue": "評価額",
+    "colUsd": "US$換算",
+    "colProfit": "損益",
+    "colProfitPct": "損益率",
+    "colDate": "日付",
+    "colSince": "購入後",
+    "total": "合計",
+    "quotedAt": "{{time}} に取得した株価です。",
+    "delayNote": "B3 の株価は約15分遅れで、取得した株価はさらに最大15分間保持されます。",
+    "savedPrice": "保存済みの価格",
+    "savedPriceHint": "現在、株価を取得できません。これは {{date}} に保存された価格です。",
+    "showTransactions": "{{ticker}} の取引",
+    "openAssets": "資産で開く",
+    "partialTotal": "取得費用、価格、為替レートのない銘柄は一部の合計に含まれていません。",
+    "empty": "ティッカーのある株式、ETF、上場投資信託はまだありません。資産で追加すると、ここに表示されます。",
+    "loadError": "株式市場を読み込めませんでした。"
   }
 }

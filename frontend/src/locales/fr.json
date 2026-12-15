@@ -160,6 +160,7 @@
     "settings": "Paramètres",
     "recurring": "Récurrentes",
     "assets": "Actifs",
+    "stockMarket": "Bourse",
     "payees": "Bénéficiaires",
     "splitGroups": "Groupes",
     "goals": "Objectifs",
@@ -5644,5 +5645,26 @@
     "detailsHint": "Cliquez sur un mois pour voir ses transactions.",
     "monthDetails": "Transactions de {{month}}",
     "noTransactions": "Aucune transaction ce mois-ci."
+  },
+  "stockMarket": {
+    "title": "Bourse",
+    "colWallet": "Courtier",
+    "colDayChange": "Aujourd’hui",
+    "colValue": "Valeur",
+    "colUsd": "En US$",
+    "colProfit": "Gain",
+    "colProfitPct": "Gain %",
+    "colDate": "Date",
+    "colSince": "Depuis",
+    "total": "Total",
+    "quotedAt": "Cours consultés à {{time}}.",
+    "delayNote": "Les cours de la B3 ont environ 15 minutes de retard et chacun est conservé jusqu’à 15 minutes de plus.",
+    "savedPrice": "prix enregistré",
+    "savedPriceHint": "Aucun cours pour le moment. Voici le prix enregistré le {{date}}.",
+    "showTransactions": "Opérations de {{ticker}}",
+    "openAssets": "Ouvrir dans Actifs",
+    "partialTotal": "Un titre sans coût, prix ou taux de change manque dans certains totaux.",
+    "empty": "Aucune action, ETF ou fonds coté avec un symbole pour l’instant. Ajoutez-les dans Actifs et ils apparaîtront ici.",
+    "loadError": "Impossible de charger la Bourse."
   }
 }

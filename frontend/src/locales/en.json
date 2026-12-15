@@ -160,6 +160,7 @@
     "settings": "Settings",
     "recurring": "Recurring",
     "assets": "Assets",
+    "stockMarket": "Stock market",
     "payees": "Payees",
     "splitGroups": "Groups",
     "goals": "Goals",
@@ -5618,5 +5619,26 @@
     "detailsHint": "Click a month to see its transactions.",
     "monthDetails": "Transactions of {{month}}",
     "noTransactions": "No transactions in this month."
+  },
+  "stockMarket": {
+    "title": "Stock market",
+    "colWallet": "Broker",
+    "colDayChange": "Today",
+    "colValue": "Value",
+    "colUsd": "In US$",
+    "colProfit": "Profit",
+    "colProfitPct": "Profit %",
+    "colDate": "Date",
+    "colSince": "Since then",
+    "total": "Total",
+    "quotedAt": "Quotes read at {{time}}.",
+    "delayNote": "B3 prices run about 15 minutes late, and each quote is kept for up to 15 more.",
+    "savedPrice": "saved price",
+    "savedPriceHint": "No quote right now. This is the price saved on {{date}}.",
+    "showTransactions": "Transactions of {{ticker}}",
+    "openAssets": "Open in Assets",
+    "partialTotal": "A holding with no cost, price or exchange rate is missing from some totals.",
+    "empty": "No stocks, ETFs or exchange-traded funds with a ticker yet. Add them in Assets and they show up here.",
+    "loadError": "The stock market could not be loaded."
   }
 }

@@ -160,6 +160,7 @@
     "settings": "Instellingen",
     "recurring": "Terugkerend",
     "assets": "Activa",
+    "stockMarket": "Beurs",
     "payees": "Begunstigden",
     "splitGroups": "Groepen",
     "goals": "Doelen",
@@ -5620,5 +5621,26 @@
     "detailsHint": "Klik op een maand om de transacties te zien.",
     "monthDetails": "Transacties van {{month}}",
     "noTransactions": "Geen transacties in deze maand."
+  },
+  "stockMarket": {
+    "title": "Beurs",
+    "colWallet": "Broker",
+    "colDayChange": "Vandaag",
+    "colValue": "Waarde",
+    "colUsd": "In US$",
+    "colProfit": "Winst",
+    "colProfitPct": "Winst %",
+    "colDate": "Datum",
+    "colSince": "Sindsdien",
+    "total": "Totaal",
+    "quotedAt": "Koersen opgehaald om {{time}}.",
+    "delayNote": "Koersen van B3 lopen ongeveer 15 minuten achter en elke koers wordt nog maximaal 15 minuten bewaard.",
+    "savedPrice": "opgeslagen prijs",
+    "savedPriceHint": "Nu geen koers. Dit is de prijs die op {{date}} is opgeslagen.",
+    "showTransactions": "Transacties van {{ticker}}",
+    "openAssets": "Openen in Activa",
+    "partialTotal": "Een positie zonder kosten, prijs of wisselkoers ontbreekt in sommige totalen.",
+    "empty": "Nog geen aandelen, ETF's of beursfondsen met een ticker. Voeg ze toe bij Activa en ze verschijnen hier.",
+    "loadError": "De beurs kon niet worden geladen."
   }
 }

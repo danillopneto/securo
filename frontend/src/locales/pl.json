@@ -159,6 +159,7 @@
     "settings": "Ustawienia",
     "recurring": "Cykliczne",
     "assets": "Aktywa",
+    "stockMarket": "Giełda",
     "payees": "Odbiorcy",
     "splitGroups": "Grupy",
     "goals": "Cele",
@@ -5802,5 +5803,26 @@
     "detailsHint": "Kliknij miesiąc, aby zobaczyć jego transakcje.",
     "monthDetails": "Transakcje z {{month}}",
     "noTransactions": "Brak transakcji w tym miesiącu."
+  },
+  "stockMarket": {
+    "title": "Giełda",
+    "colWallet": "Broker",
+    "colDayChange": "Dzisiaj",
+    "colValue": "Wartość",
+    "colUsd": "W US$",
+    "colProfit": "Zysk",
+    "colProfitPct": "Zysk %",
+    "colDate": "Data",
+    "colSince": "Od tego czasu",
+    "total": "Razem",
+    "quotedAt": "Notowania pobrane o {{time}}.",
+    "delayNote": "Ceny z B3 są opóźnione o około 15 minut, a każde notowanie jest przechowywane do kolejnych 15.",
+    "savedPrice": "zapisana cena",
+    "savedPriceHint": "Brak notowania w tej chwili. To cena zapisana {{date}}.",
+    "showTransactions": "Transakcje {{ticker}}",
+    "openAssets": "Otwórz w Aktywach",
+    "partialTotal": "Pozycji bez kosztu, ceny lub kursu waluty brakuje w niektórych sumach.",
+    "empty": "Brak akcji, ETF-ów i funduszy giełdowych z tickerem. Dodaj je w Aktywach, a pojawią się tutaj.",
+    "loadError": "Nie udało się wczytać giełdy."
   }
 }

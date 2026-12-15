@@ -1,0 +1,48 @@
+"""The stock market page (ADR F0009): exchange-traded holdings at a live quote."""
+
+import uuid
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Optional
+
+from pydantic import BaseModel
+
+
+class StockPosition(BaseModel):
+    """One holding in one wallet, valued at the latest shared quote.
+
+    Amounts are in the holding's own ``currency``; the ``_primary`` and
+    ``_usd`` ones are converted, and null when no rate is known.
+    """
+
+    asset_id: uuid.UUID
+    name: str
+    ticker: str
+    type: str
+    logo_url: Optional[str] = None
+    group_id: Optional[uuid.UUID] = None
+    # The wallet's name: the broker, when there is one wallet per broker.
+    wallet_name: Optional[str] = None
+    currency: str
+    units: Decimal
+    average_price: Optional[Decimal] = None
+    price: Optional[Decimal] = None
+    # Percent against the previous trading day's close.
+    day_change_pct: Optional[Decimal] = None
+    # The trading day of `price`, and when the source was asked for it.
+    price_date: Optional[date] = None
+    quoted_at: Optional[datetime] = None
+    # The quote could not be read: `price` is the one saved on the asset.
+    is_saved_price: bool = False
+    invested: Optional[Decimal] = None
+    value: Optional[Decimal] = None
+    profit: Optional[Decimal] = None
+    profit_pct: Optional[Decimal] = None
+    invested_primary: Optional[Decimal] = None
+    value_primary: Optional[Decimal] = None
+    value_usd: Optional[Decimal] = None
+
+
+class StockMarketRead(BaseModel):
+    primary_currency: str
+    positions: list[StockPosition]

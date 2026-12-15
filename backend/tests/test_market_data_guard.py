@@ -616,7 +616,11 @@ async def test_workspaces_sharing_a_ticker_download_its_close_once(fake_redis, y
     # Only the tickers no workspace fetched yet reach Yahoo.
     assert downloaded == [["AAPL"], ["MSFT"]]
     close = LatestClose(price=Decimal("190.5"), on=date(2026, 11, 25))
-    assert answers[2] == {"AAPL": close, "MSFT": close}
+    # Everyone reads the same answer, the moment it was fetched included.
+    assert {s: c and c[:2] for s, c in answers[2].items()} == {"AAPL": close[:2], "MSFT": close[:2]}
+    first = answers[0]["AAPL"]
+    assert first is not None and first.fetched_at is not None
+    assert answers[2]["AAPL"] == answers[0]["AAPL"]
     assert yahoo["price"] == 0
 
 
@@ -636,9 +640,35 @@ async def test_a_batch_during_the_cooldown_answers_from_the_cache_only(fake_redi
             await YFinanceProvider().get_latest_closes(["MSFT"])
 
     assert downloaded == [["AAPL"]]
-    assert closes["AAPL"] == LatestClose(price=Decimal("190.5"), on=date(2026, 11, 25))
+    cached = closes["AAPL"]
+    assert cached is not None
+    assert cached[:2] == (Decimal("190.5"), date(2026, 11, 25))
     assert closes["MSFT"] is None
     assert yahoo["price"] == 0
+
+
+def test_a_close_cached_before_the_previous_close_existed_still_reads():
+    from datetime import date
+    from decimal import Decimal
+
+    from app.providers.market_price import _close_from_cache
+
+    assert _close_from_cache({"price": "190.5", "on": "2026-11-25"}) == LatestClose(
+        Decimal("190.5"), date(2026, 11, 25)
+    )
+
+
+def test_a_cached_close_keeps_its_previous_close_and_fetch_time():
+    from datetime import date, datetime, timezone
+    from decimal import Decimal
+
+    from app.providers.market_price import _close_from_cache, _close_to_cache
+
+    close = LatestClose(
+        Decimal("48.57"), date(2026, 12, 15), Decimal("49.75"),
+        datetime(2026, 12, 15, 19, 38, tzinfo=timezone.utc),
+    )
+    assert _close_from_cache(_close_to_cache(close)) == close
 
 
 def test_an_unreadable_cached_close_is_a_miss():

@@ -667,15 +667,19 @@ async def test_yfinance_batch_closes_keep_their_trading_day():
         patch.object(
             YFinanceProvider,
             "_download_closes_sync",
-            return_value=({"EQQQ.L": _close("38450"), "AAPL": _close("181.25")}, False),
+            return_value=(
+                {"EQQQ.L": _close("38450")._replace(previous=Decimal("38000")), "AAPL": _close("181.25")},
+                False,
+            ),
         ),
         patch.object(YFinanceProvider, "_get_currencies_sync", return_value={"EQQQ.L": "GBp"}),
     ):
         closes = await provider.get_latest_closes(["EQQQ.L", "AAPL"])
 
-    assert closes == {
-        "EQQQ.L": LatestClose(Decimal("384.50"), _CLOSE_DAY),
-        "AAPL": LatestClose(Decimal("181.25"), _CLOSE_DAY),
+    # The previous close is scaled out of pence with the price.
+    assert {symbol: close and close[:3] for symbol, close in closes.items()} == {
+        "EQQQ.L": (Decimal("384.50"), _CLOSE_DAY, Decimal("380.00")),
+        "AAPL": (Decimal("181.25"), _CLOSE_DAY, None),
     }
 
 
@@ -687,7 +691,10 @@ def test_last_close_reads_the_day_of_the_last_trading_row():
         index=pd.to_datetime(["2026-11-13", "2026-11-17", "2026-11-18"]),
     )
 
-    assert _last_decimal_close(series) == LatestClose(Decimal("181.25"), _CLOSE_DAY)
+    assert _last_decimal_close(series) == LatestClose(
+        Decimal("181.25"), _CLOSE_DAY, Decimal("180.0")
+    )
+    assert _last_decimal_close(series.iloc[:1]) == LatestClose(Decimal("180.0"), date(2026, 11, 13))
 
 
 @pytest.mark.asyncio

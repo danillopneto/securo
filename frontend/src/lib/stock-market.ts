@@ -1,0 +1,159 @@
+// The stock market page (ADR F0009). Kept in its own file, types and request
+// included, so the fork's page stays out of the shared `api.ts` and
+// `types/index.ts`.
+import api from '@/lib/api'
+import type { AssetTransaction } from '@/types'
+
+/** Decimal amounts arrive as strings. */
+export interface StockPosition {
+  asset_id: string
+  name: string
+  ticker: string
+  type: string
+  logo_url: string | null
+  group_id: string | null
+  wallet_name: string | null
+  currency: string
+  units: string
+  average_price: string | null
+  price: string | null
+  day_change_pct: string | null
+  price_date: string | null
+  quoted_at: string | null
+  /** No quote could be read: `price` is the one saved on the asset. */
+  is_saved_price: boolean
+  invested: string | null
+  value: string | null
+  profit: string | null
+  profit_pct: string | null
+  invested_primary: string | null
+  value_primary: string | null
+  value_usd: string | null
+}
+
+export interface StockMarket {
+  primary_currency: string
+  positions: StockPosition[]
+}
+
+export async function fetchStockMarket(): Promise<StockMarket> {
+  const { data } = await api.get('/stock-market')
+  return data
+}
+
+export function toNumber(value: string | null | undefined): number | null {
+  return value == null ? null : Number(value)
+}
+
+/** "SUZB3.SA" reads as SUZB3, the code B3 itself uses. */
+export function displayTicker(ticker: string): string {
+  return ticker.replace(/\.SA$/i, '')
+}
+
+export interface StockTotals {
+  invested: number
+  value: number
+  valueUsd: number
+  profit: number
+  profitPct: number | null
+  /** Some holding has no cost, price or exchange rate and is missing from a sum. */
+  partial: boolean
+}
+
+/** Sums in the primary currency. Profit only counts holdings with a known cost. */
+export function stockTotals(positions: StockPosition[]): StockTotals {
+  const totals = { invested: 0, value: 0, valueUsd: 0, profit: 0, partial: false }
+  let cost = 0
+  for (const position of positions) {
+    const invested = toNumber(position.invested_primary)
+    const value = toNumber(position.value_primary)
+    const usd = toNumber(position.value_usd)
+    if (invested == null || value == null || usd == null) totals.partial = true
+    totals.invested += invested ?? 0
+    totals.value += value ?? 0
+    totals.valueUsd += usd ?? 0
+    if (invested != null && value != null) {
+      totals.profit += value - invested
+      cost += invested
+    }
+  }
+  return { ...totals, profitPct: cost > 0 ? (totals.profit / cost) * 100 : null }
+}
+
+/** When the oldest quote on the page was read, leaving saved prices out. */
+export function oldestQuote(positions: StockPosition[]): string | null {
+  const times = positions
+    .filter((p) => !p.is_saved_price && p.quoted_at)
+    .map((p) => p.quoted_at as string)
+  return times.length ? times.reduce((a, b) => (Date.parse(a) <= Date.parse(b) ? a : b)) : null
+}
+
+export type StockSortKey =
+  | 'asset' | 'wallet' | 'units' | 'averagePrice' | 'price' | 'dayChange'
+  | 'invested' | 'value' | 'usd' | 'profit' | 'profitPct'
+export type StockSort = { key: StockSortKey; direction: 'asc' | 'desc' } | null
+
+/** First direction, the opposite, then the order of the assets page. */
+export function nextStockSort(current: StockSort, key: StockSortKey): StockSort {
+  const first = key === 'asset' || key === 'wallet' ? 'asc' : 'desc'
+  if (current?.key !== key) return { key, direction: first }
+  if (current.direction === first) return { key, direction: first === 'asc' ? 'desc' : 'asc' }
+  return null
+}
+
+function sortValue(position: StockPosition, key: StockSortKey): string | number | null {
+  // Amounts of holdings in different currencies only compare once converted.
+  const value = toNumber(position.value)
+  const primary = toNumber(position.value_primary)
+  const rate = value && primary != null ? primary / value : null
+  const converted = (amount: string | null) =>
+    amount == null || rate == null ? null : Number(amount) * rate
+  switch (key) {
+    case 'asset': return displayTicker(position.ticker)
+    case 'wallet': return position.wallet_name
+    case 'units': return toNumber(position.units)
+    case 'averagePrice': return converted(position.average_price)
+    case 'price': return converted(position.price)
+    case 'dayChange': return toNumber(position.day_change_pct)
+    case 'invested': return toNumber(position.invested_primary)
+    case 'value': return primary
+    case 'usd': return toNumber(position.value_usd)
+    case 'profit': return converted(position.profit)
+    case 'profitPct': return toNumber(position.profit_pct)
+  }
+}
+
+/** Rows with no value stay at the bottom in both directions; ties keep their order. */
+export function sortStocks(
+  positions: StockPosition[], sort: StockSort, locale: string,
+): StockPosition[] {
+  if (!sort) return positions
+  const direction = sort.direction === 'asc' ? 1 : -1
+  const collator = new Intl.Collator(locale, { sensitivity: 'base', numeric: true })
+  return positions
+    .map((position) => ({ position, value: sortValue(position, sort.key) }))
+    .sort((a, b) => {
+      if (a.value == null || b.value == null) {
+        return Number(a.value == null) - Number(b.value == null)
+      }
+      return direction * (typeof a.value === 'string'
+        ? collator.compare(a.value, String(b.value))
+        : a.value - Number(b.value))
+    })
+    .map(({ position }) => position)
+}
+
+/**
+ * How far the price moved since one purchase, in percent. The purchase's own
+ * price is brought to today's units by every split after it; a split on the
+ * purchase's day came first, as the ledger replays it.
+ */
+export function changeSincePurchase(
+  purchase: AssetTransaction, ledger: AssetTransaction[], price: number | null,
+): number | null {
+  if (purchase.kind !== 'buy' || price == null || !(purchase.price > 0)) return null
+  const paid = ledger
+    .filter((tx) => tx.kind === 'split' && tx.date > purchase.date && tx.old_units && tx.new_units)
+    .reduce((unit, tx) => (unit * tx.old_units!) / tx.new_units!, purchase.price)
+  return (price / paid - 1) * 100
+}

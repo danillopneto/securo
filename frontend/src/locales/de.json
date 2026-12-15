@@ -160,6 +160,7 @@
     "settings": "Einstellungen",
     "recurring": "Wiederkehrend",
     "assets": "Vermögenswerte",
+    "stockMarket": "Börse",
     "payees": "Zahlungsempfänger",
     "splitGroups": "Gruppen",
     "goals": "Ziele",
@@ -5619,5 +5620,26 @@
     "detailsHint": "Klicken Sie auf einen Monat, um seine Buchungen zu sehen.",
     "monthDetails": "Buchungen im {{month}}",
     "noTransactions": "Keine Buchungen in diesem Monat."
+  },
+  "stockMarket": {
+    "title": "Börse",
+    "colWallet": "Broker",
+    "colDayChange": "Heute",
+    "colValue": "Wert",
+    "colUsd": "In US$",
+    "colProfit": "Gewinn",
+    "colProfitPct": "Gewinn %",
+    "colDate": "Datum",
+    "colSince": "Seitdem",
+    "total": "Gesamt",
+    "quotedAt": "Kurse abgerufen um {{time}}.",
+    "delayNote": "Kurse der B3 sind etwa 15 Minuten verzögert, und jeder Kurs wird bis zu 15 weitere Minuten behalten.",
+    "savedPrice": "gespeicherter Kurs",
+    "savedPriceHint": "Derzeit kein Kurs. Dies ist der am {{date}} gespeicherte Kurs.",
+    "showTransactions": "Transaktionen von {{ticker}}",
+    "openAssets": "In Vermögenswerte öffnen",
+    "partialTotal": "Eine Position ohne Kosten, Kurs oder Wechselkurs fehlt in einigen Summen.",
+    "empty": "Noch keine Aktien, ETFs oder börsengehandelten Fonds mit Ticker. Füge sie unter Vermögenswerte hinzu, dann erscheinen sie hier.",
+    "loadError": "Die Börse konnte nicht geladen werden."
   }
 }

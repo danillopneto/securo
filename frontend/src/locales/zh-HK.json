@@ -160,6 +160,7 @@
     "settings": "設定",
     "recurring": "週期性交易",
     "assets": "資產",
+    "stockMarket": "股市",
     "payees": "交易對象",
     "splitGroups": "分帳群組",
     "goals": "目標",
@@ -5618,5 +5619,26 @@
     "detailsHint": "點擊某個月份即可查看其交易。",
     "monthDetails": "{{month}} 的交易",
     "noTransactions": "本月沒有交易。"
+  },
+  "stockMarket": {
+    "title": "股市",
+    "colWallet": "券商",
+    "colDayChange": "今日",
+    "colValue": "市值",
+    "colUsd": "美元價值",
+    "colProfit": "盈虧",
+    "colProfitPct": "盈虧 %",
+    "colDate": "日期",
+    "colSince": "至今",
+    "total": "合計",
+    "quotedAt": "報價讀取於 {{time}}。",
+    "delayNote": "B3 的價格約延遲 15 分鐘，每個報價最多再保留 15 分鐘。",
+    "savedPrice": "已儲存價格",
+    "savedPriceHint": "目前沒有報價。這是 {{date}} 儲存的價格。",
+    "showTransactions": "{{ticker}} 的交易",
+    "openAssets": "在資產中開啟",
+    "partialTotal": "缺少成本、價格或匯率的持倉未計入部分合計。",
+    "empty": "尚未有附代號的股票、ETF 或場內基金。在資產中新增後會顯示在這裡。",
+    "loadError": "無法載入股市。"
   }
 }

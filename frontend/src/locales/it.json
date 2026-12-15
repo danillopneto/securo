@@ -160,6 +160,7 @@
     "settings": "Impostazioni",
     "recurring": "Ricorrenti",
     "assets": "Beni",
+    "stockMarket": "Borsa",
     "payees": "Beneficiari",
     "splitGroups": "Gruppi",
     "goals": "Obiettivi",
@@ -5644,5 +5645,26 @@
     "detailsHint": "Fai clic su un mese per vederne le transazioni.",
     "monthDetails": "Transazioni di {{month}}",
     "noTransactions": "Nessuna transazione in questo mese."
+  },
+  "stockMarket": {
+    "title": "Borsa",
+    "colWallet": "Broker",
+    "colDayChange": "Oggi",
+    "colValue": "Valore",
+    "colUsd": "In US$",
+    "colProfit": "Profitto",
+    "colProfitPct": "Profitto %",
+    "colDate": "Data",
+    "colSince": "Da allora",
+    "total": "Totale",
+    "quotedAt": "Quotazioni lette alle {{time}}.",
+    "delayNote": "I prezzi della B3 hanno circa 15 minuti di ritardo e ogni quotazione è conservata per altri 15 al massimo.",
+    "savedPrice": "prezzo salvato",
+    "savedPriceHint": "Nessuna quotazione al momento. Questo è il prezzo salvato il {{date}}.",
+    "showTransactions": "Operazioni di {{ticker}}",
+    "openAssets": "Apri in Beni",
+    "partialTotal": "Un titolo senza costo, prezzo o cambio manca da alcuni totali.",
+    "empty": "Ancora nessuna azione, ETF o fondo quotato con ticker. Aggiungili in Beni e appariranno qui.",
+    "loadError": "Impossibile caricare la Borsa."
   }
 }

@@ -83,6 +83,7 @@ import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useCreateTransaction } from '@/hooks/use-create-transaction'
 import { MobileTransactionRow } from '@/components/mobile-transaction-row'
+import { TransactionCardLabel } from '@/components/transaction-card-label'
 import { useAuth } from '@/contexts/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useCollectionFilter } from '@/contexts/collection-filter-context'
@@ -1600,7 +1601,10 @@ export default function TransactionsPage() {
             {acc ? (
               <span className="flex items-center gap-2 min-w-0">
                 <AccountIcon account={acc} size="sm" />
-                <span className="truncate">{getAccountName(acc)}</span>
+                <span className="min-w-0">
+                  <span className="block truncate">{getAccountName(acc)}</span>
+                  <TransactionCardLabel tx={tx} cards={linkedCardsList} />
+                </span>
               </span>
             ) : (
               <span className="text-muted-foreground">—</span>
@@ -1970,6 +1974,7 @@ export default function TransactionsPage() {
                     locale={locale}
                     dateLocale={dateLocale}
                     userCurrency={userCurrency}
+                    linkedCards={linkedCardsList}
                     showUnread
                     onSelect={toggleSelect}
                     onMakeRecurring={

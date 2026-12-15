@@ -146,12 +146,13 @@ describe('Stock market page', () => {
     expect(within(await rowOf('SUZB3')).getAllByText('-R$724.00')).toHaveLength(1)
   })
 
-  it('marks an average price typed by the person', async () => {
-    answer([{ ...SUZB3, average_price_entered: true }, AAPL])
+  it('shows a typed average price like any other, since it is edited in Assets', async () => {
+    answer([{ ...SUZB3, average_price_entered: true }])
     renderWithProviders(<StockMarketPage />)
 
-    expect(within(await rowOf('SUZB3')).getByRole('img', { name: t('assets.avgPriceEntered') })).toBeVisible()
-    expect(within(await rowOf('AAPL')).queryByRole('img')).not.toBeInTheDocument()
+    const row = await rowOf('SUZB3')
+    expect(within(row).getByText('R$50.38')).toBeVisible()
+    expect(within(row).queryByRole('img')).not.toBeInTheDocument()
   })
 
   it('opens the purchases by date, each with its change since', async () => {

@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { ArrowDown, ArrowUp, ChartCandlestick, ChevronDown, ChevronRight } from 'lucide-react'
 
-import { EnteredPriceMark } from '@/components/entered-price-mark'
 import { PageHeader } from '@/components/page-header'
 import { StockFilterBar } from '@/components/stock-filter-bar'
 import { Badge } from '@/components/ui/badge'
@@ -272,12 +271,9 @@ function StockRow({
         </TableCell>
         <TableCell>{t(assetTypeKey(position.type))}</TableCell>
         <TableCell>{position.wallet_name ?? '—'}</TableCell>
-        <TableCell className="text-end">{mask(formatUnits(Number(position.units), locale))}</TableCell>
-        <TableCell className="text-end">
-          {money(position.average_price, position.currency)}
-          {position.average_price_entered && <EnteredPriceMark />}
-        </TableCell>
-        <TableCell className="text-end">
+        <TableCell className="text-end text-muted-foreground">{mask(formatUnits(Number(position.units), locale))}</TableCell>
+        <TableCell className="text-end">{money(position.average_price, position.currency)}</TableCell>
+        <TableCell className="text-end text-muted-foreground">
           {money(position.price, position.currency)}
           {position.is_saved_price && (
             <Hint label={t('stockMarket.savedPriceHint', {
@@ -297,7 +293,7 @@ function StockRow({
             </span>
           )}
         </TableCell>
-        {showUsd && <TableCell className="text-end">{money(position.value_usd, 'USD')}</TableCell>}
+        {showUsd && <TableCell className="text-end text-muted-foreground">{money(position.value_usd, 'USD')}</TableCell>}
         <TableCell className={cn('text-end', toneOf(profit))}>
           {money(position.profit, position.currency)}
           {foreign && primaryProfit != null && (

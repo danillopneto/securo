@@ -225,7 +225,7 @@ Adicione:
 30 3 * * * cd /home/ubuntu/securo && ./deploy/oracle/backup.sh >> /home/ubuntu/securo-backups/backup.log 2>&1
 ```
 
-Todo dia às 03:30 (UTC), o script grava em `~/securo-backups/` um dump do banco e um arquivo dos anexos, e apaga os de mais de 14 dias (`KEEP_DAYS` muda isso). Teste uma vez à mão: `./deploy/oracle/backup.sh`.
+Todo dia às 03:30 (UTC), o script grava em `~/securo-backups/` um dump do banco e um arquivo dos anexos, e mantém só os 2 últimos de cada (`KEEP_LAST` muda isso). Teste uma vez à mão: `./deploy/oracle/backup.sh`.
 
 **Baixar para o seu computador** (PowerShell):
 

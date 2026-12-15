@@ -1,0 +1,88 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { screen, waitFor } from '@testing-library/react'
+
+import { SyncedHoldingDialog } from '@/components/synced-holding-dialog'
+import { canEnterAveragePrice, syncedTypeOptions } from '@/lib/asset-types'
+import { renderWithProviders, t } from '@/test/utils'
+import type { Asset } from '@/types'
+
+const { api } = vi.hoisted(() => ({ api: { assets: { update: vi.fn() } } }))
+vi.mock('@/lib/api', () => api)
+vi.mock('@/hooks/use-display-locale', () => ({
+  useDisplayLocale: () => 'pt-BR',
+  useDateLocale: () => 'pt-BR',
+}))
+vi.mock('@/hooks/use-privacy-mode', () => ({ usePrivacyMode: () => ({ mask: (value: string) => value }) }))
+
+const SUZB3 = {
+  id: 'suzb', name: 'SUZANO', ticker: 'SUZB3.SA', type: 'stock', currency: 'BRL', units: 400,
+  valuation_method: 'market_price', connection_id: 'c1', source: 'pluggy', is_sold: false,
+  average_price: null, transaction_count: 0,
+} as unknown as Asset
+
+const priceField = () => screen.getByRole('textbox')
+const save = () => screen.getByRole('button', { name: t('common.save') })
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  api.assets.update.mockResolvedValue(SUZB3)
+})
+
+describe('Synced holding dialog', () => {
+  it('saves the average price, showing the total it adds up to', async () => {
+    const onClose = vi.fn()
+    const { user } = renderWithProviders(<SyncedHoldingDialog asset={SUZB3} onClose={onClose} />)
+    expect(save()).toBeDisabled()
+
+    await user.type(priceField(), '50,38')
+    expect(priceField()).toHaveAccessibleDescription(/20\.152,00/)
+    await user.click(save())
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    // The type was not touched, so it is not sent.
+    expect(api.assets.update).toHaveBeenCalledWith('suzb', { entered_average_price: 50.38 })
+  })
+
+  it('refuses a price of zero and takes one back when emptied', async () => {
+    const entered = { ...SUZB3, average_price: 50.38, average_price_entered: true }
+    const { user } = renderWithProviders(<SyncedHoldingDialog asset={entered} onClose={vi.fn()} />)
+    expect(priceField()).toHaveValue('50,38')
+
+    await user.clear(priceField())
+    await user.type(priceField(), '0')
+    expect(priceField()).toHaveAccessibleDescription(t('assets.avgPriceInvalid'))
+    expect(save()).toBeDisabled()
+
+    await user.clear(priceField())
+    await user.click(save())
+    expect(api.assets.update).toHaveBeenCalledWith('suzb', { entered_average_price: null })
+  })
+
+  it('saves only the type of a holding whose price comes from its trades', async () => {
+    const ledger = { ...SUZB3, average_price: 42, transaction_count: 3 }
+    const { user } = renderWithProviders(<SyncedHoldingDialog asset={ledger} onClose={vi.fn()} />)
+    expect(priceField()).toBeDisabled()
+    expect(priceField()).toHaveAccessibleDescription(t('assets.avgPriceFromTrades'))
+
+    await user.click(screen.getByRole('combobox', { name: t('assets.type') }))
+    await user.click(await screen.findByRole('option', { name: t('assets.typeReit') }))
+    await user.click(save())
+
+    expect(api.assets.update).toHaveBeenCalledWith('suzb', { type: 'reit' })
+  })
+})
+
+describe('What can be edited', () => {
+  it('asks for a price only where no purchase history can give one', () => {
+    expect(canEnterAveragePrice(SUZB3)).toBe(true)
+    expect(canEnterAveragePrice({ ...SUZB3, connection_id: null })).toBe(false)
+    expect(canEnterAveragePrice({ ...SUZB3, valuation_method: 'manual' })).toBe(false)
+    expect(canEnterAveragePrice({ ...SUZB3, is_sold: true })).toBe(false)
+    expect(canEnterAveragePrice({ ...SUZB3, average_price: 42, transaction_count: 3 })).toBe(false)
+  })
+
+  it('leaves out the generic type where the next sync would replace it', () => {
+    expect(syncedTypeOptions(SUZB3)).not.toContain('investment')
+    expect(syncedTypeOptions({ type: 'investment', valuation_method: 'manual' })).toContain('investment')
+  })
+})

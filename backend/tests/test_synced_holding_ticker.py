@@ -593,8 +593,8 @@ async def test_linked_holding_gets_average_price_from_the_reported_trades(
     ("inv", "expected"),
     [
         ({"type": "EQUITY", "subtype": "STOCK"}, "stock"),
-        ({"type": "EQUITY", "subtype": "BDR"}, "stock"),
-        ({"type": "EQUITY", "subtype": "REAL_ESTATE_FUND"}, "fund"),
+        ({"type": "EQUITY", "subtype": "BDR"}, "bdr"),
+        ({"type": "EQUITY", "subtype": "REAL_ESTATE_FUND"}, "reit"),
         ({"type": "ETF"}, "etf"),
         ({"type": "FIXED_INCOME", "subtype": "CDB"}, None),
         ({"type": "MUTUAL_FUND"}, None),

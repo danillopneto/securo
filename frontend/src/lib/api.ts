@@ -1936,7 +1936,7 @@ export const assets = {
     const { data } = await api.post('/assets', asset)
     return data
   },
-  update: async (id: string, asset: Partial<Asset>, opts?: { regenerateGrowth?: boolean }): Promise<Asset> => {
+  update: async (id: string, asset: Partial<Asset> & { entered_average_price?: number | null }, opts?: { regenerateGrowth?: boolean }): Promise<Asset> => {
     const { data } = await api.patch(`/assets/${id}`, asset, {
       params: opts?.regenerateGrowth ? { regenerate_growth: true } : undefined,
     })

@@ -24,7 +24,12 @@ from app.providers.market_price import (
     get_market_price_provider,
 )
 from app.schemas.stock_market import StockMarketRead, StockPosition
-from app.services.asset_service import _last_split_dates, held_on
+from app.services.asset_service import (
+    _last_split_dates,
+    entered_average_price,
+    held_cost,
+    held_on,
+)
 from app.services.fx_rate_service import convert_or_none
 
 logger = logging.getLogger(__name__)
@@ -154,8 +159,10 @@ def _position(
     units = Decimal(str(asset.units))
     # What the held units cost: the ledger's basis, or what the person or the
     # bank recorded for a holding without one.
-    invested = Decimal(str(asset.purchase_price)) if asset.purchase_price is not None else None
-    average = asset.average_price
+    cost = held_cost(asset)
+    invested = Decimal(str(cost)) if cost is not None else None
+    entered = entered_average_price(asset)
+    average = entered if entered is not None else asset.average_price
     if average is None and invested is not None:
         average = (invested / units).quantize(_PRICE)
 
@@ -183,6 +190,7 @@ def _position(
         currency=asset.currency,
         units=units,
         average_price=average,
+        average_price_entered=entered is not None,
         price=price.quantize(_PRICE) if price is not None else None,
         day_change_pct=(
             _percent(close.price - close.previous, close.previous)

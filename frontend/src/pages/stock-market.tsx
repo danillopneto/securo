@@ -1,12 +1,14 @@
-import { Fragment, useId, useMemo, useState } from 'react'
+import { Fragment, useCallback, useId, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { ArrowDown, ArrowUp, ChartCandlestick, ChevronDown, ChevronRight } from 'lucide-react'
 
+import { EnteredPriceMark } from '@/components/entered-price-mark'
 import { PageHeader } from '@/components/page-header'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow,
@@ -16,10 +18,12 @@ import { useCollectionFilter } from '@/contexts/collection-filter-context'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { assets } from '@/lib/api'
+import { assetTypeKey } from '@/lib/asset-types'
 import { formatCurrency, formatUnits, ltrAmount } from '@/lib/format'
 import {
-  changeSincePurchase, displayTicker, fetchStockMarket, nextStockSort, oldestQuote, sortStocks,
-  stockTotals, toNumber, type StockPosition, type StockSort, type StockSortKey,
+  changeSincePurchase, currentStockFilter, displayTicker, fetchStockMarket, filterStocks,
+  nextStockSort, NO_STOCK_FILTER, oldestQuote, sortStocks, stockFilterOptions, stockTotals, toNumber,
+  type StockFilter, type StockPosition, type StockSort, type StockSortKey,
 } from '@/lib/stock-market'
 import { cn } from '@/lib/utils'
 
@@ -63,6 +67,7 @@ export default function StockMarketPage() {
   const { mask } = usePrivacyMode()
   const { activeWalletIds } = useCollectionFilter()
   const [sort, setSort] = useState<StockSort>(null)
+  const [chosenFilter, setFilter] = useState<StockFilter>(NO_STOCK_FILTER)
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
   const { data, isPending, isError, refetch } = useQuery({
@@ -78,8 +83,15 @@ export default function StockMarketPage() {
     if (!activeWalletIds) return all
     return all.filter((p) => p.group_id && activeWalletIds.includes(p.group_id))
   }, [data, activeWalletIds])
-  const rows = useMemo(() => sortStocks(positions, sort, locale), [positions, sort, locale])
-  const totals = useMemo(() => stockTotals(positions), [positions])
+  const typeName = useCallback((type: string) => t(assetTypeKey(type)), [t])
+  const filter = useMemo(() => currentStockFilter(positions, chosenFilter), [positions, chosenFilter])
+  const shown = useMemo(() => filterStocks(positions, filter), [positions, filter])
+  const rows = useMemo(() => sortStocks(shown, sort, locale, typeName), [shown, sort, locale, typeName])
+  // The totals are of what the filters leave on screen.
+  const totals = useMemo(() => stockTotals(shown), [shown])
+  // With no cost known in the whole selection, "0" would read as free.
+  const hasCost = totals.profitPct != null
+  const filtering = Object.values(filter).some((value) => value != null)
 
   const primary = data?.primary_currency ?? 'USD'
   // In a workspace kept in dollars the column would repeat the value.
@@ -88,6 +100,7 @@ export default function StockMarketPage() {
 
   const columns: { key: StockSortKey; label: string; text?: boolean }[] = [
     { key: 'asset', label: t('assets.colAsset'), text: true },
+    { key: 'type', label: t('assets.type'), text: true },
     { key: 'wallet', label: t('stockMarket.colWallet'), text: true },
     { key: 'units', label: t('assets.colQuantity') },
     { key: 'averagePrice', label: t('assets.colAvgPrice') },
@@ -98,6 +111,12 @@ export default function StockMarketPage() {
     ...(showUsd ? [{ key: 'usd' as const, label: t('stockMarket.colUsd') }] : []),
     { key: 'profit', label: t('stockMarket.colProfit') },
     { key: 'profitPct', label: t('stockMarket.colProfitPct') },
+  ]
+
+  const filters: { key: keyof StockFilter; label: string; all: string; nameOf: (value: string) => string }[] = [
+    { key: 'type', label: t('assets.type'), all: t('stockMarket.allTypes'), nameOf: typeName },
+    { key: 'wallet', label: t('stockMarket.colWallet'), all: t('stockMarket.allWallets'), nameOf: (value) => value },
+    { key: 'currency', label: t('assets.currency'), all: t('stockMarket.allCurrencies'), nameOf: (value) => value },
   ]
 
   const money = (value: string | number | null, currency: string) =>
@@ -133,6 +152,37 @@ export default function StockMarketPage() {
             )}
             {t('stockMarket.delayNote')}
           </p>
+          <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label={t('stockMarket.filters')}>
+            {filters.map(({ key, label, all, nameOf }) => {
+              const options = stockFilterOptions(positions, key)
+                .map((value) => ({ value, name: nameOf(value) }))
+                .sort((a, b) => a.name.localeCompare(b.name, locale))
+              // With one value there is nothing to choose.
+              if (options.length < 2) return null
+              return (
+                <Select
+                  key={key}
+                  // Prefixed so a broker can be called anything, "all" included.
+                  value={filter[key] == null ? 'all' : `=${filter[key]}`}
+                  onValueChange={(value) => setFilter({ ...filter, [key]: value === 'all' ? null : value.slice(1) })}
+                >
+                  <SelectTrigger size="sm" aria-label={label} className="max-w-full sm:max-w-60"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{all}</SelectItem>
+                    {options.map(({ value, name }) => <SelectItem key={value} value={`=${value}`}>{name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              )
+            })}
+            {filtering && (
+              <>
+                <Button variant="ghost" size="sm" onClick={() => setFilter(NO_STOCK_FILTER)}>{t('transactions.clearFilters')}</Button>
+                <span className="text-xs text-muted-foreground" role="status">
+                  {t('stockMarket.filteredCount', { shown: shown.length, total: positions.length })}
+                </span>
+              </>
+            )}
+          </div>
           <div className="@container overflow-hidden rounded-xl border border-border bg-card shadow-sm">
             <Table aria-label={t('stockMarket.title')}>
               <TableHeader>
@@ -161,6 +211,13 @@ export default function StockMarketPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
+                {rows.length === 0 && (
+                  <TableRow className="hover:bg-transparent">
+                    <TableCell colSpan={columns.length} className="p-0">
+                      <p className="sticky start-0 w-[100cqw] max-w-full p-8 text-center text-muted-foreground">{t('stockMarket.noMatch')}</p>
+                    </TableCell>
+                  </TableRow>
+                )}
                 {rows.map((position) => (
                   <StockRow
                     key={position.asset_id}
@@ -179,11 +236,11 @@ export default function StockMarketPage() {
               </TableBody>
               <TableFooter>
                 <TableRow className="hover:bg-transparent tabular-nums">
-                  <TableCell colSpan={6} className="ps-4">{t('stockMarket.total')}</TableCell>
-                  <TableCell className="text-end">{money(totals.invested, primary)}</TableCell>
+                  <TableCell colSpan={7} className="ps-4">{t('stockMarket.total')}</TableCell>
+                  <TableCell className="text-end">{money(hasCost ? totals.invested : null, primary)}</TableCell>
                   <TableCell className="text-end">{money(totals.value, primary)}</TableCell>
                   {showUsd && <TableCell className="text-end">{money(totals.valueUsd, 'USD')}</TableCell>}
-                  <TableCell className={cn('text-end', toneOf(totals.profit))}>{money(totals.profit, primary)}</TableCell>
+                  <TableCell className={cn('text-end', toneOf(totals.profit))}>{money(hasCost ? totals.profit : null, primary)}</TableCell>
                   <TableCell className={cn('pe-4 text-end', toneOf(totals.profitPct))}>{formatPercent(totals.profitPct, locale)}</TableCell>
                 </TableRow>
               </TableFooter>
@@ -239,13 +296,17 @@ function StockRow({
             <StockLogo url={position.logo_url} />
             <div className="min-w-0">
               <span className="block font-semibold">{ticker}</span>
-              <span className="block max-w-32 truncate text-[11px] text-muted-foreground">{position.name}</span>
+              <span className="block max-w-28 truncate text-[11px] text-muted-foreground">{position.name}</span>
             </div>
           </div>
         </TableCell>
+        <TableCell>{t(assetTypeKey(position.type))}</TableCell>
         <TableCell>{position.wallet_name ?? '—'}</TableCell>
         <TableCell className="text-end">{mask(formatUnits(Number(position.units), locale))}</TableCell>
-        <TableCell className="text-end">{money(position.average_price, position.currency)}</TableCell>
+        <TableCell className="text-end">
+          {money(position.average_price, position.currency)}
+          {position.average_price_entered && <EnteredPriceMark />}
+        </TableCell>
         <TableCell className="text-end">
           {money(position.price, position.currency)}
           {position.is_saved_price && (

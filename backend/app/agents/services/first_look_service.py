@@ -57,7 +57,7 @@ CLAIM_TIMEOUT = timedelta(minutes=10)
 
 #: Investments, as the asset types say it; the rest (a home, a car,
 #: valuables) are things they own.
-INVESTMENT_TYPES = frozenset({"investment", "stock", "etf", "crypto", "fund"})
+INVESTMENT_TYPES = frozenset({"investment", "stock", "reit", "bdr", "etf", "crypto", "fund"})
 
 _ASSETS_LABEL = {
     "pt": "Adicionar um bem ou investimento",

@@ -119,7 +119,9 @@ async def list_recurring_transactions(
         "and `transaction_count`. Answer 'how much did I pay for X?' from "
         "these fields, and use list_asset_transactions for the individual "
         "buys and sells. A `transaction_count` of 0 means the holding has no "
-        "ledger: `average_price` and `total_invested` are null, but "
+        "ledger: `average_price` and `total_invested` are null unless the "
+        "user typed an average price for a bank-synced holding "
+        "(`average_price_entered`), but "
         "`gain_loss` can still come from a purchase price entered on the "
         "holding itself, and `realized_gain` reads 0 once a ledger has been "
         "emptied. `current_value` and the cost fields are in the holding's "
@@ -173,6 +175,7 @@ async def list_assets(
             "group_id": group_id,
             "group_name": group_names.get(group_id) if group_id else None,
             "average_price": num(d.get("average_price")),
+            "average_price_entered": bool(d.get("average_price_entered")),
             "total_invested": num(d.get("total_invested")),
             "gain_loss": num(d.get("gain_loss")),
             "gain_loss_primary": num(d.get("gain_loss_primary")),

@@ -111,3 +111,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [F0007](F0007-the-instance-has-its-own-name-and-logo.md) | The instance has its own name and logo, the same for every visitor (this fork's own line) |
 | [F0008](F0008-reserves-count-through-the-connections-switch.md) | Reserves count as assets through the connection's switch, not an account setting (this fork's own line; supersedes F0002) |
 | [F0009](F0009-a-stock-market-page-over-the-same-holdings.md) | A stock market page reads the same holdings at the latest quote (this fork's own line) |
+| [F0010](F0010-a-synced-holdings-type-and-average-price-can-be-corrected.md) | A synced holding's type and average price can be corrected (this fork's own line) |

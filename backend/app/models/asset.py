@@ -76,7 +76,7 @@ class Asset(Base):
         UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), index=True
     )
     name: Mapped[str] = mapped_column(String(255))
-    type: Mapped[str] = mapped_column(String(50))  # real_estate, vehicle, valuable, investment, other
+    type: Mapped[str] = mapped_column(String(50))  # real_estate, vehicle, valuable, investment, stock, reit, bdr, etf, fund, crypto, other
     currency: Mapped[str] = mapped_column(String(3), default="USD")
     # Broker files without a currency column used agorot for holdings migrated from ILA.
     legacy_agorot_imports: Mapped[bool] = mapped_column(Boolean, server_default=false())
@@ -128,6 +128,13 @@ class Asset(Base):
     # the currently-held units, so `gain_loss = current_value - purchase_price`
     # stays meaningful as the unrealized gain (issue #235).
     average_price: Mapped[Optional[Decimal]] = mapped_column(
+        Numeric(precision=18, scale=6), nullable=True
+    )
+    # Average cost per unit the person typed for a synced holding whose provider
+    # sends no purchase history (ADR F0010). Apart from `average_price` so no
+    # sync or ledger replay touches it, and so it never reads as a ledger;
+    # `asset_service.entered_average_price` says when it counts.
+    entered_average_price: Mapped[Optional[Decimal]] = mapped_column(
         Numeric(precision=18, scale=6), nullable=True
     )
     # Cumulative realized gain/loss from sell transactions, in asset currency.

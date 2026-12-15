@@ -26,6 +26,8 @@ class StockPosition(BaseModel):
     currency: str
     units: Decimal
     average_price: Optional[Decimal] = None
+    # Typed by the person on the assets page, not derived from trades.
+    average_price_entered: bool = False
     price: Optional[Decimal] = None
     # Percent against the previous trading day's close.
     day_change_pct: Optional[Decimal] = None

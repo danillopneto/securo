@@ -341,11 +341,15 @@ _EXCHANGE_TRADED_TYPES = {"EQUITY", "ETF"}
 _B3_SYMBOL = re.compile(r"^([A-Z][A-Z0-9]{3}\d{1,2})F?$")
 
 
+# Securo asset types of the EQUITY subtypes that are not plain shares.
+_EQUITY_SUBTYPE_ASSET_TYPES = {"REAL_ESTATE_FUND": "reit", "BDR": "bdr"}
+
+
 def _asset_type(inv: dict) -> Optional[str]:
     """Securo asset type for an exchange-traded position, else None.
 
-    Stocks, units and BDRs are `stock`, FIIs `fund` and ETFs `etf`, so they
-    get their own icon and the market-ticker actions. Every other position
+    Stocks and units are `stock`, FIIs `reit`, BDRs `bdr` and ETFs `etf`
+    (ADR F0010), so they get their own icon and the market-ticker actions. Every other position
     (fixed income, pensions, mutual funds) keeps the generic `investment`.
     The sync only replaces the generic type, never one the user picked.
     """
@@ -354,9 +358,7 @@ def _asset_type(inv: dict) -> Optional[str]:
         return "etf"
     if pluggy_type == "EQUITY":
         # An unexpected (non-string) subtype reads as unknown: a plain stock.
-        subtype = inv.get("subtype")
-        is_fii = isinstance(subtype, str) and subtype.upper() == "REAL_ESTATE_FUND"
-        return "fund" if is_fii else "stock"
+        return _EQUITY_SUBTYPE_ASSET_TYPES.get(_upper_text(inv.get("subtype")), "stock")
     return None
 
 

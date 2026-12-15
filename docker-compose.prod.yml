@@ -273,7 +273,12 @@ services:
       - "${FRONTEND_PORT:-3000}:8080"
     environment:
       BACKEND_URL: http://backend:8000
-      FRONTEND_URL: http://localhost:3000
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      # Written into the page at startup, for link previews and the first
+      # language (ADR F0007).
+      APP_NAME: ${APP_NAME:-Securo}
+      APP_LOGO_PATH: ${APP_LOGO_PATH:-}
+      APP_LANGUAGE: ${APP_LANGUAGE:-}
       NGINX_CLIENT_MAX_BODY_SIZE: ${NGINX_CLIENT_MAX_BODY_SIZE:-30m}
     depends_on:
       backend: { condition: service_healthy }

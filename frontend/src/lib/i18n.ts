@@ -5,6 +5,7 @@ import LanguageDetector from 'i18next-browser-languagedetector'
 import ptBR from '@/locales/pt-BR.json'
 import en from '@/locales/en.json'
 import { getBranding, subscribeBranding, withAppName } from '@/lib/branding'
+import { forgetCachedFallback } from '@/lib/default-language'
 
 // Keep the default and Brazilian Portuguese bundles available immediately;
 // other languages are separate build assets loaded by i18next when selected.
@@ -17,6 +18,19 @@ function syncHtmlLang(lng: string) {
   // Right-to-left languages (Hebrew) flip the whole layout: the CSS uses
   // logical properties (ms-/me-/ps-/pe-/start-/end-), which follow `dir`.
   document.documentElement.dir = i18n.dir(lng)
+}
+
+/**
+ * The language for a browser that has not picked one: `<html lang>` as served,
+ * English unless the instance sets APP_LANGUAGE (ADR F0007). Read before
+ * `syncHtmlLang` changes the attribute.
+ */
+export const DEFAULT_LANGUAGE: SupportedLang = resolveSupportedLang(document.documentElement.lang)
+
+try {
+  forgetCachedFallback(DEFAULT_LANGUAGE, localStorage)
+} catch {
+  // Storage is blocked: there is nothing cached to forget.
 }
 
 export const i18nReady = i18n
@@ -53,12 +67,13 @@ export const i18nReady = i18n
     postProcess: ['appName'],
     initAsync: false,
     fallbackLng: 'en',
-    // English is the default. Honour an explicit, persisted choice
+    // English is the default, or the instance's APP_LANGUAGE, which arrives in
+    // <html lang>. Honour an explicit, persisted choice
     // (querystring/localStorage/cookie) but do NOT auto-pick the browser
     // language — otherwise a pt-BR/es-* browser would override the English
     // default before the user ever chooses.
     detection: {
-      order: ['querystring', 'localStorage', 'cookie'],
+      order: ['querystring', 'localStorage', 'cookie', 'htmlTag'],
       caches: ['localStorage'],
       // 'iw' is the pre-1989 code for Hebrew; normalize it and any Chinese
       // variant ('zh', 'zh-cn', 'zh-Hans', ...) so dynamic locale lookup hits

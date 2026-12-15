@@ -20,6 +20,10 @@ FROM nginxinc/nginx-unprivileged:alpine
 ENV PROXY_HOST=\$host
 
 COPY --from=build /app/dist /usr/share/nginx/html
+# The page as built, and the served copy the start script may rewrite with the
+# instance's name, logo and language (30-instance-branding.sh, ADR F0007).
+COPY --from=build /app/dist/index.html /usr/share/nginx/index.template.html
+COPY --from=build --chown=101:101 /app/dist/index.html /usr/share/nginx/html/index.html
 COPY default.conf.template /etc/nginx/templates/default.conf.template
 
 # Have the image derive the DNS resolver from /etc/resolv.conf, so the same
@@ -35,6 +39,7 @@ ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
 ENV NGINX_CLIENT_MAX_BODY_SIZE=30m
 COPY --chmod=755 docker-entrypoint.d/19-resolver.envsh /docker-entrypoint.d/
 COPY --chmod=755 docker-entrypoint.d/19-client-max-body-size.envsh /docker-entrypoint.d/
+COPY --chmod=755 docker-entrypoint.d/30-instance-branding.sh /docker-entrypoint.d/
 
 ENV PORT=8080
 ENV PROXY_SSL_VERIFY=off

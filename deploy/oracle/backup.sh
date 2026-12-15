@@ -2,7 +2,7 @@
 # Daily backup of Securo on the VM (docs/deploy/oracle-cloud.md).
 #
 # Writes a database dump and an archive of the attachments to BACKUP_DIR and
-# keeps the last KEEP_DAYS days of them. Run it from cron, from the
+# keeps only the last KEEP_LAST of each. Run it from cron, from the
 # repository folder:
 #
 #   30 3 * * * cd /home/ubuntu/securo && ./deploy/oracle/backup.sh >> /home/ubuntu/securo-backups/backup.log 2>&1
@@ -12,7 +12,8 @@
 set -euo pipefail
 
 BACKUP_DIR="${BACKUP_DIR:-$HOME/securo-backups}"
-KEEP_DAYS="${KEEP_DAYS:-14}"
+KEEP_LAST="${KEEP_LAST:-2}"
+[[ "$KEEP_LAST" =~ ^[1-9][0-9]*$ ]] || { echo "KEEP_LAST must be a number from 1 up" >&2; exit 1; }
 COMPOSE=(docker compose -f docker-compose.prod.yml -f deploy/oracle/compose.vm.yml)
 STAMP="$(date -u +%Y%m%d-%H%M%S)"
 
@@ -30,7 +31,11 @@ umask 077
 "${COMPOSE[@]}" run --rm --no-deps -T -v "$BACKUP_DIR:/out" --entrypoint sh backend \
   -c "tar czf /out/attachments-$STAMP.tgz -C /app/data/attachments ."
 
-find "$BACKUP_DIR" -maxdepth 1 -type f \( -name 'securo-*.dump' -o -name 'attachments-*.tgz' \) \
-  -mtime +"$KEEP_DAYS" -delete
+# Only reached once both files above were written, so a failed backup never
+# costs an older one. The date in the name is the order.
+for pattern in 'securo-*.dump' 'attachments-*.tgz'; do
+  find "$BACKUP_DIR" -maxdepth 1 -type f -name "$pattern" | sort -r | tail -n +"$((KEEP_LAST + 1))" |
+    while IFS= read -r old; do rm -f -- "$old"; done
+done
 
 echo "$(date -u +%FT%TZ) backup written: securo-$STAMP.dump, attachments-$STAMP.tgz"

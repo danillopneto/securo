@@ -69,12 +69,14 @@ async def test_assets_switch_and_wallets_move_over(
     session.add_all([reserve, wallet])
     await session.flush()
 
+    connection_id, account_id, wallet_id = opted.id, account.id, wallet.id
+
     def mirrored(name: str, reserve_id, archived: bool) -> Asset:
         return Asset(
             id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id,
-            connection_id=opted.id, source="reserved_balance",
-            external_id=f"{account.id}:{reserve_id}", name=name, type="investment",
-            currency="BRL", valuation_method="manual", group_id=wallet.id, is_archived=archived,
+            connection_id=connection_id, source="reserved_balance",
+            external_id=f"{account_id}:{reserve_id}", name=name, type="investment",
+            currency="BRL", valuation_method="manual", group_id=wallet_id, is_archived=archived,
         )
 
     held, gone = mirrored("Trip", reserve.id, False), mirrored("Old", uuid.uuid4(), True)

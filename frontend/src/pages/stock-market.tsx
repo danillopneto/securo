@@ -6,9 +6,9 @@ import { ArrowDown, ArrowUp, ChartCandlestick, ChevronDown, ChevronRight } from 
 
 import { EnteredPriceMark } from '@/components/entered-price-mark'
 import { PageHeader } from '@/components/page-header'
+import { StockFilterBar } from '@/components/stock-filter-bar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow,
@@ -22,7 +22,7 @@ import { assetTypeKey } from '@/lib/asset-types'
 import { formatCurrency, formatUnits, ltrAmount } from '@/lib/format'
 import {
   changeSincePurchase, currentStockFilter, displayTicker, fetchStockMarket, filterStocks,
-  nextStockSort, NO_STOCK_FILTER, oldestQuote, sortStocks, stockFilterOptions, stockTotals, toNumber,
+  nextStockSort, NO_STOCK_FILTER, oldestQuote, profitInPrimary, sortStocks, stockTotals, toNumber,
   type StockFilter, type StockPosition, type StockSort, type StockSortKey,
 } from '@/lib/stock-market'
 import { cn } from '@/lib/utils'
@@ -91,7 +91,6 @@ export default function StockMarketPage() {
   const totals = useMemo(() => stockTotals(shown), [shown])
   // With no cost known in the whole selection, "0" would read as free.
   const hasCost = totals.profitPct != null
-  const filtering = Object.values(filter).some((value) => value != null)
 
   const primary = data?.primary_currency ?? 'USD'
   // In a workspace kept in dollars the column would repeat the value.
@@ -111,12 +110,6 @@ export default function StockMarketPage() {
     ...(showUsd ? [{ key: 'usd' as const, label: t('stockMarket.colUsd') }] : []),
     { key: 'profit', label: t('stockMarket.colProfit') },
     { key: 'profitPct', label: t('stockMarket.colProfitPct') },
-  ]
-
-  const filters: { key: keyof StockFilter; label: string; all: string; nameOf: (value: string) => string }[] = [
-    { key: 'type', label: t('assets.type'), all: t('stockMarket.allTypes'), nameOf: typeName },
-    { key: 'wallet', label: t('stockMarket.colWallet'), all: t('stockMarket.allWallets'), nameOf: (value) => value },
-    { key: 'currency', label: t('assets.currency'), all: t('stockMarket.allCurrencies'), nameOf: (value) => value },
   ]
 
   const money = (value: string | number | null, currency: string) =>
@@ -152,37 +145,13 @@ export default function StockMarketPage() {
             )}
             {t('stockMarket.delayNote')}
           </p>
-          <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label={t('stockMarket.filters')}>
-            {filters.map(({ key, label, all, nameOf }) => {
-              const options = stockFilterOptions(positions, key)
-                .map((value) => ({ value, name: nameOf(value) }))
-                .sort((a, b) => a.name.localeCompare(b.name, locale))
-              // With one value there is nothing to choose.
-              if (options.length < 2) return null
-              return (
-                <Select
-                  key={key}
-                  // Prefixed so a broker can be called anything, "all" included.
-                  value={filter[key] == null ? 'all' : `=${filter[key]}`}
-                  onValueChange={(value) => setFilter({ ...filter, [key]: value === 'all' ? null : value.slice(1) })}
-                >
-                  <SelectTrigger size="sm" aria-label={label} className="max-w-full sm:max-w-60"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{all}</SelectItem>
-                    {options.map(({ value, name }) => <SelectItem key={value} value={`=${value}`}>{name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              )
-            })}
-            {filtering && (
-              <>
-                <Button variant="ghost" size="sm" onClick={() => setFilter(NO_STOCK_FILTER)}>{t('transactions.clearFilters')}</Button>
-                <span className="text-xs text-muted-foreground" role="status">
-                  {t('stockMarket.filteredCount', { shown: shown.length, total: positions.length })}
-                </span>
-              </>
-            )}
-          </div>
+          <StockFilterBar
+            positions={positions}
+            shownCount={shown.length}
+            filter={filter}
+            onChange={setFilter}
+            typeName={typeName}
+          />
           <div className="@container overflow-hidden rounded-xl border border-border bg-card shadow-sm">
             <Table aria-label={t('stockMarket.title')}>
               <TableHeader>
@@ -274,6 +243,7 @@ function StockRow({
   const ticker = displayTicker(position.ticker)
   const dayChange = toNumber(position.day_change_pct)
   const profit = toNumber(position.profit)
+  const primaryProfit = profitInPrimary(position)
   const Chevron = expanded ? ChevronDown : ChevronRight
   const foreign = position.currency !== primary
 
@@ -328,7 +298,12 @@ function StockRow({
           )}
         </TableCell>
         {showUsd && <TableCell className="text-end">{money(position.value_usd, 'USD')}</TableCell>}
-        <TableCell className={cn('text-end', toneOf(profit))}>{money(position.profit, position.currency)}</TableCell>
+        <TableCell className={cn('text-end', toneOf(profit))}>
+          {money(position.profit, position.currency)}
+          {foreign && primaryProfit != null && (
+            <span className="block text-[11px]">{money(primaryProfit, primary)}</span>
+          )}
+        </TableCell>
         <TableCell className={cn('pe-4 text-end', toneOf(profit))}>{formatPercent(toNumber(position.profit_pct), locale)}</TableCell>
       </TableRow>
       {expanded && (

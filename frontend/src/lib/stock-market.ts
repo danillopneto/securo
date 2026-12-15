@@ -62,6 +62,14 @@ export interface StockTotals {
   partial: boolean
 }
 
+/** Profit in the primary currency, cost and value both at today's exchange
+ * rate: the currency's own move since the purchase is not in it. */
+export function profitInPrimary(position: StockPosition): number | null {
+  const invested = toNumber(position.invested_primary)
+  const value = toNumber(position.value_primary)
+  return invested == null || value == null ? null : value - invested
+}
+
 /** Sums in the primary currency. Profit only counts holdings with a known cost. */
 export function stockTotals(positions: StockPosition[]): StockTotals {
   const totals = { invested: 0, value: 0, valueUsd: 0, profit: 0, partial: false }
@@ -74,41 +82,58 @@ export function stockTotals(positions: StockPosition[]): StockTotals {
     totals.invested += invested ?? 0
     totals.value += value ?? 0
     totals.valueUsd += usd ?? 0
-    if (invested != null && value != null) {
-      totals.profit += value - invested
+    const profit = profitInPrimary(position)
+    if (invested != null && profit != null) {
+      totals.profit += profit
       cost += invested
     }
   }
   return { ...totals, profitPct: cost > 0 ? (totals.profit / cost) * 100 : null }
 }
 
-export interface StockFilter {
-  type: string | null
-  wallet: string | null
-  currency: string | null
-}
+export type StockFilterKey = 'type' | 'wallet' | 'currency'
 
-export const NO_STOCK_FILTER: StockFilter = { type: null, wallet: null, currency: null }
+/** Several values of one kind add up ("stock or ETF"); the kinds narrow each other. */
+export type StockFilter = Record<StockFilterKey, string[]> & { search: string }
+
+export const NO_STOCK_FILTER: StockFilter = { search: '', type: [], wallet: [], currency: [] }
 
 const FILTER_FIELDS = { type: 'type', wallet: 'wallet_name', currency: 'currency' } as const
+const FILTER_KEYS = Object.keys(FILTER_FIELDS) as StockFilterKey[]
+
+export function isStockFiltering(filter: StockFilter): boolean {
+  return !!filter.search.trim() || FILTER_KEYS.some((key) => filter[key].length > 0)
+}
 
 /** The values a filter can take, each once. A broker is its wallet's name, so
  * two wallets of one name are one choice. */
-export function stockFilterOptions(positions: StockPosition[], key: keyof StockFilter): string[] {
+export function stockFilterOptions(positions: StockPosition[], key: StockFilterKey): string[] {
   const values = positions.map((position) => position[FILTER_FIELDS[key]])
   return [...new Set(values.filter((value): value is string => !!value))]
 }
 
 /** A choice no holding has any more (the last one was sold) filters nothing. */
 export function currentStockFilter(positions: StockPosition[], filter: StockFilter): StockFilter {
-  const keep = (key: keyof StockFilter) =>
-    filter[key] != null && stockFilterOptions(positions, key).includes(filter[key]) ? filter[key] : null
-  return { type: keep('type'), wallet: keep('wallet'), currency: keep('currency') }
+  const keep = (key: StockFilterKey) => {
+    const options = stockFilterOptions(positions, key)
+    return filter[key].filter((value) => options.includes(value))
+  }
+  return { search: filter.search, type: keep('type'), wallet: keep('wallet'), currency: keep('currency') }
+}
+
+/** Text without case or accents, so "itau" finds "Itaú". */
+function plain(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 }
 
 export function filterStocks(positions: StockPosition[], filter: StockFilter): StockPosition[] {
-  return positions.filter((position) => (Object.keys(FILTER_FIELDS) as (keyof StockFilter)[])
-    .every((key) => filter[key] == null || position[FILTER_FIELDS[key]] === filter[key]))
+  const search = plain(filter.search.trim())
+  return positions.filter((position) =>
+    (!search || plain(`${displayTicker(position.ticker)} ${position.name}`).includes(search))
+    && FILTER_KEYS.every((key) => {
+      const value = position[FILTER_FIELDS[key]]
+      return filter[key].length === 0 || (value != null && filter[key].includes(value))
+    }))
 }
 
 /** When the oldest quote on the page was read, leaving saved prices out. */
@@ -152,7 +177,7 @@ function sortValue(
     case 'invested': return toNumber(position.invested_primary)
     case 'value': return primary
     case 'usd': return toNumber(position.value_usd)
-    case 'profit': return converted(position.profit)
+    case 'profit': return profitInPrimary(position)
     case 'profitPct': return toNumber(position.profit_pct)
   }
 }

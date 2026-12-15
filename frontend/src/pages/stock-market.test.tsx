@@ -4,13 +4,14 @@ import { screen, waitFor, within } from '@testing-library/react'
 import StockMarketPage from '@/pages/stock-market'
 import { renderWithProviders, t } from '@/test/utils'
 
-const { client, api, filter, privacy } = vi.hoisted(() => {
+const { client, api, filter, privacy, phone } = vi.hoisted(() => {
   const client = { get: vi.fn() }
   return {
     client,
     api: { assets: { transactions: vi.fn() } },
     filter: { activeWalletIds: null as string[] | null },
     privacy: { on: false },
+    phone: { on: false },
   }
 })
 
@@ -19,6 +20,7 @@ vi.mock('@/hooks/use-display-locale', () => ({
   useDisplayLocale: () => 'en-US',
   useDateLocale: () => 'en-US',
 }))
+vi.mock('@/hooks/use-media-query', () => ({ useMediaQuery: () => phone.on }))
 vi.mock('@/hooks/use-privacy-mode', () => ({
   usePrivacyMode: () => ({ mask: (value: string) => (privacy.on ? '•••••' : value) }),
 }))
@@ -47,6 +49,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   filter.activeWalletIds = null
   privacy.on = false
+  phone.on = false
   answer([SUZB3, AAPL])
 })
 
@@ -72,20 +75,75 @@ describe('Stock market page', () => {
     const { user } = renderWithProviders(<StockMarketPage />)
     const footer = (await screen.findByText(t('stockMarket.total'))).closest('tr') as HTMLElement
 
-    await user.click(screen.getByRole('combobox', { name: t('assets.type') }))
-    await user.click(await screen.findByRole('option', { name: t('assets.typeStock') }))
+    await user.click(screen.getByRole('button', { name: t('stockMarket.filters') }))
+    // The menu names the filters first; each opens its own options.
+    expect(screen.queryByRole('menuitemcheckbox')).not.toBeInTheDocument()
+    await user.click(await screen.findByRole('menuitem', { name: t('assets.type') }))
+    await user.click(await screen.findByRole('menuitemcheckbox', { name: t('assets.typeStock') }))
     expect(screen.queryByText('HASH11')).not.toBeInTheDocument()
     expect(footer).toHaveTextContent('R$30,978.20')
 
-    await user.click(screen.getByRole('combobox', { name: t('stockMarket.colWallet') }))
-    await user.click(await screen.findByRole('option', { name: 'XP' }))
+    // The options stay open for a second choice.
+    await user.click(screen.getByRole('menuitemcheckbox', { name: t('assets.typeEtf') }))
+    expect(screen.getByText('HASH11')).toBeInTheDocument()
+    await user.click(screen.getByRole('menuitemcheckbox', { name: t('assets.typeEtf') }))
+    // The filter says what it holds.
+    expect(screen.getByRole('menuitem', { name: new RegExp(`${t('assets.type')}.*${t('assets.typeStock')}`) })).toBeVisible()
+    await user.click(screen.getByRole('menuitem', { name: t('stockMarket.colWallet') }))
+    await user.click(await screen.findByRole('menuitemcheckbox', { name: 'XP' }))
+    await user.keyboard('{Escape}')
     expect(screen.queryByText('AAPL')).not.toBeInTheDocument()
     expect(footer).toHaveTextContent('R$19,428.00')
     expect(screen.getByRole('status')).toHaveTextContent(t('stockMarket.filteredCount', { shown: 1, total: 3 }))
 
+    // A chip takes its own filter off and leaves the other.
+    await user.click(screen.getByRole('button', { name: new RegExp(`^${t('assets.type')}:\\s*${t('assets.typeStock')}$`) }))
+    expect(screen.getByText('HASH11')).toBeVisible()
+    expect(screen.queryByText('AAPL')).not.toBeInTheDocument()
+
     await user.click(screen.getByRole('button', { name: t('transactions.clearFilters') }))
     expect(screen.getByText('AAPL')).toBeVisible()
-    expect(screen.getByText('HASH11')).toBeVisible()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('opens the options in place of the menu on a phone', async () => {
+    phone.on = true
+    const { user } = renderWithProviders(<StockMarketPage />)
+    await rowOf('SUZB3')
+
+    await user.click(screen.getByRole('button', { name: t('stockMarket.filters') }))
+    await user.click(await screen.findByRole('menuitem', { name: t('stockMarket.colWallet') }))
+    expect(screen.queryByRole('menuitem', { name: t('assets.currency') })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Avenue' }))
+    expect(screen.queryByText('SUZB3')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('menuitem', { name: t('transactions.filtersBar.clearSelection') }))
+    expect(screen.getByText('SUZB3')).toBeInTheDocument()
+    await user.click(screen.getByRole('menuitem', { name: t('common.back') }))
+    expect(screen.getByRole('menuitem', { name: t('assets.currency') })).toBeVisible()
+  })
+
+  it('finds a holding by its code or name', async () => {
+    const { user } = renderWithProviders(<StockMarketPage />)
+    await rowOf('SUZB3')
+    const search = screen.getByRole('textbox', { name: t('stockMarket.searchPlaceholder') })
+
+    await user.type(search, 'apple')
+    expect(screen.getByText('AAPL')).toBeVisible()
+    expect(screen.queryByText('SUZB3')).not.toBeInTheDocument()
+
+    await user.clear(search)
+    await user.type(search, 'nothing like it')
+    expect(screen.getByText(t('stockMarket.noMatch'))).toBeVisible()
+  })
+
+  it('shows the profit of a foreign holding in the primary currency too', async () => {
+    renderWithProviders(<StockMarketPage />)
+
+    const row = await rowOf('AAPL')
+    expect(within(row).getByText('$500.00')).toBeVisible()
+    expect(within(row).getByText('R$2,887.55')).toBeVisible()
+    expect(within(await rowOf('SUZB3')).getAllByText('-R$724.00')).toHaveLength(1)
   })
 
   it('marks an average price typed by the person', async () => {

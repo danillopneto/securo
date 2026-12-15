@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  changeSincePurchase, displayTicker, nextStockSort, oldestQuote, sortStocks, stockTotals,
+  changeSincePurchase, currentStockFilter, displayTicker, filterStocks, nextStockSort,
+  NO_STOCK_FILTER, oldestQuote, profitInPrimary, sortStocks, stockTotals,
   type StockPosition,
 } from '@/lib/stock-market'
 import type { AssetTransaction } from '@/types'
@@ -108,4 +109,39 @@ it('reads the oldest live quote, not a saved price', () => {
 
 it('drops only the B3 suffix from a ticker', () => {
   expect(['SUZB3.SA', 'AAPL', 'VOD.L'].map(displayTicker)).toEqual(['SUZB3', 'AAPL', 'VOD.L'])
+})
+
+describe('filterStocks', () => {
+  const itau = position('itau', { name: 'Itaú Unibanco', ticker: 'ITUB4.SA', wallet_name: 'XP' })
+  const etf = position('etf', { name: 'Hashdex', ticker: 'HASH11.SA', type: 'etf', wallet_name: 'XP' })
+  const reit = position('reit', { name: 'Maxi Renda', ticker: 'MXRF11.SA', type: 'reit' })
+  const all = [itau, etf, reit]
+  const ids = (over: Partial<typeof NO_STOCK_FILTER>) =>
+    filterStocks(all, { ...NO_STOCK_FILTER, ...over }).map((p) => p.asset_id)
+
+  it('adds up the values of one filter and narrows by the others', () => {
+    expect(ids({})).toEqual(['itau', 'etf', 'reit'])
+    expect(ids({ type: ['stock', 'reit'] })).toEqual(['itau', 'reit'])
+    expect(ids({ type: ['stock', 'reit'], wallet: ['XP'] })).toEqual(['itau'])
+  })
+
+  it('searches the code and the name, whatever the case or accents', () => {
+    expect(ids({ search: ' itau ' })).toEqual(['itau'])
+    expect(ids({ search: 'hash11' })).toEqual(['etf'])
+    // The ".SA" of Yahoo is not shown, so it does not match either.
+    expect(ids({ search: '.sa' })).toEqual([])
+  })
+
+  it('drops a choice that no holding has any more and keeps the rest', () => {
+    const chosen = { search: 'x', type: ['etf', 'stock'], wallet: ['Gone'], currency: [] }
+    expect(currentStockFilter([itau], chosen)).toEqual({ search: 'x', type: ['stock'], wallet: [], currency: [] })
+  })
+})
+
+describe('profitInPrimary', () => {
+  it('is the converted value minus the converted cost, or unknown without one of them', () => {
+    expect(profitInPrimary(position('a', { invested_primary: '8662.65', value_primary: '7784.19' }))).toBeCloseTo(-878.46)
+    expect(profitInPrimary(position('b', { invested_primary: null }))).toBeNull()
+    expect(profitInPrimary(position('c', { value_primary: null }))).toBeNull()
+  })
 })

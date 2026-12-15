@@ -1,8 +1,7 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight, Coins, Landmark, ListFilter, Search, Tag, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { FilterChip } from '@/components/filter-chip'
 import {
   DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuPortal, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent,
@@ -221,5 +220,29 @@ export function StockFilterBar({ positions, shownCount, filter, onChange, typeNa
         </div>
       )}
     </div>
+  )
+}
+
+/** One applied filter; a click takes it off. A copy of the transactions bar's
+ * chip, so that shared file stays as upstream has it. */
+function FilterChip({ icon, label, value, onRemove }: {
+  icon: ReactNode
+  label: string
+  value: string
+  onRemove: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onRemove}
+      className="group inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border border-border/80 bg-muted/50 ps-2 pe-1.5 text-[11.5px] text-foreground transition-colors hover:border-destructive/40 hover:bg-destructive/5"
+    >
+      <span className="flex items-center text-muted-foreground group-hover:text-destructive">{icon}</span>
+      <span className="text-muted-foreground">{label}:</span>
+      <span className="max-w-[140px] truncate font-medium text-foreground">{value}</span>
+      <span className="ms-0.5 inline-flex h-4 w-4 items-center justify-center rounded-full text-muted-foreground/70 group-hover:text-destructive">
+        <X size={11} />
+      </span>
+    </button>
   )
 }

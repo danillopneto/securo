@@ -14,7 +14,7 @@ A holding synced from a bank is read-only, so nothing typed by hand contradicts 
 - **Two more types**, `reit` (FII in Portuguese) and `bdr`, next to `stock`, `etf`, `fund` and `crypto`. Pluggy's `REAL_ESTATE_FUND` and `BDR` subtypes map to them. Migration `backend/alembic/versions/fork008_entered_average_price.py` renames the holdings Pluggy already reported that way.
 - **The type is one field**, `assets.type`, edited on the assets page for synced holdings too. The sync already replaced only the generic `investment`, so a corrected type stays.
 - **The typed average price has its own column**, `assets.entered_average_price`, apart from the ledger's `average_price`. No purchase or date is invented, no sync writes it, and code that reads `average_price` as "this holding has a ledger" stays right.
-- **Cost is the typed price times today's units**, worked out when read (`held_cost` in `backend/app/services/asset_service.py`), so it follows the quantity the bank reports. Both the assets page and the stock market page use it, and mark the price as typed.
+- **Cost is the typed price times today's units**, worked out when read (`held_cost` in `backend/app/services/asset_service.py`), so it follows the quantity the bank reports. Both the assets page and the stock market page use it. Only the assets page, where it is edited, marks the price as typed.
 - **A purchase history always wins.** While one exists, the typed price is not read and can't be changed.
 - **Where it is accepted**: holdings of a connection, valued at market price, without a ledger. Any other holding already has a place for its cost. `PATCH /api/assets/{asset_id}` refuses the rest with 422.
 

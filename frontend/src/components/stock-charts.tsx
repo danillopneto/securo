@@ -7,15 +7,12 @@ import { useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { formatCurrency, ltrAmount } from '@/lib/format'
 import {
-  allocationSlices, groupStocks, profitBars, sliceSlots,
+  allocationSlices, groupStocks, profitBars, SLICE_COLORS, sliceSlots,
   type ProfitUnit, type StockChartView, type StockGroupKey,
 } from '@/lib/stock-charts'
 import { formatPercent, toneOf, type StockPosition } from '@/lib/stock-market'
 import { cn } from '@/lib/utils'
 
-// The theme's series colours, reordered so that neighbours stay apart for
-// colour-blind readers too (the theme's own order sets pink beside green).
-const SLICE_COLORS = [1, 7, 5, 4, 2, 6, 3].map((n) => `var(--chart-${n})`)
 const REST_COLOR = 'var(--chart-muted)'
 const DONUT = 220
 
@@ -70,7 +67,7 @@ export default function StockCharts({ positions, shown, primary, view, onViewCha
     [positions, view.group, primary, slices])
   const { bars, zero } = useMemo(() => profitBars(groups, view.unit), [groups, view.unit])
 
-  // The row under the pointer, whose slice stands out: the small ones share a colour.
+  // The row under the pointer, whose slice stands out: with many, some colours are close.
   const [pointed, setPointed] = useState<string | null>(null)
 
   const nameOf = (key: string) => {

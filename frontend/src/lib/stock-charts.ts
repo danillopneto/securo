@@ -6,8 +6,24 @@ export type StockGroupKey = 'type' | 'wallet' | 'asset'
 export type ProfitUnit = 'amount' | 'percent'
 export interface StockChartView { group: StockGroupKey; unit: ProfitUnit }
 
-/** Slices with a colour of their own; more would not tell apart, so the rest share one. */
-export const SLICE_LIMIT = 7
+/**
+ * One colour per slice, largest first: the theme's series colours, reordered,
+ * then others picked to be as far as possible from the ones before. Each stays
+ * apart from the next for colour-blind readers too (the theme's own order sets
+ * pink beside green), and shows on the light and the dark card. Adding or moving
+ * one means checking its neighbours again.
+ */
+export const SLICE_COLORS = [
+  ...[1, 7, 5, 4, 2, 6, 3].map((n) => `var(--chart-${n})`),
+  '#5C522A', '#932180', '#E59FF6', '#0E509D', '#9E7067', '#6CD11F', '#058D1D',
+  '#CE9D98', '#A91322', '#1680A0', '#6B28C4', '#E22B07', '#9C80C1', '#9BA022',
+  '#DB69F5', '#5AC8CD', '#BE3BBD', '#5E496B', '#629B98', '#A94268', '#ACBE74',
+  '#057558', '#7E53AD', '#766E1C', '#FD6A7A', '#94B4F5', '#BF7101', '#F676C6',
+  '#02B827', '#1D52DE', '#056513', '#7C6C92', '#C89758',
+]
+
+/** Past the last colour, slices share one grey. */
+const SLICE_LIMIT = SLICE_COLORS.length
 
 export interface StockGroup {
   /** The type, the broker's name ('' with none) or the ticker. */

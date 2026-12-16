@@ -5878,6 +5878,8 @@
     "filteredCount": "{{shown}} z {{total}} aktív",
     "noMatch": "Týmto filtrom nezodpovedá žiadne aktívum.",
     "colWallet": "Broker",
+    "colPrice": "Cena",
+    "averageLine": "priem. {{price}}",
     "colDayChange": "Dnes",
     "colValue": "Hodnota",
     "colUpside": "Do vyrovnania",

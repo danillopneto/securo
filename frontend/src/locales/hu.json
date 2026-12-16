@@ -5660,6 +5660,8 @@
     "filteredCount": "{{shown}} / {{total}} eszköz",
     "noMatch": "Egyetlen eszköz sem felel meg ezeknek a szűrőknek.",
     "colWallet": "Bróker",
+    "colPrice": "Ár",
+    "averageLine": "átlag {{price}}",
     "colDayChange": "Ma",
     "colValue": "Érték",
     "colUpside": "Nullszaldóig",

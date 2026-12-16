@@ -5662,6 +5662,8 @@
     "filteredCount": "{{shown}} van {{total}} posities",
     "noMatch": "Geen positie voldoet aan deze filters.",
     "colWallet": "Broker",
+    "colPrice": "Prijs",
+    "averageLine": "gem. {{price}}",
     "colDayChange": "Vandaag",
     "colValue": "Waarde",
     "colUpside": "Tot break-even",

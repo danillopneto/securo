@@ -5686,6 +5686,8 @@
     "filteredCount": "{{shown}} titoli su {{total}}",
     "noMatch": "Nessun titolo corrisponde a questi filtri.",
     "colWallet": "Broker",
+    "colPrice": "Prezzo",
+    "averageLine": "medio {{price}}",
     "colDayChange": "Oggi",
     "colValue": "Valore",
     "colUpside": "Al pareggio",

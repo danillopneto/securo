@@ -5661,6 +5661,8 @@
     "filteredCount": "{{shown}} von {{total}} Positionen",
     "noMatch": "Keine Position entspricht diesen Filtern.",
     "colWallet": "Broker",
+    "colPrice": "Preis",
+    "averageLine": "Ø {{price}}",
     "colDayChange": "Heute",
     "colValue": "Wert",
     "colUpside": "Bis Einstand",

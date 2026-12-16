@@ -5686,6 +5686,8 @@
     "filteredCount": "{{shown}} de {{total}} ativos",
     "noMatch": "Nenhum ativo corresponde a esses filtros.",
     "colWallet": "Corretora",
+    "colPrice": "Preço",
+    "averageLine": "médio {{price}}",
     "colDayChange": "Hoje",
     "colValue": "Valor atual",
     "colUpside": "Falta subir",

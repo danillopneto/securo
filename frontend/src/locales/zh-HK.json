@@ -5660,6 +5660,8 @@
     "filteredCount": "{{total}} 項資產中的 {{shown}} 項",
     "noMatch": "沒有符合這些篩選條件的資產。",
     "colWallet": "券商",
+    "colPrice": "價格",
+    "averageLine": "均價 {{price}}",
     "colDayChange": "今日",
     "colValue": "市值",
     "colUpside": "回本升幅",

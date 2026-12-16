@@ -5844,6 +5844,8 @@
     "filteredCount": "{{shown}} z {{total}} aktywów",
     "noMatch": "Żadne aktywo nie pasuje do tych filtrów.",
     "colWallet": "Broker",
+    "colPrice": "Cena",
+    "averageLine": "śr. {{price}}",
     "colDayChange": "Dzisiaj",
     "colValue": "Wartość",
     "colUpside": "Do wyjścia na zero",

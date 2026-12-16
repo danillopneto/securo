@@ -5755,6 +5755,8 @@
     "filteredCount": "{{shown}} з {{total}} активів",
     "noMatch": "Немає активів, що відповідають цим фільтрам.",
     "colWallet": "Брокер",
+    "colPrice": "Ціна",
+    "averageLine": "середня {{price}}",
     "colDayChange": "Сьогодні",
     "colValue": "Вартість",
     "colUpside": "До беззбитковості",

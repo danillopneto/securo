@@ -5711,6 +5711,8 @@
     "filteredCount": "{{shown}} מתוך {{total}} נכסים",
     "noMatch": "אין נכס שתואם למסננים האלה.",
     "colWallet": "ברוקר",
+    "colPrice": "מחיר",
+    "averageLine": "ממוצע {{price}}",
     "colDayChange": "היום",
     "colValue": "שווי",
     "colUpside": "עד לאיזון",

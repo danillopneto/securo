@@ -5686,6 +5686,8 @@
     "filteredCount": "{{shown}} actifs sur {{total}}",
     "noMatch": "Aucun actif ne correspond à ces filtres.",
     "colWallet": "Courtier",
+    "colPrice": "Prix",
+    "averageLine": "moyen {{price}}",
     "colDayChange": "Aujourd’hui",
     "colValue": "Valeur",
     "colUpside": "Hausse requise",

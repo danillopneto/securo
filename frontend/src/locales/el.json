@@ -5660,6 +5660,8 @@
     "filteredCount": "{{shown}} από {{total}} στοιχεία",
     "noMatch": "Κανένα στοιχείο δεν ταιριάζει με αυτά τα φίλτρα.",
     "colWallet": "Χρηματιστής",
+    "colPrice": "Τιμή",
+    "averageLine": "μέση {{price}}",
     "colDayChange": "Σήμερα",
     "colValue": "Αξία",
     "colUpside": "Έως ισοσκέλιση",

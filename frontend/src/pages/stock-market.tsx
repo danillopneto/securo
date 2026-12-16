@@ -96,8 +96,7 @@ export default function StockMarketPage() {
     { key: 'type', label: t('assets.type'), text: true },
     { key: 'wallet', label: t('stockMarket.colWallet'), text: true },
     { key: 'units', label: t('assets.colQuantity') },
-    { key: 'averagePrice', label: t('assets.colAvgPrice') },
-    { key: 'price', label: t('assets.colCurrentPrice') },
+    { key: 'price', label: t('stockMarket.colPrice') },
     { key: 'dayChange', label: t('stockMarket.colDayChange') },
     { key: 'invested', label: t('assets.colInvested') },
     { key: 'value', label: t('stockMarket.colValue') },
@@ -208,7 +207,7 @@ export default function StockMarketPage() {
                   </TableBody>
                   <TableFooter>
                     <TableRow className="hover:bg-transparent tabular-nums">
-                      <TableCell colSpan={7} className="ps-4">{t('stockMarket.total')}</TableCell>
+                      <TableCell colSpan={6} className="ps-4">{t('stockMarket.total')}</TableCell>
                       <TableCell className="text-end">
                         <Amounts
                           first={money(hasCost ? totals.invested : null, primary)}
@@ -326,15 +325,14 @@ function StockRow({
             <StockLogo url={position.logo_url} />
             <div className="min-w-0">
               <span className="block font-semibold">{ticker}</span>
-              <span className="block max-w-28 truncate text-[11px] text-muted-foreground">{position.name}</span>
+              <span className="block max-w-24 truncate text-[11px] text-muted-foreground">{position.name}</span>
             </div>
           </div>
         </TableCell>
         <TableCell>{t(assetTypeKey(position.type))}</TableCell>
         <TableCell>{position.wallet_name ?? '—'}</TableCell>
         <TableCell className="text-end text-muted-foreground">{mask(formatUnits(Number(position.units), locale))}</TableCell>
-        <TableCell className="text-end">{money(position.average_price, position.currency)}</TableCell>
-        <TableCell className="text-end text-muted-foreground">
+        <TableCell className="text-end">
           {money(position.price, position.currency)}
           {position.is_saved_price && (
             <Hint label={t('stockMarket.savedPriceHint', {
@@ -343,6 +341,9 @@ function StockRow({
               <Badge variant="outline" tabIndex={0} className="ms-1.5 px-1 py-0 text-[10px]">{t('stockMarket.savedPrice')}</Badge>
             </Hint>
           )}
+          <span className="block text-[11px] text-muted-foreground">
+            {t('stockMarket.averageLine', { price: money(position.average_price, position.currency) })}
+          </span>
         </TableCell>
         <TableCell className={cn('text-end font-medium', toneOf(dayChange))}>{formatPercent(dayChange, locale)}</TableCell>
         <TableCell className="text-end">

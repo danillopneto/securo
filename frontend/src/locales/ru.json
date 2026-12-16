@@ -5755,6 +5755,8 @@
     "filteredCount": "{{shown}} из {{total}} активов",
     "noMatch": "Нет активов, подходящих под эти фильтры.",
     "colWallet": "Брокер",
+    "colPrice": "Цена",
+    "averageLine": "средняя {{price}}",
     "colDayChange": "Сегодня",
     "colValue": "Стоимость",
     "colUpside": "До безубытка",

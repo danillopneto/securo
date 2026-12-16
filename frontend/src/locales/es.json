@@ -5686,6 +5686,8 @@
     "filteredCount": "{{shown}} de {{total}} activos",
     "noMatch": "Ningún activo coincide con estos filtros.",
     "colWallet": "Bróker",
+    "colPrice": "Precio",
+    "averageLine": "medio {{price}}",
     "colDayChange": "Hoy",
     "colValue": "Valor actual",
     "colUpside": "Falta subir",

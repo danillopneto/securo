@@ -5660,6 +5660,8 @@
     "filteredCount": "{{total}} में से {{shown}} संपत्तियाँ",
     "noMatch": "इन फ़िल्टर से कोई संपत्ति मेल नहीं खाती।",
     "colWallet": "ब्रोकर",
+    "colPrice": "मूल्य",
+    "averageLine": "औसत {{price}}",
     "colDayChange": "आज",
     "colValue": "मूल्य",
     "colUpside": "बराबरी तक",

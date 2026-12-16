@@ -5660,6 +5660,8 @@
     "filteredCount": "{{shown}} of {{total}} holdings",
     "noMatch": "No holding matches these filters.",
     "colWallet": "Broker",
+    "colPrice": "Price",
+    "averageLine": "avg. {{price}}",
     "colDayChange": "Today",
     "colValue": "Value",
     "colUpside": "To break even",

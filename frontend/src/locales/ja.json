@@ -5660,6 +5660,8 @@
     "filteredCount": "{{total}} 件中 {{shown}} 件",
     "noMatch": "条件に一致する資産はありません。",
     "colWallet": "証券会社",
+    "colPrice": "価格",
+    "averageLine": "平均 {{price}}",
     "colDayChange": "本日",
     "colValue": "評価額",
     "colUpside": "損益分岐まで",

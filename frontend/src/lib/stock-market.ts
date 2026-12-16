@@ -196,7 +196,7 @@ export function oldestQuote(positions: StockPosition[]): string | null {
 }
 
 export type StockSortKey =
-  | 'asset' | 'type' | 'wallet' | 'units' | 'averagePrice' | 'price' | 'dayChange'
+  | 'asset' | 'type' | 'wallet' | 'units' | 'price' | 'dayChange'
   | 'invested' | 'value' | 'profit' | 'profitPct' | 'upside'
 export type StockSort = { key: StockSortKey; direction: 'asc' | 'desc' } | null
 
@@ -222,7 +222,6 @@ function sortValue(
     case 'type': return typeName(position.type)
     case 'wallet': return position.wallet_name
     case 'units': return toNumber(position.units)
-    case 'averagePrice': return converted(position.average_price)
     case 'price': return converted(position.price)
     case 'dayChange': return toNumber(position.day_change_pct)
     case 'invested': return toNumber(position.invested_primary)

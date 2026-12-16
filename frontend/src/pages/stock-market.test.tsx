@@ -221,7 +221,7 @@ describe('Stock market page', () => {
     renderWithProviders(<StockMarketPage />)
 
     const row = await rowOf('SUZB3')
-    expect(within(row).getByText('R$50.38')).toBeVisible()
+    expect(within(row).getByText(t('stockMarket.averageLine', { price: 'R$50.38' }))).toBeVisible()
     expect(within(row).queryByRole('img')).not.toBeInTheDocument()
   })
 
@@ -246,6 +246,15 @@ describe('Stock market page', () => {
 
     await user.click(toggle)
     expect(screen.queryByRole('table', { name: t('assets.ledgerTitle') })).not.toBeInTheDocument()
+  })
+
+  it('keeps the average price under the price, and says when there is none', async () => {
+    answer([SUZB3, { ...AAPL, average_price: null }])
+    renderWithProviders(<StockMarketPage />)
+
+    const price = async (ticker: string) => within(await rowOf(ticker)).getAllByRole('cell')[4]
+    expect(await price('SUZB3')).toHaveTextContent(`R$48.57${t('stockMarket.averageLine', { price: 'R$50.38' })}`)
+    expect(await price('AAPL')).toHaveTextContent(`$200.00${t('stockMarket.averageLine', { price: '—' })}`)
   })
 
   it('sorts by a column and returns to the original order', async () => {

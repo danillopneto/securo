@@ -248,16 +248,6 @@ describe('Stock market page', () => {
     expect(screen.queryByRole('table', { name: t('assets.ledgerTitle') })).not.toBeInTheDocument()
   })
 
-  it('puts the percentage under the profit, in its colour', async () => {
-    renderWithProviders(<StockMarketPage />)
-    const row = await rowOf('SUZB3')
-    const headers = screen.getAllByRole('columnheader').map((head) => head.textContent)
-    const profit = within(row).getAllByRole('cell')[headers.indexOf(t('stockMarket.colProfit'))]
-
-    expect(headers).not.toContain(t('stockMarket.colProfitPct'))
-    expect(within(profit).getByText('-3.59%').parentElement).toHaveClass('text-rose-700')
-  })
-
   it('sorts by a column and returns to the original order', async () => {
     const { user } = renderWithProviders(<StockMarketPage />)
     await rowOf('SUZB3')

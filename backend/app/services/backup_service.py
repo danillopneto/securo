@@ -52,6 +52,7 @@ from app.models.invoice import (
 from app.models.invoice_attachment import InvoiceAttachment
 from app.models.invoice_schedule import InvoiceSchedule, InvoiceScheduleTerm
 from app.models.mortgage_payment_allocation import MortgagePaymentAllocation
+from app.models.payout import Payout
 from app.models.reimbursement_allocation import ReimbursementAllocation
 from app.models.payee import Payee, PayeeMapping, PayeeTaxId
 from app.models.product import Product, ProductPrice
@@ -173,6 +174,7 @@ RESTORE_ORDER: list[str] = [
     "invoice_schedule_terms",
     "asset_values",
     "asset_transactions",
+    "payouts",
     "transactions",
     "transaction_category_lines",
     "mortgage_payment_allocations",
@@ -226,6 +228,7 @@ MODEL_SPECS: dict[str, EntitySpec] = {
     "assets": EntitySpec("assets", Asset),
     "asset_values": EntitySpec("asset_values", AssetValue),
     "asset_transactions": EntitySpec("asset_transactions", AssetTransaction),
+    "payouts": EntitySpec("payouts", Payout),
     "transactions": EntitySpec("transactions", Transaction),
     "transaction_category_lines": EntitySpec(
         "transaction_category_lines", TransactionCategoryLine
@@ -340,6 +343,7 @@ DATA_NAMES = [
     "assets",
     "asset_values",
     "asset_transactions",
+    "payouts",
     "transactions",
     "transaction_category_lines",
     "mortgage_payment_allocations",
@@ -1835,6 +1839,7 @@ async def _clear_workspace_entities(
         "credit_card_bills",
         "import_logs",
         "asset_transactions",
+        "payouts",
         "asset_values",
         "custom_benchmark_components",
         "custom_benchmarks",

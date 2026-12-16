@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils'
 const REST_COLOR = 'var(--chart-muted)'
 const DONUT = 220
 
-function Choice<T extends string>({ label, value, options, onChange }: {
+export function Choice<T extends string>({ label, value, options, onChange }: {
   label: string
   value: T
   options: { value: T; name: string }[]

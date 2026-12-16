@@ -38,6 +38,7 @@ Securo's promise is that a person's financial data stays on their own infrastruc
 - Extended by [0074](0074-plugin-readme-images-from-the-pinned-commit.md), which lets the browser load a plugin README's images from `raw.githubusercontent.com`, only from the plugin's own repository at its pinned commit, when someone opens the plugin's page.
 - Extended by [0081](0081-synced-holdings-priced-by-a-market-ticker.md), which also asks Yahoo Finance during a bank sync to confirm a ticker the provider reports for a holding.
 - Extended by [F0009](F0009-a-stock-market-page-over-the-same-holdings.md), which also asks Yahoo Finance for the quotes of exchange-traded holdings while someone has the stock market page open, at most every 15 minutes per symbol.
+- Extended by [F0013](F0013-what-each-holding-pays.md), which also asks Yahoo Finance for the last year's dividends of exchange-traded holdings when someone opens the payouts page's By asset tab, at most every 6 hours per symbol.
 - The browser makes three requests of its own: the GitHub releases API to show the update banner (every 6 hours, can be turned off per browser), Google Fonts from `frontend/index.html`, and institution favicons from Google (the backend only builds the URL).
 
 ## Consequences

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import {
   changeSincePurchase, currentStockFilter, displayTicker, filterStocks, nextStockSort,
-  NO_STOCK_FILTER, oldestQuote, profitInPrimary, sortStocks, stockTotals,
+  NO_STOCK_FILTER, oldestQuote, profitInPrimary, sortStocks, stockTotals, investedInUsd,
+  profitInUsd, upsideToCost,
   type StockPosition,
 } from '@/lib/stock-market'
 import type { AssetTransaction } from '@/types'
@@ -26,6 +27,29 @@ function tx(over: Partial<AssetTransaction>): AssetTransaction {
   }
 }
 
+describe('upsideToCost', () => {
+  it('is the rise back to the cost, and nothing once there', () => {
+    expect(upsideToCost(1800, 1665.95)).toBeCloseTo(8.05, 2)
+    expect(upsideToCost(750, 804.8)).toBeNull()
+    expect(upsideToCost(100, 100)).toBeNull()
+    expect(upsideToCost(null, 100)).toBeNull()
+    expect(upsideToCost(100, 0)).toBeNull()
+  })
+})
+
+describe('amounts in dollars', () => {
+  it("uses today's rate, or the holding's own dollars", () => {
+    expect([investedInUsd(position('a')), profitInUsd(position('a'))]).toEqual([20, 4])
+    const own = position('b', { currency: 'USD', invested: '90.00', value_usd: '80.00', value_primary: null })
+    expect([investedInUsd(own), profitInUsd(own)]).toEqual([90, -10])
+  })
+
+  it('has none without a rate or a cost', () => {
+    expect(investedInUsd(position('a', { value_usd: null }))).toBeNull()
+    expect(profitInUsd(position('a', { invested_primary: null }))).toBeNull()
+  })
+})
+
 describe('stockTotals', () => {
   it('adds up the primary currency and takes the percentage of the cost', () => {
     const totals = stockTotals([
@@ -33,7 +57,8 @@ describe('stockTotals', () => {
       position('b', { invested_primary: '300.00', value_primary: '180.00', value_usd: '36.00' }),
     ])
     expect(totals).toEqual({
-      invested: 400, value: 300, valueUsd: 60, profit: -100, profitPct: -25, partial: false,
+      invested: 400, value: 300, profit: -100, investedUsd: 80, valueUsd: 60, profitUsd: -20,
+      profitPct: -25, upside: expect.closeTo(33.33, 2), partial: false,
     })
   })
 

@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useId, useMemo, useState } from 'react'
+import { Fragment, lazy, Suspense, useCallback, useId, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Hint } from '@/components/ui/tooltip'
 import { useCollectionFilter } from '@/contexts/collection-filter-context'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
@@ -19,30 +20,23 @@ import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { assets } from '@/lib/api'
 import { assetTypeKey } from '@/lib/asset-types'
 import { formatCurrency, formatUnits, ltrAmount } from '@/lib/format'
+import type { StockChartView } from '@/lib/stock-charts'
 import {
-  changeSincePurchase, currentStockFilter, displayTicker, fetchStockMarket, filterStocks,
-  nextStockSort, NO_STOCK_FILTER, oldestQuote, profitInPrimary, sortStocks, stockTotals, toNumber,
+  changeSincePurchase, currentStockFilter, displayTicker, fetchStockMarket, filterStocks, formatPercent,
+  investedInUsd,
+  nextStockSort, NO_STOCK_FILTER, oldestQuote, profitInPrimary, profitInUsd, sortStocks, stockTotals, toneOf, toNumber, upsideToCost,
   type StockFilter, type StockPosition, type StockSort, type StockSortKey,
 } from '@/lib/stock-market'
 import { cn } from '@/lib/utils'
+
+// The chart library only loads with the tab that draws with it.
+const StockCharts = lazy(() => import('@/components/stock-charts'))
 
 // The server keeps each quote for 15 minutes, so most of these reads never
 // reach Yahoo; asking more often only shows a new quote sooner.
 const REFRESH_MS = 5 * 60 * 1000
 
 const TX_LABEL = { buy: 'assets.txBuy', sell: 'assets.txSell', split: 'assets.txSplit' } as const
-
-function toneOf(value: number | null): string | undefined {
-  if (!value) return undefined
-  return value > 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'
-}
-
-function formatPercent(value: number | null, locale: string): string {
-  if (value == null) return '—'
-  return ltrAmount(new Intl.NumberFormat(locale, {
-    style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero',
-  }).format(value / 100))
-}
 
 function StockLogo({ url }: { url: string | null }) {
   const [failed, setFailed] = useState(false)
@@ -67,6 +61,7 @@ export default function StockMarketPage() {
   const { activeWalletIds } = useCollectionFilter()
   const [sort, setSort] = useState<StockSort>(null)
   const [chosenFilter, setFilter] = useState<StockFilter>(NO_STOCK_FILTER)
+  const [chartView, setChartView] = useState<StockChartView>({ group: 'type', unit: 'amount' })
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
   const { data, isPending, isError, refetch } = useQuery({
@@ -92,11 +87,11 @@ export default function StockMarketPage() {
   const hasCost = totals.profitPct != null
 
   const primary = data?.primary_currency ?? 'USD'
-  // In a workspace kept in dollars the column would repeat the value.
+  // In a workspace kept in dollars the second line would repeat the first.
   const showUsd = primary !== 'USD'
   const quotedAt = oldestQuote(positions)
 
-  const columns: { key: StockSortKey; label: string; text?: boolean }[] = [
+  const columns: { key: StockSortKey; label: string; text?: boolean; hint?: string }[] = [
     { key: 'asset', label: t('assets.colAsset'), text: true },
     { key: 'type', label: t('assets.type'), text: true },
     { key: 'wallet', label: t('stockMarket.colWallet'), text: true },
@@ -106,9 +101,9 @@ export default function StockMarketPage() {
     { key: 'dayChange', label: t('stockMarket.colDayChange') },
     { key: 'invested', label: t('assets.colInvested') },
     { key: 'value', label: t('stockMarket.colValue') },
-    ...(showUsd ? [{ key: 'usd' as const, label: t('stockMarket.colUsd') }] : []),
     { key: 'profit', label: t('stockMarket.colProfit') },
     { key: 'profitPct', label: t('stockMarket.colProfitPct') },
+    { key: 'upside', label: t('stockMarket.colUpside'), hint: t('stockMarket.upsideHint') },
   ]
 
   const money = (value: string | number | null, currency: string) =>
@@ -151,75 +146,132 @@ export default function StockMarketPage() {
             onChange={setFilter}
             typeName={typeName}
           />
-          <div className="@container overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-            <Table aria-label={t('stockMarket.title')}>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  {columns.map(({ key, label, text }) => {
-                    const active = sort?.key === key
-                    return (
-                      <TableHead
-                        key={key}
-                        aria-sort={active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}
-                        className={cn('text-xs text-muted-foreground', text ? 'first:ps-4' : 'text-end', 'last:pe-4')}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => setSort(nextStockSort(sort, key))}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-sm transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                          {label}
-                          {active && (sort.direction === 'asc'
-                            ? <ArrowUp size={12} aria-hidden="true" />
-                            : <ArrowDown size={12} aria-hidden="true" />)}
-                        </button>
-                      </TableHead>
-                    )
-                  })}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.length === 0 && (
-                  <TableRow className="hover:bg-transparent">
-                    <TableCell colSpan={columns.length} className="p-0">
-                      <p className="sticky start-0 w-[100cqw] max-w-full p-8 text-center text-muted-foreground">{t('stockMarket.noMatch')}</p>
-                    </TableCell>
-                  </TableRow>
-                )}
-                {rows.map((position) => (
-                  <StockRow
-                    key={position.asset_id}
-                    position={position}
+          <Tabs defaultValue="table" className="gap-3">
+            <TabsList variant="line" aria-label={t('stockMarket.views')}>
+              <TabsTrigger value="table" className="flex-none cursor-pointer px-3 after:bg-primary">{t('stockMarket.tableTab')}</TabsTrigger>
+              <TabsTrigger value="charts" className="flex-none cursor-pointer px-3 after:bg-primary">{t('stockMarket.chartsTab')}</TabsTrigger>
+            </TabsList>
+            <TabsContent value="table" className="min-w-0">
+              <div className="@container overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+                <Table aria-label={t('stockMarket.title')}>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      {columns.map(({ key, label, text, hint }) => {
+                        const active = sort?.key === key
+                        const button = (
+                          <button
+                            type="button"
+                            onClick={() => setSort(nextStockSort(sort, key))}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-sm transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            {label}
+                            {active && (sort.direction === 'asc'
+                              ? <ArrowUp size={12} aria-hidden="true" />
+                              : <ArrowDown size={12} aria-hidden="true" />)}
+                          </button>
+                        )
+                        return (
+                          <TableHead
+                            key={key}
+                            aria-sort={active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}
+                            className={cn('text-xs text-muted-foreground', text ? 'first:ps-4' : 'text-end', 'last:pe-4')}
+                          >
+                            {hint ? <Hint label={hint}>{button}</Hint> : button}
+                          </TableHead>
+                        )
+                      })}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {rows.length === 0 && (
+                      <TableRow className="hover:bg-transparent">
+                        <TableCell colSpan={columns.length} className="p-0">
+                          <p className="sticky start-0 w-[100cqw] max-w-full p-8 text-center text-muted-foreground">{t('stockMarket.noMatch')}</p>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                    {rows.map((position) => (
+                      <StockRow
+                        key={position.asset_id}
+                        position={position}
+                        primary={primary}
+                        showUsd={showUsd}
+                        columnCount={columns.length}
+                        expanded={expandedId === position.asset_id}
+                        onToggle={() => setExpandedId(expandedId === position.asset_id ? null : position.asset_id)}
+                        locale={locale}
+                        dateLocale={dateLocale}
+                        money={money}
+                        mask={mask}
+                      />
+                    ))}
+                  </TableBody>
+                  <TableFooter>
+                    <TableRow className="hover:bg-transparent tabular-nums">
+                      <TableCell colSpan={7} className="ps-4">{t('stockMarket.total')}</TableCell>
+                      <TableCell className="text-end">
+                        <Amounts
+                          first={money(hasCost ? totals.invested : null, primary)}
+                          second={showUsd && hasCost && money(totals.investedUsd, 'USD')}
+                        />
+                      </TableCell>
+                      <TableCell className="text-end">
+                        <Amounts first={money(totals.value, primary)} second={showUsd && money(totals.valueUsd, 'USD')} />
+                      </TableCell>
+                      <TableCell className={cn('text-end', toneOf(totals.profit))}>
+                        <Amounts
+                          first={money(hasCost ? totals.profit : null, primary)}
+                          second={showUsd && hasCost && money(totals.profitUsd, 'USD')}
+                          toned
+                        />
+                      </TableCell>
+                      <TableCell className={cn('text-end', toneOf(totals.profitPct))}>{formatPercent(totals.profitPct, locale)}</TableCell>
+                      <TableCell className="pe-4 text-end">{formatPercent(totals.upside, locale)}</TableCell>
+                    </TableRow>
+                  </TableFooter>
+                </Table>
+              </div>
+              {totals.partial && (
+                <p className="mt-2 text-xs text-muted-foreground">{t('stockMarket.partialTotal')}</p>
+              )}
+            </TabsContent>
+            <TabsContent value="charts" className="min-w-0">
+              {shown.length === 0 ? (
+                <p className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">{t('stockMarket.noMatch')}</p>
+              ) : (
+                <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
+                  <StockCharts
+                    positions={positions}
+                    shown={shown}
                     primary={primary}
-                    showUsd={showUsd}
-                    columnCount={columns.length}
-                    expanded={expandedId === position.asset_id}
-                    onToggle={() => setExpandedId(expandedId === position.asset_id ? null : position.asset_id)}
-                    locale={locale}
-                    dateLocale={dateLocale}
-                    money={money}
-                    mask={mask}
+                    view={chartView}
+                    onViewChange={setChartView}
+                    typeName={typeName}
                   />
-                ))}
-              </TableBody>
-              <TableFooter>
-                <TableRow className="hover:bg-transparent tabular-nums">
-                  <TableCell colSpan={7} className="ps-4">{t('stockMarket.total')}</TableCell>
-                  <TableCell className="text-end">{money(hasCost ? totals.invested : null, primary)}</TableCell>
-                  <TableCell className="text-end">{money(totals.value, primary)}</TableCell>
-                  {showUsd && <TableCell className="text-end">{money(totals.valueUsd, 'USD')}</TableCell>}
-                  <TableCell className={cn('text-end', toneOf(totals.profit))}>{money(hasCost ? totals.profit : null, primary)}</TableCell>
-                  <TableCell className={cn('pe-4 text-end', toneOf(totals.profitPct))}>{formatPercent(totals.profitPct, locale)}</TableCell>
-                </TableRow>
-              </TableFooter>
-            </Table>
-          </div>
-          {totals.partial && (
-            <p className="mt-2 text-xs text-muted-foreground">{t('stockMarket.partialTotal')}</p>
-          )}
+                </Suspense>
+              )}
+            </TabsContent>
+          </Tabs>
         </>
       )}
     </div>
+  )
+}
+
+/** An amount with the same one in the other currency under it. */
+function Amounts({ first, second, toned }: {
+  first: string
+  second: string | false | null
+  /** The second line keeps the colour of a gain or a loss. */
+  toned?: boolean
+}) {
+  return (
+    <>
+      {first}
+      {second && (
+        <span className={cn('block text-[11px] font-normal', !toned && 'text-muted-foreground')}>{second}</span>
+      )}
+    </>
   )
 }
 
@@ -242,9 +294,18 @@ function StockRow({
   const ticker = displayTicker(position.ticker)
   const dayChange = toNumber(position.day_change_pct)
   const profit = toNumber(position.profit)
-  const primaryProfit = profitInPrimary(position)
   const Chevron = expanded ? ChevronDown : ChevronRight
   const foreign = position.currency !== primary
+  // Without an exchange rate there is only the holding's own currency to show.
+  const converted = !foreign || position.value == null || position.value_primary != null
+  const amounts = (own: string | null, inPrimary: string | number | null, inUsd: string | number | null) => {
+    if (!converted) return { first: money(own, position.currency), second: null }
+    const first = money(foreign ? inPrimary : own, primary)
+    if (own == null) return { first, second: null }
+    if (showUsd) return { first, second: inUsd != null && money(inUsd, 'USD') }
+    return { first, second: foreign && money(own, position.currency) }
+  }
+  const worth = amounts(position.value, position.value_primary, position.value_usd)
 
   return (
     <Fragment>
@@ -284,23 +345,19 @@ function StockRow({
           )}
         </TableCell>
         <TableCell className={cn('text-end font-medium', toneOf(dayChange))}>{formatPercent(dayChange, locale)}</TableCell>
-        <TableCell className="text-end">{money(position.invested, position.currency)}</TableCell>
+        <TableCell className="text-end">
+          <Amounts {...amounts(position.invested, position.invested_primary, investedInUsd(position))} />
+        </TableCell>
         <TableCell className="text-end font-semibold">
-          {money(position.value, position.currency)}
-          {foreign && position.value != null && (
-            <span className="block text-[11px] font-normal text-muted-foreground">
-              {position.value_primary != null ? money(position.value_primary, primary) : t('assets.noFxRate')}
-            </span>
-          )}
+          <Amounts {...worth} second={converted ? worth.second : t('assets.noFxRate')} />
         </TableCell>
-        {showUsd && <TableCell className="text-end text-muted-foreground">{money(position.value_usd, 'USD')}</TableCell>}
         <TableCell className={cn('text-end', toneOf(profit))}>
-          {money(position.profit, position.currency)}
-          {foreign && primaryProfit != null && (
-            <span className="block text-[11px]">{money(primaryProfit, primary)}</span>
-          )}
+          <Amounts {...amounts(position.profit, profitInPrimary(position), profitInUsd(position))} toned />
         </TableCell>
-        <TableCell className={cn('pe-4 text-end', toneOf(profit))}>{formatPercent(toNumber(position.profit_pct), locale)}</TableCell>
+        <TableCell className={cn('text-end', toneOf(profit))}>{formatPercent(toNumber(position.profit_pct), locale)}</TableCell>
+        <TableCell className="pe-4 text-end">
+          {formatPercent(upsideToCost(toNumber(position.invested), toNumber(position.value)), locale)}
+        </TableCell>
       </TableRow>
       {expanded && (
         <TableRow id={detailId} className="hover:bg-transparent">

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { allocationSlices, groupStocks, profitBars, sliceSlots } from '@/lib/stock-charts'
+import { allocationSlices, groupStocks, profitBars, SLICE_COLORS, sliceSlots } from '@/lib/stock-charts'
 import type { StockPosition } from '@/lib/stock-market'
 
 function position(ticker: string, over: Partial<StockPosition> = {}): StockPosition {
@@ -65,11 +65,13 @@ describe('allocationSlices', () => {
     ])
   })
 
-  it('gives every group its slice, with colours for the largest', () => {
+  it('gives every group its slice, and its colour while there are any left', () => {
     const all = many(10)
     const slices = allocationSlices(all)
     expect(slices.map(({ key }) => key)).toEqual(all.map(({ key }) => key))
-    expect([...sliceSlots(all, slices).keys()]).toEqual(['T0', 'T1', 'T2', 'T3', 'T4', 'T5', 'T6'])
+    expect(new Set([...sliceSlots(all, slices).values()].map((slot) => SLICE_COLORS[slot])).size).toBe(10)
+    const crowd = many(SLICE_COLORS.length + 2)
+    expect(sliceSlots(crowd, allocationSlices(crowd)).size).toBe(SLICE_COLORS.length)
     expect(allocationSlices([])).toEqual([])
   })
 

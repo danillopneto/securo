@@ -102,7 +102,6 @@ export default function StockMarketPage() {
     { key: 'invested', label: t('assets.colInvested') },
     { key: 'value', label: t('stockMarket.colValue') },
     { key: 'profit', label: t('stockMarket.colProfit') },
-    { key: 'profitPct', label: t('stockMarket.colProfitPct') },
     { key: 'upside', label: t('stockMarket.colUpside'), hint: t('stockMarket.upsideHint') },
   ]
 
@@ -224,8 +223,8 @@ export default function StockMarketPage() {
                           second={showUsd && hasCost && money(totals.profitUsd, 'USD')}
                           toned
                         />
+                        {hasCost && <PercentLine label={t('stockMarket.colProfitPct')} value={totals.profitPct} locale={locale} />}
                       </TableCell>
-                      <TableCell className={cn('text-end', toneOf(totals.profitPct))}>{formatPercent(totals.profitPct, locale)}</TableCell>
                       <TableCell className="pe-4 text-end">{formatPercent(totals.upside, locale)}</TableCell>
                     </TableRow>
                   </TableFooter>
@@ -272,6 +271,22 @@ function Amounts({ first, second, toned }: {
         <span className={cn('block text-[11px] font-normal', !toned && 'text-muted-foreground')}>{second}</span>
       )}
     </>
+  )
+}
+
+/** A percentage under the amount it goes with, green or red by its sign. */
+function PercentLine({ label, value, locale }: {
+  /** Read out, since the column is named after the amount. */
+  label: string
+  value: number | null
+  locale: string
+}) {
+  if (value == null) return null
+  return (
+    <span className={cn('block text-[11px] font-medium', toneOf(value))}>
+      <span className="sr-only">{label} </span>
+      <span>{formatPercent(value, locale)}</span>
+    </span>
   )
 }
 
@@ -353,8 +368,8 @@ function StockRow({
         </TableCell>
         <TableCell className={cn('text-end', toneOf(profit))}>
           <Amounts {...amounts(position.profit, profitInPrimary(position), profitInUsd(position))} toned />
+          <PercentLine label={t('stockMarket.colProfitPct')} value={toNumber(position.profit_pct)} locale={locale} />
         </TableCell>
-        <TableCell className={cn('text-end', toneOf(profit))}>{formatPercent(toNumber(position.profit_pct), locale)}</TableCell>
         <TableCell className="pe-4 text-end">
           {formatPercent(upsideToCost(toNumber(position.invested), toNumber(position.value)), locale)}
         </TableCell>

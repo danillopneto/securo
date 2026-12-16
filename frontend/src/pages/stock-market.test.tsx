@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 
+// The page loads it on demand; loaded here, the first test does not wait for it.
+import '@/components/stock-charts'
 import StockMarketPage from '@/pages/stock-market'
 import { renderWithProviders, t } from '@/test/utils'
 
@@ -106,6 +108,49 @@ describe('Stock market page', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
+  const openCharts = async (user: ReturnType<typeof renderWithProviders>['user']) => {
+    await user.click(await screen.findByRole('tab', { name: t('stockMarket.chartsTab') }))
+    return screen.findByRole('table', { name: t('stockMarket.allocation') })
+  }
+
+  it('draws the value and the profit of what the filters leave', async () => {
+    answer([SUZB3, { ...AAPL, type: 'etf' }])
+    const { user } = renderWithProviders(<StockMarketPage />)
+    const shares = await openCharts(user)
+    const etf = within(shares).getByRole('row', { name: new RegExp(t('assets.typeEtf')) })
+    expect(etf).toHaveTextContent('R$11,550.20')
+    expect(etf).toHaveTextContent('37.3%')
+    expect(etf).toHaveTextContent('30.1%')
+
+    const profit = screen.getByRole('list', { name: t('stockMarket.profitAndLoss') })
+    expect(within(profit).getAllByRole('listitem').map((row) => row.textContent)).toEqual([
+      expect.stringContaining('R$2,887.55'), expect.stringContaining('-R$724.00'),
+    ])
+    await user.click(screen.getByRole('button', { name: '%' }))
+    expect(profit).toHaveTextContent('+33.33%')
+
+    // Only dollars left: the charts speak dollars. The choices survive the tab.
+    await user.click(screen.getByRole('button', { name: t('assets.colAsset') }))
+    await user.type(screen.getByPlaceholderText(t('stockMarket.searchPlaceholder')), 'apple')
+    expect(within(shares).getAllByRole('row')).toHaveLength(2)
+    expect(shares).toHaveTextContent('$2,000.00')
+    expect(shares).toHaveTextContent('AAPL')
+    await user.click(screen.getByRole('tab', { name: t('stockMarket.tableTab') }))
+    expect(screen.getByText('AAPL')).toBeVisible()
+    await openCharts(user)
+    expect(screen.getByRole('button', { name: t('assets.colAsset') })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('hides the amounts of the charts in privacy mode and says when a cost is missing', async () => {
+    privacy.on = true
+    answer([SUZB3, { ...AAPL, average_price: null, invested: null, invested_primary: null, profit: null, profit_pct: null }])
+    const { user } = renderWithProviders(<StockMarketPage />)
+    const shares = await openCharts(user)
+    expect(screen.getByText(t('stockMarket.partialTotal'))).toBeVisible()
+    expect(shares).toHaveTextContent('•••••')
+    expect(document.body.textContent).not.toMatch(/R\$\d/)
+  })
+
   it('opens the options in place of the menu on a phone', async () => {
     phone.on = true
     const { user } = renderWithProviders(<StockMarketPage />)
@@ -137,13 +182,38 @@ describe('Stock market page', () => {
     expect(screen.getByText(t('stockMarket.noMatch'))).toBeVisible()
   })
 
-  it('shows the profit of a foreign holding in the primary currency too', async () => {
+  it('shows every amount in the primary currency with dollars under it', async () => {
+    renderWithProviders(<StockMarketPage />)
+
+    const foreign = await rowOf('AAPL')
+    for (const amounts of ['R$8,662.65$1,500.00', 'R$11,550.20$2,000.00', 'R$2,887.55$500.00']) {
+      expect(foreign).toHaveTextContent(amounts)
+    }
+    const local = await rowOf('SUZB3')
+    for (const amounts of ['R$20,152.00$3,489.46', 'R$19,428.00$3,364.09', '-R$724.00-$125.37']) {
+      expect(local).toHaveTextContent(amounts)
+    }
+    const footer = screen.getByText(t('stockMarket.total')).closest('tr') as HTMLElement
+    for (const amounts of ['R$28,814.65$4,989.46', 'R$30,978.20$5,364.09', 'R$2,163.55$374.63']) {
+      expect(footer).toHaveTextContent(amounts)
+    }
+  })
+
+  it('says how far a holding at a loss has to rise, and nothing for one in profit', async () => {
+    renderWithProviders(<StockMarketPage />)
+
+    expect(within(await rowOf('SUZB3')).getAllByRole('cell').at(-1)).toHaveTextContent('+3.73%')
+    expect(within(await rowOf('AAPL')).getAllByRole('cell').at(-1)).toHaveTextContent('—')
+    expect(screen.getByRole('button', { name: t('stockMarket.colUpside') })).toBeVisible()
+  })
+
+  it("shows the holding's own currency alone when there is no exchange rate", async () => {
+    answer([{ ...AAPL, invested_primary: null, value_primary: null }])
     renderWithProviders(<StockMarketPage />)
 
     const row = await rowOf('AAPL')
-    expect(within(row).getByText('$500.00')).toBeVisible()
-    expect(within(row).getByText('R$2,887.55')).toBeVisible()
-    expect(within(await rowOf('SUZB3')).getAllByText('-R$724.00')).toHaveLength(1)
+    expect(row).toHaveTextContent(`$2,000.00${t('assets.noFxRate')}`)
+    expect(row).not.toHaveTextContent('R$')
   })
 
   it('shows a typed average price like any other, since it is edited in Assets', async () => {
@@ -216,12 +286,11 @@ describe('Stock market page', () => {
     expect(row).toHaveTextContent('-2.37%')
   })
 
-  it('drops the dollar column in a workspace kept in dollars', async () => {
-    answer([AAPL], 'USD')
+  it('writes dollars once in a workspace kept in dollars', async () => {
+    answer([{ ...AAPL, invested_primary: '1500.00', value_primary: '2000.00' }], 'USD')
     renderWithProviders(<StockMarketPage />)
 
-    await rowOf('AAPL')
-    expect(screen.queryByRole('button', { name: t('stockMarket.colUsd') })).not.toBeInTheDocument()
+    expect(within(await rowOf('AAPL')).getAllByText('$2,000.00')).toHaveLength(1)
   })
 
   it('points to the assets page when there is nothing to show', async () => {

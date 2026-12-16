@@ -2,6 +2,7 @@
 // included, so the fork's page stays out of the shared `api.ts` and
 // `types/index.ts`.
 import api from '@/lib/api'
+import { ltrAmount } from '@/lib/format'
 import type { AssetTransaction } from '@/types'
 
 /** Decimal amounts arrive as strings. */
@@ -52,12 +53,27 @@ export function displayTicker(ticker: string): string {
   return ticker.replace(/\.SA$/i, '')
 }
 
+export function toneOf(value: number | null): string | undefined {
+  if (!value) return undefined
+  return value > 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'
+}
+
+export function formatPercent(value: number | null, locale: string): string {
+  if (value == null) return '—'
+  return ltrAmount(new Intl.NumberFormat(locale, {
+    style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero',
+  }).format(value / 100))
+}
+
 export interface StockTotals {
   invested: number
   value: number
-  valueUsd: number
   profit: number
+  investedUsd: number
+  valueUsd: number
+  profitUsd: number
   profitPct: number | null
+  upside: number | null
   /** Some holding has no cost, price or exchange rate and is missing from a sum. */
   partial: boolean
 }
@@ -70,9 +86,30 @@ export function profitInPrimary(position: StockPosition): number | null {
   return invested == null || value == null ? null : value - invested
 }
 
+/** What was paid for the holding in dollars, at today's exchange rate. */
+export function investedInUsd(position: StockPosition): number | null {
+  if (position.currency === 'USD') return toNumber(position.invested)
+  const invested = toNumber(position.invested_primary)
+  const value = toNumber(position.value_primary)
+  const usd = toNumber(position.value_usd)
+  return invested == null || !value || usd == null ? null : invested * (usd / value)
+}
+
+export function profitInUsd(position: StockPosition): number | null {
+  const invested = investedInUsd(position)
+  const usd = toNumber(position.value_usd)
+  return invested == null || usd == null ? null : usd - invested
+}
+
+/** How far the price has to rise to be worth the cost again, in percent of
+ * today's price; null when it already is. A 50% fall takes a 100% rise. */
+export function upsideToCost(invested: number | null, value: number | null): number | null {
+  return invested == null || value == null || value <= 0 || value >= invested ? null : (invested / value - 1) * 100
+}
+
 /** Sums in the primary currency. Profit only counts holdings with a known cost. */
 export function stockTotals(positions: StockPosition[]): StockTotals {
-  const totals = { invested: 0, value: 0, valueUsd: 0, profit: 0, partial: false }
+  const totals = { invested: 0, value: 0, profit: 0, investedUsd: 0, valueUsd: 0, profitUsd: 0, partial: false }
   let cost = 0
   for (const position of positions) {
     const invested = toNumber(position.invested_primary)
@@ -82,13 +119,19 @@ export function stockTotals(positions: StockPosition[]): StockTotals {
     totals.invested += invested ?? 0
     totals.value += value ?? 0
     totals.valueUsd += usd ?? 0
+    totals.investedUsd += investedInUsd(position) ?? 0
+    totals.profitUsd += profitInUsd(position) ?? 0
     const profit = profitInPrimary(position)
     if (invested != null && profit != null) {
       totals.profit += profit
       cost += invested
     }
   }
-  return { ...totals, profitPct: cost > 0 ? (totals.profit / cost) * 100 : null }
+  return {
+    ...totals,
+    profitPct: cost > 0 ? (totals.profit / cost) * 100 : null,
+    upside: upsideToCost(cost, cost + totals.profit),
+  }
 }
 
 export type StockFilterKey = 'type' | 'wallet' | 'currency'
@@ -146,7 +189,7 @@ export function oldestQuote(positions: StockPosition[]): string | null {
 
 export type StockSortKey =
   | 'asset' | 'type' | 'wallet' | 'units' | 'averagePrice' | 'price' | 'dayChange'
-  | 'invested' | 'value' | 'usd' | 'profit' | 'profitPct'
+  | 'invested' | 'value' | 'profit' | 'profitPct' | 'upside'
 export type StockSort = { key: StockSortKey; direction: 'asc' | 'desc' } | null
 
 /** First direction, the opposite, then the order of the assets page. */
@@ -176,9 +219,9 @@ function sortValue(
     case 'dayChange': return toNumber(position.day_change_pct)
     case 'invested': return toNumber(position.invested_primary)
     case 'value': return primary
-    case 'usd': return toNumber(position.value_usd)
     case 'profit': return profitInPrimary(position)
     case 'profitPct': return toNumber(position.profit_pct)
+    case 'upside': return upsideToCost(toNumber(position.invested), toNumber(position.value))
   }
 }
 

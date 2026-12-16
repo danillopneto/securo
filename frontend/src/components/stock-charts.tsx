@@ -1,0 +1,235 @@
+import { useId, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Pie, PieChart, Tooltip } from 'recharts'
+
+import { Hint } from '@/components/ui/tooltip'
+import { useDisplayLocale } from '@/hooks/use-display-locale'
+import { usePrivacyMode } from '@/hooks/use-privacy-mode'
+import { formatCurrency, ltrAmount } from '@/lib/format'
+import {
+  allocationSlices, groupStocks, profitBars, sliceSlots,
+  type ProfitUnit, type StockChartView, type StockGroupKey,
+} from '@/lib/stock-charts'
+import { formatPercent, toneOf, type StockPosition } from '@/lib/stock-market'
+import { cn } from '@/lib/utils'
+
+// The theme's series colours, reordered so that neighbours stay apart for
+// colour-blind readers too (the theme's own order sets pink beside green).
+const SLICE_COLORS = [1, 7, 5, 4, 2, 6, 3].map((n) => `var(--chart-${n})`)
+const REST_COLOR = 'var(--chart-muted)'
+const DONUT = 220
+
+function Choice<T extends string>({ label, value, options, onChange }: {
+  label: string
+  value: T
+  options: { value: T; name: string }[]
+  onChange: (value: T) => void
+}) {
+  return (
+    <div role="group" aria-label={label} className="inline-flex overflow-hidden rounded-lg border border-border bg-card">
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={value === option.value}
+          onClick={() => onChange(option.value)}
+          className={cn(
+            'cursor-pointer px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+            value === option.value
+              ? 'bg-foreground text-background'
+              : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+          )}
+        >
+          {option.name}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Where the money is and what it earned, over the holdings the filters leave. */
+export default function StockCharts({ positions, shown, primary, view, onViewChange, typeName }: {
+  /** The whole portfolio, which fixes the colours. */
+  positions: StockPosition[]
+  shown: StockPosition[]
+  primary: string
+  view: StockChartView
+  onViewChange: (view: StockChartView) => void
+  typeName: (type: string) => string
+}) {
+  const { t } = useTranslation()
+  const locale = useDisplayLocale()
+  const { mask } = usePrivacyMode()
+  const allocationId = useId()
+  const profitId = useId()
+  const { currency, groups, partial } = useMemo(
+    () => groupStocks(shown, view.group, primary), [shown, view.group, primary])
+  const slices = useMemo(() => allocationSlices(groups), [groups])
+  const slots = useMemo(
+    () => sliceSlots(groupStocks(positions, view.group, primary).groups, slices),
+    [positions, view.group, primary, slices])
+  const { bars, zero } = useMemo(() => profitBars(groups, view.unit), [groups, view.unit])
+
+  const nameOf = (key: string | null) => {
+    if (key == null) return t('reports.other')
+    if (view.group === 'type') return typeName(key)
+    return key || t('assets.noWallet')
+  }
+  const money = (value: number | null) => (value == null ? '—' : mask(formatCurrency(value, currency, locale)))
+  const share = (value: number | null) => (value == null ? '—' : ltrAmount(new Intl.NumberFormat(locale, {
+    style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1,
+  }).format(value / 100)))
+
+  const parts = slices.map((slice) => {
+    const slot = slice.key == null ? undefined : slots.get(slice.key)
+    return {
+      ...slice,
+      name: slice.key == null ? `${nameOf(null)} (${slice.count})` : nameOf(slice.key),
+      fill: slot == null ? REST_COLOR : SLICE_COLORS[slot],
+    }
+  })
+  const total = parts.reduce((sum, part) => sum + part.value, 0)
+
+  return (
+    <div>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <span className="text-xs text-muted-foreground">{t('stockMarket.groupBy')}</span>
+        <Choice<StockGroupKey>
+          label={t('stockMarket.groupBy')}
+          value={view.group}
+          onChange={(group) => onViewChange({ ...view, group })}
+          options={[
+            { value: 'type', name: t('assets.type') },
+            { value: 'wallet', name: t('stockMarket.colWallet') },
+            { value: 'asset', name: t('assets.colAsset') },
+          ]}
+        />
+      </div>
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <section aria-labelledby={allocationId} className="min-w-0 rounded-xl border border-border bg-card p-4 shadow-sm">
+          <h2 id={allocationId} className="text-sm font-semibold">{t('stockMarket.allocation')}</h2>
+          {parts.length === 0 ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">{t('stockMarket.noChartData')}</p>
+          ) : (
+            <>
+              {/* The table under it says the same in text. */}
+              <div aria-hidden="true" dir="ltr" className="relative mx-auto my-4" style={{ width: DONUT, height: DONUT }}>
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                  <span className="text-[11px] text-muted-foreground">{t('stockMarket.total')}</span>
+                  <span className="text-sm font-semibold tabular-nums">{money(total)}</span>
+                </div>
+                <PieChart width={DONUT} height={DONUT} accessibilityLayer={false}>
+                  <Pie
+                    data={parts}
+                    dataKey="value"
+                    nameKey="name"
+                    innerRadius={72}
+                    outerRadius={106}
+                    startAngle={90}
+                    endAngle={-270}
+                    stroke="var(--card)"
+                    strokeWidth={2}
+                    rootTabIndex={-1}
+                  />
+                  <Tooltip content={({ active, payload }) => {
+                    const part = payload?.[0]?.payload as (typeof parts)[number] | undefined
+                    if (!active || !part) return null
+                    return (
+                      <div className="rounded-xl border border-border bg-card px-3 py-2 text-xs shadow-md">
+                        <p className="font-semibold">{part.name}</p>
+                        <p className="whitespace-nowrap tabular-nums">{money(part.value)} · {share(part.share)}</p>
+                      </div>
+                    )
+                  }} />
+                </PieChart>
+              </div>
+              <table className="w-full text-sm tabular-nums" aria-labelledby={allocationId}>
+                <thead>
+                  <tr className="text-xs text-muted-foreground [&>th]:pb-1.5 [&>th]:font-medium">
+                    <th scope="col" className="text-start">
+                      {view.group === 'type' ? t('assets.type') : view.group === 'wallet' ? t('stockMarket.colWallet') : t('assets.colAsset')}
+                    </th>
+                    <th scope="col" className="ps-3 text-end">{t('stockMarket.colValue')}</th>
+                    <th scope="col" className="ps-3 text-end">{t('stockMarket.shareNow')}</th>
+                    <th scope="col" className="ps-3 text-end">{t('stockMarket.shareInvested')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {parts.map((part) => (
+                    <tr key={part.key ?? 'rest'} className="border-t border-border [&>td]:py-1.5">
+                      <th scope="row" className="py-1.5 text-start font-medium">
+                        <span className="flex items-center gap-2">
+                          <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: part.fill }} />
+                          <span className="min-w-0 break-words">{part.name}</span>
+                        </span>
+                      </th>
+                      <td className="whitespace-nowrap ps-3 text-end">{money(part.value)}</td>
+                      <td className="ps-3 text-end font-semibold">{share(part.share)}</td>
+                      <td className="ps-3 text-end text-muted-foreground">{share(part.investedShare)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          )}
+        </section>
+
+        <section aria-labelledby={profitId} className="min-w-0 rounded-xl border border-border bg-card p-4 shadow-sm">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 id={profitId} className="text-sm font-semibold">{t('stockMarket.profitAndLoss')}</h2>
+            <Choice<ProfitUnit>
+              label={t('stockMarket.profitUnit')}
+              value={view.unit}
+              onChange={(unit) => onViewChange({ ...view, unit })}
+              options={[{ value: 'amount', name: currency }, { value: 'percent', name: '%' }]}
+            />
+          </div>
+          {bars.length === 0 ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">{t('stockMarket.noChartData')}</p>
+          ) : (
+            <ul aria-labelledby={profitId} className="text-sm">
+              {bars.map((bar) => (
+                <li key={bar.key}>
+                  <Hint label={(
+                    <span className="grid grid-cols-[auto_auto] gap-x-4 gap-y-0.5 tabular-nums">
+                      <span className="col-span-2 font-semibold">{nameOf(bar.key)}</span>
+                      <span>{t('assets.colInvested')}</span><span className="text-end">{money(bar.invested)}</span>
+                      <span>{t('stockMarket.colValue')}</span><span className="text-end">{money(bar.value)}</span>
+                      <span>{t('stockMarket.colProfit')}</span>
+                      <span className="text-end">{money(bar.profit)} ({formatPercent(bar.profitPct, locale)})</span>
+                    </span>
+                  )}>
+                    <div
+                      // Focusable so that the keyboard reaches the figures in the hint.
+                      tabIndex={0}
+                      className="grid grid-cols-[minmax(0,5.5rem)_minmax(0,1fr)_6.5rem] items-center gap-3 rounded-md px-1 transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[minmax(0,8rem)_minmax(0,1fr)_7rem]"
+                    >
+                      <span className="truncate py-1.5">{nameOf(bar.key)}</span>
+                      <span aria-hidden="true" dir="ltr" className="relative h-full min-h-8">
+                        <span className="absolute inset-y-0 w-px bg-border" style={{ left: `${zero}%` }} />
+                        <span
+                          className={cn('absolute top-1/2 h-3 -translate-y-1/2', bar.amount < 0 ? 'rounded-s-[4px]' : 'rounded-e-[4px]')}
+                          style={{
+                            left: `${bar.start}%`,
+                            width: `${bar.size}%`,
+                            // A small result stays visible; an exact zero draws nothing.
+                            minWidth: bar.amount === 0 ? 0 : 2,
+                            backgroundColor: bar.amount < 0 ? 'var(--chart-expense)' : 'var(--chart-income)',
+                          }}
+                        />
+                      </span>
+                      <span className={cn('whitespace-nowrap text-end font-medium tabular-nums', toneOf(bar.amount))}>
+                        {view.unit === 'amount' ? money(bar.profit) : formatPercent(bar.profitPct, locale)}
+                      </span>
+                    </div>
+                  </Hint>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+      {partial && <p className="mt-2 text-xs text-muted-foreground">{t('stockMarket.partialTotal')}</p>}
+    </div>
+  )
+}

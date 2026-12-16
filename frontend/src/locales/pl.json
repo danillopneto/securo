@@ -5814,6 +5814,19 @@
     "monthDetails": "Transakcje z {{month}}",
     "noTransactions": "Brak transakcji w tym miesiącu."
   },
+  "investments": {
+    "title": "Inwestycje",
+    "libraryHint": "Gdzie są zainwestowane pieniądze i ile zarobiły, według klasy, typu, brokera lub aktywa.",
+    "colClass": "Klasa",
+    "classFixedIncome": "Stały dochód",
+    "classReserve": "Rezerwa",
+    "classOther": "Bez klasy",
+    "typeTreasury": "Obligacje skarbowe",
+    "typeDebentures": "Obligacje korporacyjne",
+    "profitNote": "Zysk to obecna wartość minus wkład. Nie obejmuje już wypłaconych odsetek i dywidend.",
+    "loadError": "Nie udało się wczytać inwestycji.",
+    "empty": "Brak inwestycji. Dodaj je w aktywach, a pojawią się tutaj."
+  },
   "stockMarket": {
     "views": "Widok",
     "tableTab": "Tabela",

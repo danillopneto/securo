@@ -10,7 +10,7 @@ import {
   allocationSlices, groupStocks, profitBars, SLICE_COLORS, sliceSlots,
   type ProfitUnit, type StockChartView, type StockGroupKey,
 } from '@/lib/stock-charts'
-import { formatPercent, toneOf, type StockPosition } from '@/lib/stock-market'
+import { formatPercent, toneOf, type HoldingLike } from '@/lib/stock-market'
 import { cn } from '@/lib/utils'
 
 const REST_COLOR = 'var(--chart-muted)'
@@ -45,14 +45,16 @@ function Choice<T extends string>({ label, value, options, onChange }: {
 }
 
 /** Where the money is and what it earned, over the holdings the filters leave. */
-export default function StockCharts({ positions, shown, primary, view, onViewChange, typeName }: {
+export default function StockCharts({ positions, shown, primary, view, onViewChange, typeName, nameOfClass }: {
   /** The whole portfolio, which fixes the colours. */
-  positions: StockPosition[]
-  shown: StockPosition[]
+  positions: HoldingLike[]
+  shown: HoldingLike[]
   primary: string
   view: StockChartView
   onViewChange: (view: StockChartView) => void
   typeName: (type: string) => string
+  /** The name of a class, where holdings have one to group by. */
+  nameOfClass?: (assetClass: string) => string
 }) {
   const { t } = useTranslation()
   const locale = useDisplayLocale()
@@ -71,6 +73,7 @@ export default function StockCharts({ positions, shown, primary, view, onViewCha
   const [pointed, setPointed] = useState<string | null>(null)
 
   const nameOf = (key: string) => {
+    if (view.group === 'class') return nameOfClass?.(key) ?? key
     if (view.group === 'type') return typeName(key)
     return key || t('assets.noWallet')
   }
@@ -88,6 +91,14 @@ export default function StockCharts({ positions, shown, primary, view, onViewCha
       fillOpacity: pointed == null || pointed === slice.key ? 1 : 0.25,
     }
   })
+  const groupings: { value: StockGroupKey; name: string }[] = [
+    ...(nameOfClass ? [{ value: 'class' as const, name: t('investments.colClass') }] : []),
+    { value: 'type', name: t('assets.type') },
+    { value: 'wallet', name: t('stockMarket.colWallet') },
+    { value: 'asset', name: t('assets.colAsset') },
+  ]
+  // A bond's year is at the end of its name, so names longer than a ticker get room.
+  const longNames = bars.some((bar) => nameOf(bar.key).length > 14)
   const total = parts.reduce((sum, part) => sum + part.value, 0)
 
   return (
@@ -98,11 +109,7 @@ export default function StockCharts({ positions, shown, primary, view, onViewCha
           label={t('stockMarket.groupBy')}
           value={view.group}
           onChange={(group) => onViewChange({ ...view, group })}
-          options={[
-            { value: 'type', name: t('assets.type') },
-            { value: 'wallet', name: t('stockMarket.colWallet') },
-            { value: 'asset', name: t('assets.colAsset') },
-          ]}
+          options={groupings}
         />
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-2">
@@ -138,7 +145,7 @@ export default function StockCharts({ positions, shown, primary, view, onViewCha
                     const part = payload?.[0]?.payload as (typeof parts)[number] | undefined
                     if (!active || !part) return null
                     return (
-                      <div className="rounded-xl border border-border bg-card px-3 py-2 text-xs shadow-md">
+                      <div className="w-max max-w-60 rounded-xl border border-border bg-card px-3 py-2 text-xs shadow-md">
                         <p className="font-semibold">{part.name}</p>
                         <p className="whitespace-nowrap tabular-nums">{money(part.value)} · {share(part.share)}</p>
                       </div>
@@ -146,11 +153,11 @@ export default function StockCharts({ positions, shown, primary, view, onViewCha
                   }} />
                 </PieChart>
               </div>
-              <table className="w-full text-sm tabular-nums" aria-labelledby={allocationId}>
+              <table className="w-full text-xs tabular-nums sm:text-sm" aria-labelledby={allocationId}>
                 <thead>
                   <tr className="text-xs text-muted-foreground [&>th]:pb-1.5 [&>th]:font-medium">
                     <th scope="col" className="text-start">
-                      {view.group === 'type' ? t('assets.type') : view.group === 'wallet' ? t('stockMarket.colWallet') : t('assets.colAsset')}
+                      {groupings.find(({ value }) => value === view.group)?.name}
                     </th>
                     <th scope="col" className="ps-3 text-end">{t('stockMarket.colValue')}</th>
                     <th scope="col" className="ps-3 text-end">{t('stockMarket.shareNow')}</th>
@@ -168,7 +175,7 @@ export default function StockCharts({ positions, shown, primary, view, onViewCha
                       <th scope="row" className="py-1.5 text-start font-medium">
                         <span className="flex items-center gap-2">
                           <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: part.fill }} />
-                          <span className="min-w-0 break-words">{part.name}</span>
+                          <span className="line-clamp-2 min-w-0 [overflow-wrap:anywhere]">{part.name}</span>
                         </span>
                       </th>
                       <td className="whitespace-nowrap ps-3 text-end">{money(part.value)}</td>
@@ -210,9 +217,14 @@ export default function StockCharts({ positions, shown, primary, view, onViewCha
                     <div
                       // Focusable so that the keyboard reaches the figures in the hint.
                       tabIndex={0}
-                      className="grid grid-cols-[minmax(0,5.5rem)_minmax(0,1fr)_6.5rem] items-center gap-3 rounded-md px-1 transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[minmax(0,8rem)_minmax(0,1fr)_7rem]"
+                      className={cn(
+                        'grid items-center gap-3 rounded-md px-1 transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                        longNames
+                          ? 'grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_6.5rem] sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_7rem]'
+                          : 'grid-cols-[minmax(0,5.5rem)_minmax(0,1fr)_6.5rem] sm:grid-cols-[minmax(0,8rem)_minmax(0,1fr)_7rem]',
+                      )}
                     >
-                      <span className="truncate py-1.5">{nameOf(bar.key)}</span>
+                      <span className={cn('my-1.5', longNames ? 'line-clamp-2 leading-tight [overflow-wrap:anywhere]' : 'truncate')}>{nameOf(bar.key)}</span>
                       <span aria-hidden="true" dir="ltr" className="relative h-full min-h-8">
                         <span className="absolute inset-y-0 w-px bg-border" style={{ left: `${zero}%` }} />
                         <span

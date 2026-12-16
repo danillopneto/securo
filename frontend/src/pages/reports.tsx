@@ -38,6 +38,7 @@ import { PageHeader } from '@/components/page-header'
 import { CashflowSankey } from '@/components/reports/CashflowSankey'
 import { IncomeExpenseStatement, StatementControls } from '@/components/reports/IncomeExpenseStatement'
 import { CategoryMonthsControls, CategoryMonthsReport } from '@/components/reports/CategoryMonthsReport'
+import { InvestmentsReport } from '@/components/reports/InvestmentsReport'
 import { useCategoryMonthsState } from '@/hooks/use-category-months-state'
 import { loadStatementSettings, saveStatementSettings, type StatementSettings } from '@/lib/category-statement'
 import { currentMonth } from '@/lib/month-utils'
@@ -238,6 +239,12 @@ const REPORT_TABS: ReportTab[] = [
     rangeOptions: HISTORICAL_RANGE_OPTIONS, intervalOptions: HISTORICAL_INTERVAL_OPTIONS,
     supportsCustomRange: true, fallbackRangeKey: '1y', fallbackInterval: 'monthly',
   },
+  // The fork's investments report (ADR F0011): what is held today, so it has no period.
+  {
+    key: 'investments', labelKey: 'investments.title', enabled: true,
+    rangeOptions: HISTORICAL_RANGE_OPTIONS, intervalOptions: HISTORICAL_INTERVAL_OPTIONS,
+    supportsCustomRange: true, fallbackRangeKey: '1y', fallbackInterval: 'monthly',
+  },
 ]
 
 /** The range last used on `tab`, if it is still one the tab offers. */
@@ -406,8 +413,9 @@ export default function ReportsPage() {
   const isMoneyMap = activeTab === 'money_map'
   const isStatement = activeTab === 'statement'
   const isCategoryMonths = activeTab === 'category_months'
+  const isInvestments = activeTab === 'investments'
   // Tabs that fetch and render on their own, outside the shared range query.
-  const hasOwnView = isStatement || isCategoryMonths
+  const hasOwnView = isStatement || isCategoryMonths || isInvestments
   const rangeOptions = currentTab.rangeOptions
   // Cash flow's forecast presets don't make sense with a past-only calendar
   // range, so custom is only offered for the historical tabs (Net Worth,
@@ -840,7 +848,7 @@ export default function ReportsPage() {
       <PageHeader
         section={t('reports.section')}
         title={currentTab.label ?? t(currentTab.labelKey)}
-        action={isCategoryMonths ? (
+        action={isInvestments ? undefined : isCategoryMonths ? (
           <CategoryMonthsControls state={categoryMonthsState} />
         ) : isStatement ? (
           <StatementControls
@@ -1068,6 +1076,7 @@ export default function ReportsPage() {
       ))}
 
       {isCategoryMonths && <CategoryMonthsReport state={categoryMonthsState} />}
+      {isInvestments && <InvestmentsReport />}
 
       {isPluginReport && pluginReport && (noAccounts ? (
         // A collection with no accounts: nothing to add up, as on Securo's own tabs.

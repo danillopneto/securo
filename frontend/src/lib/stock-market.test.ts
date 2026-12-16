@@ -158,8 +158,8 @@ describe('filterStocks', () => {
   })
 
   it('drops a choice that no holding has any more and keeps the rest', () => {
-    const chosen = { search: 'x', type: ['etf', 'stock'], wallet: ['Gone'], currency: [] }
-    expect(currentStockFilter([itau], chosen)).toEqual({ search: 'x', type: ['stock'], wallet: [], currency: [] })
+    const chosen = { search: 'x', class: [], type: ['etf', 'stock'], wallet: ['Gone'], currency: [] }
+    expect(currentStockFilter([itau], chosen)).toEqual({ search: 'x', class: [], type: ['stock'], wallet: [], currency: [] })
   })
 })
 

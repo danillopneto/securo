@@ -5681,6 +5681,19 @@
     "monthDetails": "תנועות של {{month}}",
     "noTransactions": "אין תנועות בחודש הזה."
   },
+  "investments": {
+    "title": "השקעות",
+    "libraryHint": "איפה הכסף המושקע וכמה הוא הניב, לפי סוג נכס, סוג, ברוקר או נכס.",
+    "colClass": "קטגוריה",
+    "classFixedIncome": "הכנסה קבועה",
+    "classReserve": "רזרבה",
+    "classOther": "ללא סיווג",
+    "typeTreasury": "אג״ח ממשלתי",
+    "typeDebentures": "אג״ח קונצרני",
+    "profitNote": "הרווח הוא השווי הנוכחי פחות ההשקעה. ריבית ודיבידנדים שכבר שולמו אינם כלולים.",
+    "loadError": "לא ניתן לטעון את ההשקעות.",
+    "empty": "אין עדיין השקעות. הוסיפו אותן בנכסים והן יופיעו כאן."
+  },
   "stockMarket": {
     "views": "תצוגה",
     "tableTab": "טבלה",

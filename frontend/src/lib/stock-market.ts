@@ -34,6 +34,12 @@ export interface StockPosition {
   value_usd: string | null
 }
 
+/** What the filters and the charts read of a holding. The investments report
+ * (ADR F0011) shares both, with holdings that have no ticker and have a class. */
+export type HoldingLike = Pick<StockPosition,
+  'name' | 'type' | 'wallet_name' | 'currency' | 'invested' | 'value' | 'invested_primary' | 'value_primary'
+> & { ticker: string | null; asset_class?: string }
+
 export interface StockMarket {
   primary_currency: string
   positions: StockPosition[]
@@ -134,14 +140,14 @@ export function stockTotals(positions: StockPosition[]): StockTotals {
   }
 }
 
-export type StockFilterKey = 'type' | 'wallet' | 'currency'
+export type StockFilterKey = 'class' | 'type' | 'wallet' | 'currency'
 
 /** Several values of one kind add up ("stock or ETF"); the kinds narrow each other. */
 export type StockFilter = Record<StockFilterKey, string[]> & { search: string }
 
-export const NO_STOCK_FILTER: StockFilter = { search: '', type: [], wallet: [], currency: [] }
+export const NO_STOCK_FILTER: StockFilter = { search: '', class: [], type: [], wallet: [], currency: [] }
 
-const FILTER_FIELDS = { type: 'type', wallet: 'wallet_name', currency: 'currency' } as const
+const FILTER_FIELDS = { class: 'asset_class', type: 'type', wallet: 'wallet_name', currency: 'currency' } as const
 const FILTER_KEYS = Object.keys(FILTER_FIELDS) as StockFilterKey[]
 
 export function isStockFiltering(filter: StockFilter): boolean {
@@ -150,18 +156,20 @@ export function isStockFiltering(filter: StockFilter): boolean {
 
 /** The values a filter can take, each once. A broker is its wallet's name, so
  * two wallets of one name are one choice. */
-export function stockFilterOptions(positions: StockPosition[], key: StockFilterKey): string[] {
+export function stockFilterOptions(positions: HoldingLike[], key: StockFilterKey): string[] {
   const values = positions.map((position) => position[FILTER_FIELDS[key]])
   return [...new Set(values.filter((value): value is string => !!value))]
 }
 
 /** A choice no holding has any more (the last one was sold) filters nothing. */
-export function currentStockFilter(positions: StockPosition[], filter: StockFilter): StockFilter {
+export function currentStockFilter(positions: HoldingLike[], filter: StockFilter): StockFilter {
   const keep = (key: StockFilterKey) => {
     const options = stockFilterOptions(positions, key)
     return filter[key].filter((value) => options.includes(value))
   }
-  return { search: filter.search, type: keep('type'), wallet: keep('wallet'), currency: keep('currency') }
+  return {
+    search: filter.search, class: keep('class'), type: keep('type'), wallet: keep('wallet'), currency: keep('currency'),
+  }
 }
 
 /** Text without case or accents, so "itau" finds "Itaú". */
@@ -169,10 +177,10 @@ function plain(text: string): string {
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 }
 
-export function filterStocks(positions: StockPosition[], filter: StockFilter): StockPosition[] {
+export function filterStocks<T extends HoldingLike>(positions: T[], filter: StockFilter): T[] {
   const search = plain(filter.search.trim())
   return positions.filter((position) =>
-    (!search || plain(`${displayTicker(position.ticker)} ${position.name}`).includes(search))
+    (!search || plain(`${displayTicker(position.ticker ?? '')} ${position.name}`).includes(search))
     && FILTER_KEYS.every((key) => {
       const value = position[FILTER_FIELDS[key]]
       return filter[key].length === 0 || (value != null && filter[key].includes(value))

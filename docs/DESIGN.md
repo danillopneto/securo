@@ -61,6 +61,7 @@ How Securo's screens behave, for anyone changing the frontend. This is a living 
 
 - **A form dialog taller than the window scrolls its fields, not its footer.** The dialog is capped at `max-h-[calc(100dvh-2rem)]` and only the body scrolls, so Save stays reachable. `frontend/src/pages/accounts-dialog-loan-terms.test.tsx` and `frontend/src/pages/products.test.tsx` cover it.
 - **A paragraph directly inside an `overflow-hidden` box wraps.** `frontend/src/index.css` sets `text-wrap: auto` on `.overflow-hidden > p`, which wins over `truncate`. Text that must stay on one line there needs another element, such as a `span`.
+- **`truncate` wraps instead of cutting.** `frontend/src/index.css` sets `text-wrap: auto` on it for the whole app. It still cuts inside a button or select of fixed height, and on an element that also has `whitespace-nowrap`: add that class to text that must stay on one line.
 
 - **A calendar reserves room for six weeks.** Changing between five- and six-week months keeps the day grid’s height, so the navigation arrows stay in place and a constrained popup does not switch sides just because the month changed. `frontend/src/components/ui/calendar.tsx` reserves this space. Date-picker popups are bounded by the available viewport height and scroll internally on short windows.
 

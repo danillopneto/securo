@@ -197,6 +197,18 @@
   text-wrap: auto;
 }
 
+/* `truncate` wraps too, everywhere, with no class to change in the screens. Not
+   inside a control of fixed height, where a second line would spill out of its
+   box, nor where the element asks for one line itself. */
+.truncate:not(
+    .whitespace-nowrap,
+    button:is(.h-6, .h-7, .h-8, .h-9, .h-10, .h-11) *,
+    [data-slot='button'] *,
+    [data-slot='select-trigger'] *
+  ) {
+  text-wrap: auto;
+}
+
 /* Installed PWA: there is no browser chrome to refresh from, so a rubber-band
    pull on the page itself only reads as a glitch. Browser tabs keep the
    native pull-to-refresh. */

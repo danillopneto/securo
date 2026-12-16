@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pie, PieChart, Tooltip } from 'recharts'
 
@@ -70,8 +70,10 @@ export default function StockCharts({ positions, shown, primary, view, onViewCha
     [positions, view.group, primary, slices])
   const { bars, zero } = useMemo(() => profitBars(groups, view.unit), [groups, view.unit])
 
-  const nameOf = (key: string | null) => {
-    if (key == null) return t('reports.other')
+  // The row under the pointer, whose slice stands out: the small ones share a colour.
+  const [pointed, setPointed] = useState<string | null>(null)
+
+  const nameOf = (key: string) => {
     if (view.group === 'type') return typeName(key)
     return key || t('assets.noWallet')
   }
@@ -81,11 +83,12 @@ export default function StockCharts({ positions, shown, primary, view, onViewCha
   }).format(value / 100)))
 
   const parts = slices.map((slice) => {
-    const slot = slice.key == null ? undefined : slots.get(slice.key)
+    const slot = slots.get(slice.key)
     return {
       ...slice,
-      name: slice.key == null ? `${nameOf(null)} (${slice.count})` : nameOf(slice.key),
+      name: nameOf(slice.key),
       fill: slot == null ? REST_COLOR : SLICE_COLORS[slot],
+      fillOpacity: pointed == null || pointed === slice.key ? 1 : 0.25,
     }
   })
   const total = parts.reduce((sum, part) => sum + part.value, 0)
@@ -130,6 +133,9 @@ export default function StockCharts({ positions, shown, primary, view, onViewCha
                     stroke="var(--card)"
                     strokeWidth={2}
                     rootTabIndex={-1}
+                    // Pointing at a row redraws the slices, and an animation would start over
+                    // each time, showing sizes that are not theirs.
+                    isAnimationActive={false}
                   />
                   <Tooltip content={({ active, payload }) => {
                     const part = payload?.[0]?.payload as (typeof parts)[number] | undefined
@@ -156,7 +162,12 @@ export default function StockCharts({ positions, shown, primary, view, onViewCha
                 </thead>
                 <tbody>
                   {parts.map((part) => (
-                    <tr key={part.key ?? 'rest'} className="border-t border-border [&>td]:py-1.5">
+                    <tr
+                      key={part.key}
+                      onMouseEnter={() => setPointed(part.key)}
+                      onMouseLeave={() => setPointed(null)}
+                      className="border-t border-border transition-colors hover:bg-muted/60 [&>td]:py-1.5"
+                    >
                       <th scope="row" className="py-1.5 text-start font-medium">
                         <span className="flex items-center gap-2">
                           <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: part.fill }} />

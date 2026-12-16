@@ -6,7 +6,7 @@ export type StockGroupKey = 'type' | 'wallet' | 'asset'
 export type ProfitUnit = 'amount' | 'percent'
 export interface StockChartView { group: StockGroupKey; unit: ProfitUnit }
 
-/** Slices with a colour of their own; the rest are added up in one. */
+/** Slices with a colour of their own; more would not tell apart, so the rest share one. */
 export const SLICE_LIMIT = 7
 
 export interface StockGroup {
@@ -72,50 +72,35 @@ export function groupStocks(positions: StockPosition[], by: StockGroupKey, prima
 }
 
 export interface StockSlice {
-  /** Null for the slice that adds up the small ones. */
-  key: string | null
-  /** How many groups it holds. */
-  count: number
+  key: string
   value: number
   share: number
   /** Share of the cost, among the holdings with a known one. */
   investedShare: number | null
 }
 
+/** Every group gets its slice, however small: nothing is added up as "other". */
 export function allocationSlices(groups: StockGroup[]): StockSlice[] {
   const held = groups.filter((group) => group.value > 0)
   const value = held.reduce((sum, group) => sum + group.value, 0)
   const invested = held.reduce((sum, group) => sum + (group.invested ?? 0), 0)
-  const sliceOf = (key: string | null, members: StockGroup[]): StockSlice => {
-    const own = members.reduce((sum, group) => sum + group.value, 0)
-    const costs = members.filter((group) => group.invested != null)
-    return {
-      key,
-      count: members.length,
-      value: own,
-      share: (own / value) * 100,
-      investedShare: costs.length > 0 && invested > 0
-        ? (costs.reduce((sum, group) => sum + group.invested!, 0) / invested) * 100
-        : null,
-    }
-  }
-  const rest = held.slice(SLICE_LIMIT)
-  return [
-    ...held.slice(0, SLICE_LIMIT).map((group) => sliceOf(group.key, [group])),
-    // A single leftover keeps its name.
-    ...(rest.length > 0 ? [sliceOf(rest.length === 1 ? rest[0].key : null, rest)] : []),
-  ]
+  return held.map((group) => ({
+    key: group.key,
+    value: group.value,
+    share: (group.value / value) * 100,
+    investedShare: group.invested != null && invested > 0 ? (group.invested / invested) * 100 : null,
+  }))
 }
 
 /**
- * The colour slot of each slice. The largest groups of the whole portfolio hold
+ * The colour slot of the largest slices. The largest groups of the whole portfolio hold
  * theirs under any filter, so filtering does not repaint what stays on screen;
  * a group only a filter brings up takes a free one. Unfiltered, the slots run by
  * size, which puts the colours side by side in the order they were checked in.
  */
 export function sliceSlots(all: StockGroup[], slices: StockSlice[]): Map<string, number> {
   const fixed = all.slice(0, SLICE_LIMIT).map((group) => group.key)
-  const named = slices.slice(0, SLICE_LIMIT).flatMap((slice) => (slice.key == null ? [] : [slice.key]))
+  const named = slices.slice(0, SLICE_LIMIT).map((slice) => slice.key)
   const slots = new Map(named.filter((key) => fixed.includes(key)).map((key) => [key, fixed.indexOf(key)]))
   const taken = new Set(slots.values())
   const free = Array.from({ length: SLICE_LIMIT }, (_, slot) => slot).filter((slot) => !taken.has(slot))

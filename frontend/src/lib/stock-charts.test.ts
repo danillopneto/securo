@@ -65,9 +65,11 @@ describe('allocationSlices', () => {
     ])
   })
 
-  it('adds up the small ones, but names a single leftover', () => {
-    expect(allocationSlices(many(10)).at(-1)).toMatchObject({ key: null, count: 3 })
-    expect(allocationSlices(many(8)).at(-1)).toMatchObject({ key: 'T7', count: 1 })
+  it('gives every group its slice, with colours for the largest', () => {
+    const all = many(10)
+    const slices = allocationSlices(all)
+    expect(slices.map(({ key }) => key)).toEqual(all.map(({ key }) => key))
+    expect([...sliceSlots(all, slices).keys()]).toEqual(['T0', 'T1', 'T2', 'T3', 'T4', 'T5', 'T6'])
     expect(allocationSlices([])).toEqual([])
   })
 

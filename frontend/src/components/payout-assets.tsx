@@ -2,7 +2,7 @@
 import { Fragment, lazy, Suspense, useId, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Layers, User } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Coins, Layers, User } from 'lucide-react'
 
 import { FilterBar } from '@/components/filter-bar'
 import { Button } from '@/components/ui/button'
@@ -139,6 +139,11 @@ export function PayoutAssets({ payouts, collection, filter: chosen, onFilter }: 
             key: 'class', label: t('investments.colClass'), Icon: Layers, chosen: filter.assetClass,
             options: optionsOf(items.map((item) => item.asset_class), (value) => investmentClassName(t, value)),
             onChange: (assetClass: string[]) => onFilter({ assetClass }),
+          },
+          {
+            key: 'currency', label: t('assets.currency'), Icon: Coins, chosen: filter.currency,
+            options: optionsOf(items.map((item) => item.currency), (value) => value),
+            onChange: (currency: string[]) => onFilter({ currency }),
           },
         ]}
         count={t('stockMarket.filteredCount', { shown: shown.length, total: items.length })}

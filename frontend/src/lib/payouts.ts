@@ -175,15 +175,16 @@ export interface PayoutFilter {
   /** Several values of one kind add up; the kinds narrow each other. */
   person: string[]
   assetClass: string[]
+  currency: string[]
   kind: string[]
 }
 
 export const NO_PAYOUT_FILTER: PayoutFilter = {
-  search: '', person: [], assetClass: [], kind: [],
+  search: '', person: [], assetClass: [], currency: [], kind: [],
 }
 
 /** Both tabs share the filter. An asset has no kind, so that one passes it by. */
-type Filterable = Pick<Payout, 'user_id' | 'asset_class' | 'code' | 'name'> & { kind?: PayoutKind }
+type Filterable = Pick<Payout, 'user_id' | 'asset_class' | 'currency' | 'code' | 'name'> & { kind?: PayoutKind }
 
 /** A choice no payout has any more (the last one was deleted) filters nothing. */
 export function currentPayoutFilter(items: Filterable[], filter: PayoutFilter): PayoutFilter {
@@ -193,6 +194,7 @@ export function currentPayoutFilter(items: Filterable[], filter: PayoutFilter): 
     search: filter.search,
     person: keep(filter.person, (item) => item.user_id),
     assetClass: keep(filter.assetClass, (item) => item.asset_class),
+    currency: keep(filter.currency, (item) => item.currency),
     kind: keep(filter.kind, (item) => item.kind),
   }
 }
@@ -204,6 +206,7 @@ export function filterPayouts<T extends Filterable>(items: T[], filter: PayoutFi
   return items.filter((item) =>
     (filter.person.length === 0 || filter.person.includes(item.user_id))
     && (filter.assetClass.length === 0 || filter.assetClass.includes(item.asset_class))
+    && (filter.currency.length === 0 || filter.currency.includes(item.currency))
     && (filter.kind.length === 0 || (item.kind != null && filter.kind.includes(item.kind)))
     && (!search || fold(`${item.code} ${item.name}`).includes(search)))
 }

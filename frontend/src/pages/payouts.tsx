@@ -2,7 +2,7 @@
 import { Fragment, lazy, Suspense, useMemo, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { FileUp, HandCoins, Layers, Pencil, Plus, Trash2, User, X } from 'lucide-react'
+import { Coins, FileUp, HandCoins, Layers, Pencil, Plus, Trash2, User, X } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { FilterBar } from '@/components/filter-bar'
@@ -158,6 +158,11 @@ export default function PayoutsPage() {
       key: 'class', label: t('investments.colClass'), Icon: Layers, chosen: filter.assetClass,
       options: optionsOf(items.map((item) => item.asset_class), (value) => investmentClassName(t, value)),
       onChange: (assetClass: string[]) => setFilter({ assetClass }),
+    },
+    {
+      key: 'currency', label: t('assets.currency'), Icon: Coins, chosen: filter.currency,
+      options: optionsOf(items.map((item) => item.currency), (value) => value),
+      onChange: (currency: string[]) => setFilter({ currency }),
     },
     {
       key: 'kind', label: t('payouts.kind'), Icon: HandCoins, chosen: filter.kind,

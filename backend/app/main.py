@@ -54,6 +54,7 @@ from app.api.quotas import router as quotas_router
 from app.api.provider_credentials import router as provider_credentials_router
 from app.api.category_months import router as category_months_router
 from app.api.stock_market import router as stock_market_router
+from app.api.investments import router as investments_router
 from app.api.notifications import router as notifications_router
 from app.api.payees import router as payees_router
 from app.api.reimbursements import router as reimbursements_router
@@ -428,6 +429,7 @@ app.include_router(quotas_router)
 app.include_router(provider_credentials_router)
 app.include_router(category_months_router)
 app.include_router(stock_market_router)
+app.include_router(investments_router)
 app.include_router(products_router)
 app.include_router(settings_router)
 app.include_router(workspaces_router)

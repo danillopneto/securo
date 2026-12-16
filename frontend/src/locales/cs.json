@@ -5864,6 +5864,19 @@
     "monthDetails": "Transakce za {{month}}",
     "noTransactions": "V tomto měsíci nejsou žádné transakce."
   },
+  "investments": {
+    "title": "Investice",
+    "libraryHint": "Kde jsou investované peníze a kolik vynesly, podle třídy, typu, brokera nebo aktiva.",
+    "colClass": "Třída",
+    "classFixedIncome": "Pevný výnos",
+    "classReserve": "Rezerva",
+    "classOther": "Nezařazeno",
+    "typeTreasury": "Státní dluhopisy",
+    "typeDebentures": "Firemní dluhopisy",
+    "profitNote": "Zisk je dnešní hodnota minus investovaná částka. Již vyplacené úroky a dividendy v něm nejsou.",
+    "loadError": "Investice se nepodařilo načíst.",
+    "empty": "Zatím žádné investice. Přidejte je v majetku a objeví se zde."
+  },
   "stockMarket": {
     "views": "Zobrazení",
     "tableTab": "Tabulka",

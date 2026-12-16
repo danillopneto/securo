@@ -5656,6 +5656,19 @@
     "monthDetails": "Transacciones de {{month}}",
     "noTransactions": "No hay transacciones en este mes."
   },
+  "investments": {
+    "title": "Inversiones",
+    "libraryHint": "Dónde está tu dinero invertido y cuánto rindió, por clase, tipo, bróker o activo.",
+    "colClass": "Clase",
+    "classFixedIncome": "Renta fija",
+    "classReserve": "Reserva",
+    "classOther": "Sin clasificar",
+    "typeTreasury": "Tesoro",
+    "typeDebentures": "Obligaciones",
+    "profitNote": "La ganancia es el valor actual menos lo invertido. No incluye intereses ni dividendos ya cobrados.",
+    "loadError": "No se pudieron cargar tus inversiones.",
+    "empty": "Aún no hay inversiones. Añádelas en Activos y aparecerán aquí."
+  },
   "stockMarket": {
     "views": "Vista",
     "tableTab": "Tabla",

@@ -1,8 +1,8 @@
 // What the charts of the stock market page draw (ADR F0009): the holdings the
 // filters leave on screen, added up by type, broker or asset.
-import { displayTicker, toNumber, type StockPosition } from '@/lib/stock-market'
+import { displayTicker, toNumber, type HoldingLike } from '@/lib/stock-market'
 
-export type StockGroupKey = 'type' | 'wallet' | 'asset'
+export type StockGroupKey = 'class' | 'type' | 'wallet' | 'asset'
 export type ProfitUnit = 'amount' | 'percent'
 export interface StockChartView { group: StockGroupKey; unit: ProfitUnit }
 
@@ -26,7 +26,7 @@ export const SLICE_COLORS = [
 const SLICE_LIMIT = SLICE_COLORS.length
 
 export interface StockGroup {
-  /** The type, the broker's name ('' with none) or the ticker. */
+  /** The class, the type, the broker's name ('' with none), or the ticker or name. */
   key: string
   value: number
   /** Null when no holding of the group has a known cost. */
@@ -44,19 +44,20 @@ export interface StockGroups {
 }
 
 /** Holdings all in one currency are added up in it; mixed ones in the primary. */
-export function chartCurrency(positions: StockPosition[], primary: string): string {
+export function chartCurrency(positions: HoldingLike[], primary: string): string {
   const currencies = new Set(positions.map((position) => position.currency))
   return currencies.size === 1 ? [...currencies][0] : primary
 }
 
-function groupKey(position: StockPosition, by: StockGroupKey): string {
+function groupKey(position: HoldingLike, by: StockGroupKey): string {
+  if (by === 'class') return position.asset_class ?? ''
   if (by === 'type') return position.type
   if (by === 'wallet') return position.wallet_name ?? ''
-  return displayTicker(position.ticker)
+  return position.ticker ? displayTicker(position.ticker) : position.name
 }
 
-/** One asset held at two brokers is one group by asset. */
-export function groupStocks(positions: StockPosition[], by: StockGroupKey, primary: string): StockGroups {
+/** One asset held at two brokers is one group by asset; with no ticker, the name says which it is. */
+export function groupStocks(positions: HoldingLike[], by: StockGroupKey, primary: string): StockGroups {
   const currency = chartCurrency(positions, primary)
   const sums = new Map<string, { value: number; invested: number; profit: number; costs: number }>()
   let partial = false

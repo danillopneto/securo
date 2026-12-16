@@ -5656,6 +5656,19 @@
     "monthDetails": "Transazioni di {{month}}",
     "noTransactions": "Nessuna transazione in questo mese."
   },
+  "investments": {
+    "title": "Investimenti",
+    "libraryHint": "Dove si trova il denaro investito e quanto ha reso, per classe, tipo, broker o attività.",
+    "colClass": "Classe",
+    "classFixedIncome": "Reddito fisso",
+    "classReserve": "Riserva",
+    "classOther": "Non classificato",
+    "typeTreasury": "Titoli di Stato",
+    "typeDebentures": "Obbligazioni",
+    "profitNote": "Il guadagno è il valore attuale meno l’investito. Interessi e dividendi già incassati non sono inclusi.",
+    "loadError": "Impossibile caricare i tuoi investimenti.",
+    "empty": "Ancora nessun investimento. Aggiungili nelle attività e appariranno qui."
+  },
   "stockMarket": {
     "views": "Vista",
     "tableTab": "Tabella",

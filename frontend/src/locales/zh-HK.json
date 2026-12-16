@@ -5630,6 +5630,19 @@
     "monthDetails": "{{month}} 的交易",
     "noTransactions": "本月沒有交易。"
   },
+  "investments": {
+    "title": "投資",
+    "libraryHint": "按類別、類型、券商或資產查看投資資金的分佈和收益。",
+    "colClass": "類別",
+    "classFixedIncome": "固定收益",
+    "classReserve": "儲備",
+    "classOther": "未分類",
+    "typeTreasury": "國債",
+    "typeDebentures": "公司債",
+    "profitNote": "收益為目前價值減去投入金額，不含已派發的利息和股息。",
+    "loadError": "無法載入您的投資。",
+    "empty": "尚未有投資。在資產中新增後會顯示在這裡。"
+  },
   "stockMarket": {
     "views": "檢視",
     "tableTab": "表格",

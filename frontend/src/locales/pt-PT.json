@@ -5655,6 +5655,19 @@
     "monthDetails": "Transações de {{month}}",
     "noTransactions": "Nenhuma transação neste mês."
   },
+  "investments": {
+    "title": "Investimentos",
+    "libraryHint": "Onde está o seu dinheiro investido e quanto rendeu, por classe, tipo, corretora ou ativo.",
+    "colClass": "Classe",
+    "classFixedIncome": "Rendimento fixo",
+    "classReserve": "Reserva",
+    "classOther": "Sem classe",
+    "typeTreasury": "Tesouro",
+    "typeDebentures": "Obrigações",
+    "profitNote": "O lucro é o valor atual menos o investido. Juros e dividendos já recebidos não entram.",
+    "loadError": "Não foi possível carregar os seus investimentos.",
+    "empty": "Ainda não há investimentos. Adicione-os em Património e aparecem aqui."
+  },
   "stockMarket": {
     "views": "Vista",
     "tableTab": "Tabela",

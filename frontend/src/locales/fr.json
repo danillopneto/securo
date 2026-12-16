@@ -5656,6 +5656,19 @@
     "monthDetails": "Transactions de {{month}}",
     "noTransactions": "Aucune transaction ce mois-ci."
   },
+  "investments": {
+    "title": "Investissements",
+    "libraryHint": "Où se trouve votre argent investi et ce qu’il a rapporté, par classe, type, courtier ou actif.",
+    "colClass": "Classe",
+    "classFixedIncome": "Obligataire",
+    "classReserve": "Réserve",
+    "classOther": "Non classé",
+    "typeTreasury": "Trésor",
+    "typeDebentures": "Obligations d’entreprise",
+    "profitNote": "Le gain est la valeur actuelle moins le montant investi. Les intérêts et dividendes déjà versés n’y figurent pas.",
+    "loadError": "Impossible de charger vos investissements.",
+    "empty": "Aucun investissement pour l’instant. Ajoutez-les dans Actifs et ils apparaîtront ici."
+  },
   "stockMarket": {
     "views": "Vue",
     "tableTab": "Tableau",

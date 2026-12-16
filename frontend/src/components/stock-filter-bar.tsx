@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight, Coins, Landmark, ListFilter, Search, Tag, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Coins, Layers, Landmark, ListFilter, Search, Tag, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -11,7 +11,7 @@ import { useDisplayLocale } from '@/hooks/use-display-locale'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import {
   isStockFiltering, NO_STOCK_FILTER, stockFilterOptions,
-  type StockFilter, type StockFilterKey, type StockPosition,
+  type StockFilter, type StockFilterKey, type HoldingLike,
 } from '@/lib/stock-market'
 import { cn } from '@/lib/utils'
 
@@ -24,12 +24,13 @@ function keepOpenOnMenuFocus(event: Event) {
 }
 
 /** Search, filters and what is applied, with the look of the transactions filter bar. */
-export function StockFilterBar({ positions, shownCount, filter, onChange, typeName }: {
-  positions: StockPosition[]
+export function StockFilterBar({ positions, shownCount, filter, onChange, typeName, nameOfClass }: {
+  positions: HoldingLike[]
   shownCount: number
   filter: StockFilter
   onChange: (filter: StockFilter) => void
   typeName: (type: string) => string
+  nameOfClass?: (assetClass: string) => string
 }) {
   const { t } = useTranslation()
   const locale = useDisplayLocale()
@@ -39,6 +40,7 @@ export function StockFilterBar({ positions, shownCount, filter, onChange, typeNa
   const [openKey, setOpenKey] = useState<StockFilterKey | null>(null)
 
   const sections = ([
+    { key: 'class', label: t('investments.colClass'), Icon: Layers, nameOf: nameOfClass ?? ((value: string) => value) },
     { key: 'type', label: t('assets.type'), Icon: Tag, nameOf: typeName },
     { key: 'wallet', label: t('stockMarket.colWallet'), Icon: Landmark, nameOf: (value: string) => value },
     { key: 'currency', label: t('assets.currency'), Icon: Coins, nameOf: (value: string) => value },

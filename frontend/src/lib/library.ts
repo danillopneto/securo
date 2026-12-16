@@ -1,8 +1,8 @@
 import type { LucideIcon } from 'lucide-react'
 import { CalendarClock, CalendarRange, ChartArea, ChartBarDecreasing, ChartColumnBig, ChartSpline, Sigma, CreditCard, FileClock, Flag, Gauge, HandCoins, Hourglass, LayoutList, Network, PiggyBank, Receipt, Repeat, Scale, Sparkles, Table2, Tags, Target, TrendingUp, Wallet } from 'lucide-react'
 
-// The fork's categories-by-month report (ADR F0004), on its own line to stay clear of upstream's list.
-import { Coins } from 'lucide-react'
+// The fork's reports (ADR F0004, ADR F0011), on their own line to stay clear of upstream's list.
+import { ChartPie, Coins } from 'lucide-react'
 import type { ModuleId } from '@/lib/modules'
 import type { InstalledPlugin, LocalizedText, PluginReportDefinition, PluginWidgetDefinition } from '@/types'
 
@@ -149,6 +149,11 @@ const CATEGORY_MONTHS_REPORT: LibraryEntry & { optional: boolean } = {
   id: 'category_months', titleKey: 'categoryMonths.title', descriptionKey: 'categoryMonths.libraryHint', icon: Coins, optional: true,
 }
 
+// Every investment by class (ADR F0011), in the library under the same rule.
+const INVESTMENTS_REPORT: LibraryEntry & { optional: boolean } = {
+  id: 'investments', titleKey: 'investments.title', descriptionKey: 'investments.libraryHint', icon: ChartPie, optional: true,
+}
+
 export const REPORTS: LibraryEntry[] = [
   { id: 'net_worth', titleKey: 'reports.netWorth', descriptionKey: 'library.report.netWorthHint', icon: TrendingUp },
   { id: 'income_expenses', titleKey: 'reports.incomeExpenses', descriptionKey: 'library.report.incomeExpensesHint', icon: PiggyBank },
@@ -156,6 +161,7 @@ export const REPORTS: LibraryEntry[] = [
   { id: 'money_map', titleKey: 'reports.moneyMap', descriptionKey: 'library.report.moneyMapHint', icon: Network },
   { id: 'statement', titleKey: 'reports.statement', descriptionKey: 'library.report.statementHint', icon: Table2 },
   CATEGORY_MONTHS_REPORT,
+  INVESTMENTS_REPORT,
 ]
 
 export const SURFACE_ENTRIES: Record<Surface, LibraryEntry[]> = {

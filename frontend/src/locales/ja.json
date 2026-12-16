@@ -5630,6 +5630,19 @@
     "monthDetails": "{{month}}の取引",
     "noTransactions": "この月の取引はありません。"
   },
+  "investments": {
+    "title": "投資",
+    "libraryHint": "投資したお金の内訳と損益を、クラス、種類、証券会社、資産ごとに表示します。",
+    "colClass": "クラス",
+    "classFixedIncome": "債券・定期性",
+    "classReserve": "準備金",
+    "classOther": "未分類",
+    "typeTreasury": "国債",
+    "typeDebentures": "社債",
+    "profitNote": "損益は現在の評価額から投資額を引いたものです。受け取り済みの利息や配当は含みません。",
+    "loadError": "投資を読み込めませんでした。",
+    "empty": "投資はまだありません。資産に追加するとここに表示されます。"
+  },
   "stockMarket": {
     "views": "表示",
     "tableTab": "表",

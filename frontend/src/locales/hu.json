@@ -5630,6 +5630,19 @@
     "monthDetails": "{{month}} tranzakciói",
     "noTransactions": "Ebben a hónapban nincs tranzakció."
   },
+  "investments": {
+    "title": "Befektetések",
+    "libraryHint": "Hol van a befektetett pénz és mennyit hozott, osztály, típus, bróker vagy eszköz szerint.",
+    "colClass": "Osztály",
+    "classFixedIncome": "Fix kamatozású",
+    "classReserve": "Tartalék",
+    "classOther": "Besorolatlan",
+    "typeTreasury": "Állampapír",
+    "typeDebentures": "Vállalati kötvény",
+    "profitNote": "A nyereség a mai érték mínusz a befektetett összeg. A már kifizetett kamat és osztalék nincs benne.",
+    "loadError": "A befektetéseket nem sikerült betölteni.",
+    "empty": "Még nincs befektetés. Add hozzá az eszközöknél, és itt megjelenik."
+  },
   "stockMarket": {
     "views": "Nézet",
     "tableTab": "Táblázat",

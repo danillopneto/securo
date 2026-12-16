@@ -5630,6 +5630,19 @@
     "monthDetails": "Transactions of {{month}}",
     "noTransactions": "No transactions in this month."
   },
+  "investments": {
+    "title": "Investments",
+    "libraryHint": "Where your invested money is and what it earned, by class, type, broker or asset.",
+    "colClass": "Class",
+    "classFixedIncome": "Fixed income",
+    "classReserve": "Reserve",
+    "classOther": "Unclassified",
+    "typeTreasury": "Treasury",
+    "typeDebentures": "Debentures",
+    "profitNote": "Profit is today’s value minus what was invested. Interest and dividends already paid out are not in it.",
+    "loadError": "Your investments could not be loaded.",
+    "empty": "No investments yet. Add them in Assets and they show up here."
+  },
   "stockMarket": {
     "views": "View",
     "tableTab": "Table",

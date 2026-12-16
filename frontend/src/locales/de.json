@@ -5631,6 +5631,19 @@
     "monthDetails": "Buchungen im {{month}}",
     "noTransactions": "Keine Buchungen in diesem Monat."
   },
+  "investments": {
+    "title": "Investitionen",
+    "libraryHint": "Wo Ihr angelegtes Geld steckt und was es gebracht hat, nach Klasse, Typ, Broker oder Anlage.",
+    "colClass": "Klasse",
+    "classFixedIncome": "Festverzinslich",
+    "classReserve": "Rücklage",
+    "classOther": "Nicht zugeordnet",
+    "typeTreasury": "Staatsanleihen",
+    "typeDebentures": "Unternehmensanleihen",
+    "profitNote": "Der Gewinn ist der heutige Wert minus den Einsatz. Bereits ausgezahlte Zinsen und Dividenden sind nicht enthalten.",
+    "loadError": "Ihre Investitionen konnten nicht geladen werden.",
+    "empty": "Noch keine Investitionen. Fügen Sie sie unter Vermögen hinzu, dann erscheinen sie hier."
+  },
   "stockMarket": {
     "views": "Ansicht",
     "tableTab": "Tabelle",

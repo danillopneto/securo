@@ -5632,6 +5632,19 @@
     "monthDetails": "Transacties van {{month}}",
     "noTransactions": "Geen transacties in deze maand."
   },
+  "investments": {
+    "title": "Beleggingen",
+    "libraryHint": "Waar je belegde geld zit en wat het opbracht, per klasse, type, broker of bezit.",
+    "colClass": "Klasse",
+    "classFixedIncome": "Vastrentend",
+    "classReserve": "Reserve",
+    "classOther": "Niet ingedeeld",
+    "typeTreasury": "Staatsobligaties",
+    "typeDebentures": "Bedrijfsobligaties",
+    "profitNote": "De winst is de huidige waarde min de inleg. Al uitbetaalde rente en dividend tellen niet mee.",
+    "loadError": "Je beleggingen konden niet worden geladen.",
+    "empty": "Nog geen beleggingen. Voeg ze toe bij je bezittingen en ze verschijnen hier."
+  },
   "stockMarket": {
     "views": "Weergave",
     "tableTab": "Tabel",

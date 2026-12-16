@@ -43,10 +43,10 @@ describe('nav catalog', () => {
     expect([...new Set(covered)].sort()).toEqual([...MODULE_IDS].sort())
   })
 
-  it('gives every link a distinct module, except the stock market view of assets', () => {
+  it('gives every link a distinct module, except the two other views of assets', () => {
     const covered = navItems
       .filter((i) => i.type === 'link')
-      .filter((i) => i.key !== 'stockMarket')
+      .filter((i) => i.key !== 'stockMarket' && i.key !== 'payouts')
       .map((i) => i.module)
     expect(new Set(covered).size).toBe(covered.length)
   })
@@ -62,6 +62,7 @@ describe('visibleNavItems', () => {
       'reports',
       'assets',
       'stockMarket',
+      'payouts',
       'budgets',
       'goals',
       'recurring',

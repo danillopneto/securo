@@ -113,3 +113,5 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [F0009](F0009-a-stock-market-page-over-the-same-holdings.md) | A stock market page reads the same holdings at the latest quote (this fork's own line) |
 | [F0010](F0010-a-synced-holdings-type-and-average-price-can-be-corrected.md) | A synced holding's type and average price can be corrected (this fork's own line) |
 | [F0011](F0011-an-investments-report-by-class.md) | An investments report sorts every holding by class (this fork's own line) |
+| [F0012](F0012-payouts-are-a-record-of-their-own.md) | What investments pay is a record of its own, read from statements (this fork's own line) |
+| [F0013](F0013-what-each-holding-pays.md) | What each holding pays, from the market's dividends (this fork's own line) |

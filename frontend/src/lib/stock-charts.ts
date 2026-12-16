@@ -115,7 +115,7 @@ export function allocationSlices(groups: StockGroup[]): StockSlice[] {
  * a group only a filter brings up takes a free one. Unfiltered, the slots run by
  * size, which puts the colours side by side in the order they were checked in.
  */
-export function sliceSlots(all: StockGroup[], slices: StockSlice[]): Map<string, number> {
+export function sliceSlots(all: { key: string }[], slices: { key: string }[]): Map<string, number> {
   const fixed = all.slice(0, SLICE_LIMIT).map((group) => group.key)
   const named = slices.slice(0, SLICE_LIMIT).map((slice) => slice.key)
   const slots = new Map(named.filter((key) => fixed.includes(key)).map((key) => [key, fixed.indexOf(key)]))

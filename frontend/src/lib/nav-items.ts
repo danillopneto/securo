@@ -3,6 +3,7 @@ import {
   BarChart3,
   Building2,
   ChartCandlestick,
+  HandCoins,
   Landmark,
   PiggyBank,
   Receipt,
@@ -45,6 +46,8 @@ export const navItems: NavItem[] = [
   { type: 'link', key: 'assets', path: '/assets', icon: Landmark, module: 'assets' },
   // A second view of the assets module (ADR F0009), so it shares its switch.
   { type: 'link', key: 'stockMarket', path: '/stock-market', icon: ChartCandlestick, module: 'assets' },
+  // What the assets paid (ADR F0012), under the same switch.
+  { type: 'link', key: 'payouts', path: '/payouts', icon: HandCoins, module: 'assets' },
   { type: 'separator', labelKey: 'nav.groupSetup' },
   { type: 'link', key: 'budgets', path: '/budgets', icon: PiggyBank, module: 'budgets' },
   { type: 'link', key: 'goals', path: '/goals', icon: Target, module: 'goals' },

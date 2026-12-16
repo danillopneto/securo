@@ -22,6 +22,7 @@ PAGE_FILES = {
     "rules": "pages/rules.tsx", "assets": "pages/assets.tsx", "reports": "pages/reports.tsx",
     "groups": "pages/groups.tsx", "import": "pages/import.tsx", "notifications": "pages/notifications.tsx",
     "settings": "pages/workspace-settings.tsx", "stock_market": "pages/stock-market.tsx",
+    "payouts": "pages/payouts.tsx",
 }
 
 

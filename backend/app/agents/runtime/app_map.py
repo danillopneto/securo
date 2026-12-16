@@ -82,6 +82,7 @@ PAGES: tuple[Page, ...] = (
                 ("holdings", "transactions", "performance")),)),
     Page("stock_market", "/stock-market", "Stock market", "stocks, ETFs and funds traded on an exchange: "
          "today's change, value and profit at the latest quote"),
+    Page("payouts", "/payouts", "Payouts", "dividends, interest and other money the investments paid, by month"),
     Page("reports", "/reports", "Reports", "net worth over time, income and expenses, cash flow forecast, "
          "money map of where money goes, statements",
          (Param("tab", "choice", "which report",

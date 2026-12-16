@@ -1590,7 +1590,7 @@ export default function TransactionsPage() {
         )
       case 'category':
         return (
-          <TableCell key={col.id} style={widthStyle} className={baseClass}>
+          <TableCell key={col.id} style={widthStyle} className={`${baseClass} whitespace-normal wrap-break-word`}>
             {isFullyAllocatedReimbursement(tx) ? <ReimbursementBadge /> : <TransactionCategoryLabel tx={tx} />}
           </TableCell>
         )

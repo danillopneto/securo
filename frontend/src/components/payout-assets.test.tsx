@@ -92,6 +92,14 @@ describe('What each asset pays', () => {
     expect(donut()).toHaveTextContent('R$10.00')
   })
 
+  it('filters by currency, the received cards too', async () => {
+    renderTab({ currency: ['USD'] }, [...PAYOUTS, { ...PAYOUTS[0], id: 'usd', currency: 'USD', amount: '1.40', amount_primary: '7.00' }])
+    await rowOf('XYZ')
+    expect(codes()).toEqual(['XYZ'])
+    expect(donut()).toHaveTextContent('R$10.00')
+    expect(card(`${t('payouts.received')} · ${t('payouts.allTime')}`)).toHaveTextContent('R$7.00')
+  })
+
   it('says when a dividend could not be read', async () => {
     client.get.mockResolvedValue({ data: { primary_currency: 'BRL', people: PEOPLE, items: [FUND, { ...ETF, monthly_income_primary: null }] } })
     renderTab()

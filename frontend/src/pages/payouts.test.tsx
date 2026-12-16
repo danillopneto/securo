@@ -104,6 +104,17 @@ describe('Payouts page', () => {
     expect(screen.getByText('XYZ')).toBeInTheDocument()
   })
 
+  it('filters both tabs by currency', async () => {
+    await renderYear()
+    await rowOf('XYZ')
+    await choose(t('assets.currency'), 'USD')
+    expect(screen.queryByText('ABCD11')).not.toBeInTheDocument()
+    expect(periodTotal()).toHaveTextContent('R$35.00')
+    await userEvent.click(screen.getByRole('tab', { name: t('payouts.assetsTab') }))
+    await userEvent.click(screen.getByRole('tab', { name: t('payouts.historyTab') }))
+    expect(screen.getByRole('button', { name: new RegExp(`${t('assets.currency')}:.*USD`) })).toBeVisible()
+  })
+
   it('asks for the active collection only, and says when it has nothing', async () => {
     collection.activeCollection = { id: 'c1', account_ids: [], wallet_ids: ['w1'] }
     answer([])

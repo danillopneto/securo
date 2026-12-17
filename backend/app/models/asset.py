@@ -137,6 +137,10 @@ class Asset(Base):
     entered_average_price: Mapped[Optional[Decimal]] = mapped_column(
         Numeric(precision=18, scale=6), nullable=True
     )
+    # Who owes a synced CRI, CRA or debenture, typed by the person when the
+    # bank names only the distributor (ADR F0016). Apart from external_metadata,
+    # which each sync replaces whole.
+    entered_debtor: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     # Cumulative realized gain/loss from sell transactions, in asset currency.
     realized_gain: Mapped[Optional[Decimal]] = mapped_column(
         Numeric(precision=18, scale=2), nullable=True

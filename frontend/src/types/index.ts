@@ -1914,6 +1914,12 @@ export interface FixedIncomeTerms {
   grace_period_date: string | null
   issuer: string | null
   tax_exempt: boolean | null
+  // ADR F0016: on a CRI, CRA or debenture the bank is the distributor and
+  // the debtor is the one typed, or else the bank's.
+  subtype?: string | null
+  code?: string | null
+  debtor?: string | null
+  distributor?: string | null
 }
 
 export interface Asset {
@@ -1949,6 +1955,7 @@ export interface Asset {
   maturity_date: string | null
   // What a synced fixed-income holding pays (ADR F0015); null when not reported.
   fixed_income_terms?: FixedIncomeTerms | null
+  entered_debtor?: string | null
   group_id: string | null
   ticker: string | null
   ticker_exchange: string | null

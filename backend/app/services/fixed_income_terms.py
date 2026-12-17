@@ -15,6 +15,11 @@ settles those into one shape the interface can word on its own:
 
 It also carries the grace period, the issuer and the tax exemption the
 same payload reports. Anything it can't read gives ``None``, never a guess.
+
+On a CRI, CRA or debenture the bank's ``issuer`` is the broker that sold it
+(Inter sends its own DTVM), so it is given as the ``distributor``; who owes
+the bond is ``debtor``: the one the person typed, or else the payload's
+(ADR F0016).
 """
 
 from __future__ import annotations
@@ -27,6 +32,26 @@ from app.schemas.asset import FixedIncomeTermsRead
 
 _HUNDRED = Decimal("100")
 _INDEXES = {"CDI": "cdi", "SELIC": "selic", "IPCA": "ipca"}
+# Pluggy subtypes of a private credit bond: the bank sells it, someone else owes it.
+_CREDIT_SUBTYPES = {"CRI", "CRA", "DEBENTURES"}
+
+
+def _text(value: Any) -> Optional[str]:
+    return " ".join(value.split()) or None if isinstance(value, str) else None
+
+
+def _subtype(metadata: dict[str, Any]) -> Optional[str]:
+    raw = metadata.get("subtype")
+    return raw.strip().upper() or None if isinstance(raw, str) else None
+
+
+def is_credit_bond(metadata: Optional[dict[str, Any]]) -> bool:
+    """A synced CRI, CRA or debenture: one whose debtor the person may type."""
+    return (
+        isinstance(metadata, dict)
+        and metadata.get("type") == "FIXED_INCOME"
+        and _subtype(metadata) in _CREDIT_SUBTYPES
+    )
 
 
 def _number(value: Any) -> Optional[Decimal]:
@@ -71,7 +96,9 @@ def _rate(index: Optional[str], rate: Optional[Decimal], fixed: Optional[Decimal
     return {"index": "pre", "spread": spread} if spread is not None else {}
 
 
-def terms_from_metadata(metadata: Optional[dict[str, Any]]) -> Optional[FixedIncomeTermsRead]:
+def terms_from_metadata(
+    metadata: Optional[dict[str, Any]], entered_debtor: Optional[str] = None
+) -> Optional[FixedIncomeTermsRead]:
     """The terms of a synced fixed-income holding, or None if it reports none."""
     if not isinstance(metadata, dict) or metadata.get("type") != "FIXED_INCOME":
         return None
@@ -84,16 +111,23 @@ def terms_from_metadata(metadata: Optional[dict[str, Any]]) -> Optional[FixedInc
         if named and index is None
         else _rate(index, _number(metadata.get("rate")), _number(metadata.get("fixedAnnualRate")))
     )
-    issuer = metadata.get("issuer")
+    issuer = _text(metadata.get("issuer"))
+    subtype = _subtype(metadata)
+    credit = subtype in _CREDIT_SUBTYPES
     tax_exempt = metadata.get("taxExempt")
     terms = FixedIncomeTermsRead(
         index=rate.get("index"),
         percent=rate.get("percent"),
         spread=rate.get("spread"),
         grace_period_date=_day(metadata.get("gracePeriodDate")),
-        issuer=issuer.strip() or None if isinstance(issuer, str) else None,
+        issuer=None if credit else issuer,
         tax_exempt=tax_exempt if isinstance(tax_exempt, bool) else None,
+        subtype=subtype.lower() if subtype else None,
+        code=_text(metadata.get("code")),
+        debtor=(_text(entered_debtor) or _text(metadata.get("debtor"))) if credit else None,
+        distributor=issuer if credit else None,
     )
-    if terms == FixedIncomeTermsRead():
+    # The product's name alone says nothing about what it pays.
+    if terms.model_copy(update={"subtype": None}) == FixedIncomeTermsRead():
         return None
     return terms

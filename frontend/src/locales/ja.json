@@ -2810,7 +2810,11 @@
     "termsIssuer": "発行体",
     "termsTax": "所得税",
     "taxExempt": "非課税",
-    "taxable": "課税"
+    "taxable": "課税",
+    "termsDebtor": "債務者",
+    "termsCode": "コード",
+    "termsDistributor": "販売会社",
+    "debtorNote": "銀行はこの債券の債務者を通知しません。同期しても入力した内容は保持されます。"
   },
   "reports": {
     "section": "分析",

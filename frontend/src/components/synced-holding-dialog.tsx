@@ -15,15 +15,15 @@ import { assets } from '@/lib/api'
 import { extractApiError } from '@/lib/api-errors'
 import { getAssetLabel } from '@/lib/asset-label'
 import { assetTypeKey, canEnterAveragePrice, syncedTypeOptions } from '@/lib/asset-types'
-import { canHaveMaturity } from '@/lib/fixed-income'
+import { canHaveMaturity, isCreditBond } from '@/lib/fixed-income'
 import { formatAmountInput, formatCurrency, parseAmountInput } from '@/lib/format'
 import type { Asset } from '@/types'
 
 /**
  * What the person can correct on a holding a bank connection keeps
  * (ADR F0010): its type, and the average price when the provider sends no
- * purchase history; a fixed-income holding's maturity (ADR F0015). Everything
- * else stays the connection's.
+ * purchase history; a fixed-income holding's maturity (ADR F0015); who owes a
+ * CRI, CRA or debenture (ADR F0016). Everything else stays the connection's.
  */
 export function SyncedHoldingDialog({ asset, onClose }: { asset: Asset | null; onClose: () => void }) {
   return (
@@ -45,6 +45,7 @@ function SyncedHoldingForm({ asset, onClose }: { asset: Asset; onClose: () => vo
   const [type, setType] = useState(asset.type)
   const [priceText, setPriceText] = useState(initialPrice)
   const [maturity, setMaturity] = useState(asset.maturity_date ?? '')
+  const [debtor, setDebtor] = useState(asset.entered_debtor ?? '')
 
   const price = parseAmountInput(priceText, locale)
   const invalid = priceEditable && priceText.trim() !== '' && (price == null || price <= 0)
@@ -53,13 +54,16 @@ function SyncedHoldingForm({ asset, onClose }: { asset: Asset; onClose: () => vo
   // Picked from the type on screen: switching to fixed income offers it at once.
   const maturityEditable = canHaveMaturity(type) && asset.valuation_method !== 'market_price'
   const maturityChanged = maturityEditable && maturity !== (asset.maturity_date ?? '')
-  const changed = typeChanged || priceChanged || maturityChanged
+  const debtorEditable = isCreditBond(asset.fixed_income_terms)
+  const debtorChanged = debtorEditable && debtor.trim() !== (asset.entered_debtor ?? '')
+  const changed = typeChanged || priceChanged || maturityChanged || debtorChanged
 
   const mutation = useMutation({
     mutationFn: () => assets.update(asset.id, {
       ...(typeChanged ? { type } : {}),
       ...(priceChanged ? { entered_average_price: price } : {}),
       ...(maturityChanged ? { maturity_date: maturity || null } : {}),
+      ...(debtorChanged ? { entered_debtor: debtor.trim() || null } : {}),
     }),
     onSuccess: () => {
       for (const key of ['assets', 'stock-market', 'portfolio-trend', 'dashboard', 'asset-performance']) {
@@ -130,6 +134,20 @@ function SyncedHoldingForm({ asset, onClose }: { asset: Asset; onClose: () => vo
               clearable
             />
             <p className="text-xs text-muted-foreground">{t('assets.maturitySyncNote')}</p>
+          </div>
+        )}
+        {debtorEditable && (
+          <div className="space-y-2">
+            <Label htmlFor="synced-holding-debtor">{t('assets.termsDebtor')}</Label>
+            <Input
+              id="synced-holding-debtor"
+              autoComplete="off"
+              maxLength={255}
+              value={debtor}
+              aria-describedby="synced-holding-debtor-note"
+              onChange={(event) => setDebtor(event.target.value)}
+            />
+            <p id="synced-holding-debtor-note" className="text-xs text-muted-foreground">{t('assets.debtorNote')}</p>
           </div>
         )}
         <DialogFooter>

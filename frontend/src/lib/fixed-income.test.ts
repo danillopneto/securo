@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 
 import i18next, { type TFunction } from 'i18next'
 
-import { canHaveMaturity, formatFixedIncomeRate, formatMaturity, maturityState } from '@/lib/fixed-income'
+import { canHaveMaturity, creditBondLabel, formatFixedIncomeRate, formatMaturity, isCreditBond, maturityState } from '@/lib/fixed-income'
 import en from '@/locales/en.json'
 import ptBR from '@/locales/pt-BR.json'
 import type { FixedIncomeTerms } from '@/types'
@@ -79,5 +79,24 @@ describe('maturity', () => {
   it('belongs to fixed income only', () => {
     expect(canHaveMaturity('investment')).toBe(true)
     expect(['stock', 'reit', 'etf', 'real_estate', 'other'].some(canHaveMaturity)).toBe(false)
+  })
+})
+
+describe('credit bonds', () => {
+  const bond = (over: Partial<FixedIncomeTerms>) => ({
+    index: null, percent: null, spread: null, grace_period_date: null, issuer: null, tax_exempt: null, ...over,
+  }) as FixedIncomeTerms
+
+  it('are CRIs, CRAs and debentures', () => {
+    expect(['cri', 'cra', 'debentures'].every((subtype) => isCreditBond(bond({ subtype })))).toBe(true)
+    expect(isCreditBond(bond({ subtype: 'cdb' }))).toBe(false)
+    expect(isCreditBond(bond({}))).toBe(false)
+    expect(isCreditBond(null)).toBe(false)
+  })
+
+  it('are told apart by their debtor, else their code', () => {
+    expect(creditBondLabel(bond({ subtype: 'cri', code: '24I1980390', debtor: 'ACME' }))).toBe('ACME')
+    expect(creditBondLabel(bond({ subtype: 'cri', code: '24I1980390' }))).toBe('24I1980390')
+    expect(creditBondLabel(bond({ subtype: 'cdb', code: 'X', debtor: 'Y' }))).toBeNull()
   })
 })

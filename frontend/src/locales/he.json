@@ -2835,7 +2835,11 @@
     "termsIssuer": "מנפיק",
     "termsTax": "מס הכנסה",
     "taxExempt": "פטור",
-    "taxable": "חייב במס"
+    "taxable": "חייב במס",
+    "termsDebtor": "חייב",
+    "termsCode": "קוד",
+    "termsDistributor": "מפיץ",
+    "debtorNote": "הבנק לא מציין מי חייב את האג\"ח הזה. סנכרון שומר את מה שתקלידו."
   },
   "reports": {
     "section": "ניתוח",

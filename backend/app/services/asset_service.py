@@ -49,7 +49,7 @@ from app.schemas.asset import (
 )
 from app.services.ordering import place_in_order
 from app.services.asset_group_service import ensure_group_in_workspace
-from app.services.fixed_income_terms import terms_from_metadata
+from app.services.fixed_income_terms import is_credit_bond, terms_from_metadata
 from app.services.fx_rate_service import (
     DatedRateBook,
     _code,
@@ -288,7 +288,8 @@ def _asset_to_read(
         connection_id=asset.connection_id,
         isin=asset.isin,
         maturity_date=asset.maturity_date,
-        fixed_income_terms=terms_from_metadata(asset.external_metadata),
+        fixed_income_terms=terms_from_metadata(asset.external_metadata, asset.entered_debtor),
+        entered_debtor=asset.entered_debtor,
         group_id=asset.group_id,
         ticker=asset.ticker,
         ticker_exchange=asset.ticker_exchange,
@@ -1603,6 +1604,10 @@ async def update_asset(
     if is_ledger:
         for key in _LEDGER_DERIVED_FIELDS:
             update_data.pop(key, None)
+    if update_data.get("entered_debtor") is not None and not is_credit_bond(
+        asset.external_metadata
+    ):
+        raise ValueError("A debtor can only be entered on a synced CRI, CRA or debenture")
     if update_data.get("entered_average_price") is not None and (
         is_ledger or asset.connection_id is None or asset.valuation_method != "market_price"
     ):

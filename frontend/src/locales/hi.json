@@ -2810,7 +2810,11 @@
     "termsIssuer": "जारीकर्ता",
     "termsTax": "आयकर",
     "taxExempt": "कर-मुक्त",
-    "taxable": "कर योग्य"
+    "taxable": "कर योग्य",
+    "termsDebtor": "ऋणी",
+    "termsCode": "कोड",
+    "termsDistributor": "वितरक",
+    "debtorNote": "बैंक यह नहीं बताता कि यह बॉन्ड किसका देय है। सिंक आपके लिखे को बनाए रखता है।"
   },
   "reports": {
     "section": "एनालिटिक्स",

@@ -2812,7 +2812,11 @@
     "termsIssuer": "Uitgever",
     "termsTax": "Inkomstenbelasting",
     "taxExempt": "Vrijgesteld",
-    "taxable": "Belast"
+    "taxable": "Belast",
+    "termsDebtor": "Schuldenaar",
+    "termsCode": "Code",
+    "termsDistributor": "Distributeur",
+    "debtorNote": "De bank vermeldt niet wie deze obligatie verschuldigd is. Een synchronisatie behoudt wat je invult."
   },
   "reports": {
     "section": "Analyses",

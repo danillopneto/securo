@@ -2921,7 +2921,11 @@
     "termsIssuer": "Emitent",
     "termsTax": "Podatek dochodowy",
     "taxExempt": "Zwolnione",
-    "taxable": "Opodatkowane"
+    "taxable": "Opodatkowane",
+    "termsDebtor": "Dłużnik",
+    "termsCode": "Kod",
+    "termsDistributor": "Dystrybutor",
+    "debtorNote": "Bank nie podaje, kto jest dłużnikiem tej obligacji. Synchronizacja zachowa to, co wpiszesz."
   },
   "reports": {
     "section": "Analityka",

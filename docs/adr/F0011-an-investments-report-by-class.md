@@ -24,7 +24,7 @@ An **Investments** tab on the reports page draws the stock market page's two cha
 
 - The tab is optional in the library, like the categories-by-month one: it is added from "Manage" on the reports page.
 - It shows today, so the page's period controls are hidden on it.
-- Profit is value minus cost. Interest and dividends already paid out are not in it, so a title that pays along the way looks worse than it is; the tab says so.
+- Profit is value minus cost. Interest and dividends already paid out are not in it, so a title that pays along the way looks worse than it is; the tab says so, and [F0014](F0014-profit-counts-payouts-beside-the-plain-one.md) adds them on request.
 - A savings box has no known cost: it counts in the value and not in the profit.
 - A bank's savings box that is a CDB underneath (Nubank's) is reported as a CDB, and is fixed income here.
 - Titles with one name and different maturities are one when grouped by asset.

@@ -9,6 +9,7 @@ from app.core.workspace_context import WorkspaceContext, current_workspace
 from app.schemas.investments import InvestmentsRead
 from app.services import investments_service
 from app.services.module_service import ModuleId
+from app.services.payout_totals_service import add_payouts
 
 router = APIRouter(
     prefix="/api/investments",
@@ -26,6 +27,8 @@ async def get_investments(
 
     Exchange-traded holdings use the stock market page's quotes, under the same
     15-minute cache."""
-    return await investments_service.get_investments(
+    read = await investments_service.get_investments(
         session, ctx.workspace.id, ctx.user.primary_currency
     )
+    await add_payouts(session, ctx.id, ctx.user.primary_currency, read.positions)
+    return read

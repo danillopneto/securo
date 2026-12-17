@@ -38,7 +38,7 @@ export function StockFilterBar({ positions, shownCount, filter, onChange, typeNa
       sections={[
         section('class', t('investments.colClass'), Layers, nameOfClass ?? itself),
         section('type', t('assets.type'), Tag, typeName),
-        section('wallet', t('stockMarket.colWallet'), Landmark, itself),
+        section('wallet', t('assets.wallet'), Landmark, itself),
         section('currency', t('assets.currency'), Coins, itself),
       ]}
       count={t('stockMarket.filteredCount', { shown: shownCount, total: positions.length })}

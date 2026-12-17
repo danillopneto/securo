@@ -115,3 +115,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [F0011](F0011-an-investments-report-by-class.md) | An investments report sorts every holding by class (this fork's own line) |
 | [F0012](F0012-payouts-are-a-record-of-their-own.md) | What investments pay is a record of its own, read from statements (this fork's own line) |
 | [F0013](F0013-what-each-holding-pays.md) | What each holding pays, from the market's dividends (this fork's own line) |
+| [F0014](F0014-profit-counts-payouts-beside-the-plain-one.md) | Profit with payouts stands beside the plain profit (this fork's own line) |

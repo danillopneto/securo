@@ -15,6 +15,7 @@ function position(id: string, over: Partial<StockPosition> = {}): StockPosition 
     day_change_pct: '1.00', price_date: null, quoted_at: '2026-12-15T19:30:00Z',
     is_saved_price: false, invested: '100.00', value: '120.00', profit: '20.00',
     profit_pct: '20.00', invested_primary: '100.00', value_primary: '120.00', value_usd: '24.00',
+    payouts: '0.00', payouts_primary: '0.00',
     ...over,
   }
 }
@@ -53,11 +54,12 @@ describe('amounts in dollars', () => {
 describe('stockTotals', () => {
   it('adds up the primary currency and takes the percentage of the cost', () => {
     const totals = stockTotals([
-      position('a'),
+      position('a', { payouts: '10.00', payouts_primary: '10.00' }),
       position('b', { invested_primary: '300.00', value_primary: '180.00', value_usd: '36.00' }),
     ])
     expect(totals).toEqual({
       invested: 400, value: 300, profit: -100, investedUsd: 80, valueUsd: 60, profitUsd: -20,
+      payouts: 10, withPayouts: -90, withPayoutsUsd: -18, withPayoutsPct: -22.5,
       profitPct: -25, upside: expect.closeTo(33.33, 2), partial: false,
     })
   })
@@ -67,6 +69,9 @@ describe('stockTotals', () => {
       position('a'), position('free', { invested_primary: null, value_primary: '50.00' }),
     ])
     expect(totals).toMatchObject({ value: 170, profit: 20, profitPct: 20, partial: true })
+    // Nor do its payouts count as a gain on a cost nobody knows.
+    const free = position('free', { invested_primary: null, payouts_primary: '9.00' })
+    expect(stockTotals([position('a'), free])).toMatchObject({ payouts: 9, withPayouts: 20 })
   })
 
   it('has no percentage with nothing invested', () => {

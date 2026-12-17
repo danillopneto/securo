@@ -9,7 +9,8 @@ function position(ticker: string, over: Partial<StockPosition> = {}): StockPosit
     wallet_name: 'XP', currency: 'BRL', units: '10', average_price: '10', price: '12',
     day_change_pct: null, price_date: null, quoted_at: null, is_saved_price: false,
     invested: '100.00', value: '120.00', profit: '20.00', profit_pct: '20.00',
-    invested_primary: '100.00', value_primary: '120.00', value_usd: '24.00', ...over,
+    invested_primary: '100.00', value_primary: '120.00', value_usd: '24.00',
+    payouts: '0.00', payouts_primary: '0.00', ...over,
   }
 }
 const worth = (ticker: string, value: number, invested: number | null = 100) => position(ticker, {
@@ -28,8 +29,8 @@ describe('groupStocks', () => {
     expect(currency).toBe('BRL')
     expect(partial).toBe(false)
     expect(groups).toEqual([
-      { key: 'etf', value: 450, invested: 500, profit: -50, profitPct: -10 },
-      { key: 'stock', value: 240, invested: 200, profit: 40, profitPct: 20 },
+      { key: 'etf', value: 450, invested: 500, profit: -50, profitPct: -10, payouts: 0 },
+      { key: 'stock', value: 240, invested: 200, profit: 40, profitPct: 20, payouts: 0 },
     ])
   })
 
@@ -48,7 +49,7 @@ describe('groupStocks', () => {
     const unpriced = position('C', { value: null, value_primary: null })
     const { groups, partial } = groupStocks([worth('A', 50, null), unpriced], 'asset', 'BRL')
     expect(partial).toBe(true)
-    expect(groups).toEqual([{ key: 'A', value: 50, invested: null, profit: null, profitPct: null }])
+    expect(groups).toEqual([{ key: 'A', value: 50, invested: null, profit: null, profitPct: null, payouts: null }])
   })
 })
 
@@ -95,6 +96,23 @@ describe('profitBars', () => {
     expect(zero).toBe(20)
     expect(bars[0]).toMatchObject({ start: 20, size: 80 })
     expect(bars[2]).toMatchObject({ start: 0, size: 20 })
+  })
+
+  it('adds what was paid when asked, which can turn a loss into a gain', () => {
+    const { groups } = groupStocks([
+      position('A', { value: '90', payouts: '25' }), position('B', { value: '110', payouts: '5' }),
+    ], 'asset', 'BRL')
+    const amounts = (unit: 'amount' | 'percent', measure: 'profit' | 'withPayouts') =>
+      profitBars(groups, unit, measure).bars.map(({ key, amount }) => [key, amount])
+    expect(amounts('amount', 'profit')).toEqual([['B', 10], ['A', -10]])
+    expect(amounts('amount', 'withPayouts')).toEqual([['A', 15], ['B', 15]])
+    expect(amounts('percent', 'withPayouts')).toEqual([['A', 15], ['B', 15]])
+  })
+
+  it('says so when a payout has no exchange rate', () => {
+    const { groups, partial } = groupStocks([position('A', { payouts: null })], 'asset', 'BRL')
+    expect(partial).toBe(true)
+    expect(groups).toMatchObject([{ profit: 20, payouts: 0 }])
   })
 
   it('orders by the percentage when asked', () => {

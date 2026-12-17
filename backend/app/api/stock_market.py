@@ -9,6 +9,7 @@ from app.core.workspace_context import WorkspaceContext, current_workspace
 from app.schemas.stock_market import StockMarketRead
 from app.services import stock_market_service
 from app.services.module_service import ModuleId
+from app.services.payout_totals_service import add_payouts
 
 router = APIRouter(
     prefix="/api/stock-market",
@@ -26,6 +27,8 @@ async def get_stock_market(
 
     Asks Yahoo Finance only for quotes the instance has not read in the last
     15 minutes, and writes nothing to the holdings."""
-    return await stock_market_service.get_stock_market(
+    read = await stock_market_service.get_stock_market(
         session, ctx.workspace.id, ctx.user.primary_currency
     )
+    await add_payouts(session, ctx.id, ctx.user.primary_currency, read.positions)
+    return read

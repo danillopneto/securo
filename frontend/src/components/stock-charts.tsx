@@ -8,7 +8,7 @@ import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { formatCurrency, ltrAmount } from '@/lib/format'
 import {
   allocationSlices, groupStocks, profitBars, SLICE_COLORS, sliceSlots,
-  type ProfitUnit, type StockChartView, type StockGroupKey,
+  type ProfitMeasure, type ProfitUnit, type StockChartView, type StockGroupKey,
 } from '@/lib/stock-charts'
 import { formatPercent, toneOf, type HoldingLike } from '@/lib/stock-market'
 import { cn } from '@/lib/utils'
@@ -67,7 +67,9 @@ export default function StockCharts({ positions, shown, primary, view, onViewCha
   const slots = useMemo(
     () => sliceSlots(groupStocks(positions, view.group, primary).groups, slices),
     [positions, view.group, primary, slices])
-  const { bars, zero } = useMemo(() => profitBars(groups, view.unit), [groups, view.unit])
+  const { bars, zero } = useMemo(() => profitBars(groups, view.unit, view.measure), [groups, view.unit, view.measure])
+  // With nothing recorded, both measures would draw the same bars.
+  const hasPayouts = groups.some((group) => !!group.payouts)
 
   // The row under the pointer, whose slice stands out: with many, some colours are close.
   const [pointed, setPointed] = useState<string | null>(null)
@@ -94,7 +96,7 @@ export default function StockCharts({ positions, shown, primary, view, onViewCha
   const groupings: { value: StockGroupKey; name: string }[] = [
     ...(nameOfClass ? [{ value: 'class' as const, name: t('investments.colClass') }] : []),
     { value: 'type', name: t('assets.type') },
-    { value: 'wallet', name: t('stockMarket.colWallet') },
+    { value: 'wallet', name: t('assets.wallet') },
     { value: 'asset', name: t('assets.colAsset') },
   ]
   // A bond's year is at the end of its name, so names longer than a ticker get room.
@@ -192,12 +194,25 @@ export default function StockCharts({ positions, shown, primary, view, onViewCha
         <section aria-labelledby={profitId} className="min-w-0 rounded-xl border border-border bg-card p-4 shadow-sm">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 id={profitId} className="text-sm font-semibold">{t('stockMarket.profitAndLoss')}</h2>
-            <Choice<ProfitUnit>
-              label={t('stockMarket.profitUnit')}
-              value={view.unit}
-              onChange={(unit) => onViewChange({ ...view, unit })}
-              options={[{ value: 'amount', name: currency }, { value: 'percent', name: '%' }]}
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              {hasPayouts && (
+                <Choice<ProfitMeasure>
+                  label={t('stockMarket.colProfit')}
+                  value={view.measure}
+                  onChange={(measure) => onViewChange({ ...view, measure })}
+                  options={[
+                    { value: 'profit', name: t('stockMarket.colProfit') },
+                    { value: 'withPayouts', name: t('stockMarket.withPayouts') },
+                  ]}
+                />
+              )}
+              <Choice<ProfitUnit>
+                label={t('stockMarket.profitUnit')}
+                value={view.unit}
+                onChange={(unit) => onViewChange({ ...view, unit })}
+                options={[{ value: 'amount', name: currency }, { value: 'percent', name: '%' }]}
+              />
+            </div>
           </div>
           {bars.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">{t('stockMarket.noChartData')}</p>
@@ -212,6 +227,11 @@ export default function StockCharts({ positions, shown, primary, view, onViewCha
                       <span>{t('stockMarket.colValue')}</span><span className="text-end">{money(bar.value)}</span>
                       <span>{t('stockMarket.colProfit')}</span>
                       <span className="text-end">{money(bar.profit)} ({formatPercent(bar.profitPct, locale)})</span>
+                      {hasPayouts && (
+                        <>
+                          <span>{t('payouts.title')}</span><span className="text-end">{money(bar.payouts)}</span>
+                        </>
+                      )}
                     </span>
                   )}>
                     <div
@@ -239,7 +259,7 @@ export default function StockCharts({ positions, shown, primary, view, onViewCha
                         />
                       </span>
                       <span className={cn('whitespace-nowrap text-end font-medium tabular-nums', toneOf(bar.amount))}>
-                        {view.unit === 'amount' ? money(bar.profit) : formatPercent(bar.profitPct, locale)}
+                        {view.unit === 'amount' ? money(bar.amount) : formatPercent(bar.amount, locale)}
                       </span>
                     </div>
                   </Hint>

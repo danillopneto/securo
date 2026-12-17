@@ -43,6 +43,9 @@ class StockPosition(BaseModel):
     invested_primary: Optional[Decimal] = None
     value_primary: Optional[Decimal] = None
     value_usd: Optional[Decimal] = None
+    # What it has paid so far, as recorded in payouts (ADR F0014). Set by the routes.
+    payouts: Optional[Decimal] = None
+    payouts_primary: Optional[Decimal] = None
 
 
 class StockMarketRead(BaseModel):

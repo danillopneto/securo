@@ -21,7 +21,7 @@ export function InvestmentsReport() {
   const { t } = useTranslation()
   const { activeWalletIds } = useCollectionFilter()
   const [chosenFilter, setFilter] = useState<StockFilter>(NO_STOCK_FILTER)
-  const [view, setView] = useState<StockChartView>({ group: 'class', unit: 'amount' })
+  const [view, setView] = useState<StockChartView>({ group: 'class', unit: 'amount', measure: 'profit' })
 
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ['investments'],
@@ -83,7 +83,7 @@ export function InvestmentsReport() {
             typeName={typeName}
             nameOfClass={nameOfClass}
           />
-          <p className="mt-2 text-xs text-muted-foreground">{t('investments.profitNote')}</p>
+          <p className="mt-2 text-xs text-muted-foreground">{t(view.measure === 'profit' ? 'investments.profitNote' : 'stockMarket.withPayoutsHint')}</p>
         </Suspense>
       )}
     </div>

@@ -35,6 +35,7 @@ const SUZB3 = {
   quoted_at: '2026-12-15T19:38:00Z', is_saved_price: false, invested: '20152.00',
   value: '19428.00', profit: '-724.00', profit_pct: '-3.59', invested_primary: '20152.00',
   value_primary: '19428.00', value_usd: '3364.09',
+  payouts: '0.00', payouts_primary: '0.00',
 }
 const AAPL = {
   ...SUZB3, asset_id: 'aapl', name: 'Apple', ticker: 'AAPL', group_id: 'avenue', wallet_name: 'Avenue',
@@ -63,7 +64,7 @@ describe('Stock market page', () => {
     expect(client.get).toHaveBeenCalledWith('/stock-market')
     expect(within(row).getByText('XP')).toBeVisible()
     expect(within(row).getByText('-2.37%')).toBeVisible()
-    expect(within(row).getByText('-3.59%')).toBeVisible()
+    expect(within(row).getAllByText('-3.59%')[0]).toBeVisible()
     expect(within(await rowOf('AAPL')).getByText('+1.25%')).toBeVisible()
 
     const footer = screen.getByText(t('stockMarket.total')).closest('tr') as HTMLElement
@@ -91,7 +92,7 @@ describe('Stock market page', () => {
     await user.click(screen.getByRole('menuitemcheckbox', { name: t('assets.typeEtf') }))
     // The filter says what it holds.
     expect(screen.getByRole('menuitem', { name: new RegExp(`${t('assets.type')}.*${t('assets.typeStock')}`) })).toBeVisible()
-    await user.click(screen.getByRole('menuitem', { name: t('stockMarket.colWallet') }))
+    await user.click(screen.getByRole('menuitem', { name: t('assets.wallet') }))
     await user.click(await screen.findByRole('menuitemcheckbox', { name: 'XP' }))
     await user.keyboard('{Escape}')
     expect(screen.queryByText('AAPL')).not.toBeInTheDocument()
@@ -157,7 +158,7 @@ describe('Stock market page', () => {
     await rowOf('SUZB3')
 
     await user.click(screen.getByRole('button', { name: t('stockMarket.filters') }))
-    await user.click(await screen.findByRole('menuitem', { name: t('stockMarket.colWallet') }))
+    await user.click(await screen.findByRole('menuitem', { name: t('assets.wallet') }))
     expect(screen.queryByRole('menuitem', { name: t('assets.currency') })).not.toBeInTheDocument()
     await user.click(screen.getByRole('menuitemcheckbox', { name: 'Avenue' }))
     expect(screen.queryByText('SUZB3')).not.toBeInTheDocument()
@@ -182,21 +183,53 @@ describe('Stock market page', () => {
     expect(screen.getByText(t('stockMarket.noMatch'))).toBeVisible()
   })
 
-  it('shows every amount in the primary currency with dollars under it', async () => {
+  it('shows each holding in its own currency, another one converted under it, and dollars in the totals', async () => {
     renderWithProviders(<StockMarketPage />)
 
     const foreign = await rowOf('AAPL')
-    for (const amounts of ['R$8,662.65$1,500.00', 'R$11,550.20$2,000.00', 'R$2,887.55$500.00']) {
+    for (const amounts of ['$1,500.00R$8,662.65', '$2,000.00R$11,550.20', '$500.00R$2,887.55+33.33%']) {
       expect(foreign).toHaveTextContent(amounts)
     }
     const local = await rowOf('SUZB3')
-    for (const amounts of ['R$20,152.00$3,489.46', 'R$19,428.00$3,364.09', '-R$724.00-$125.37']) {
-      expect(local).toHaveTextContent(amounts)
-    }
+    expect(local).toHaveTextContent('R$20,152.00R$19,428.00-R$724.00-3.59%')
+    expect(local.textContent).not.toMatch(/(^|[^R])\$/)
     const footer = screen.getByText(t('stockMarket.total')).closest('tr') as HTMLElement
-    for (const amounts of ['R$28,814.65$4,989.46', 'R$30,978.20$5,364.09', 'R$2,163.55$374.63']) {
+    for (const amounts of ['R$28,814.65$4,989.46', 'R$30,978.20$5,364.09', 'R$2,163.55$374.63+7.51%']) {
       expect(footer).toHaveTextContent(amounts)
     }
+  })
+
+  it('adjusts the profit and the average price by what a holding paid', async () => {
+    answer([
+      { ...SUZB3, payouts: '1000.00', payouts_primary: '1000.00' },
+      { ...AAPL, payouts: '20.00', payouts_primary: '100.00' },
+      { ...SUZB3, asset_id: 'vale', ticker: 'VALE3.SA' },
+    ])
+    const { user } = renderWithProviders(<StockMarketPage />)
+
+    const cells = async (ticker: string) =>
+      within(await rowOf(ticker)).getAllByRole('cell').map((cell) => cell.textContent).filter((_, i) => i === 4 || i === 9)
+    const price = (now: string, average: string, adjusted?: string) =>
+      now + t('stockMarket.averageLine', { price: average })
+        + (adjusted ? t('stockMarket.adjustedLine', { price: adjusted }) : '')
+    const paid = (amount: string) => t('stockMarket.payoutsLine', { amount })
+    expect(await cells('SUZB3')).toEqual([price('R$48.57', 'R$50.38', 'R$47.88'), `R$276.00+1.37%${paid('R$1,000.00')}`])
+    // Converted at the rate of the day it was paid, not today's.
+    expect(await cells('AAPL')).toEqual([price('$200.00', '$150.00', '$148.00'), `$520.00R$2,987.55+34.67%${paid('$20.00')}`])
+    expect(await cells('VALE3')).toEqual([price('R$48.57', 'R$50.38'), '—'])
+    const footer = screen.getByText(t('stockMarket.total')).closest('tr') as HTMLElement
+    expect(footer).toHaveTextContent(`R$2,539.55$442.43+5.19%${paid('R$1,100.00')}`)
+
+    await user.click(screen.getByRole('button', { name: t('stockMarket.withPayouts') }))
+    expect(screen.getAllByText(/^(SUZB3|AAPL|VALE3)$/).map((el) => el.textContent)).toEqual(['AAPL', 'SUZB3', 'VALE3'])
+
+    await openCharts(user)
+    await user.click(screen.getByRole('button', { name: t('assets.colAsset') }))
+    await user.click(screen.getByRole('button', { name: t('stockMarket.withPayouts') }))
+    const profit = screen.getByRole('list', { name: t('stockMarket.profitAndLoss') })
+    expect(within(profit).getAllByRole('listitem').map((row) => row.textContent)).toEqual([
+      'AAPLR$2,987.55', 'SUZB3R$276.00', 'VALE3-R$724.00',
+    ])
   })
 
   it('says how far a holding at a loss has to rise, and nothing for one in profit', async () => {

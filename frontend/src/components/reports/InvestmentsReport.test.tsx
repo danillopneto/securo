@@ -21,7 +21,8 @@ vi.mock('@/contexts/collection-filter-context', () => ({ useCollectionFilter: ()
 
 const holding = (name: string, asset_class: string, type: string, value: string, invested: string | null, over = {}) => ({
   asset_id: `${name}-${value}`, name, ticker: null, asset_class, type, group_id: 'inter', wallet_name: 'Inter',
-  currency: 'BRL', invested, value, invested_primary: invested, value_primary: value, ...over,
+  currency: 'BRL', invested, value, invested_primary: invested, value_primary: value,
+  payouts: '0.00', payouts_primary: '0.00', ...over,
 })
 const answer = (positions: unknown[]) => client.get.mockResolvedValue({ data: { primary_currency: 'BRL', positions } })
 const shares = () => screen.findByRole('table', { name: t('stockMarket.allocation') })
@@ -58,6 +59,24 @@ describe('the investments report', () => {
     expect(within(profit).getAllByRole('listitem')).toHaveLength(2)
     expect(profit).toHaveTextContent('R$110.00')
     expect(screen.getByText(t('investments.profitNote'))).toBeVisible()
+  })
+
+  it('adds what each one paid to the profit when asked', async () => {
+    const first = renderWithProviders(<InvestmentsReport />)
+    await shares()
+    // Nothing recorded, nothing to choose.
+    expect(screen.queryByRole('button', { name: t('stockMarket.withPayouts') })).not.toBeInTheDocument()
+    first.unmount()
+
+    answer([holding('Fund', 'reit', 'reit', '90.00', '100.00', { payouts: '30.00', payouts_primary: '30.00' })])
+    const { user } = renderWithProviders(<InvestmentsReport />)
+    await shares()
+    const profit = screen.getByRole('list', { name: t('stockMarket.profitAndLoss') })
+    expect(profit).toHaveTextContent('-R$10.00')
+    await user.click(screen.getByRole('button', { name: t('stockMarket.withPayouts') }))
+    expect(profit).toHaveTextContent('R$20.00')
+    expect(screen.getByText(t('stockMarket.withPayoutsHint'))).toBeVisible()
+    expect(screen.queryByText(t('investments.profitNote'))).not.toBeInTheDocument()
   })
 
   it('groups by type and asset, adding up one title held twice', async () => {

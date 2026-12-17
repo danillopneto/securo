@@ -32,12 +32,16 @@ export interface StockPosition {
   invested_primary: string | null
   value_primary: string | null
   value_usd: string | null
+  /** What it has paid so far (ADR F0014): "0.00" when nothing is recorded, null with no exchange rate. */
+  payouts?: string | null
+  payouts_primary?: string | null
 }
 
 /** What the filters and the charts read of a holding. The investments report
  * (ADR F0011) shares both, with holdings that have no ticker and have a class. */
 export type HoldingLike = Pick<StockPosition,
   'name' | 'type' | 'wallet_name' | 'currency' | 'invested' | 'value' | 'invested_primary' | 'value_primary'
+  | 'payouts' | 'payouts_primary'
 > & { ticker: string | null; asset_class?: string }
 
 export interface StockMarket {
@@ -79,6 +83,11 @@ export interface StockTotals {
   valueUsd: number
   profitUsd: number
   profitPct: number | null
+  payouts: number
+  /** Profit plus payouts of the holdings with a known cost. */
+  withPayouts: number
+  withPayoutsUsd: number
+  withPayoutsPct: number | null
   upside: number | null
   /** Some holding has no cost, price or exchange rate and is missing from a sum. */
   partial: boolean
@@ -107,6 +116,40 @@ export function profitInUsd(position: StockPosition): number | null {
   return invested == null || usd == null ? null : usd - invested
 }
 
+/** The average price less what the holding paid per unit held today, in its own
+ * currency; null when it paid nothing. Below zero, it has paid back its cost. */
+export function adjustedAveragePrice(position: StockPosition): number | null {
+  const average = toNumber(position.average_price)
+  const payouts = toNumber(position.payouts)
+  const units = Number(position.units)
+  return average == null || !payouts || !units ? null : average - payouts / units
+}
+
+/** Profit and payouts together, in the primary currency. */
+export function withPayoutsInPrimary(position: StockPosition): number | null {
+  const profit = profitInPrimary(position)
+  const payouts = toNumber(position.payouts_primary)
+  return profit == null || payouts == null ? null : profit + payouts
+}
+
+/** Profit and payouts together in dollars, at today's exchange rate. */
+export function withPayoutsInUsd(position: StockPosition): number | null {
+  const profit = profitInUsd(position)
+  const payouts = toNumber(position.payouts)
+  if (profit == null || payouts == null) return null
+  if (position.currency === 'USD') return profit + payouts
+  const value = toNumber(position.value)
+  return value ? profit + payouts * (Number(position.value_usd) / value) : null
+}
+
+/** Profit and payouts together, in percent of the cost. */
+export function withPayoutsPct(position: StockPosition): number | null {
+  const invested = toNumber(position.invested)
+  const profit = toNumber(position.profit)
+  const payouts = toNumber(position.payouts)
+  return !invested || profit == null || payouts == null ? null : ((profit + payouts) / invested) * 100
+}
+
 /** How far the price has to rise to be worth the cost again, in percent of
  * today's price; null when it already is. A 50% fall takes a 100% rise. */
 export function upsideToCost(invested: number | null, value: number | null): number | null {
@@ -115,7 +158,10 @@ export function upsideToCost(invested: number | null, value: number | null): num
 
 /** Sums in the primary currency. Profit only counts holdings with a known cost. */
 export function stockTotals(positions: StockPosition[]): StockTotals {
-  const totals = { invested: 0, value: 0, profit: 0, investedUsd: 0, valueUsd: 0, profitUsd: 0, partial: false }
+  const totals = {
+    invested: 0, value: 0, profit: 0, investedUsd: 0, valueUsd: 0, profitUsd: 0,
+    payouts: 0, withPayouts: 0, withPayoutsUsd: 0, partial: false,
+  }
   let cost = 0
   for (const position of positions) {
     const invested = toNumber(position.invested_primary)
@@ -127,15 +173,21 @@ export function stockTotals(positions: StockPosition[]): StockTotals {
     totals.valueUsd += usd ?? 0
     totals.investedUsd += investedInUsd(position) ?? 0
     totals.profitUsd += profitInUsd(position) ?? 0
+    const payouts = toNumber(position.payouts_primary)
+    if (payouts == null) totals.partial = true
+    totals.payouts += payouts ?? 0
     const profit = profitInPrimary(position)
     if (invested != null && profit != null) {
       totals.profit += profit
+      totals.withPayouts += profit + (payouts ?? 0)
+      totals.withPayoutsUsd += withPayoutsInUsd(position) ?? profitInUsd(position) ?? 0
       cost += invested
     }
   }
   return {
     ...totals,
     profitPct: cost > 0 ? (totals.profit / cost) * 100 : null,
+    withPayoutsPct: cost > 0 ? (totals.withPayouts / cost) * 100 : null,
     upside: upsideToCost(cost, cost + totals.profit),
   }
 }
@@ -154,7 +206,7 @@ export function isStockFiltering(filter: StockFilter): boolean {
   return !!filter.search.trim() || FILTER_KEYS.some((key) => filter[key].length > 0)
 }
 
-/** The values a filter can take, each once. A broker is its wallet's name, so
+/** The values a filter can take, each once. A wallet goes by its name, so
  * two wallets of one name are one choice. */
 export function stockFilterOptions(positions: HoldingLike[], key: StockFilterKey): string[] {
   const values = positions.map((position) => position[FILTER_FIELDS[key]])
@@ -197,7 +249,7 @@ export function oldestQuote(positions: StockPosition[]): string | null {
 
 export type StockSortKey =
   | 'asset' | 'type' | 'wallet' | 'units' | 'price' | 'dayChange'
-  | 'invested' | 'value' | 'profit' | 'profitPct' | 'upside'
+  | 'invested' | 'value' | 'profit' | 'withPayouts' | 'upside'
 export type StockSort = { key: StockSortKey; direction: 'asc' | 'desc' } | null
 
 /** First direction, the opposite, then the order of the assets page. */
@@ -227,7 +279,8 @@ function sortValue(
     case 'invested': return toNumber(position.invested_primary)
     case 'value': return primary
     case 'profit': return profitInPrimary(position)
-    case 'profitPct': return toNumber(position.profit_pct)
+    // The column is empty for a holding that paid nothing.
+    case 'withPayouts': return toNumber(position.payouts) ? withPayoutsInPrimary(position) : null
     case 'upside': return upsideToCost(toNumber(position.invested), toNumber(position.value))
   }
 }

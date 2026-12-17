@@ -22,9 +22,9 @@ import { assetTypeKey } from '@/lib/asset-types'
 import { formatCurrency, formatUnits, ltrAmount } from '@/lib/format'
 import type { StockChartView } from '@/lib/stock-charts'
 import {
-  changeSincePurchase, currentStockFilter, displayTicker, fetchStockMarket, filterStocks, formatPercent,
-  investedInUsd,
-  nextStockSort, NO_STOCK_FILTER, oldestQuote, profitInPrimary, profitInUsd, sortStocks, stockTotals, toneOf, toNumber, upsideToCost,
+  adjustedAveragePrice, changeSincePurchase, currentStockFilter, displayTicker, fetchStockMarket, filterStocks, formatPercent,
+  nextStockSort, NO_STOCK_FILTER, oldestQuote, profitInPrimary, sortStocks, stockTotals, toneOf, toNumber, upsideToCost,
+  withPayoutsInPrimary, withPayoutsPct,
   type StockFilter, type StockPosition, type StockSort, type StockSortKey,
 } from '@/lib/stock-market'
 import { cn } from '@/lib/utils'
@@ -61,7 +61,7 @@ export default function StockMarketPage() {
   const { activeWalletIds } = useCollectionFilter()
   const [sort, setSort] = useState<StockSort>(null)
   const [chosenFilter, setFilter] = useState<StockFilter>(NO_STOCK_FILTER)
-  const [chartView, setChartView] = useState<StockChartView>({ group: 'type', unit: 'amount' })
+  const [chartView, setChartView] = useState<StockChartView>({ group: 'type', unit: 'amount', measure: 'profit' })
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
   const { data, isPending, isError, refetch } = useQuery({
@@ -94,14 +94,14 @@ export default function StockMarketPage() {
   const columns: { key: StockSortKey; label: string; text?: boolean; hint?: string }[] = [
     { key: 'asset', label: t('assets.colAsset'), text: true },
     { key: 'type', label: t('assets.type'), text: true },
-    { key: 'wallet', label: t('stockMarket.colWallet'), text: true },
+    { key: 'wallet', label: t('assets.wallet'), text: true },
     { key: 'units', label: t('assets.colQuantity') },
-    { key: 'price', label: t('stockMarket.colPrice') },
+    { key: 'price', label: t('stockMarket.colPrice'), hint: t('stockMarket.adjustedPriceHint') },
     { key: 'dayChange', label: t('stockMarket.colDayChange') },
     { key: 'invested', label: t('assets.colInvested') },
     { key: 'value', label: t('stockMarket.colValue') },
     { key: 'profit', label: t('stockMarket.colProfit') },
-    { key: 'profitPct', label: t('stockMarket.colProfitPct') },
+    { key: 'withPayouts', label: t('stockMarket.withPayouts'), hint: t('stockMarket.withPayoutsHint') },
     { key: 'upside', label: t('stockMarket.colUpside'), hint: t('stockMarket.upsideHint') },
   ]
 
@@ -194,7 +194,6 @@ export default function StockMarketPage() {
                         key={position.asset_id}
                         position={position}
                         primary={primary}
-                        showUsd={showUsd}
                         columnCount={columns.length}
                         expanded={expandedId === position.asset_id}
                         onToggle={() => setExpandedId(expandedId === position.asset_id ? null : position.asset_id)}
@@ -221,10 +220,17 @@ export default function StockMarketPage() {
                         <Amounts
                           first={money(hasCost ? totals.profit : null, primary)}
                           second={showUsd && hasCost && money(totals.profitUsd, 'USD')}
-                          toned
+                          percent={hasCost && formatPercent(totals.profitPct, locale)}
                         />
                       </TableCell>
-                      <TableCell className={cn('text-end', toneOf(totals.profitPct))}>{formatPercent(totals.profitPct, locale)}</TableCell>
+                      <TableCell className={cn('text-end', toneOf(totals.payouts ? totals.withPayoutsPct : null))}>
+                        <Amounts
+                          first={money(hasCost && totals.payouts ? totals.withPayouts : null, primary)}
+                          second={showUsd && hasCost && !!totals.payouts && money(totals.withPayoutsUsd, 'USD')}
+                          percent={hasCost && !!totals.payouts && formatPercent(totals.withPayoutsPct, locale)}
+                          payouts={!!totals.payouts && money(totals.payouts, primary)}
+                        />
+                      </TableCell>
                       <TableCell className="pe-4 text-end">{formatPercent(totals.upside, locale)}</TableCell>
                     </TableRow>
                   </TableFooter>
@@ -257,29 +263,32 @@ export default function StockMarketPage() {
   )
 }
 
-/** An amount with the same one in the other currency under it. */
-function Amounts({ first, second, toned }: {
+/** An amount with the same one in the other currency in grey under it, then
+ * what a profit adds: its percentage of the cost, and what was paid in it. */
+function Amounts({ first, second, percent, payouts }: {
   first: string
   second: string | false | null
-  /** The second line keeps the colour of a gain or a loss. */
-  toned?: boolean
+  percent?: string | false
+  payouts?: string | false
 }) {
+  const { t } = useTranslation()
+  const line = 'block text-[11px] font-normal'
   return (
     <>
       {first}
-      {second && (
-        <span className={cn('block text-[11px] font-normal', !toned && 'text-muted-foreground')}>{second}</span>
-      )}
+      {second && <span className={cn(line, 'text-muted-foreground')}>{second}</span>}
+      {percent && <span className={line}>{percent}</span>}
+      {/* What was paid is a gain even under a loss. */}
+      {payouts && <span className={cn(line, toneOf(1))}>{t('stockMarket.payoutsLine', { amount: payouts })}</span>}
     </>
   )
 }
 
 function StockRow({
-  position, primary, showUsd, columnCount, expanded, onToggle, locale, dateLocale, money, mask,
+  position, primary, columnCount, expanded, onToggle, locale, dateLocale, money, mask,
 }: {
   position: StockPosition
   primary: string
-  showUsd: boolean
   columnCount: number
   expanded: boolean
   onToggle: () => void
@@ -296,15 +305,20 @@ function StockRow({
   const Chevron = expanded ? ChevronDown : ChevronRight
   const foreign = position.currency !== primary
   // Without an exchange rate there is only the holding's own currency to show.
+  // Each holding reads in its own currency, as on the assets page; one in
+  // another currency than the primary is converted under it.
   const converted = !foreign || position.value == null || position.value_primary != null
-  const amounts = (own: string | null, inPrimary: string | number | null, inUsd: string | number | null) => {
-    if (!converted) return { first: money(own, position.currency), second: null }
-    const first = money(foreign ? inPrimary : own, primary)
-    if (own == null) return { first, second: null }
-    if (showUsd) return { first, second: inUsd != null && money(inUsd, 'USD') }
-    return { first, second: foreign && money(own, position.currency) }
-  }
-  const worth = amounts(position.value, position.value_primary, position.value_usd)
+  const amounts = (own: string | number | null, inPrimary: string | number | null) => ({
+    first: money(own, position.currency),
+    second: foreign && converted && own != null && inPrimary != null && money(inPrimary, primary),
+  })
+  const payouts = toNumber(position.payouts)
+  // With nothing paid it would repeat the profit beside it.
+  const withPayouts = profit == null || !payouts ? null : profit + payouts
+  const earnedPct = withPayouts == null ? null : withPayoutsPct(position)
+  const profitPct = toNumber(position.profit_pct)
+  const adjustedPrice = adjustedAveragePrice(position)
+  const worth = amounts(position.value, position.value_primary)
 
   return (
     <Fragment>
@@ -344,18 +358,32 @@ function StockRow({
           <span className="block text-[11px] text-muted-foreground">
             {t('stockMarket.averageLine', { price: money(position.average_price, position.currency) })}
           </span>
+          {adjustedPrice != null && (
+            <span className="block text-[11px] text-muted-foreground">
+              {t('stockMarket.adjustedLine', { price: money(adjustedPrice, position.currency) })}
+            </span>
+          )}
         </TableCell>
         <TableCell className={cn('text-end font-medium', toneOf(dayChange))}>{formatPercent(dayChange, locale)}</TableCell>
         <TableCell className="text-end">
-          <Amounts {...amounts(position.invested, position.invested_primary, investedInUsd(position))} />
+          <Amounts {...amounts(position.invested, position.invested_primary)} />
         </TableCell>
         <TableCell className="text-end font-semibold">
           <Amounts {...worth} second={converted ? worth.second : t('assets.noFxRate')} />
         </TableCell>
         <TableCell className={cn('text-end', toneOf(profit))}>
-          <Amounts {...amounts(position.profit, profitInPrimary(position), profitInUsd(position))} toned />
+          <Amounts
+            {...amounts(position.profit, profitInPrimary(position))}
+            percent={profitPct != null && formatPercent(profitPct, locale)}
+          />
         </TableCell>
-        <TableCell className={cn('text-end', toneOf(profit))}>{formatPercent(toNumber(position.profit_pct), locale)}</TableCell>
+        <TableCell className={cn('text-end', toneOf(withPayouts))}>
+          <Amounts
+            {...amounts(withPayouts, withPayoutsInPrimary(position))}
+            percent={earnedPct != null && formatPercent(earnedPct, locale)}
+            payouts={!!payouts && money(payouts, position.currency)}
+          />
+        </TableCell>
         <TableCell className="pe-4 text-end">
           {formatPercent(upsideToCost(toNumber(position.invested), toNumber(position.value)), locale)}
         </TableCell>

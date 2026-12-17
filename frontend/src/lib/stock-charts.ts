@@ -4,7 +4,9 @@ import { displayTicker, toNumber, type HoldingLike } from '@/lib/stock-market'
 
 export type StockGroupKey = 'class' | 'type' | 'wallet' | 'asset'
 export type ProfitUnit = 'amount' | 'percent'
-export interface StockChartView { group: StockGroupKey; unit: ProfitUnit }
+/** Profit alone, or with what the holdings paid (ADR F0014). */
+export type ProfitMeasure = 'profit' | 'withPayouts'
+export interface StockChartView { group: StockGroupKey; unit: ProfitUnit; measure: ProfitMeasure }
 
 /**
  * One colour per slice, largest first: the theme's series colours, reordered,
@@ -33,6 +35,8 @@ export interface StockGroup {
   invested: number | null
   profit: number | null
   profitPct: number | null
+  /** What the holdings with a known cost paid; null when none has one. */
+  payouts: number | null
 }
 
 export interface StockGroups {
@@ -59,31 +63,34 @@ function groupKey(position: HoldingLike, by: StockGroupKey): string {
 /** One asset held at two brokers is one group by asset; with no ticker, the name says which it is. */
 export function groupStocks(positions: HoldingLike[], by: StockGroupKey, primary: string): StockGroups {
   const currency = chartCurrency(positions, primary)
-  const sums = new Map<string, { value: number; invested: number; profit: number; costs: number }>()
+  const sums = new Map<string, { value: number; invested: number; profit: number; payouts: number; costs: number }>()
   let partial = false
   for (const position of positions) {
     const own = position.currency === currency
     const value = toNumber(own ? position.value : position.value_primary)
     const invested = toNumber(own ? position.invested : position.invested_primary)
-    if (value == null || invested == null) partial = true
+    const payouts = toNumber(own ? position.payouts : position.payouts_primary)
+    if (value == null || invested == null || payouts == null) partial = true
     // With no value there is nothing to draw, and its cost alone would read as a loss.
     if (value == null) continue
     const key = groupKey(position, by)
-    const sum = sums.get(key) ?? { value: 0, invested: 0, profit: 0, costs: 0 }
+    const sum = sums.get(key) ?? { value: 0, invested: 0, profit: 0, payouts: 0, costs: 0 }
     sum.value += value
     if (invested != null) {
       sum.invested += invested
       sum.profit += value - invested
+      sum.payouts += payouts ?? 0
       sum.costs += 1
     }
     sums.set(key, sum)
   }
-  const groups = [...sums].map(([key, { value, invested, profit, costs }]) => ({
+  const groups = [...sums].map(([key, { value, invested, profit, payouts, costs }]) => ({
     key,
     value,
     invested: costs > 0 ? invested : null,
     profit: costs > 0 ? profit : null,
     profitPct: invested > 0 ? (profit / invested) * 100 : null,
+    payouts: costs > 0 ? payouts : null,
   }))
   return { currency, groups: groups.sort((a, b) => b.value - a.value || a.key.localeCompare(b.key)), partial }
 }
@@ -125,6 +132,14 @@ export function sliceSlots(all: { key: string }[], slices: { key: string }[]): M
   return slots
 }
 
+function earned(group: StockGroup, unit: ProfitUnit, measure: ProfitMeasure): number | null {
+  if (measure === 'profit') return unit === 'amount' ? group.profit : group.profitPct
+  if (group.profit == null) return null
+  const amount = group.profit + (group.payouts ?? 0)
+  if (unit === 'amount') return amount
+  return group.invested ? (amount / group.invested) * 100 : null
+}
+
 export interface ProfitBar extends StockGroup {
   amount: number
   /** Where the bar starts and how long it is, in percent of the track. */
@@ -133,9 +148,9 @@ export interface ProfitBar extends StockGroup {
 }
 
 /** Biggest gain to biggest loss, on one scale that always holds zero. */
-export function profitBars(groups: StockGroup[], unit: ProfitUnit): { bars: ProfitBar[]; zero: number } {
+export function profitBars(groups: StockGroup[], unit: ProfitUnit, measure: ProfitMeasure = 'profit'): { bars: ProfitBar[]; zero: number } {
   const rows = groups
-    .map((group) => ({ ...group, amount: unit === 'amount' ? group.profit : group.profitPct }))
+    .map((group) => ({ ...group, amount: earned(group, unit, measure) }))
     .filter((row): row is StockGroup & { amount: number } => row.amount != null)
     .sort((a, b) => b.amount - a.amount || a.key.localeCompare(b.key))
   const low = Math.min(0, ...rows.map((row) => row.amount))

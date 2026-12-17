@@ -104,16 +104,22 @@ def test_a_credit_bonds_bank_is_its_distributor_not_its_issuer(subtype):
     assert (terms.subtype, terms.code, terms.debtor) == (subtype.lower(), "CMIN22", None)
 
 
+def _terms(metadata: dict, entered_debtor: str | None = None) -> FixedIncomeTermsRead:
+    terms = terms_from_metadata(metadata, entered_debtor)
+    assert terms is not None
+    return terms
+
+
 def test_the_debtor_is_the_typed_one_else_the_banks():
     sent = _DEBENTURE | {"debtor": "  CSN   MINERACAO S.A. "}
-    assert terms_from_metadata(sent).debtor == "CSN MINERACAO S.A."
-    assert terms_from_metadata(sent, "CSN Mineração").debtor == "CSN Mineração"
-    assert terms_from_metadata(_DEBENTURE, "CSN Mineração").debtor == "CSN Mineração"
-    assert terms_from_metadata(sent, "   ").debtor == "CSN MINERACAO S.A."
+    assert _terms(sent).debtor == "CSN MINERACAO S.A."
+    assert _terms(sent, "CSN Mineração").debtor == "CSN Mineração"
+    assert _terms(_DEBENTURE, "CSN Mineração").debtor == "CSN Mineração"
+    assert _terms(sent, "   ").debtor == "CSN MINERACAO S.A."
 
 
 def test_a_bank_bond_keeps_its_issuer_and_takes_no_debtor():
-    terms = terms_from_metadata(_meta(issuer="BANCO C6 S.A.", debtor="X", code="CDB123"), "Y")
+    terms = _terms(_meta(issuer="BANCO C6 S.A.", debtor="X", code="CDB123"), "Y")
     assert (terms.issuer, terms.distributor, terms.debtor, terms.code) == (
         "BANCO C6 S.A.", None, None, "CDB123"
     )

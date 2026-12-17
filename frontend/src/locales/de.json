@@ -2811,7 +2811,11 @@
     "termsIssuer": "Emittent",
     "termsTax": "Einkommensteuer",
     "taxExempt": "Steuerfrei",
-    "taxable": "Steuerpflichtig"
+    "taxable": "Steuerpflichtig",
+    "termsDebtor": "Schuldner",
+    "termsCode": "Code",
+    "termsDistributor": "Vertriebspartner",
+    "debtorNote": "Die Bank nennt nicht, wer diese Anleihe schuldet. Eine Synchronisierung behält Ihre Eingabe."
   },
   "reports": {
     "section": "Analysen",

@@ -108,4 +108,34 @@ describe('What can be edited', () => {
     renderWithProviders(<SyncedHoldingDialog asset={SUZB3} onClose={vi.fn()} />)
     expect(screen.queryByText(t('assets.maturityDate'))).not.toBeInTheDocument()
   })
+
+  it("takes a credit bond's debtor, trimmed, and takes it back when emptied", async () => {
+    const debenture = {
+      ...SUZB3, id: 'cmin', name: 'DEBENTURES - INTER', ticker: null, type: 'investment',
+      valuation_method: 'manual', units: null, entered_debtor: null,
+      fixed_income_terms: { subtype: 'debentures', code: 'CMIN22', debtor: null },
+    } as unknown as Asset
+    const { user, unmount } = renderWithProviders(<SyncedHoldingDialog asset={debenture} onClose={vi.fn()} />)
+    expect(screen.getByText(t('assets.debtorNote'))).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText(t('assets.termsDebtor')), '  CSN Mineração ')
+    await user.click(save())
+    await waitFor(() => expect(api.assets.update).toHaveBeenCalledWith('cmin', { entered_debtor: 'CSN Mineração' }))
+    unmount()
+
+    const typed = { ...debenture, entered_debtor: 'CSN Mineração' } as Asset
+    renderWithProviders(<SyncedHoldingDialog asset={typed} onClose={vi.fn()} />)
+    await user.clear(screen.getByLabelText(t('assets.termsDebtor')))
+    await user.click(save())
+    await waitFor(() => expect(api.assets.update).toHaveBeenLastCalledWith('cmin', { entered_debtor: null }))
+  })
+
+  it('asks no debtor of a bank bond', () => {
+    const cdb = {
+      ...SUZB3, id: 'cdb', type: 'investment', valuation_method: 'manual',
+      fixed_income_terms: { subtype: 'cdb', issuer: 'BANCO C6 S.A.' },
+    } as unknown as Asset
+    renderWithProviders(<SyncedHoldingDialog asset={cdb} onClose={vi.fn()} />)
+    expect(screen.queryByLabelText(t('assets.termsDebtor'))).not.toBeInTheDocument()
+  })
 })

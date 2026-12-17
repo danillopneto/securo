@@ -2810,7 +2810,11 @@
     "termsIssuer": "Issuer",
     "termsTax": "Income tax",
     "taxExempt": "Exempt",
-    "taxable": "Taxable"
+    "taxable": "Taxable",
+    "termsDebtor": "Debtor",
+    "termsCode": "Code",
+    "termsDistributor": "Distributor",
+    "debtorNote": "The bank doesn't say who owes this bond. A sync keeps what you type."
   },
   "reports": {
     "section": "Analytics",

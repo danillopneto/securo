@@ -126,6 +126,19 @@ class AssetUpdate(BaseModel):
     entered_average_price: Optional[Decimal] = None
     # A fixed-income holding's maturity. A sync that reports one replaces it.
     maturity_date: Optional[_date] = None
+    # Who owes a synced CRI, CRA or debenture (ADR F0016). Null or blank
+    # takes it back.
+    entered_debtor: Optional[str] = None
+
+    @field_validator("entered_debtor")
+    @classmethod
+    def clean_entered_debtor(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        value = " ".join(value.split())
+        if len(value) > 255:
+            raise ValueError("entered_debtor is longer than 255 characters")
+        return value or None
 
     @field_validator("entered_average_price")
     @classmethod
@@ -173,6 +186,15 @@ class FixedIncomeTermsRead(BaseModel):
     grace_period_date: Optional[_date] = None
     issuer: Optional[str] = None
     tax_exempt: Optional[bool] = None
+    # ADR F0016. ``subtype`` is the provider's product in lower case (``cdb``,
+    # ``cri``, ``debentures``...). On a CRI, CRA or debenture the institution
+    # the bank names is the ``distributor``, never the issuer; ``debtor`` is
+    # who owes it, typed by the person or else sent by the bank. ``code`` is
+    # the security's own code (``CMIN22``).
+    subtype: Optional[str] = None
+    code: Optional[str] = None
+    debtor: Optional[str] = None
+    distributor: Optional[str] = None
 
 
 class AssetRead(BaseModel):
@@ -208,6 +230,8 @@ class AssetRead(BaseModel):
     maturity_date: Optional[_date] = None
     # Rate, grace period, issuer and tax exemption a sync reported, or null.
     fixed_income_terms: Optional[FixedIncomeTermsRead] = None
+    # The debtor the person typed, as stored (ADR F0016).
+    entered_debtor: Optional[str] = None
     group_id: Optional[uuid.UUID] = None
     ticker: Optional[str] = None
     ticker_exchange: Optional[str] = None

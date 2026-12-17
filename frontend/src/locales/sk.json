@@ -2948,7 +2948,11 @@
     "termsIssuer": "Emitent",
     "termsTax": "Daň z príjmu",
     "taxExempt": "Oslobodené",
-    "taxable": "Zdanené"
+    "taxable": "Zdanené",
+    "termsDebtor": "Dlžník",
+    "termsCode": "Kód",
+    "termsDistributor": "Distribútor",
+    "debtorNote": "Banka neuvádza, kto tento dlhopis dlhuje. Synchronizácia zachová, čo zadáte."
   },
   "reports": {
     "section": "Analytika",

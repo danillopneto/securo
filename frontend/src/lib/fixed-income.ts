@@ -10,6 +10,19 @@ export function canHaveMaturity(type: string): boolean {
   return type === 'investment'
 }
 
+const CREDIT_SUBTYPES = new Set(['cri', 'cra', 'debentures'])
+
+/** A CRI, CRA or debenture: someone other than the bank owes it (ADR F0016). */
+export function isCreditBond(terms: FixedIncomeTerms | null | undefined): boolean {
+  return !!terms?.subtype && CREDIT_SUBTYPES.has(terms.subtype)
+}
+
+/** Who owes a credit bond, or its code when no one says: what tells two apart. */
+export function creditBondLabel(terms: FixedIncomeTerms | null | undefined): string | null {
+  if (!isCreditBond(terms)) return null
+  return terms?.debtor || terms?.code || null
+}
+
 function percentNumber(value: number, locale: string): string {
   return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value)
 }

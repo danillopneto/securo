@@ -2820,7 +2820,11 @@
     "termsIssuer": "Emitente",
     "termsTax": "Imposto sobre o rendimento",
     "taxExempt": "Isento",
-    "taxable": "Tributado"
+    "taxable": "Tributado",
+    "termsDebtor": "Devedor",
+    "termsCode": "Código",
+    "termsDistributor": "Distribuidor",
+    "debtorNote": "O banco não indica quem deve este título. A sincronização mantém o que escrever."
   },
   "reports": {
     "section": "Análises",

@@ -101,7 +101,7 @@ import { EnteredPriceMark } from '@/components/entered-price-mark'
 import { LinkTickerDialog } from '@/components/link-ticker-dialog'
 import { SyncedHoldingDialog } from '@/components/synced-holding-dialog'
 import { FixedIncomeTermsSummary } from '@/components/fixed-income-terms'
-import { canHaveMaturity, formatFixedIncomeRate, formatMaturity, maturityState } from '@/lib/fixed-income'
+import { canHaveMaturity, creditBondLabel, formatFixedIncomeRate, formatMaturity, maturityState } from '@/lib/fixed-income'
 import { ASSET_TYPES, assetTypeKey, canEnterAveragePrice } from '@/lib/asset-types'
 import { LOAN_COLLATERAL_TYPES } from '@/lib/property-equity'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
@@ -1331,6 +1331,8 @@ export default function AssetsPage() {
     const actions = holdingActions(asset, order?.rows)
     // Fixed income: its rate and maturity ride on the type line (ADR F0015).
     const rateText = formatFixedIncomeRate(asset.fixed_income_terms, t, locale)
+    // A CRI, CRA or debenture is named after its distributor: who owes it tells them apart (ADR F0016).
+    const debtorText = creditBondLabel(asset.fixed_income_terms)
     const rowToday = today ?? localDateString()
     const maturity = asset.is_sold ? null : maturityState(asset, rowToday)
     const maturityText = maturity ? formatMaturity(asset, rowToday, t, dateLocale) : null
@@ -1405,6 +1407,7 @@ export default function AssetsPage() {
               <span className="text-[11px] text-muted-foreground truncate block">
                 <span>{t(assetTypeKey(asset.type))}</span>
                 {label.secondary && <> · <span>{label.secondary}</span></>}
+                {debtorText && <> · <span>{debtorText}</span></>}
                 {rateText && <> · <span>{rateText}</span></>}
                 {maturityText && (
                   <> · <span className={maturity?.soon ? 'font-medium text-amber-700 dark:text-amber-400' : undefined}>{maturityText}</span></>

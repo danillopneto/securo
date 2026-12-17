@@ -2821,7 +2821,11 @@
     "termsIssuer": "Émetteur",
     "termsTax": "Impôt sur le revenu",
     "taxExempt": "Exonéré",
-    "taxable": "Imposable"
+    "taxable": "Imposable",
+    "termsDebtor": "Débiteur",
+    "termsCode": "Code",
+    "termsDistributor": "Distributeur",
+    "debtorNote": "La banque n'indique pas qui doit ce titre. La synchronisation conserve ce que vous saisissez."
   },
   "reports": {
     "section": "Analyses",

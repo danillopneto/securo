@@ -1,4 +1,4 @@
-"""A synced fixed-income holding's rate and maturity (ADR F0015)."""
+"""A synced fixed-income holding's rate and maturity (ADR F0015), and who owes it (ADR F0016)."""
 
 import uuid
 from datetime import date, datetime, timezone
@@ -60,7 +60,7 @@ def test_grace_period_issuer_and_tax_exemption_come_along():
     ))
     assert terms == FixedIncomeTermsRead(
         index="cdi", percent=117, grace_period_date=date(2027, 4, 15),
-        issuer="INTER DTVM", tax_exempt=True,
+        issuer="INTER DTVM", tax_exempt=True, subtype="cdb",
     )
 
 
@@ -84,7 +84,39 @@ def test_nothing_readable_gives_none(metadata):
 
 def test_an_unknown_index_leaves_the_rate_out_but_keeps_the_rest():
     terms = terms_from_metadata(_meta(rateType="IGPM", fixedAnnualRate=6, issuer="ACME"))
-    assert terms == FixedIncomeTermsRead(issuer="ACME")
+    assert terms == FixedIncomeTermsRead(issuer="ACME", subtype="cdb")
+
+
+# What Inter really sends for a debenture: its own DTVM as the issuer, no debtor.
+_DEBENTURE = {
+    "type": "FIXED_INCOME", "subtype": "DEBENTURES", "code": "CMIN22", "debtor": None,
+    "issuer": "INTER DISTRIBUIDORA DE TITULOS E VALORES MOBILIARIOS LTDA",
+    "rateType": "IPCA", "rate": 100, "fixedAnnualRate": 6.9,
+}
+
+
+@pytest.mark.parametrize("subtype", ["CRI", "CRA", "DEBENTURES", "debentures"])
+def test_a_credit_bonds_bank_is_its_distributor_not_its_issuer(subtype):
+    terms = terms_from_metadata(_DEBENTURE | {"subtype": subtype})
+    assert terms is not None
+    assert terms.issuer is None
+    assert terms.distributor == "INTER DISTRIBUIDORA DE TITULOS E VALORES MOBILIARIOS LTDA"
+    assert (terms.subtype, terms.code, terms.debtor) == (subtype.lower(), "CMIN22", None)
+
+
+def test_the_debtor_is_the_typed_one_else_the_banks():
+    sent = _DEBENTURE | {"debtor": "  CSN   MINERACAO S.A. "}
+    assert terms_from_metadata(sent).debtor == "CSN MINERACAO S.A."
+    assert terms_from_metadata(sent, "CSN Mineração").debtor == "CSN Mineração"
+    assert terms_from_metadata(_DEBENTURE, "CSN Mineração").debtor == "CSN Mineração"
+    assert terms_from_metadata(sent, "   ").debtor == "CSN MINERACAO S.A."
+
+
+def test_a_bank_bond_keeps_its_issuer_and_takes_no_debtor():
+    terms = terms_from_metadata(_meta(issuer="BANCO C6 S.A.", debtor="X", code="CDB123"), "Y")
+    assert (terms.issuer, terms.distributor, terms.debtor, terms.code) == (
+        "BANCO C6 S.A.", None, None, "CDB123"
+    )
 
 
 @pytest_asyncio.fixture
@@ -131,7 +163,9 @@ async def test_the_asset_list_carries_the_terms(
     assert by_id[str(bond.id)]["fixed_income_terms"] == {
         "index": "cdi", "percent": 113.0, "spread": None,
         "grace_period_date": None, "issuer": None, "tax_exempt": False,
+        "subtype": "cdb", "code": None, "debtor": None, "distributor": None,
     }
+    assert by_id[str(bond.id)]["entered_debtor"] is None
     assert by_id[str(plain.id)]["fixed_income_terms"] is None
 
 
@@ -200,3 +234,64 @@ async def test_a_sync_without_a_maturity_keeps_the_typed_one(
     await _sync(session, test_user, conn, maturity_date=date(2027, 3, 5))
     await session.refresh(asset)
     assert asset.maturity_date == date(2027, 3, 5)
+
+
+async def test_a_debentures_debtor_can_be_typed_kept_by_a_sync_and_taken_back(
+    client: AsyncClient, auth_headers, session, test_user, test_workspace, conn
+):
+    asset = await _bond(session, test_user, test_workspace, conn, external_metadata=_DEBENTURE)
+
+    typed = await client.patch(
+        f"/api/assets/{asset.id}", json={"entered_debtor": "  CSN  Mineração "},
+        headers=auth_headers,
+    )
+    assert typed.status_code == 200, typed.text
+    assert typed.json()["entered_debtor"] == "CSN Mineração"
+    assert typed.json()["fixed_income_terms"]["debtor"] == "CSN Mineração"
+
+    await _sync(session, test_user, conn)
+    await session.refresh(asset)
+    assert asset.entered_debtor == "CSN Mineração"
+
+    asset.external_metadata = _DEBENTURE
+    await session.commit()
+    cleared = await client.patch(
+        f"/api/assets/{asset.id}", json={"entered_debtor": " "}, headers=auth_headers
+    )
+    assert cleared.status_code == 200, cleared.text
+    assert cleared.json()["entered_debtor"] is None
+    assert cleared.json()["fixed_income_terms"]["debtor"] is None
+
+
+async def test_a_debtor_is_refused_on_a_bank_bond(
+    client: AsyncClient, auth_headers, session, test_user, test_workspace, conn
+):
+    asset = await _bond(session, test_user, test_workspace, conn)
+    response = await client.patch(
+        f"/api/assets/{asset.id}", json={"entered_debtor": "ACME"}, headers=auth_headers
+    )
+    assert response.status_code == 422, response.text
+    await session.refresh(asset)
+    assert asset.entered_debtor is None
+
+
+async def test_a_debtor_longer_than_the_column_is_refused(
+    client: AsyncClient, auth_headers, session, test_user, test_workspace, conn
+):
+    asset = await _bond(session, test_user, test_workspace, conn, external_metadata=_DEBENTURE)
+    response = await client.patch(
+        f"/api/assets/{asset.id}", json={"entered_debtor": "x" * 256}, headers=auth_headers
+    )
+    assert response.status_code == 422
+
+
+async def test_a_viewer_cannot_type_a_debtor(
+    client: AsyncClient, viewer_auth_headers, session, test_user, test_workspace, conn
+):
+    asset = await _bond(session, test_user, test_workspace, conn, external_metadata=_DEBENTURE)
+    response = await client.patch(
+        f"/api/assets/{asset.id}", json={"entered_debtor": "ACME"}, headers=viewer_auth_headers
+    )
+    assert response.status_code == 403
+    await session.refresh(asset)
+    assert asset.entered_debtor is None

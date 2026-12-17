@@ -2810,7 +2810,11 @@
     "termsIssuer": "发行人",
     "termsTax": "所得税",
     "taxExempt": "免税",
-    "taxable": "应税"
+    "taxable": "应税",
+    "termsDebtor": "债务人",
+    "termsCode": "代码",
+    "termsDistributor": "分销商",
+    "debtorNote": "银行未说明该债券的债务人。同步会保留你输入的内容。"
   },
   "reports": {
     "section": "统计分析",

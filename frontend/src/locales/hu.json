@@ -2810,7 +2810,11 @@
     "termsIssuer": "Kibocsátó",
     "termsTax": "Jövedelemadó",
     "taxExempt": "Adómentes",
-    "taxable": "Adóköteles"
+    "taxable": "Adóköteles",
+    "termsDebtor": "Adós",
+    "termsCode": "Kód",
+    "termsDistributor": "Forgalmazó",
+    "debtorNote": "A bank nem adja meg, ki a kötvény adósa. A szinkronizálás megtartja, amit beír."
   },
   "reports": {
     "section": "Elemzések",

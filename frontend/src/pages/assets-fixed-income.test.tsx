@@ -64,13 +64,24 @@ const TREASURY = holding('ntnb', 'Tesouro IPCA+ 2032', 14506.85, {
   },
 })
 const HOUSE = holding('house', 'Casa', 300000, { type: 'real_estate' })
+// Two debentures named after the broker that sold them (ADR F0016).
+const INTER = 'INTER DISTRIBUIDORA DE TITULOS E VALORES MOBILIARIOS LTDA'
+const debenture = (id: string, name: string, code: string, debtor: string | null) => holding(id, name, 5000, {
+  type: 'investment', connection_id: 'c1', source: 'pluggy', entered_debtor: debtor,
+  fixed_income_terms: {
+    index: 'ipca', percent: null, spread: 6.9, grace_period_date: null, issuer: null, tax_exempt: true,
+    subtype: 'debentures', code, debtor, distributor: INTER,
+  },
+})
+const CMIN = debenture('cmin', 'DEBENTURES - INTER (1)', 'CMIN22', 'CSN Mineração')
+const STBP = debenture('stbp', 'DEBENTURES - INTER (2)', 'STBP45', null)
 
 beforeEach(() => {
   vi.clearAllMocks()
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-12-17T12:00:00Z'))
   localStorage.clear()
-  api.assets.list.mockResolvedValue([CDB, TREASURY, HOUSE])
+  api.assets.list.mockResolvedValue([CDB, TREASURY, HOUSE, CMIN, STBP])
   api.assets.archivedCount.mockResolvedValue({ count: 0, by_wallet: {}, ungrouped: 0 })
   api.assets.portfolioTrend.mockResolvedValue({ assets: [], trend: [], total: 0 })
   api.assets.values.mockResolvedValue([])
@@ -118,5 +129,27 @@ describe('Fixed income on the Assets page', () => {
     ]) {
       expect(within(terms).getByText(label).nextElementSibling).toHaveTextContent(value)
     }
+  })
+
+  it('tells credit bonds apart by their debtor, or their code when none was typed', async () => {
+    renderWithProviders(<AssetsPage />)
+    expect(within(await row('DEBENTURES - INTER (1)')).getByText('CSN Mineração')).toBeVisible()
+    expect(within(await row('DEBENTURES - INTER (2)')).getByText('STBP45')).toBeVisible()
+    expect(within(await row('CDB - BANCO C6 S.A.')).queryByText('BANCO C6 S.A.')).not.toBeInTheDocument()
+  })
+
+  it("names a credit bond's bank its distributor, not its issuer", async () => {
+    const { user } = renderWithProviders(<AssetsPage />)
+    await user.click(await screen.findByText('DEBENTURES - INTER (1)'))
+
+    const terms = await screen.findByRole('region', { name: t('assets.fixedIncomeTerms') })
+    for (const [label, value] of [
+      [t('assets.termsDebtor'), 'CSN Mineração'],
+      [t('assets.termsCode'), 'CMIN22'],
+      [t('assets.termsDistributor'), INTER],
+    ]) {
+      expect(within(terms).getByText(label).nextElementSibling).toHaveTextContent(value)
+    }
+    expect(within(terms).queryByText(t('assets.termsIssuer'))).not.toBeInTheDocument()
   })
 })

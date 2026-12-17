@@ -1902,6 +1902,20 @@ export interface BudgetSuggestionResponse {
   suggestions: BudgetSuggestion[]
 }
 
+/**
+ * A fixed-income holding's terms (ADR F0015). `index` is the rate's base:
+ * `percent` of CDI or Selic, `spread` a year on top (IPCA + spread), or the
+ * whole fixed rate of a `pre` one.
+ */
+export interface FixedIncomeTerms {
+  index: 'cdi' | 'selic' | 'ipca' | 'pre' | null
+  percent: number | null
+  spread: number | null
+  grace_period_date: string | null
+  issuer: string | null
+  tax_exempt: boolean | null
+}
+
 export interface Asset {
   id: string
   user_id: string
@@ -1933,6 +1947,8 @@ export interface Asset {
   external_id?: string | null
   isin: string | null
   maturity_date: string | null
+  // What a synced fixed-income holding pays (ADR F0015); null when not reported.
+  fixed_income_terms?: FixedIncomeTerms | null
   group_id: string | null
   ticker: string | null
   ticker_exchange: string | null

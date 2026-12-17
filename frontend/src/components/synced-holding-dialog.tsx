@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
+import { DatePickerInput } from '@/components/ui/date-picker-input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -14,13 +15,15 @@ import { assets } from '@/lib/api'
 import { extractApiError } from '@/lib/api-errors'
 import { getAssetLabel } from '@/lib/asset-label'
 import { assetTypeKey, canEnterAveragePrice, syncedTypeOptions } from '@/lib/asset-types'
+import { canHaveMaturity } from '@/lib/fixed-income'
 import { formatAmountInput, formatCurrency, parseAmountInput } from '@/lib/format'
 import type { Asset } from '@/types'
 
 /**
  * What the person can correct on a holding a bank connection keeps
  * (ADR F0010): its type, and the average price when the provider sends no
- * purchase history. Everything else stays the connection's.
+ * purchase history; a fixed-income holding's maturity (ADR F0015). Everything
+ * else stays the connection's.
  */
 export function SyncedHoldingDialog({ asset, onClose }: { asset: Asset | null; onClose: () => void }) {
   return (
@@ -41,16 +44,22 @@ function SyncedHoldingForm({ asset, onClose }: { asset: Asset; onClose: () => vo
   const initialPrice = asset.average_price != null ? formatAmountInput(asset.average_price, locale, 6, 2) : ''
   const [type, setType] = useState(asset.type)
   const [priceText, setPriceText] = useState(initialPrice)
+  const [maturity, setMaturity] = useState(asset.maturity_date ?? '')
 
   const price = parseAmountInput(priceText, locale)
   const invalid = priceEditable && priceText.trim() !== '' && (price == null || price <= 0)
   const typeChanged = type !== asset.type
   const priceChanged = priceEditable && priceText.trim() !== initialPrice
+  // Picked from the type on screen: switching to fixed income offers it at once.
+  const maturityEditable = canHaveMaturity(type) && asset.valuation_method !== 'market_price'
+  const maturityChanged = maturityEditable && maturity !== (asset.maturity_date ?? '')
+  const changed = typeChanged || priceChanged || maturityChanged
 
   const mutation = useMutation({
     mutationFn: () => assets.update(asset.id, {
       ...(typeChanged ? { type } : {}),
       ...(priceChanged ? { entered_average_price: price } : {}),
+      ...(maturityChanged ? { maturity_date: maturity || null } : {}),
     }),
     onSuccess: () => {
       for (const key of ['assets', 'stock-market', 'portfolio-trend', 'dashboard', 'asset-performance']) {
@@ -72,7 +81,7 @@ function SyncedHoldingForm({ asset, onClose }: { asset: Asset; onClose: () => vo
         className="min-w-0 space-y-4"
         onSubmit={(event) => {
           event.preventDefault()
-          if (!invalid && (typeChanged || priceChanged)) mutation.mutate()
+          if (!invalid && changed) mutation.mutate()
         }}
       >
         <div className="space-y-2">
@@ -111,9 +120,21 @@ function SyncedHoldingForm({ asset, onClose }: { asset: Asset; onClose: () => vo
             </p>
           </div>
         )}
+        {maturityEditable && (
+          <div className="space-y-2">
+            <Label htmlFor="synced-holding-maturity">{t('assets.maturityDate')}</Label>
+            <DatePickerInput
+              id="synced-holding-maturity"
+              value={maturity}
+              onChange={setMaturity}
+              clearable
+            />
+            <p className="text-xs text-muted-foreground">{t('assets.maturitySyncNote')}</p>
+          </div>
+        )}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
-          <Button type="submit" disabled={invalid || mutation.isPending || !(typeChanged || priceChanged)}>
+          <Button type="submit" disabled={invalid || mutation.isPending || !changed}>
             {mutation.isPending ? t('common.loading') : t('common.save')}
           </Button>
         </DialogFooter>

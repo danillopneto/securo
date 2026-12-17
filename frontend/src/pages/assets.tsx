@@ -100,6 +100,8 @@ import { getAssetLabel } from '@/lib/asset-label'
 import { EnteredPriceMark } from '@/components/entered-price-mark'
 import { LinkTickerDialog } from '@/components/link-ticker-dialog'
 import { SyncedHoldingDialog } from '@/components/synced-holding-dialog'
+import { FixedIncomeTermsSummary } from '@/components/fixed-income-terms'
+import { canHaveMaturity, formatFixedIncomeRate, formatMaturity, maturityState } from '@/lib/fixed-income'
 import { ASSET_TYPES, assetTypeKey, canEnterAveragePrice } from '@/lib/asset-types'
 import { LOAN_COLLATERAL_TYPES } from '@/lib/property-equity'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
@@ -460,6 +462,7 @@ export default function AssetsPage() {
   const [formPurchaseDate, setFormPurchaseDate] = useState<string>('')
   const [formPurchasePrice, setFormPurchasePrice] = useState('')
   const [formSellDate, setFormSellDate] = useState<string>('')
+  const [formMaturityDate, setFormMaturityDate] = useState<string>('')
   const [formSellPrice, setFormSellPrice] = useState('')
   const [formCurrentValue, setFormCurrentValue] = useState('')
   const [formGrowthType, setFormGrowthType] = useState<string>('percentage')
@@ -1037,6 +1040,7 @@ export default function AssetsPage() {
     setFormGroupId('')
     setFormMethod('manual')
     setFormPurchaseDate('')
+    setFormMaturityDate('')
     setFormPurchasePrice('')
     setFormSellDate('')
     setFormSellPrice('')
@@ -1057,6 +1061,7 @@ export default function AssetsPage() {
     setFormGroupId(asset.group_id ?? '')
     setFormMethod(asset.valuation_method)
     setFormPurchaseDate(asset.purchase_date ?? '')
+    setFormMaturityDate(asset.maturity_date ?? '')
     setFormPurchasePrice(asset.purchase_price?.toString() ?? '')
     setFormSellDate(asset.sell_date ?? '')
     setFormSellPrice(asset.sell_price?.toString() ?? '')
@@ -1110,6 +1115,10 @@ export default function AssetsPage() {
     // from its transactions, so an edit must not overwrite them.
     if (!ledgerBacked) {
       payload.purchase_date = formPurchaseDate || null
+    }
+    // Only fixed income has a maturity; another type leaves a stored one be.
+    if (canHaveMaturity(formType) && formMethod !== 'market_price') {
+      payload.maturity_date = formMaturityDate || null
     }
 
     // Tickers have no total purchase price: the cost basis is derived from
@@ -1320,6 +1329,11 @@ export default function AssetsPage() {
     const label = getAssetLabel(asset)
     const displayName = label.primary
     const actions = holdingActions(asset, order?.rows)
+    // Fixed income: its rate and maturity ride on the type line (ADR F0015).
+    const rateText = formatFixedIncomeRate(asset.fixed_income_terms, t, locale)
+    const rowToday = today ?? localDateString()
+    const maturity = asset.is_sold ? null : maturityState(asset, rowToday)
+    const maturityText = maturity ? formatMaturity(asset, rowToday, t, dateLocale) : null
 
     return (
       <>
@@ -1388,7 +1402,14 @@ export default function AssetsPage() {
                   <Badge variant="outline" className="text-[9px] px-1 py-0 text-sky-600 border-sky-200">{t('assets.synced')}</Badge>
                 )}
               </div>
-              <span className="text-[11px] text-muted-foreground truncate block"><span>{t(assetTypeKey(asset.type))}</span>{label.secondary && <> · <span>{label.secondary}</span></>}</span>
+              <span className="text-[11px] text-muted-foreground truncate block">
+                <span>{t(assetTypeKey(asset.type))}</span>
+                {label.secondary && <> · <span>{label.secondary}</span></>}
+                {rateText && <> · <span>{rateText}</span></>}
+                {maturityText && (
+                  <> · <span className={maturity?.soon ? 'font-medium text-amber-700 dark:text-amber-400' : undefined}>{maturityText}</span></>
+                )}
+              </span>
             </div>
           </div>
           {variant === 'sold' ? (
@@ -1520,6 +1541,7 @@ export default function AssetsPage() {
           // The row is 720px wide and scrolls sideways on a phone; the
           // detail stays pinned to the visible part of the card instead.
           <div data-testid="asset-detail-panel" className="sticky start-0 w-[100cqw]">
+          <FixedIncomeTermsSummary asset={asset} today={rowToday} locale={locale} dateLocale={dateLocale} />
           {LOAN_COLLATERAL_TYPES.includes(asset.type) && (
             <PropertyEquitySummary
               asset={asset}
@@ -2491,6 +2513,13 @@ export default function AssetsPage() {
                 </div>
               )}
             </div>
+
+            {canHaveMaturity(formType) && formMethod !== 'market_price' && (
+              <div className="space-y-2">
+                <Label htmlFor="asset-maturity-date">{t('assets.maturityDate')}</Label>
+                <DatePickerInput id="asset-maturity-date" value={formMaturityDate} onChange={setFormMaturityDate} clearable />
+              </div>
+            )}
 
             {/* Sell Info — manual assets only. Tickers record sells through the
                 buy/sell ledger, not the create form. */}

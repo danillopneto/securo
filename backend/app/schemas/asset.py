@@ -124,6 +124,8 @@ class AssetUpdate(BaseModel):
     # Average cost per unit of a synced holding without a purchase history
     # (ADR F0010). Null takes it back.
     entered_average_price: Optional[Decimal] = None
+    # A fixed-income holding's maturity. A sync that reports one replaces it.
+    maturity_date: Optional[_date] = None
 
     @field_validator("entered_average_price")
     @classmethod
@@ -157,6 +159,22 @@ class AssetReorder(BaseModel):
     asset_ids: OrderedIds
 
 
+class FixedIncomeTermsRead(BaseModel):
+    """What a synced fixed-income holding pays (ADR F0015).
+
+    ``index`` is ``cdi``, ``selic``, ``ipca`` or ``pre``. ``percent`` is the
+    share of a CDI or Selic index (113 for "113% of CDI"); ``spread`` the fixed
+    rate a year on top of the index, or the whole rate of a ``pre`` one.
+    """
+
+    index: Optional[str] = None
+    percent: Optional[float] = None
+    spread: Optional[float] = None
+    grace_period_date: Optional[_date] = None
+    issuer: Optional[str] = None
+    tax_exempt: Optional[bool] = None
+
+
 class AssetRead(BaseModel):
     id: uuid.UUID
     user_id: uuid.UUID
@@ -188,6 +206,8 @@ class AssetRead(BaseModel):
     connection_id: Optional[uuid.UUID] = None
     isin: Optional[str] = None
     maturity_date: Optional[_date] = None
+    # Rate, grace period, issuer and tax exemption a sync reported, or null.
+    fixed_income_terms: Optional[FixedIncomeTermsRead] = None
     group_id: Optional[uuid.UUID] = None
     ticker: Optional[str] = None
     ticker_exchange: Optional[str] = None

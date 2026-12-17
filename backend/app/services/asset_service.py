@@ -49,6 +49,7 @@ from app.schemas.asset import (
 )
 from app.services.ordering import place_in_order
 from app.services.asset_group_service import ensure_group_in_workspace
+from app.services.fixed_income_terms import terms_from_metadata
 from app.services.fx_rate_service import (
     DatedRateBook,
     _code,
@@ -287,6 +288,7 @@ def _asset_to_read(
         connection_id=asset.connection_id,
         isin=asset.isin,
         maturity_date=asset.maturity_date,
+        fixed_income_terms=terms_from_metadata(asset.external_metadata),
         group_id=asset.group_id,
         ticker=asset.ticker,
         ticker_exchange=asset.ticker_exchange,

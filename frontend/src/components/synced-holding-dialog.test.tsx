@@ -85,4 +85,27 @@ describe('What can be edited', () => {
     expect(syncedTypeOptions(SUZB3)).not.toContain('investment')
     expect(syncedTypeOptions({ type: 'investment', valuation_method: 'manual' })).toContain('investment')
   })
+
+  it('lets a fixed-income holding take its maturity back, and keeps it off a stock', async () => {
+    const bond = {
+      ...SUZB3, id: 'cdb', name: 'CDB - BANCO C6 S.A.', ticker: null, type: 'investment',
+      valuation_method: 'manual', units: null, maturity_date: '2027-03-04',
+    } as unknown as Asset
+    const onClose = vi.fn()
+    const { user } = renderWithProviders(<SyncedHoldingDialog asset={bond} onClose={onClose} />)
+    expect(screen.getByText(t('assets.maturitySyncNote'))).toBeInTheDocument()
+    expect(save()).toBeDisabled()
+
+    await user.click(screen.getByLabelText(t('assets.maturityDate')))
+    await user.click(await screen.findByRole('button', { name: t('common.clearDate') }))
+    await user.click(save())
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(api.assets.update).toHaveBeenCalledWith('cdb', { maturity_date: null })
+  })
+
+  it('offers no maturity on a market-priced holding', () => {
+    renderWithProviders(<SyncedHoldingDialog asset={SUZB3} onClose={vi.fn()} />)
+    expect(screen.queryByText(t('assets.maturityDate'))).not.toBeInTheDocument()
+  })
 })

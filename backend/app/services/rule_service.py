@@ -1608,6 +1608,20 @@ async def apply_single_rule(
     return count
 
 
+def _is_skipped_leg_category(
+    tx: Transaction, action: object, ignored_category_ids: Collection[uuid.UUID]
+) -> bool:
+    """Whether `apply_rule_actions` would skip this `set_category` on `tx`:
+    an ignored category on a transfer leg (#1276)."""
+    if tx.transfer_pair_id is None:
+        return False
+    try:
+        category_id = uuid.UUID(str(_rule_item_value(action, "value")))
+    except (ValueError, AttributeError):
+        return False
+    return category_id in ignored_category_ids
+
+
 async def apply_all_rules(session: AsyncSession, workspace_id: uuid.UUID) -> int:
     """Reset rule-managed fields and reapply active rules in priority order."""
     result = await session.execute(
@@ -1676,8 +1690,13 @@ async def apply_all_rules(session: AsyncSession, workspace_id: uuid.UUID) -> int
                     # intends to re-categorize; otherwise a rule matching on
                     # `category_id`/`category_group_id` to append notes or set a
                     # payee would wipe the very category that triggered it.
+                    # Nor for a category a transfer leg can't take: the write
+                    # below would be skipped and leave the leg uncategorized.
                     if not tx.has_category_lines and any(
                         _rule_item_value(action, "op") == "set_category"
+                        and not _is_skipped_leg_category(
+                            tx, action, transfer_unsafe_categories
+                        )
                         for action in actions
                     ):
                         tx.category_id = None

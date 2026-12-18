@@ -28,6 +28,7 @@ const STRING_OPS = [
 
 const NUMERIC_OPS = [
   { value: 'equals', label: '=' },
+  { value: 'not_equals', label: '≠' },
   { value: 'gt', label: '>' },
   { value: 'gte', label: '>=' },
   { value: 'lt', label: '<' },
@@ -36,7 +37,10 @@ const NUMERIC_OPS = [
 
 export function getOpsForField(field: string) {
   if (field === 'amount' || field === 'date') return NUMERIC_OPS
-  if (field === 'type') return [{ value: 'equals', label: 'rules.opIs' }]
+  if (field === 'type') return [
+    { value: 'equals', label: 'rules.opIs' },
+    { value: 'not_equals', label: 'rules.opIsNot' },
+  ]
   if (
     field === 'payee_id' ||
     field === 'account_id' ||

@@ -33,6 +33,7 @@ from app.services.business_days import (
     previous_banking_day,
 )
 from app.services.credit_card_service import apply_effective_date
+from app.services.recurring_early_charge import link_early_charge
 from app.services.fx_rate_service import (
     convert_or_none,
     rates_in_callers_transaction,
@@ -1143,6 +1144,17 @@ async def _generate_pending(
                 recurring, recurring.next_occurrence
             )
             if effective_occurrence > cutoff:
+                # A charge the bank already posted for this occurrence is
+                # linked now rather than on the day (recurring_early_charge).
+                early = await link_early_charge(session, recurring, effective_occurrence)
+                if early is not None:
+                    await category_line_service.apply_template_split(session, early, recurring)
+                    recurring.next_occurrence = _advance_date(
+                        recurring.next_occurrence, recurring.frequency,
+                        intended_day=recurring.day_of_month or recurring.start_date.day,
+                    )
+                    if recurring.end_date and recurring.next_occurrence > recurring.end_date:
+                        recurring.is_active = False
                 break
             if recurring.end_date and recurring.next_occurrence > recurring.end_date:
                 recurring.is_active = False
@@ -1245,6 +1257,10 @@ async def _link_due_charges(
             break
         effective = effective_date_for(recurring, pointer)
         if effective > cutoff:
+            # The first occurrence not yet due is linked when its charge has
+            # already arrived (recurring_early_charge).
+            if await link_early_charge(session, recurring, effective) is not None:
+                last_linked = pointer
             break
         real = await recurring_match_service.find_real_tx_for_occurrence(
             session, recurring, effective

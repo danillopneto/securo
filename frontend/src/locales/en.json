@@ -1276,6 +1276,7 @@
     },
     "listView": "List",
     "calendarView": "Calendar",
+    "calendarFilteredNote": "Filters apply to the transactions shown and to each day's totals. The daily balance is still the accounts' balance.",
     "calendar": "Calendar",
     "calendarOneAccount": "1 account",
     "calendarAccountCount": "{{count}} accounts",

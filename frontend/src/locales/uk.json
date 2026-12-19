@@ -1294,6 +1294,7 @@
     },
     "listView": "Список",
     "calendarView": "Календар",
+    "calendarFilteredNote": "Фільтри застосовуються до показаних операцій і підсумків кожного дня. Денний баланс — і далі баланс рахунків.",
     "calendar": "Календар",
     "calendarOneAccount": "1 рахунок",
     "calendarAccountCount": "{{count}} рахунків",

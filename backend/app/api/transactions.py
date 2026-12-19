@@ -31,6 +31,7 @@ from app.services.category_line_service import csv_export_parts
 from app.services.csv_safety import csv_safe as _csv_safe
 from app.services.admin_service import get_credit_card_accounting_mode
 from app.services.transaction_calendar_service import get_transaction_calendar
+from app.services.calendar_filters import CalendarFilters
 from app.services._query_filters import reporting_date_value
 from app.services.viewer_currency import viewer_currency
 from app.services.module_service import ModuleId
@@ -367,6 +368,7 @@ async def transaction_calendar(
     account_id: Optional[uuid.UUID] = Query(None),
     account_ids: Optional[List[uuid.UUID]] = Query(None),
     date_basis: Literal["reporting", "bank"] = Query("reporting"),
+    filters: CalendarFilters = Depends(CalendarFilters.from_query),
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
 ):
@@ -390,6 +392,7 @@ async def transaction_calendar(
         month,
         account_ids=_merge_id_filters(account_id, account_ids),
         date_basis=date_basis,
+        filters=filters,
     )
 
 

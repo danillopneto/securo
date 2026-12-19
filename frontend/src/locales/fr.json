@@ -1279,6 +1279,7 @@
     },
     "listView": "Liste",
     "calendarView": "Calendrier",
+    "calendarFilteredNote": "Les filtres s'appliquent aux transactions affichées et aux totaux de chaque jour. Le solde quotidien reste celui des comptes.",
     "calendar": "Calendrier",
     "calendarOneAccount": "1 compte",
     "calendarAccountCount": "{{count}} comptes",

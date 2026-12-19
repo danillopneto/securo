@@ -1276,6 +1276,7 @@
     },
     "listView": "Lijst",
     "calendarView": "Kalender",
+    "calendarFilteredNote": "Filters gelden voor de getoonde transacties en de totalen per dag. Het dagsaldo blijft het saldo van de rekeningen.",
     "calendar": "Kalender",
     "calendarOneAccount": "1 rekening",
     "calendarAccountCount": "{{count}} accounts",

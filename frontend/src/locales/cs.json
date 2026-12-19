@@ -1344,6 +1344,7 @@
     },
     "listView": "Seznam",
     "calendarView": "Kalendář",
+    "calendarFilteredNote": "Filtry platí pro zobrazené transakce a denní součty. Denní zůstatek je stále zůstatek účtů.",
     "calendar": "Kalendář",
     "calendarOneAccount": "1 účet",
     "calendarAccountCount": "{{count}} účtů",

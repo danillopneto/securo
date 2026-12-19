@@ -1276,6 +1276,7 @@
     },
     "listView": "列表",
     "calendarView": "日历",
+    "calendarFilteredNote": "筛选适用于显示的交易和每天的合计。每日余额仍是账户的余额。",
     "calendar": "日历",
     "calendarOneAccount": "1 个账户",
     "calendarAccountCount": "{{count}} 个账户",

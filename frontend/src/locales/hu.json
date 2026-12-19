@@ -1276,6 +1276,7 @@
     },
     "listView": "Lista",
     "calendarView": "Naptár",
+    "calendarFilteredNote": "A szűrők a megjelenített tranzakciókra és a napi összesítésekre vonatkoznak. A napi egyenleg továbbra is a számlák egyenlege.",
     "calendar": "Naptár",
     "calendarOneAccount": "1 számla",
     "calendarAccountCount": "{{count}} számla",

@@ -1278,6 +1278,7 @@
     "clearOverride": "Limpar substituição",
     "listView": "Lista",
     "calendarView": "Calendário",
+    "calendarFilteredNote": "Os filtros valem para os lançamentos exibidos e para os totais de cada dia. O saldo diário continua sendo o das contas.",
     "calendar": "Calendário",
     "calendarOneAccount": "1 conta",
     "calendarAccountCount": "{{count}} contas",

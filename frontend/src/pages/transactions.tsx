@@ -92,6 +92,7 @@ import { readHideIgnored, storeHideIgnored } from '@/lib/hide-ignored'
 import { shouldShowPendingBadge } from '@/lib/transaction-status'
 import { isTransferTransaction } from '@/lib/transaction-transfer'
 import { readCalendarDateBasis } from '@/lib/transaction-calendar'
+import { calendarFilterParams, calendarIsFiltered, type CalendarFilterState } from '@/lib/calendar-filters'
 import { ReportingDateBadge } from '@/components/reporting-date-badge'
 import { listDate } from '@/lib/list-date'
 
@@ -431,7 +432,6 @@ export default function TransactionsPage() {
 
   useEffect(() => {
     if (viewMode === 'calendar') {
-      setFilterAccountIds((prev) => prev.length > 1 ? [] : prev)
       // The calendar ignores the card filter, so a card arriving from a link
       // must not linger here and narrow the export.
       setFilterLinkedCardIds((prev) => prev.length > 0 ? [] : prev)
@@ -439,7 +439,7 @@ export default function TransactionsPage() {
       setLastSelectedId(null)
       setBulkCategory('')
     }
-  }, [viewMode, filterAccountIds.length, filterLinkedCardIds.length])
+  }, [viewMode, filterLinkedCardIds.length])
 
   // Reset bulk category when selection changes so the same category can be re-applied
   useEffect(() => {
@@ -556,14 +556,37 @@ export default function TransactionsPage() {
   }, [data])
 
   const calendarMonth = steppedMonth
-  const calendarAccountIds = filterAccountIds.length === 1 ? filterAccountIds : []
+  // The calendar reads the list's filters and accounts (lib/calendar-filters).
+  // A whole-month range is the month the calendar shows, not a filter.
+  const calendarRangeIsMonth = monthFromRange(filterFrom, filterTo) !== null
+  const calendarFilterState: CalendarFilterState = {
+    categoryIds: filterCategoryIds,
+    uncategorized: filterUncategorized,
+    payeeId: filterPayee,
+    groupId: filterGroupId,
+    type: filterType,
+    status: filterStatus,
+    unpaid: filterUnpaid,
+    hideIgnored,
+    flag: filterFlag,
+    reimbursement: filterReimbursement,
+    from: calendarRangeIsMonth ? '' : filterFrom,
+    to: calendarRangeIsMonth ? '' : filterTo,
+    minAmount: filterMinAmount,
+    maxAmount: filterMaxAmount,
+    search: searchQuery,
+    tags: tagFilters,
+  }
+  const calendarParams = calendarFilterParams(calendarFilterState)
+  const calendarFiltered = calendarIsFiltered(calendarFilterState)
   const { data: calendarData, isLoading: calendarLoading, isFetching: calendarFetching, refetch: refetchCalendar } = useQuery({
-    queryKey: ['transactions', 'calendar', calendarMonth, calendarAccountIds, calendarDateBasis],
+    queryKey: ['transactions', 'calendar', calendarMonth, effectiveAccountIds, calendarDateBasis, calendarParams],
     enabled: viewMode === 'calendar',
     queryFn: () => transactions.calendar({
       month: `${calendarMonth}-01`,
-      account_ids: calendarAccountIds.length === 1 ? calendarAccountIds : undefined,
+      account_ids: effectiveAccountIds.length > 0 ? effectiveAccountIds : undefined,
       date_basis: calendarDateBasis,
+      ...calendarParams,
     }),
   })
 
@@ -1729,7 +1752,6 @@ export default function TransactionsPage() {
             view={{
               value: viewMode,
               onChange: (value) => {
-                if (value === 'calendar' && filterAccountIds.length > 1) setFilterAccountIds([])
                 if (value === 'calendar') setFilterLinkedCardIds([])
                 setViewMode(value)
               },
@@ -1785,8 +1807,8 @@ export default function TransactionsPage() {
           setSearchQuery(text)
         }}
         filterAccountIds={filterAccountIds}
-        onAccountIdsChange={(v) => { setFilterAccountIds(viewMode === 'calendar' ? v.slice(0, 1) : v); setPage(1) }}
-        accountSelectionMode={viewMode === 'calendar' ? 'single' : 'multiple'}
+        onAccountIdsChange={(v) => { setFilterAccountIds(v); setPage(1) }}
+        accountSelectionMode="multiple"
         linkedCards={viewMode === 'list' ? linkedCardsList : []}
         filterLinkedCardIds={filterLinkedCardIds}
         onLinkedCardIdsChange={(v) => { setFilterLinkedCardIds(v); setPage(1) }}
@@ -1888,6 +1910,13 @@ export default function TransactionsPage() {
         <div className="mb-4 flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
           <Info size={12} className="mt-0.5 shrink-0" />
           <span>{t('dashboard.accrualNote')}</span>
+        </div>
+      )}
+
+      {viewMode === 'calendar' && calendarFiltered && (
+        <div className="mb-4 flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
+          <Info size={12} className="mt-0.5 shrink-0" />
+          <span>{t('transactions.calendarFilteredNote')}</span>
         </div>
       )}
 

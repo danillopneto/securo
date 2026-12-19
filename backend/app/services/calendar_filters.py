@@ -18,7 +18,7 @@ list would show.
 """
 import unicodedata
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from typing import List, Optional
 
@@ -111,10 +111,7 @@ class CalendarFilters:
         Hiding ignored rows cannot: they are out of every total already. So
         that filter alone keeps the reimbursement netting the totals carry.
         """
-        return self.active and not (
-            self.exclude_ignored
-            and not CalendarFilters(**{**self.__dict__, "exclude_ignored": False}).active
-        )
+        return replace(self, exclude_ignored=False).active
 
     @property
     def needs_a_real_row(self) -> bool:

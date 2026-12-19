@@ -1274,6 +1274,7 @@
     },
     "listView": "Lista",
     "calendarView": "Calendário",
+    "calendarFilteredNote": "Os filtros aplicam-se aos movimentos mostrados e aos totais de cada dia. O saldo diário continua a ser o das contas.",
     "calendar": "Calendário",
     "calendarOneAccount": "1 conta",
     "calendarAccountCount": "{{count}} contas",

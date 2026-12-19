@@ -1328,6 +1328,7 @@
     },
     "listView": "Zoznam",
     "calendarView": "Kalendár",
+    "calendarFilteredNote": "Filtre platia pre zobrazené transakcie a denné súčty. Denný zostatok je stále zostatok účtov.",
     "calendar": "Kalendár",
     "calendarOneAccount": "1 účet",
     "calendarAccountCount": "{{count}} účtov",

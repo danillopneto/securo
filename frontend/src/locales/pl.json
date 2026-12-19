@@ -1317,6 +1317,7 @@
     "clearOverride": "Wyczyść nadpisanie",
     "listView": "Lista",
     "calendarView": "Kalendarz",
+    "calendarFilteredNote": "Filtry dotyczą wyświetlanych transakcji i sum z każdego dnia. Saldo dzienne to nadal saldo kont.",
     "calendar": "Kalendarz",
     "calendarOneAccount": "1 konto",
     "calendarAccountCount": "{{count}} konta",

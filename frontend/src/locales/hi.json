@@ -1276,6 +1276,7 @@
     },
     "listView": "सूची",
     "calendarView": "कैलेंडर",
+    "calendarFilteredNote": "फ़िल्टर दिखाए गए लेन-देन और हर दिन के कुल पर लागू होते हैं। दैनिक शेष अब भी खातों का शेष है।",
     "calendar": "कैलेंडर",
     "calendarOneAccount": "1 खाता",
     "calendarAccountCount": "{{count}} खाते",

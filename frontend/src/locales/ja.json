@@ -1276,6 +1276,7 @@
     },
     "listView": "リスト",
     "calendarView": "カレンダー",
+    "calendarFilteredNote": "フィルターは表示される取引と各日の合計に適用されます。日次残高は引き続き口座の残高です。",
     "calendar": "カレンダー",
     "calendarOneAccount": "1口座",
     "calendarAccountCount": "{{count}}口座",

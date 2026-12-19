@@ -4,6 +4,7 @@ import { normalizeBudgetComparisonRows } from '@/lib/budget-settings-utils'
 import type { AxiosResponse } from 'axios'
 import { markDataChanged } from '@/lib/data-changed'
 import type { NumberFormat, DateFormat } from '@/lib/format'
+import type { CalendarFilterParams } from '@/lib/calendar-filters'
 import type {
   AppNotificationKind,
   CardRecurringResponse,
@@ -902,7 +903,7 @@ export const transactions = {
     account_id?: string
     account_ids?: string[]
     date_basis?: 'reporting' | 'bank'
-  }): Promise<TransactionCalendarResponse> => {
+  } & CalendarFilterParams): Promise<TransactionCalendarResponse> => {
     const { data } = await api.get('/transactions/calendar', {
       params,
       paramsSerializer: { indexes: null },

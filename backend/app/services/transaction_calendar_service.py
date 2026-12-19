@@ -36,6 +36,11 @@ from app.services._query_filters import (
     reporting_date_value,
 )
 from app.services.admin_service import get_credit_card_accounting_mode
+from app.services.calendar_filters import (
+    CalendarFilters,
+    matching_transaction_ids,
+    projection_filter,
+)
 from app.services.fx_rate_service import convert as fx_convert
 from app.services.viewer_currency import ViewerCurrency, viewer_currency
 from app.services.recurring_transaction_service import (
@@ -53,8 +58,12 @@ async def get_transaction_calendar(
     month: Optional[date] = None,
     account_ids: Optional[list[uuid.UUID]] = None,
     date_basis: Literal["reporting", "bank"] = "reporting",
+    filters: Optional[CalendarFilters] = None,
 ) -> TransactionCalendarResponse:
     """Build a read-only month-grid transaction calendar.
+
+    ``filters`` are the list's (calendar_filters): only matching rows and
+    projections are shown and totalled, while the balance stays the accounts'.
 
     The calendar shows posted/manual transactions plus virtual recurring
     occurrences. Virtual rows are never persisted; they only affect the daily
@@ -133,6 +142,16 @@ async def get_transaction_calendar(
                 session, tx, primary_currency
             )
 
+    # The list's filters (calendar_filters): what is shown, never the balance.
+    keep_ids: Optional[set[uuid.UUID]] = None
+    keep_projected = None
+    if filters is not None and filters.active:
+        keep_ids = await matching_transaction_ids(
+            session, workspace_id, user_id, primary_currency, month_start, month_end,
+            requested_account_ids, accounting_mode, filters,
+        )
+        keep_projected = await projection_filter(session, workspace_id, filters)
+
     actual_rows = await _load_actual_transactions(
         session,
         workspace_id,
@@ -159,6 +178,8 @@ async def get_transaction_calendar(
     for tx in actual_rows:
         activity_date = _activity_date(tx, date_basis, accounting_mode)
         if activity_date not in days:
+            continue
+        if keep_ids is not None and tx.id not in keep_ids:
             continue
         day = days[activity_date]
         amount_primary = await _viewer_primary_amount(session, viewer, tx, primary_currency)
@@ -197,7 +218,9 @@ async def get_transaction_calendar(
 
     # Like the dashboard and the reports, a view filtered to some accounts
     # keeps linked rows whole: a link may cross accounts the filter leaves out.
-    nets_reimbursements = requested_account_ids is None
+    nets_reimbursements = requested_account_ids is None and not (
+        filters is not None and filters.narrows_totals
+    )
     if nets_reimbursements:
         await _net_reimbursements(
             session,
@@ -241,6 +264,13 @@ async def get_transaction_calendar(
         parts = _category_parts(tx)
         is_transfer = _is_transfer_item(tx, parts)
         ignored = bool(tx.is_ignored or (tx.category and tx.category.is_ignored))
+        if keep_ids is not None and tx.id not in keep_ids:
+            # Hidden by a filter, but still moving the projected balance.
+            if not ignored and not _is_held_installment(tx):
+                forecast_deltas[tx.date] = forecast_deltas.get(tx.date, 0.0) + await _signed_balance_delta_primary(
+                    session, tx, primary_currency
+                )
+            continue
         if not ignored and not tx.exclude_from_pnl:
             for (category, ratio), counted_part in zip(parts, _part_amounts(tx, amount_primary, share)):
                 if _is_transfer_part(tx, category):
@@ -286,6 +316,8 @@ async def get_transaction_calendar(
     )
     start_balance += carried_projected_delta
     for item, signed_delta, parts in projected_items:
+        if keep_projected is not None and not keep_projected(item):
+            continue
         day = days[item.date]
         # Ignored projections stay out of every aggregate, exactly like ignored
         # actuals: out of the activity buckets here, and out of the balance deltas

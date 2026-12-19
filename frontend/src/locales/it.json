@@ -1279,6 +1279,7 @@
     "clearOverride": "Rimuovi override",
     "listView": "Lista",
     "calendarView": "Calendario",
+    "calendarFilteredNote": "I filtri si applicano alle transazioni mostrate e ai totali di ogni giorno. Il saldo giornaliero resta quello dei conti.",
     "calendar": "Calendario",
     "calendarOneAccount": "1 conto",
     "calendarAccountCount": "{{count}} conti",

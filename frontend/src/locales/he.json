@@ -1290,6 +1290,7 @@
     },
     "listView": "רשימה",
     "calendarView": "לוח שנה",
+    "calendarFilteredNote": "המסננים חלים על התנועות המוצגות ועל הסיכומים של כל יום. היתרה היומית נשארת יתרת החשבונות.",
     "calendar": "לוח שנה",
     "calendarOneAccount": "חשבון אחד",
     "calendarAccountCount": "{{count}} חשבונות",

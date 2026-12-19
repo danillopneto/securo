@@ -1294,6 +1294,7 @@
     },
     "listView": "Список",
     "calendarView": "Календарь",
+    "calendarFilteredNote": "Фильтры применяются к показанным операциям и итогам каждого дня. Дневной баланс — по-прежнему баланс счетов.",
     "calendar": "Календарь",
     "calendarOneAccount": "1 счет",
     "calendarAccountCount": "{{count}} счетов",

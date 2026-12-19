@@ -1276,6 +1276,7 @@
     },
     "listView": "清單",
     "calendarView": "日曆",
+    "calendarFilteredNote": "篩選適用於顯示的交易和每日的合計。每日結餘仍是帳戶的結餘。",
     "calendar": "日曆",
     "calendarOneAccount": "1 個帳戶",
     "calendarAccountCount": "{{count}} 個帳戶",

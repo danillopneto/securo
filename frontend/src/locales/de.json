@@ -1276,6 +1276,7 @@
     },
     "listView": "Liste",
     "calendarView": "Kalender",
+    "calendarFilteredNote": "Filter gelten für die angezeigten Buchungen und die Tagessummen. Der Tagessaldo bleibt der Saldo der Konten.",
     "calendar": "Kalender",
     "calendarOneAccount": "1 Konto",
     "calendarAccountCount": "{{count}} Konten",

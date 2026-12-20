@@ -5415,6 +5415,23 @@
       "saveError": "Je keuze kon niet worden opgeslagen.",
       "loadError": "Je voorkeuren konden niet worden geladen."
     },
+    "push": {
+      "title": "Op je telefoon ontvangen",
+      "hint": "Meldingen op het vergrendelscherm van dit apparaat, ook als de app dicht is. Kies daarna hieronder welke soorten naar de telefoon gaan.",
+      "enable": "Aanzetten op dit apparaat",
+      "disable": "Uitzetten op dit apparaat",
+      "enabled": "Aan op dit apparaat. Kies hieronder welke soorten op de telefoon komen.",
+      "test": "Test versturen",
+      "testSent": "Test verstuurd. Hij zou binnen enkele seconden moeten aankomen.",
+      "testFailed": "De pushdienst heeft de test niet aangenomen.",
+      "enableFailed": "Meldingen konden op dit apparaat niet worden aangezet.",
+      "unsupported": "Deze browser kan geen pushmeldingen ontvangen.",
+      "install": "Zet de app op een iPhone of iPad op het beginscherm (Deel › Zet op beginscherm) en open hem via het icoon om dit aan te zetten.",
+      "denied": "Meldingen zijn geblokkeerd voor deze app. Sta ze toe in de instellingen van het apparaat en probeer het opnieuw.",
+      "channelApp": "App",
+      "channelPhone": "Telefoon",
+      "switchLabel": "{{kind}}: {{channel}}"
+    },
     "kind": {
       "connection_error": {
         "label": "Verbindingen",

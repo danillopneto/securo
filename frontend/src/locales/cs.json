@@ -5629,6 +5629,23 @@
       "saveError": "Volbu se nepodařilo uložit.",
       "loadError": "Předvolby se nepodařilo načíst."
     },
+    "push": {
+      "title": "Dostávat do telefonu",
+      "hint": "Upozornění na zamčené obrazovce tohoto zařízení, i když je aplikace zavřená. Pak níže vyberte, které druhy půjdou do telefonu.",
+      "enable": "Zapnout na tomto zařízení",
+      "disable": "Vypnout na tomto zařízení",
+      "enabled": "Zapnuto na tomto zařízení. Níže vyberte, které druhy dorazí do telefonu.",
+      "test": "Poslat test",
+      "testSent": "Test odeslán. Měl by dorazit během několika sekund.",
+      "testFailed": "Služba push test nepřijala.",
+      "enableFailed": "Oznámení na tomto zařízení se nepodařilo zapnout.",
+      "unsupported": "Tento prohlížeč nepřijímá push oznámení.",
+      "install": "Na iPhonu nebo iPadu přidejte aplikaci na plochu (Sdílet › Přidat na plochu) a otevřete ji z ikony, abyste to mohli zapnout.",
+      "denied": "Oznámení jsou pro tuto aplikaci zablokovaná. Povolte je v nastavení zařízení a zkuste to znovu.",
+      "channelApp": "Aplikace",
+      "channelPhone": "Telefon",
+      "switchLabel": "{{kind}}: {{channel}}"
+    },
     "kind": {
       "connection_error": {
         "label": "Připojení",

@@ -5413,6 +5413,23 @@
       "saveError": "无法保存你的选择。",
       "loadError": "无法加载你的偏好设置。"
     },
+    "push": {
+      "title": "在手机上接收",
+      "hint": "即使应用已关闭，也会在此设备的锁屏上显示通知。然后在下方选择哪些类型发送到手机。",
+      "enable": "在此设备上开启",
+      "disable": "在此设备上关闭",
+      "enabled": "已在此设备上开启。请在下方选择哪些类型发送到手机。",
+      "test": "发送测试",
+      "testSent": "测试已发送，应在几秒内到达。",
+      "testFailed": "推送服务未接受此测试。",
+      "enableFailed": "无法在此设备上开启通知。",
+      "unsupported": "此浏览器无法接收推送通知。",
+      "install": "在 iPhone 或 iPad 上，请将应用添加到主屏幕（共享 › 添加到主屏幕），并从图标打开以开启。",
+      "denied": "此应用的通知已被阻止。请在设备设置中允许后重试。",
+      "channelApp": "应用",
+      "channelPhone": "手机",
+      "switchLabel": "{{kind}}: {{channel}}"
+    },
     "kind": {
       "connection_error": {
         "label": "银行与插件连接",

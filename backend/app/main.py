@@ -454,6 +454,12 @@ if settings.pluggy_webhook_enabled:
 
     app.include_router(webhooks_router)
 
+# Web Push to installed apps (ADR F0018): off, nothing is imported or mounted.
+if settings.web_push_enabled:
+    from app.api.push import router as push_router
+
+    app.include_router(push_router)
+
 
 
 

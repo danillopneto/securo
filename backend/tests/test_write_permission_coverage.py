@@ -37,6 +37,11 @@ WRITE_GATES = {"current_writable_workspace"}
 ALLOWLIST: dict[tuple[str, str], str] = {
     # Not workspace-scoped: the actor is the user, on their own account.
     ("PATCH", "/api/users/me"): "the requester's own user record",
+    # The devices a person turned Web Push on for are theirs (ADR F0018);
+    # viewers too may get notifications on their phone.
+    ("POST", "/api/push/devices"): "the requester's own push device",
+    ("DELETE", "/api/push/devices/{device_id}"): "the requester's own push device",
+    ("POST", "/api/push/test"): "a test push to the requester's own devices",
     # Marks that the requester saw a conversation (a read receipt, ADR 0068):
     # it changes nothing of the workspace, and only the owner's counts.
     ("POST", "/api/agents/conversations/{conversation_id}/read"): "the requester's own read receipt",

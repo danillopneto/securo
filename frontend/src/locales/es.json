@@ -5430,6 +5430,23 @@
       "saveError": "No se pudo guardar tu elección.",
       "loadError": "No se pudieron cargar tus preferencias."
     },
+    "push": {
+      "title": "Recibirlas en el móvil",
+      "hint": "Avisos en la pantalla de bloqueo de este dispositivo, incluso con la app cerrada. Luego elige abajo qué tipos van al móvil.",
+      "enable": "Activar en este dispositivo",
+      "disable": "Desactivar en este dispositivo",
+      "enabled": "Activo en este dispositivo. Elige abajo qué tipos llegan al móvil.",
+      "test": "Enviar prueba",
+      "testSent": "Prueba enviada. Debería llegar en unos segundos.",
+      "testFailed": "El servicio push no aceptó la prueba.",
+      "enableFailed": "No se pudieron activar las notificaciones en este dispositivo.",
+      "unsupported": "Este navegador no recibe notificaciones push.",
+      "install": "En un iPhone o iPad, añade la app a la pantalla de inicio (Compartir › Añadir a pantalla de inicio) y ábrela desde su icono para activarlo.",
+      "denied": "Las notificaciones están bloqueadas para esta app. Permítelas en los ajustes del dispositivo e inténtalo de nuevo.",
+      "channelApp": "App",
+      "channelPhone": "Móvil",
+      "switchLabel": "{{kind}}: {{channel}}"
+    },
     "kind": {
       "connection_error": {
         "label": "Conexiones",

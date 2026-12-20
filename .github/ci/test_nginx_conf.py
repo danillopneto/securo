@@ -72,6 +72,7 @@ class NginxConf:
         (html / "static").mkdir(parents=True)
         (html / "index.html").write_text(SHELL)
         (html / "sw.js").write_text("// sw")
+        (html / "push-sw.js").write_text("// push")
         (html / "registerSW.js").write_text("// register")
         (html / "static" / "index-a1b2c3d4.js").write_text("console.log(1)")
         (html / "static" / "index-a1b2c3d4.css").write_text("body{}")
@@ -159,9 +160,10 @@ class NginxConf:
         self.assertEqual(headers["X-Robots-Tag"], "noindex, nofollow")
 
     def test_service_worker_is_never_cached(self):
-        status, headers, _ = get(self.base, "/sw.js")
-        self.assertEqual(status, 200)
-        self.assertEqual(headers["Cache-Control"], NO_STORE)
+        for path in ("/sw.js", "/push-sw.js"):
+            status, headers, _ = get(self.base, path)
+            self.assertEqual(status, 200, path)
+            self.assertEqual(headers["Cache-Control"], NO_STORE, path)
 
     def test_unhashed_root_files_are_not_cached_forever(self):
         """registerSW.js keeps its name across builds, so it must revalidate."""

@@ -5413,6 +5413,23 @@
       "saveError": "無法儲存你的選擇。",
       "loadError": "無法載入你的偏好設定。"
     },
+    "push": {
+      "title": "在手機上接收",
+      "hint": "即使 App 已關閉，亦會在此裝置的鎖定畫面顯示通知。然後在下方選擇哪些類型傳送到手機。",
+      "enable": "在此裝置上開啟",
+      "disable": "在此裝置上關閉",
+      "enabled": "已在此裝置上開啟。請在下方選擇哪些類型傳送到手機。",
+      "test": "傳送測試",
+      "testSent": "測試已傳送，應在數秒內送達。",
+      "testFailed": "推送服務未接受此測試。",
+      "enableFailed": "無法在此裝置上開啟通知。",
+      "unsupported": "此瀏覽器無法接收推送通知。",
+      "install": "在 iPhone 或 iPad 上，請將 App 加入主畫面（分享 › 加入主畫面），並從圖示開啟以啟用。",
+      "denied": "此 App 的通知已被封鎖。請在裝置設定中允許後再試。",
+      "channelApp": "App",
+      "channelPhone": "手機",
+      "switchLabel": "{{kind}}: {{channel}}"
+    },
     "kind": {
       "connection_error": {
         "label": "銀行與外掛程式連接",

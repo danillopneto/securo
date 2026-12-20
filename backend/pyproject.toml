@@ -19,6 +19,8 @@ dependencies = [
     "cryptography==46.0.7",
     "fastapi-users[sqlalchemy]>=13.0.0",
     "httpx>=0.26.0",
+    # Web Push to installed apps (ADR F0018); imported only with WEB_PUSH_ENABLED.
+    "pywebpush>=2.0.3",
     "python-multipart>=0.0.6",
     "ofxparse>=0.21",
     "celery[redis]>=5.3.0",

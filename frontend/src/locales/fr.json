@@ -5430,6 +5430,23 @@
       "saveError": "Impossible d’enregistrer votre choix.",
       "loadError": "Impossible de charger vos préférences."
     },
+    "push": {
+      "title": "Les recevoir sur le téléphone",
+      "hint": "Des alertes sur l'écran verrouillé de cet appareil, même app fermée. Choisissez ensuite ci-dessous quels types vont au téléphone.",
+      "enable": "Activer sur cet appareil",
+      "disable": "Désactiver sur cet appareil",
+      "enabled": "Activé sur cet appareil. Choisissez ci-dessous quels types arrivent sur le téléphone.",
+      "test": "Envoyer un test",
+      "testSent": "Test envoyé. Il devrait arriver dans quelques secondes.",
+      "testFailed": "Le service push n'a pas accepté le test.",
+      "enableFailed": "Impossible d'activer les notifications sur cet appareil.",
+      "unsupported": "Ce navigateur ne reçoit pas les notifications push.",
+      "install": "Sur iPhone ou iPad, ajoutez l'app à l'écran d'accueil (Partager › Sur l'écran d'accueil) et ouvrez-la depuis son icône pour l'activer.",
+      "denied": "Les notifications sont bloquées pour cette app. Autorisez-les dans les réglages de l'appareil et réessayez.",
+      "channelApp": "App",
+      "channelPhone": "Téléphone",
+      "switchLabel": "{{kind}}: {{channel}}"
+    },
     "kind": {
       "connection_error": {
         "label": "Connexions",

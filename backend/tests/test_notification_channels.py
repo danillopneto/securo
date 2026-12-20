@@ -1,4 +1,5 @@
-"""Channels outside the app (ADR 0041), with a made-up one: none is shipped yet."""
+"""Channels outside the app (ADR 0041), with a made-up one in place of the
+shipped ones (Web Push, ADR F0018, has its own tests)."""
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -70,8 +71,9 @@ async def _due(session: AsyncSession) -> None:
 
 
 async def test_nothing_is_queued_without_a_channel(
-    session: AsyncSession, test_workspace: Workspace, test_connection: BankConnection
+    session: AsyncSession, test_workspace: Workspace, test_connection: BankConnection, monkeypatch
 ):
+    monkeypatch.setattr(channels, "_CHANNELS", {})
     assert channels.external() == []
     await _break(session, test_workspace, test_connection)
     assert await _deliveries(session) == [] and await channels.deliver(session) == 0

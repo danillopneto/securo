@@ -2080,6 +2080,7 @@
     "fieldDate": "Data",
     "fieldStatus": "Status",
     "fieldProviderCategory": "Kategoria dostawcy",
+    "fieldCardNumber": "Końcówka karty",
     "providerCategoryHint": "Etykieta samego banku, w jego języku (na przykład „Groceries”). Wybierz jedną, którą obszar roboczy już otrzymał.",
     "opContains": "zawiera",
     "opNotContains": "nie zawiera",

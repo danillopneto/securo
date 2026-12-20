@@ -2117,6 +2117,7 @@
     "fieldDate": "Datum",
     "fieldStatus": "Stav",
     "fieldProviderCategory": "Kategorie poskytovatele",
+    "fieldCardNumber": "Konec čísla karty",
     "providerCategoryHint": "Popisek samotné banky v jejím jazyce (například „Groceries“). Vyberte některou, kterou pracovní prostor už obdržel.",
     "opContains": "obsahuje",
     "opNotContains": "neobsahuje",

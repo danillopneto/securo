@@ -14,6 +14,8 @@ export const CONDITION_FIELDS = [
   { value: 'date', label: 'rules.fieldDate' },
   { value: 'status', label: 'rules.fieldStatus' },
   { value: 'provider_category', label: 'rules.fieldProviderCategory' },
+  // The last four digits of the card that made a charge (ADR F0017).
+  { value: 'card_masked_number', label: 'rules.fieldCardNumber' },
 ] as const
 
 const STRING_OPS = [

@@ -11,7 +11,8 @@ class RuleCondition(BaseModel):
         description=(
             "Transaction field to match: description, payee, notes, amount, type, "
             "account_id, payee_id, category_id, category_group_id, date, status, "
-            "or provider_category."
+            "provider_category, or card_masked_number (the last four digits of "
+            "the card that made a charge)."
         )
     )
     op: str = Field(

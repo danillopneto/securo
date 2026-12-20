@@ -209,8 +209,9 @@ def _match_condition(
     tx_val = getattr(tx, field, None)
 
     # A row the provider never labelled cannot satisfy a condition on its
-    # label, and negated ops would otherwise match every such row.
-    if field == "provider_category" and not tx_val:
+    # label, and negated ops would otherwise match every such row. The same
+    # holds for a row no card is named on (ADR F0017).
+    if field in ("provider_category", "card_masked_number") and not tx_val:
         return False
 
     # String operators

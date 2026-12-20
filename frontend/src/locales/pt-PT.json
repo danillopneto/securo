@@ -2002,6 +2002,7 @@
     "fieldDate": "Data",
     "fieldStatus": "Estado",
     "fieldProviderCategory": "Categoria do provedor",
+    "fieldCardNumber": "Final do cartão",
     "providerCategoryHint": "O rótulo do próprio banco, no idioma dele (por exemplo, “Groceries”). Escolha um que o espaço de trabalho já tenha recebido.",
     "opContains": "contém",
     "opNotContains": "não contém",

@@ -2003,6 +2003,7 @@
     "fieldDate": "Fecha",
     "fieldStatus": "Estado",
     "fieldProviderCategory": "Categoría del proveedor",
+    "fieldCardNumber": "Terminación de la tarjeta",
     "providerCategoryHint": "La etiqueta del propio banco, en su idioma (por ejemplo, «Groceries»). Elige una que el espacio de trabajo ya haya recibido.",
     "opContains": "contiene",
     "opNotContains": "no contiene",

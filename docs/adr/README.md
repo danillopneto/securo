@@ -118,3 +118,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [F0014](F0014-profit-counts-payouts-beside-the-plain-one.md) | Profit with payouts stands beside the plain profit (this fork's own line) |
 | [F0015](F0015-a-fixed-income-holdings-rate-and-maturity.md) | A fixed-income holding shows its rate and maturity (this fork's own line) |
 | [F0016](F0016-who-owes-a-credit-bond.md) | A CRI, CRA or debenture shows who owes it (this fork's own line) |
+| [F0017](F0017-a-rule-can-match-the-card-that-made-a-charge.md) | A rule can match the card that made a charge (this fork's own line) |

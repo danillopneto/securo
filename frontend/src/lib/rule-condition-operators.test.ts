@@ -22,4 +22,16 @@ describe('rule condition operators the engine supports', () => {
     )
     expect(summary).toBe('rules.fieldAmount ≠ "-26.95"')
   })
+
+  it("compares a card's last digits as text and names it in the summary (ADR F0017)", () => {
+    expect(ops('card_masked_number')).toEqual(
+      ['contains', 'not_contains', 'equals', 'not_equals', 'starts_with', 'ends_with', 'regex'],
+    )
+    const summary = conditionSummary(
+      [{ field: 'card_masked_number', op: 'equals', value: '6942' }],
+      'and',
+      t,
+    )
+    expect(summary).toBe('rules.fieldCardNumber rules.opEquals "6942"')
+  })
 })

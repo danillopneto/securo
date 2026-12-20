@@ -1992,6 +1992,7 @@
     "fieldDate": "तिथि",
     "fieldStatus": "स्थिति",
     "fieldProviderCategory": "प्रदाता श्रेणी",
+    "fieldCardNumber": "कार्ड के अंतिम अंक",
     "providerCategoryHint": "बैंक का अपना लेबल, उसकी भाषा में (जैसे “Groceries”)। वह चुनें जो वर्कस्पेस को पहले ही मिल चुका है।",
     "opContains": "शामिल है",
     "opNotContains": "शामिल नहीं है",

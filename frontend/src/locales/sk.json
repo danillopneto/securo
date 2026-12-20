@@ -2101,6 +2101,7 @@
     "fieldDate": "Dátum",
     "fieldStatus": "Stav",
     "fieldProviderCategory": "Kategória poskytovateľa",
+    "fieldCardNumber": "Koniec čísla karty",
     "providerCategoryHint": "Označenie samotnej banky v jej jazyku (napríklad „Groceries“). Vyberte niektorú, ktorú pracovný priestor už dostal.",
     "opContains": "obsahuje",
     "opNotContains": "neobsahuje",

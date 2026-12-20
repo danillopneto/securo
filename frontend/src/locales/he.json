@@ -2017,6 +2017,7 @@
     "fieldDate": "תאריך",
     "fieldStatus": "סטטוס",
     "fieldProviderCategory": "קטגוריית הספק",
+    "fieldCardNumber": "סיומת הכרטיס",
     "providerCategoryHint": "התווית של הבנק עצמו, בשפתו (למשל “Groceries”). בחרו אחת שהמרחב כבר קיבל.",
     "opContains": "מכיל",
     "opNotContains": "לא מכיל",

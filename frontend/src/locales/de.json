@@ -1998,6 +1998,7 @@
     "fieldDate": "Datum",
     "fieldStatus": "Status",
     "fieldProviderCategory": "Anbieterkategorie",
+    "fieldCardNumber": "Kartenendung",
     "providerCategoryHint": "Die Bezeichnung der Bank selbst, in ihrer Sprache (zum Beispiel „Groceries“). Wähle eine, die der Arbeitsbereich bereits erhalten hat.",
     "opContains": "enthält",
     "opNotContains": "enthält nicht",

@@ -2003,6 +2003,7 @@
     "fieldDate": "Data",
     "fieldStatus": "Stato",
     "fieldProviderCategory": "Categoria del provider",
+    "fieldCardNumber": "Finale della carta",
     "providerCategoryHint": "L'etichetta della banca stessa, nella sua lingua (ad esempio «Groceries»). Scegline una che l'area di lavoro ha già ricevuto.",
     "opContains": "contiene",
     "opNotContains": "non contiene",

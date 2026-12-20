@@ -1997,6 +1997,7 @@
     "fieldDate": "日期",
     "fieldStatus": "狀態",
     "fieldProviderCategory": "銀行原始分類",
+    "fieldCardNumber": "卡號尾號",
     "providerCategoryHint": "銀行提供的原始分類標籤，保留其原語言（例如“Groceries”）。請從工作區已接收到的標籤中選擇。",
     "opContains": "包含",
     "opNotContains": "不包含",

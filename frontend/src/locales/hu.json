@@ -1997,6 +1997,7 @@
     "fieldDate": "Dátum",
     "fieldStatus": "Állapot",
     "fieldProviderCategory": "Szolgáltató kategóriája",
+    "fieldCardNumber": "Kártya utolsó számjegyei",
     "providerCategoryHint": "A bank saját címkéje, a bank nyelvén (például „Groceries”). Válasszon egyet, amelyet a munkaterület már megkapott.",
     "opContains": "tartalmazza",
     "opNotContains": "nem tartalmazza",

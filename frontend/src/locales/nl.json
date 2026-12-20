@@ -1997,6 +1997,7 @@
     "fieldDate": "Datum",
     "fieldStatus": "Status",
     "fieldProviderCategory": "Categorie van de provider",
+    "fieldCardNumber": "Kaart eindigend op",
     "providerCategoryHint": "Het label van de bank zelf, in zijn taal (bijvoorbeeld “Groceries”). Kies er een die de werkruimte al heeft ontvangen.",
     "opContains": "bevat",
     "opNotContains": "bevat niet",

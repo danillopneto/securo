@@ -2003,6 +2003,7 @@
     "fieldDate": "Date",
     "fieldStatus": "Statut",
     "fieldProviderCategory": "Catégorie du fournisseur",
+    "fieldCardNumber": "Fin de la carte",
     "providerCategoryHint": "Le libellé de la banque elle-même, dans sa langue (par exemple « Groceries »). Choisissez-en un que l'espace de travail a déjà reçu.",
     "opContains": "contient",
     "opNotContains": "ne contient pas",

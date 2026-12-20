@@ -1997,6 +1997,7 @@
     "fieldDate": "Date",
     "fieldStatus": "Status",
     "fieldProviderCategory": "Provider category",
+    "fieldCardNumber": "Card ending",
     "providerCategoryHint": "The bank's own label, in its language (for example “Groceries”). Pick one the workspace has already received.",
     "opContains": "contains",
     "opNotContains": "does not contain",

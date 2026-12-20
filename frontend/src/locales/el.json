@@ -1992,6 +1992,7 @@
     "fieldDate": "Ημερομηνία",
     "fieldStatus": "Κατάσταση",
     "fieldProviderCategory": "Κατηγορία παρόχου",
+    "fieldCardNumber": "Τελευταία ψηφία κάρτας",
     "providerCategoryHint": "Η ετικέτα της ίδιας της τράπεζας, στη γλώσσα της (για παράδειγμα, «Groceries»). Διαλέξτε μία που έχει ήδη λάβει ο χώρος εργασίας.",
     "opContains": "περιέχει",
     "opNotContains": "δεν περιέχει",

@@ -49,6 +49,8 @@ class DuplicateRuleError(Exception):
 _ALLOWED_CONDITION_FIELDS = {
     "description", "payee", "notes", "amount", "type", "account_id", "payee_id",
     "category_id", "category_group_id", "date", "status", "provider_category",
+    # The last four digits of the card that made a charge (ADR F0017).
+    "card_masked_number",
 }
 _CATEGORY_CONDITION_FIELDS = {"category_id", "category_group_id"}
 _CATEGORY_CONDITION_OPS = {"equals", "not_equals"}
@@ -119,6 +121,13 @@ async def validate_rule_definition(
                     f"Invalid condition: unsupported status value {value!r}; "
                     "use 'pending' or 'posted'"
                 )
+        if field == "card_masked_number" and op not in _PROVIDER_CATEGORY_CONDITION_OPS:
+            # Four digits are a label, not a number: "> 6900" would mean nothing.
+            raise ValueError(
+                f"Invalid condition: unsupported op {op!r} for field 'card_masked_number'; "
+                "card_masked_number accepts only contains, not_contains, equals, "
+                "not_equals, starts_with, ends_with and regex"
+            )
         if field == "provider_category" and op not in _PROVIDER_CATEGORY_CONDITION_OPS:
             raise ValueError(
                 f"Invalid condition: unsupported op {op!r} for field 'provider_category'; "
@@ -890,6 +899,7 @@ _PREVIEW_COLUMNS = (
     Transaction.is_ignored,
     Transaction.has_category_lines,
     Transaction.transfer_pair_id,
+    Transaction.card_masked_number,
 )
 
 

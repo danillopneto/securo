@@ -2030,6 +2030,7 @@
     "fieldDate": "Дата",
     "fieldStatus": "Статус",
     "fieldProviderCategory": "Категория провайдера",
+    "fieldCardNumber": "Последние цифры карты",
     "providerCategoryHint": "Название от самого банка, на его языке (например, «Groceries»). Выберите одно из уже полученных этим рабочим пространством.",
     "opContains": "содержит",
     "opNotContains": "не содержит",

@@ -2003,6 +2003,7 @@
     "fieldDate": "Data",
     "fieldStatus": "Status",
     "fieldProviderCategory": "Categoria do provedor",
+    "fieldCardNumber": "Final do cartão",
     "providerCategoryHint": "O rótulo do próprio banco, no idioma dele (por exemplo, “Groceries”). Escolha um que o workspace já tenha recebido.",
     "opContains": "contém",
     "opNotContains": "não contém",

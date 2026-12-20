@@ -1992,6 +1992,7 @@
     "fieldDate": "日付",
     "fieldStatus": "ステータス",
     "fieldProviderCategory": "プロバイダーのカテゴリ",
+    "fieldCardNumber": "カード番号末尾",
     "providerCategoryHint": "銀行自身のラベル（銀行の言語、例：「Groceries」）。このワークスペースがすでに受け取ったものから選んでください。",
     "opContains": "次を含む",
     "opNotContains": "次を含まない",

@@ -194,12 +194,14 @@ if [[ "$RUN_BACKEND" == true ]]; then
 fi
 
 if [[ "$RUN_FRONTEND" == true ]]; then
+  # As many workers as GitHub's 4-core runner: with one per core of a large
+  # machine, the jsdom tests starve each other and some pass their 5s timeout.
   if [[ "$FRONTEND_FULL" == true ]]; then
     step "Frontend lint, build and every test"
-    VITEST="npx vitest run"
+    VITEST="npx vitest run --maxWorkers=4"
   else
     step "Frontend lint, build and the tests the change reaches"
-    VITEST="npx vitest run --changed $BASE --passWithNoTests"
+    VITEST="npx vitest run --maxWorkers=4 --changed $BASE --passWithNoTests"
   fi
   # A clone, not an archive: `vitest --changed` reads git.
   docker run --rm -v "$ROOT:/repo:ro" -v securo-ci-npm-cache:/root/.npm "$NODE_IMAGE" sh -ec "$CLONE

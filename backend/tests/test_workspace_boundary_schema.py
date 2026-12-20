@@ -36,6 +36,7 @@ USER_OWNED: dict[str, str] = {
     "agent_llm_connections": "a user's own LLM provider keys",
     "user_provider_credentials": "a person's own bank provider client, used for their connections in every workspace (ADR F0003)",
     "agent_llm_usage": "a user's LLM usage log; outlives the agent or conversation",
+    "push_subscriptions": "the devices a person turned Web Push on for; they get what the person chose in each workspace (ADR F0018)",
 }
 
 #: Tables scoped by a parent that has ``workspace_id``: table -> FK column.

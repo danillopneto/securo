@@ -39,6 +39,7 @@ from app.models.app_settings import AppSetting
 from app.models.admin_access_log import AdminAccessLog, AdminAccessLogViewer
 from app.models.workspace_provider_credential import WorkspaceProviderCredential
 from app.models.user_provider_credential import UserProviderCredential
+from app.models.push_subscription import PushSubscription
 from app.models.payout import Payout
 from app.models.goal import Goal
 from app.models.credit_card_bill import CreditCardBill
@@ -126,6 +127,7 @@ __all__ = [
     "AdminAccessLogViewer",
     "WorkspaceProviderCredential",
     "UserProviderCredential",
+    "PushSubscription",
     "Payout",
     "Goal",
     "CreditCardBill",

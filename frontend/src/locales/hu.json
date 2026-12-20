@@ -5413,6 +5413,23 @@
       "saveError": "A választást nem sikerült menteni.",
       "loadError": "A beállításokat nem sikerült betölteni."
     },
+    "push": {
+      "title": "Fogadás a telefonon",
+      "hint": "Értesítések az eszköz zárolási képernyőjén, akkor is, ha az app be van zárva. Utána alább válaszd ki, mely típusok menjenek a telefonra.",
+      "enable": "Bekapcsolás ezen az eszközön",
+      "disable": "Kikapcsolás ezen az eszközön",
+      "enabled": "Bekapcsolva ezen az eszközön. Alább válaszd ki, mely típusok érkezzenek a telefonra.",
+      "test": "Teszt küldése",
+      "testSent": "Teszt elküldve. Néhány másodpercen belül meg kell érkeznie.",
+      "testFailed": "A push szolgáltatás nem fogadta el a tesztet.",
+      "enableFailed": "Nem sikerült bekapcsolni az értesítéseket ezen az eszközön.",
+      "unsupported": "Ez a böngésző nem fogad push értesítéseket.",
+      "install": "iPhone-on vagy iPaden add hozzá az appot a Főképernyőhöz (Megosztás › Főképernyőhöz adás), és az ikonjáról megnyitva kapcsold be.",
+      "denied": "Az értesítések le vannak tiltva ennél az appnál. Engedélyezd őket az eszköz beállításaiban, és próbáld újra.",
+      "channelApp": "App",
+      "channelPhone": "Telefon",
+      "switchLabel": "{{kind}}: {{channel}}"
+    },
     "kind": {
       "connection_error": {
         "label": "Kapcsolatok",

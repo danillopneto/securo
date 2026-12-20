@@ -5430,6 +5430,23 @@
       "saveError": "Impossibile salvare la tua scelta.",
       "loadError": "Impossibile caricare le tue preferenze."
     },
+    "push": {
+      "title": "Riceverle sul telefono",
+      "hint": "Avvisi sulla schermata di blocco di questo dispositivo, anche con l'app chiusa. Poi scegli qui sotto quali tipi arrivano sul telefono.",
+      "enable": "Attiva su questo dispositivo",
+      "disable": "Disattiva su questo dispositivo",
+      "enabled": "Attivo su questo dispositivo. Scegli qui sotto quali tipi arrivano sul telefono.",
+      "test": "Invia una prova",
+      "testSent": "Prova inviata. Dovrebbe arrivare in pochi secondi.",
+      "testFailed": "Il servizio push non ha accettato la prova.",
+      "enableFailed": "Impossibile attivare le notifiche su questo dispositivo.",
+      "unsupported": "Questo browser non riceve notifiche push.",
+      "install": "Su iPhone o iPad, aggiungi l'app alla schermata Home (Condividi › Aggiungi alla schermata Home) e aprila dalla sua icona per attivarle.",
+      "denied": "Le notifiche sono bloccate per questa app. Consentile nelle impostazioni del dispositivo e riprova.",
+      "channelApp": "App",
+      "channelPhone": "Telefono",
+      "switchLabel": "{{kind}}: {{channel}}"
+    },
     "kind": {
       "connection_error": {
         "label": "Connessioni",

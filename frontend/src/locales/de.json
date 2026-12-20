@@ -5414,6 +5414,23 @@
       "saveError": "Deine Auswahl konnte nicht gespeichert werden.",
       "loadError": "Deine Einstellungen konnten nicht geladen werden."
     },
+    "push": {
+      "title": "Aufs Handy bekommen",
+      "hint": "Hinweise auf dem Sperrbildschirm dieses Geräts, auch wenn die App geschlossen ist. Wähle danach unten, welche Arten aufs Handy gehen.",
+      "enable": "Auf diesem Gerät aktivieren",
+      "disable": "Auf diesem Gerät deaktivieren",
+      "enabled": "Auf diesem Gerät aktiv. Wähle unten, welche Arten aufs Handy kommen.",
+      "test": "Test senden",
+      "testSent": "Test gesendet. Er sollte in wenigen Sekunden ankommen.",
+      "testFailed": "Der Push-Dienst hat den Test nicht angenommen.",
+      "enableFailed": "Benachrichtigungen konnten auf diesem Gerät nicht aktiviert werden.",
+      "unsupported": "Dieser Browser kann keine Push-Benachrichtigungen empfangen.",
+      "install": "Auf iPhone oder iPad die App zum Home-Bildschirm hinzufügen (Teilen › Zum Home-Bildschirm) und über ihr Symbol öffnen, um dies zu aktivieren.",
+      "denied": "Benachrichtigungen sind für diese App blockiert. Erlaube sie in den Geräteeinstellungen und versuche es erneut.",
+      "channelApp": "App",
+      "channelPhone": "Handy",
+      "switchLabel": "{{kind}}: {{channel}}"
+    },
     "kind": {
       "connection_error": {
         "label": "Verbindungen",

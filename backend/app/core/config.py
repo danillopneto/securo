@@ -291,6 +291,26 @@ class Settings(BaseSettings):
     # often opened hours or days later.
     first_access_token_minutes: int = 4320
 
+    # Web Push to the app installed on a phone or computer (ADR F0018). One
+    # switch, off by default: on, notifications can also go to the devices
+    # each person turned on, through their browser's push service. The key
+    # is the instance's own (VAPID), made once with
+    # `python -m app.services.web_push_key`; the subject is how a push service
+    # reaches the operator, a mailto: or https: address.
+    web_push_enabled: bool = False
+    web_push_vapid_private_key: SecretStr = SecretStr("")
+    web_push_subject: str = ""
+
+    @model_validator(mode="after")
+    def validate_web_push_settings(self):
+        if not self.web_push_enabled:
+            return self
+        if not self.web_push_vapid_private_key.get_secret_value():
+            raise ValueError("WEB_PUSH_VAPID_PRIVATE_KEY is required when WEB_PUSH_ENABLED is true")
+        if not self.web_push_subject.startswith(("mailto:", "https://")):
+            raise ValueError("WEB_PUSH_SUBJECT must be a mailto: or https:// address")
+        return self
+
     @model_validator(mode="after")
     def validate_email_settings(self):
         # The link can also be handed out in the operator's response, with

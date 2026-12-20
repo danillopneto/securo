@@ -5413,6 +5413,23 @@
       "saveError": "Could not save your choice.",
       "loadError": "Could not load your preferences."
     },
+    "push": {
+      "title": "Get them on your phone",
+      "hint": "Alerts on this device's lock screen, even with the app closed. Then choose below which kinds go to the phone.",
+      "enable": "Turn on for this device",
+      "disable": "Turn off for this device",
+      "enabled": "On for this device. Choose below which kinds reach the phone.",
+      "test": "Send a test",
+      "testSent": "Test sent. It should arrive within seconds.",
+      "testFailed": "The push service did not take the test.",
+      "enableFailed": "Could not turn on notifications for this device.",
+      "unsupported": "This browser can't receive push notifications.",
+      "install": "On an iPhone or iPad, add the app to the Home Screen (Share › Add to Home Screen) and open it from its icon to turn this on.",
+      "denied": "Notifications are blocked for this app. Allow them in the device's settings and try again.",
+      "channelApp": "App",
+      "channelPhone": "Phone",
+      "switchLabel": "{{kind}}: {{channel}}"
+    },
     "kind": {
       "connection_error": {
         "label": "Connections",

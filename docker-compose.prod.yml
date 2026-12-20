@@ -167,6 +167,11 @@ x-backend-env: &backend-env
   EMAIL_FROM: ${EMAIL_FROM:-}
   PASSWORD_RESET_TOKEN_MINUTES: ${PASSWORD_RESET_TOKEN_MINUTES:-60}
   FIRST_ACCESS_TOKEN_MINUTES: ${FIRST_ACCESS_TOKEN_MINUTES:-4320}
+  # Web Push to the installed app (ADR F0018), off by default. On, each person
+  # can turn their own devices on under Notifications -> Preferences.
+  WEB_PUSH_ENABLED: ${WEB_PUSH_ENABLED:-false}
+  WEB_PUSH_VAPID_PRIVATE_KEY: ${WEB_PUSH_VAPID_PRIVATE_KEY:-}
+  WEB_PUSH_SUBJECT: ${WEB_PUSH_SUBJECT:-}
 
 x-backend-base: &backend-base
   image: ghcr.io/securo-finance/securo-backend:latest

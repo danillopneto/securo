@@ -107,6 +107,10 @@ export default defineConfig(async ({ mode }) => {
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/api\//, /^\/i\//],
           cleanupOutdatedCaches: true,
+          // Shows Web Push notifications and opens the page a tap asks for
+          // (ADR F0018). Harmless where the instance has push off: nothing
+          // subscribes, so nothing arrives.
+          importScripts: ['push-sw.js'],
         },
       }),
     ],

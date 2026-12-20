@@ -5579,6 +5579,23 @@
       "saveError": "Nie udało się zapisać wyboru.",
       "loadError": "Nie udało się wczytać preferencji."
     },
+    "push": {
+      "title": "Odbieraj na telefonie",
+      "hint": "Powiadomienia na ekranie blokady tego urządzenia, nawet przy zamkniętej aplikacji. Następnie wybierz poniżej, które rodzaje trafiają na telefon.",
+      "enable": "Włącz na tym urządzeniu",
+      "disable": "Wyłącz na tym urządzeniu",
+      "enabled": "Włączone na tym urządzeniu. Wybierz poniżej, które rodzaje trafiają na telefon.",
+      "test": "Wyślij test",
+      "testSent": "Test wysłany. Powinien dotrzeć w ciągu kilku sekund.",
+      "testFailed": "Usługa push nie przyjęła testu.",
+      "enableFailed": "Nie udało się włączyć powiadomień na tym urządzeniu.",
+      "unsupported": "Ta przeglądarka nie odbiera powiadomień push.",
+      "install": "Na iPhonie lub iPadzie dodaj aplikację do ekranu początkowego (Udostępnij › Do ekranu początk.) i otwórz ją z ikony, aby to włączyć.",
+      "denied": "Powiadomienia są zablokowane dla tej aplikacji. Zezwól na nie w ustawieniach urządzenia i spróbuj ponownie.",
+      "channelApp": "Aplikacja",
+      "channelPhone": "Telefon",
+      "switchLabel": "{{kind}}: {{channel}}"
+    },
     "kind": {
       "connection_error": {
         "label": "Połączenia",

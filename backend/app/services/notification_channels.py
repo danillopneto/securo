@@ -83,12 +83,18 @@ def external() -> list[str]:
 
 
 def _register_configured() -> None:
-    """Register each channel whose setting is on. None is shipped yet.
+    """Register each channel whose setting is on: Web Push (ADR F0018).
 
     Run when this module is imported, so the API, the worker, the MCP server
     and the CLI all know the same ones: a notification raised where a channel
     isn't registered would never be queued for it. A channel's own imports go
     under its `if`, so one that is off costs nothing (ADR 0004)."""
+    from app.core.config import get_settings
+
+    if get_settings().web_push_enabled:
+        from app.services.web_push_service import WebPushChannel
+
+        register(WebPushChannel())
 
 
 _register_configured()

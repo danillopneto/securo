@@ -215,6 +215,19 @@ async def test_a_test_push_reaches_each_device_in_its_language(
     assert titles == {f"{APPLE}1": "Notificações ativadas", f"{APPLE}2": "Notifications are on"}
 
 
+async def test_a_push_carries_the_instances_logo_when_one_is_set(
+    client: AsyncClient, auth_headers: dict, service: Service, monkeypatch
+):
+    from app.services import branding_service
+
+    await client.post("/api/push/devices", json=_device(), headers=auth_headers)
+    await client.post("/api/push/test", headers=auth_headers)
+    monkeypatch.setattr(branding_service, "icon_url", lambda size: f"/api/branding/icon/{size}?v=abc")
+    await client.post("/api/push/test", headers=auth_headers)
+    # No logo leaves the service worker's default; a logo is sent at 192 px.
+    assert [payload["icon"] for _, payload in service.sent] == [None, "/api/branding/icon/192?v=abc"]
+
+
 async def test_a_test_push_the_service_refused_says_so(
     client: AsyncClient, auth_headers: dict, service: Service
 ):

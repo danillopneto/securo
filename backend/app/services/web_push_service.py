@@ -185,14 +185,17 @@ async def push(
     person's. Returns how many took it. Raises when no device took it and
     one failed for a reason that may pass, so the delivery is tried again.
     """
-    from app.services.branding_service import app_name
+    from app.services.branding_service import app_name, icon_url
 
+    # The instance's own logo (ADR F0007), else the service worker's default.
+    icon = icon_url(192)
     rows = await devices(session, user)
     sent, gone, failed = 0, [], None
     for row in rows:
         text = render(kind, data, row.locale or locale, app_name())
         payload = json.dumps(
-            {"title": text.title, "body": text.body, "url": text.url, "tag": tag}, ensure_ascii=False
+            {"title": text.title, "body": text.body, "url": text.url, "tag": tag, "icon": icon},
+            ensure_ascii=False,
         )
         try:
             await asyncio.to_thread(_post, row, payload)

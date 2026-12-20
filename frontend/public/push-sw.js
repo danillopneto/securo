@@ -10,12 +10,16 @@ self.addEventListener('push', (event) => {
   } catch {
     message = { body: event.data ? event.data.text() : '' }
   }
+  // The instance's logo when the server sends one (ADR F0007), on this origin only.
+  const icon = typeof message.icon === 'string' && message.icon.startsWith('/') && !message.icon.startsWith('//')
+    ? message.icon
+    : '/icon-192x192.png'
   const title = message.title || self.registration.scope.replace(/^https?:\/\//, '').replace(/\/$/, '')
   event.waitUntil(
     self.registration.showNotification(title, {
       body: message.body || '',
       tag: message.tag || undefined,
-      icon: '/icon-192x192.png',
+      icon,
       badge: '/favicon-96x96.png',
       data: { url: typeof message.url === 'string' && message.url.startsWith('/') ? message.url : '/notifications' },
     }),

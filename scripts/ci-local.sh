@@ -146,7 +146,9 @@ fi
 if [[ "$RUN_HELM" == true ]]; then
   step "Helm lint and strategy"
   docker run --rm -v "$ROOT/charts:/charts:ro" alpine/helm:3 lint /charts/securo
-  docker run --rm -v "$ROOT:/repo:ro" python:3.13 sh -ec "$CLONE
+  # The strategy test renders the chart, so it runs where helm is, with Python added.
+  docker run --rm --entrypoint sh -v "$ROOT:/repo:ro" alpine/helm:3 -ec "apk add -q --no-cache python3 git
+    $CLONE
     python3 .github/ci/test_helm_strategy.py"
 fi
 
@@ -179,19 +181,27 @@ if [[ "$RUN_BACKEND" == true ]]; then
     uv sync --locked --all-extras -q
     uv run --no-sync ruff check .
     uv run --no-sync ty check .
-    POSTGRES_TEST_URL=postgresql+asyncpg://securo_test:securo_test@$PG_NAME:5432/securo_test \
-      uv run --no-sync pytest -n auto --dist loadfile -ra -W error -q $TESTS
+    # The tests run as an ordinary user, as on GitHub. As root, the plugin
+    # runner's sandbox switches each plugin to a uid of its own, which can't
+    # reach pytest's tmp_path (under /tmp/pytest-of-root, 0700), so every
+    # plugin call fails with the plugin's own module not found.
+    useradd -m ci && chown -R ci:ci /w
+    setpriv --reuid=ci --regid=ci --init-groups env HOME=/home/ci PATH=/venv/bin:\$PATH \
+      POSTGRES_TEST_URL=postgresql+asyncpg://securo_test:securo_test@$PG_NAME:5432/securo_test \
+      pytest -n auto --dist loadfile -ra -W error -q $TESTS
     $AFTER" \
     --name "$TEST_NAME" --network "$NET" -v securo-ci-uv-cache:/root/.cache/uv
 fi
 
 if [[ "$RUN_FRONTEND" == true ]]; then
+  # As many workers as GitHub's 4-core runner: with one per core of a large
+  # machine, the jsdom tests starve each other and some pass their 5s timeout.
   if [[ "$FRONTEND_FULL" == true ]]; then
     step "Frontend lint, build and every test"
-    VITEST="npx vitest run"
+    VITEST="npx vitest run --maxWorkers=4"
   else
     step "Frontend lint, build and the tests the change reaches"
-    VITEST="npx vitest run --changed $BASE --passWithNoTests"
+    VITEST="npx vitest run --maxWorkers=4 --changed $BASE --passWithNoTests"
   fi
   # A clone, not an archive: `vitest --changed` reads git.
   docker run --rm -v "$ROOT:/repo:ro" -v securo-ci-npm-cache:/root/.npm "$NODE_IMAGE" sh -ec "$CLONE

@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import {
+  askPermission,
   currentSubscription,
   disablePush,
   enablePush,
@@ -36,7 +37,7 @@ export function PushDeviceCard() {
     await queryClient.invalidateQueries({ queryKey: ['notification-preferences'] })
   }
   const enable = useMutation({
-    mutationFn: () => enablePush(publicKey as string, i18n.language),
+    mutationFn: (asked: Promise<NotificationPermission>) => enablePush(publicKey as string, i18n.language, asked),
     onSuccess: async (state) => {
       await refresh()
       if (state === 'denied') toast.error(t('notifications.push.denied'))
@@ -82,7 +83,7 @@ export function PushDeviceCard() {
         </p>
       </div>
       {state === 'off' && (
-        <Button size="sm" onClick={() => enable.mutate()} disabled={busy}>
+        <Button size="sm" onClick={() => enable.mutate(askPermission())} disabled={busy}>
           {t('notifications.push.enable')}
         </Button>
       )}

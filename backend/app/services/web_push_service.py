@@ -15,6 +15,7 @@ import base64
 import hashlib
 import json
 import logging
+import time
 import uuid
 from datetime import datetime, timezone
 from functools import lru_cache
@@ -155,7 +156,9 @@ def _post(row: PushSubscription, payload: str) -> None:
             subscription_info={"endpoint": row.endpoint, "keys": {"p256dh": row.p256dh, "auth": row.auth}},
             data=payload,
             vapid_private_key=_vapid(),
-            vapid_claims={"sub": get_settings().web_push_subject},
+            # A fresh signature each time, good for an hour: within what
+            # every push service accepts (Apple's limit is a day).
+            vapid_claims={"sub": get_settings().web_push_subject, "exp": int(time.time()) + 3600},
             ttl=_TTL_SECONDS,
             timeout=_TIMEOUT_SECONDS,
         )

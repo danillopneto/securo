@@ -22,6 +22,7 @@ const push = vi.hoisted(() => ({
   subscription: vi.fn(),
   enable: vi.fn(),
   disable: vi.fn(),
+  ask: vi.fn(),
 }))
 vi.mock('@/lib/web-push', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/web-push')>()),
@@ -29,6 +30,7 @@ vi.mock('@/lib/web-push', async (importOriginal) => ({
   readEnvironment: push.environment,
   currentSubscription: push.subscription,
   enablePush: push.enable,
+  askPermission: push.ask,
   disablePush: push.disable,
 }))
 
@@ -52,10 +54,14 @@ it('shows nothing about the phone where the instance has push off', async () => 
 })
 
 it('turns push on for this device from a tap', async () => {
+  const asked = Promise.resolve('granted')
+  push.ask.mockReturnValue(asked)
   push.enable.mockResolvedValue('on')
   const { user } = renderWithProviders(<NotificationPreferences />)
   await user.click(await screen.findByRole('button', { name: t('notifications.push.enable') }))
-  await waitFor(() => expect(push.enable).toHaveBeenCalledWith('BKEY', expect.any(String)))
+  // Asked in the tap itself, as Safari requires; the rest follows the answer.
+  expect(push.ask).toHaveBeenCalledTimes(1)
+  await waitFor(() => expect(push.enable).toHaveBeenCalledWith('BKEY', expect.any(String), asked))
 })
 
 it('tells an iPhone in Safari to open the Home Screen app', async () => {

@@ -91,12 +91,18 @@ export async function currentSubscription(): Promise<PushSubscription | null> {
   return (await registration()).pushManager.getSubscription()
 }
 
-/**
- * Ask the person, subscribe the device and tell the server. Must run from a
- * tap: Safari asks for permission only then.
- */
-export async function enablePush(publicKey: string, locale: string): Promise<PushState> {
-  const permission = await Notification.requestPermission()
+/** Ask for permission. Call it in the tap's own handler: Safari asks only then. */
+export function askPermission(): Promise<NotificationPermission> {
+  return Notification.requestPermission()
+}
+
+/** Once the person answered, subscribe the device and tell the server. */
+export async function enablePush(
+  publicKey: string,
+  locale: string,
+  asked: Promise<NotificationPermission>,
+): Promise<PushState> {
+  const permission = await asked
   if (permission !== 'granted') return permission === 'denied' ? 'denied' : 'off'
   const manager = (await registration()).pushManager
   const subscription =

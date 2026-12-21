@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { fetchIntraday } from '@/lib/market-watch'
 import { formatPercent, toneOf } from '@/lib/stock-market'
+import { cn } from '@/lib/utils'
 
 // The server keeps a day's bars for 15 minutes; asking sooner shows nothing new.
 const REFRESH_MS = 5 * 60 * 1000
@@ -54,8 +55,10 @@ export default function IntradayChart({ symbol, format, height = 160 }: {
     <figure className="m-0">
       <figcaption className="mb-1 flex flex-wrap items-baseline gap-x-3 text-xs text-muted-foreground">
         <span>{t('stockMarket.intradayOf', { day })}</span>
-        <span className="tabular-nums">
-          {format(last)} <span className={toneOf(change)}>{formatPercent(change, locale)}</span>
+        {/* The price takes the colour of its move, and the move reads in money too. */}
+        <span className={cn('font-medium tabular-nums', toneOf(change))}>
+          {format(last)} {formatPercent(change, locale)}
+          {previous != null && ` ${last > previous ? '+' : ''}${format(last - previous)}`}
         </span>
         {previous != null && (
           <span className="tabular-nums">{t('stockMarket.previousClose', { price: format(previous) })}</span>

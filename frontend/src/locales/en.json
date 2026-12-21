@@ -5863,7 +5863,8 @@
     "openAssets": "Open in Assets",
     "partialTotal": "A holding with no cost, price or exchange rate is missing from some totals.",
     "empty": "No stocks, ETFs or exchange-traded funds with a ticker yet. Add them in Assets and they show up here.",
-    "loadError": "The stock market could not be loaded."
+    "loadError": "The stock market could not be loaded.",
+    "loadingQuotes": "Fetching the latest quotes… this can take a few seconds."
   },
   "bills": {
     "title": "Bills to pay and receive",

@@ -2,7 +2,7 @@ import { Fragment, lazy, Suspense, useCallback, useId, useMemo, useState } from 
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { ArrowDown, ArrowUp, ChartCandlestick, ChevronDown, ChevronRight } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChartCandlestick, ChevronDown, ChevronRight, Loader2 } from 'lucide-react'
 
 import { PageHeader } from '@/components/page-header'
 import { MarketWatch } from '@/components/market-watch'
@@ -134,6 +134,11 @@ export default function StockMarketPage() {
 
       {isPending ? (
         <div className="space-y-2" role="status" aria-label={t('common.loading')}>
+          {/* Quotes the instance has not read in 15 minutes are asked of Yahoo first. */}
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+            {t('stockMarket.loadingQuotes')}
+          </p>
           {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-12 w-full rounded-lg" />)}
         </div>
       ) : isError && !data ? (
@@ -159,7 +164,7 @@ export default function StockMarketPage() {
             {t('stockMarket.delayNote')}
           </p>
           {(!day.empty || data?.dollar || cardItems.length > 0) && (
-            <div className="mb-3 flex flex-wrap gap-3">
+            <div className="mb-3 flex flex-wrap gap-2">
               {!day.empty && (
                 <DayResultCard day={day} primary={primary} locale={locale} dateLocale={dateLocale} money={money} />
               )}
@@ -325,19 +330,19 @@ function DayResultCard({ day, primary, locale, dateLocale, money }: {
     })
     : t('stockMarket.dayResult')
   return (
-    <section aria-label={title} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border bg-card px-4 py-3 shadow-sm">
+    <section aria-label={title} className="flex items-center gap-x-2 whitespace-nowrap rounded-xl border border-border bg-card px-3 py-2 shadow-sm">
       <Hint label={t('stockMarket.dayResultHint')}>
         <span tabIndex={0} className="cursor-default rounded-sm text-xs text-muted-foreground underline decoration-dotted underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           {title}
         </span>
       </Hint>
-      <span className={cn('text-lg font-semibold tabular-nums', toneOf(day.amount))}>
+      <span className={cn('text-base font-semibold tabular-nums', toneOf(day.amount))}>
         {money(day.amount, primary)}
-        <span className="ms-2 text-sm font-medium">{formatPercent(day.pct, locale)}</span>
+        <span className="ms-1.5 text-xs font-medium">{formatPercent(day.pct, locale)}</span>
       </span>
       <span className="text-xs text-muted-foreground tabular-nums">
         <span className={toneOf(1)}>▲ {day.up}</span>
-        <span className="mx-2" aria-hidden="true">·</span>
+        <span className="mx-1" aria-hidden="true">·</span>
         <span className={toneOf(-1)}>▼ {day.down}</span>
         <span className="sr-only">{t('stockMarket.dayUpDown', { up: day.up, down: day.down })}</span>
       </span>
@@ -354,11 +359,11 @@ function DollarCard({ dollar, locale }: { dollar: DollarQuote; locale: string })
     style: 'currency', currency: dollar.currency, minimumFractionDigits: 4, maximumFractionDigits: 4,
   }).format(Number(dollar.price)))
   return (
-    <section aria-label={t('stockMarket.dollar')} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border bg-card px-4 py-3 shadow-sm">
+    <section aria-label={t('stockMarket.dollar')} className="flex items-center gap-x-2 whitespace-nowrap rounded-xl border border-border bg-card px-3 py-2 shadow-sm">
       <span className="text-xs text-muted-foreground">{t('stockMarket.dollar')}</span>
-      <span className="text-lg font-semibold tabular-nums">
+      <span className="text-base font-semibold tabular-nums">
         {price}
-        <span className={cn('ms-2 text-sm font-medium', toneOf(change))}>{formatPercent(change, locale)}</span>
+        <span className={cn('ms-1.5 text-xs font-medium', toneOf(change))}>{formatPercent(change, locale)}</span>
       </span>
     </section>
   )
@@ -370,11 +375,11 @@ function MarketCard({ item, locale }: { item: MarketItem; locale: string }) {
   const name = t(marketNameKey(item.key))
   const change = toNumber(item.day_change_pct)
   return (
-    <section aria-label={name} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border bg-card px-4 py-3 shadow-sm">
+    <section aria-label={name} className="flex items-center gap-x-2 whitespace-nowrap rounded-xl border border-border bg-card px-3 py-2 shadow-sm">
       <span className="text-xs text-muted-foreground">{name}</span>
-      <span className="text-lg font-semibold tabular-nums">
+      <span className="text-base font-semibold tabular-nums">
         {formatMarketPrice(item, Number(item.price), locale)}
-        <span className={cn('ms-2 text-sm font-medium', toneOf(change))}>{formatPercent(change, locale)}</span>
+        <span className={cn('ms-1.5 text-xs font-medium', toneOf(change))}>{formatPercent(change, locale)}</span>
       </span>
     </section>
   )

@@ -5863,7 +5863,8 @@
     "openAssets": "在资产中打开",
     "partialTotal": "缺少成本、价格或汇率的持仓未计入部分合计。",
     "empty": "还没有带代码的股票、ETF 或场内基金。在资产中添加后会显示在这里。",
-    "loadError": "无法加载股市。"
+    "loadError": "无法加载股市。",
+    "loadingQuotes": "正在获取最新报价… 可能需要几秒钟。"
   },
   "bills": {
     "title": "应付与应收账单",

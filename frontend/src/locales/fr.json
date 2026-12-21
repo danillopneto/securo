@@ -5889,7 +5889,8 @@
     "openAssets": "Ouvrir dans Actifs",
     "partialTotal": "Un titre sans coût, prix ou taux de change manque dans certains totaux.",
     "empty": "Aucune action, ETF ou fonds coté avec un symbole pour l’instant. Ajoutez-les dans Actifs et ils apparaîtront ici.",
-    "loadError": "Impossible de charger la Bourse."
+    "loadError": "Impossible de charger la Bourse.",
+    "loadingQuotes": "Récupération des derniers cours… cela peut prendre quelques secondes."
   },
   "bills": {
     "title": "Factures à payer et à recevoir",

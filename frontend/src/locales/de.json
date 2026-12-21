@@ -5864,7 +5864,8 @@
     "openAssets": "In Vermögenswerte öffnen",
     "partialTotal": "Eine Position ohne Kosten, Kurs oder Wechselkurs fehlt in einigen Summen.",
     "empty": "Noch keine Aktien, ETFs oder börsengehandelten Fonds mit Ticker. Füge sie unter Vermögenswerte hinzu, dann erscheinen sie hier.",
-    "loadError": "Die Börse konnte nicht geladen werden."
+    "loadError": "Die Börse konnte nicht geladen werden.",
+    "loadingQuotes": "Aktuelle Kurse werden abgerufen… das kann einige Sekunden dauern."
   },
   "bills": {
     "title": "Rechnungen zu zahlen und zu erhalten",

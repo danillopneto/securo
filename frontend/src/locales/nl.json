@@ -5865,7 +5865,8 @@
     "openAssets": "Openen in Activa",
     "partialTotal": "Een positie zonder kosten, prijs of wisselkoers ontbreekt in sommige totalen.",
     "empty": "Nog geen aandelen, ETF's of beursfondsen met een ticker. Voeg ze toe bij Activa en ze verschijnen hier.",
-    "loadError": "De beurs kon niet worden geladen."
+    "loadError": "De beurs kon niet worden geladen.",
+    "loadingQuotes": "De nieuwste koersen worden opgehaald… dit kan enkele seconden duren."
   },
   "bills": {
     "title": "Rekeningen te betalen en te ontvangen",

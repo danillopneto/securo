@@ -5863,7 +5863,8 @@
     "openAssets": "Megnyitás az Eszközökben",
     "partialTotal": "Egy költség, ár vagy átváltási árfolyam nélküli tétel hiányzik egyes összegekből.",
     "empty": "Még nincs tickerrel rendelkező részvény, ETF vagy tőzsdei alap. Add hozzá őket az Eszközökben, és itt megjelennek.",
-    "loadError": "A tőzsde betöltése nem sikerült."
+    "loadError": "A tőzsde betöltése nem sikerült.",
+    "loadingQuotes": "A legfrissebb árfolyamok lekérése… ez néhány másodpercig tarthat."
   },
   "bills": {
     "title": "Fizetendő és bejövő számlák",

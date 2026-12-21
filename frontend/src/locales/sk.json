@@ -6081,7 +6081,8 @@
     "openAssets": "Otvoriť v Aktívach",
     "partialTotal": "Položka bez nákladov, ceny alebo výmenného kurzu v niektorých súčtoch chýba.",
     "empty": "Zatiaľ žiadne akcie, ETF ani burzové fondy s tickerom. Pridajte ich v Aktívach a zobrazia sa tu.",
-    "loadError": "Burzu sa nepodarilo načítať."
+    "loadError": "Burzu sa nepodarilo načítať.",
+    "loadingQuotes": "Načítavajú sa najnovšie kurzy… môže to trvať niekoľko sekúnd."
   },
   "bills": {
     "title": "Platby na úhradu a na prijatie",

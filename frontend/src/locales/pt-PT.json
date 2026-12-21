@@ -5888,7 +5888,8 @@
     "openAssets": "Abrir em Património",
     "partialTotal": "Um ativo sem custo, preço ou câmbio ficou fora de alguns totais.",
     "empty": "Ainda não há ações, ETF ou fundos cotados em bolsa com ticker. Adicione-os em Património e aparecem aqui.",
-    "loadError": "Não foi possível carregar a Bolsa."
+    "loadError": "Não foi possível carregar a Bolsa.",
+    "loadingQuotes": "A obter as cotações mais recentes… pode demorar alguns segundos."
   },
   "bills": {
     "title": "Contas a pagar e receber",

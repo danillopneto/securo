@@ -6047,7 +6047,8 @@
     "openAssets": "Otwórz w Aktywach",
     "partialTotal": "Pozycji bez kosztu, ceny lub kursu waluty brakuje w niektórych sumach.",
     "empty": "Brak akcji, ETF-ów i funduszy giełdowych z tickerem. Dodaj je w Aktywach, a pojawią się tutaj.",
-    "loadError": "Nie udało się wczytać giełdy."
+    "loadError": "Nie udało się wczytać giełdy.",
+    "loadingQuotes": "Pobieranie najnowszych notowań… to może potrwać kilka sekund."
   },
   "bills": {
     "title": "Rachunki do zapłaty i do otrzymania",

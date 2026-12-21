@@ -182,6 +182,16 @@ describe('Stock market page', () => {
 
     expect(await screen.findByText(t('stockMarket.previousClose', { price: 'R$49.75' }))).toBeVisible()
     expect(client.get).toHaveBeenCalledWith('/stock-market/intraday', { params: { symbol: 'SUZB3.SA' } })
+    // The price in the colour of its move, and the move in money after the percentage.
+    const move = screen.getByText(/R\$48\.57 -2\.37% -R\$1\.18/)
+    expect(move).toHaveClass('text-rose-700')
+  })
+
+  it('says the quotes are being fetched while the page loads', async () => {
+    client.get.mockImplementation(() => new Promise(() => {}))
+    renderWithProviders(<StockMarketPage />)
+
+    expect(await screen.findByText(t('stockMarket.loadingQuotes'))).toBeVisible()
   })
 
   it('has no dollar card in a workspace kept in dollars', async () => {

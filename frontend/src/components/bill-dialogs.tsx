@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { WhenLocaleSettled } from '@/components/when-locale-settled'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import {
@@ -22,11 +23,14 @@ import {
 } from '@/lib/bills'
 import { payees as payeesApi } from '@/lib/api'
 import { localDateString } from '@/lib/date-utils'
-import { formatAmountInput, formatCurrency, parseAmountInput } from '@/lib/format'
+import { readAmount, unreadableAmount } from '@/lib/amount-bounds'
+import { formatAmountInput, formatCurrency } from '@/lib/format'
 
 const NONE = '__none__'
 const DIALOG = 'max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md'
 const ERROR_TEXT = 'text-rose-700 dark:text-rose-400'
+// Money keeps two decimals, as Numeric(15, 2) does, and a bill or payment is never zero.
+const MONEY = { places: 2, min: 0.01 }
 
 function useRefresh() {
   const queryClient = useQueryClient()
@@ -96,7 +100,11 @@ export function BillFormDialog({ bill, ...props }: BillFormDialogProps) {
   return (
     <Dialog open={!!bill} onOpenChange={(open) => !open && props.onClose()}>
       <DialogContent className={DIALOG}>
-        {bill && <BillForm key={bill === 'new' ? 'new' : bill.key} bill={bill === 'new' ? null : bill} {...props} />}
+        {bill && (
+          <WhenLocaleSettled>
+            <BillForm key={bill === 'new' ? 'new' : bill.key} bill={bill === 'new' ? null : bill} {...props} />
+          </WhenLocaleSettled>
+        )}
       </DialogContent>
     </Dialog>
   )
@@ -115,8 +123,8 @@ function BillForm({ bill, people, primaryCurrency, onClose }: Omit<BillFormDialo
   const [responsible, setResponsible] = useState<string | null>(bill?.responsible_user_id ?? null)
   const [notes, setNotes] = useState(bill?.notes ?? '')
 
-  const amount = parseAmountInput(amountText, locale)
-  const amountInvalid = amountText.trim() !== '' && (amount == null || amount < 0.01)
+  const amount = readAmount(amountText, locale, MONEY)
+  const amountInvalid = unreadableAmount(amountText, locale, MONEY)
   const ready = description.trim() !== '' && amount != null && !amountInvalid && !!dueDate
 
   const mutation = useMutation({
@@ -125,7 +133,7 @@ function BillForm({ bill, people, primaryCurrency, onClose }: Omit<BillFormDialo
         description: description.trim(),
         payee_id: payeeId,
         direction,
-        amount: (Math.round((amount ?? 0) * 100) / 100).toFixed(2),
+        amount: (amount ?? 0).toFixed(2),
         currency,
         due_date: dueDate,
         account_id: bill?.account_id ?? null,
@@ -283,7 +291,11 @@ export function BillPayDialog({ bill, onClose }: { bill: Bill | null; onClose: (
   return (
     <Dialog open={!!bill} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className={DIALOG}>
-        {bill && <PayForm key={bill.key} bill={bill} onClose={onClose} />}
+        {bill && (
+          <WhenLocaleSettled>
+            <PayForm key={bill.key} bill={bill} onClose={onClose} />
+          </WhenLocaleSettled>
+        )}
       </DialogContent>
     </Dialog>
   )
@@ -295,12 +307,13 @@ function PayForm({ bill, onClose }: { bill: Bill; onClose: () => void }) {
   const refresh = useRefresh()
   const [amountText, setAmountText] = useState(formatAmountInput(Number(bill.remaining), locale, 2, 2))
   const [paidOn, setPaidOn] = useState(localDateString())
-  const amount = parseAmountInput(amountText, locale)
-  const invalid = amount == null || amount < 0.01
+  const amount = readAmount(amountText, locale, MONEY)
+  const invalid = amount == null
+  const unreadable = unreadableAmount(amountText, locale, MONEY)
   const mutation = useMutation({
     mutationFn: () => billsApi.pay({
       paid_on: paidOn,
-      allocations: [{ target: targetOf(bill), amount: (Math.round((amount ?? 0) * 100) / 100).toFixed(2) }],
+      allocations: [{ target: targetOf(bill), amount: (amount ?? 0).toFixed(2) }],
     }),
     onSuccess: async () => {
       await refresh()
@@ -325,7 +338,7 @@ function PayForm({ bill, onClose }: { bill: Bill; onClose: () => void }) {
               inputMode="decimal"
               autoComplete="off"
               value={amountText}
-              aria-invalid={(amountText.trim() !== '' && invalid) || undefined}
+              aria-invalid={unreadable || undefined}
               aria-describedby="bill-pay-note"
               onChange={(e) => setAmountText(e.target.value)}
             />
@@ -336,7 +349,9 @@ function PayForm({ bill, onClose }: { bill: Bill; onClose: () => void }) {
           </div>
         </div>
         <p id="bill-pay-note" aria-live="polite" className="min-h-4 text-xs text-muted-foreground">
-          {t('bills.pay.owed', { amount: formatCurrency(Number(bill.remaining), bill.currency, locale) })}
+          {unreadable
+            ? <span className={ERROR_TEXT}>{t('common.invalidAmount', { example: formatAmountInput(1234.5, locale, 2, 2) })}</span>
+            : t('bills.pay.owed', { amount: formatCurrency(Number(bill.remaining), bill.currency, locale) })}
         </p>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
@@ -355,7 +370,11 @@ export function BillLinkDialog({ bill, bills, onClose }: { bill: Bill | null; bi
   return (
     <Dialog open={!!bill} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
-        {bill && <LinkForm key={bill.key} bill={bill} bills={bills} onClose={onClose} />}
+        {bill && (
+          <WhenLocaleSettled>
+            <LinkForm key={bill.key} bill={bill} bills={bills} onClose={onClose} />
+          </WhenLocaleSettled>
+        )}
       </DialogContent>
     </Dialog>
   )
@@ -388,26 +407,26 @@ function LinkForm({ bill, bills, onClose }: { bill: Bill; bills: Bill[]; onClose
     const next = on ? [...picked, other.key] : picked.filter((key) => key !== other.key)
     setPicked(next)
     if (chosen) {
-      const used = next.filter((key) => key !== other.key).reduce((sum, key) => sum + (parseAmountInput(amounts[key] ?? '', locale) ?? 0), 0)
+      const used = next.filter((key) => key !== other.key).reduce((sum, key) => sum + (readAmount(amounts[key] ?? '', locale, MONEY) ?? 0), 0)
       const share = on ? Math.max(0, Math.min(Number(other.remaining), Number(chosen.free) - used)) : 0
       setAmounts({ ...amounts, [other.key]: on ? formatAmountInput(share, locale, 2, 2) : '' })
     }
   }
 
-  const parsed = picked.map((key) => parseAmountInput(amounts[key] ?? '', locale))
+  const parsed = picked.map((key) => readAmount(amounts[key] ?? '', locale, MONEY))
   const used = parsed.reduce<number>((sum, value) => sum + (value ?? 0), 0)
   const over = chosen != null && Math.round(used * 100) > Math.round(Number(chosen.free) * 100)
   const sameCurrency = chosen == null || chosen.currency === bill.currency
   const ready = chosen != null && sameCurrency && !over && picked.length > 0
-    && parsed.every((value) => value != null && value >= 0.01)
+    && parsed.every((value) => value != null)
 
   const mutation = useMutation({
     mutationFn: () => billsApi.pay({
       transaction_id: chosen?.id,
       allocations: picked.map((key) => {
         const target = together.find((b) => b.key === key) ?? bill
-        const value = parseAmountInput(amounts[key] ?? '', locale) ?? 0
-        return { target: targetOf(target), amount: (Math.round(value * 100) / 100).toFixed(2) }
+        const value = readAmount(amounts[key] ?? '', locale, MONEY) ?? 0
+        return { target: targetOf(target), amount: value.toFixed(2) }
       }),
     }),
     onSuccess: async () => {
@@ -483,6 +502,7 @@ function LinkForm({ bill, bills, onClose }: { bill: Bill; bills: Bill[]; onClose
                     className="w-28"
                     inputMode="decimal"
                     disabled={!on}
+                    aria-invalid={(on && unreadableAmount(amounts[other.key] ?? '', locale, MONEY)) || undefined}
                     value={amounts[other.key] ?? ''}
                     onChange={(e) => setAmounts({ ...amounts, [other.key]: e.target.value })}
                   />

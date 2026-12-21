@@ -11,11 +11,13 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { WhenLocaleSettled } from '@/components/when-locale-settled'
 import { useDisplayLocale } from '@/hooks/use-display-locale'
 import { assets as assetsApi } from '@/lib/api'
 import { extractApiError } from '@/lib/api-errors'
 import { localDateString } from '@/lib/date-utils'
-import { formatAmountInput, parseAmountInput } from '@/lib/format'
+import { readAmount, unreadableAmount } from '@/lib/amount-bounds'
+import { formatAmountInput } from '@/lib/format'
 import { PAYOUT_KINDS, savePayout, type Payout, type PayoutKind, type PayoutPerson } from '@/lib/payouts'
 
 interface PayoutDialogProps {
@@ -33,7 +35,9 @@ export function PayoutDialog({ payout, ...props }: PayoutDialogProps) {
     <Dialog open={!!payout} onOpenChange={(open) => !open && props.onClose()}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
         {payout && (
-          <PayoutForm key={payout === 'new' ? 'new' : payout.id} payout={payout === 'new' ? null : payout} {...props} />
+          <WhenLocaleSettled>
+            <PayoutForm key={payout === 'new' ? 'new' : payout.id} payout={payout === 'new' ? null : payout} {...props} />
+          </WhenLocaleSettled>
         )}
       </DialogContent>
     </Dialog>
@@ -60,8 +64,9 @@ function PayoutForm({ payout, people, currentUserId, primaryCurrency, onClose }:
   const [currency, setCurrency] = useState(payout?.currency ?? primaryCurrency)
   const [notes, setNotes] = useState(payout?.notes ?? '')
 
-  const amount = parseAmountInput(amountText, locale)
-  const amountInvalid = amountText.trim() !== '' && (amount == null || amount < 0.01)
+  // Two decimals, as Numeric(15, 2) keeps, and never zero.
+  const amount = readAmount(amountText, locale, { places: 2, min: 0.01 })
+  const amountInvalid = unreadableAmount(amountText, locale, { places: 2, min: 0.01 })
   const ready = !!(assetId || code) && amount != null && !amountInvalid && !!date
 
   const mutation = useMutation({
@@ -71,7 +76,7 @@ function PayoutForm({ payout, people, currentUserId, primaryCurrency, onClose }:
       user_id: userId,
       date,
       kind,
-      amount: Math.round((amount ?? 0) * 100) / 100,
+      amount: amount ?? 0,
       // Not asked here; kept as it was on a payout that has one.
       tax: Number(payout?.tax ?? 0),
       currency,

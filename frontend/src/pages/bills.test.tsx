@@ -13,7 +13,11 @@ const { client, workspace, payees } = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/api', () => ({ default: client, payees }))
-vi.mock('@/hooks/use-display-locale', () => ({ useDisplayLocale: () => 'en-US', useDateLocale: () => 'en-US' }))
+vi.mock('@/hooks/use-display-locale', () => ({
+  useDisplayLocale: () => 'en-US',
+  useDateLocale: () => 'en-US',
+  useDisplayLocaleSettled: () => true,
+}))
 vi.mock('@/hooks/use-privacy-mode', () => ({ usePrivacyMode: () => ({ mask: (value: string) => value }) }))
 vi.mock('@/contexts/auth-context', () => ({
   useAuth: () => ({ user: { id: 'ana', preferences: { currency_display: 'BRL' } } }),
@@ -131,6 +135,22 @@ describe('BillsPage', () => {
     await waitFor(() => expect(client.post).toHaveBeenCalledWith('/bills/payments', expect.objectContaining({
       allocations: [{ recurring_id: 'rec-1', due_date: '2026-03-10', amount: '100.00' }],
     })))
+  })
+
+  // Money keeps two decimals: a third is a typo to point at, not a cent to round away.
+  it('says when the amount paid does not read, and holds the payment', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<BillsPage />)
+    await screen.findByText('Water bill')
+    await user.click(screen.getByRole('button', { name: t('bills.actionsFor', { name: 'Water bill' }) }))
+    await user.click(await screen.findByRole('menuitem', { name: t('bills.markPaid') }))
+    const amount = await screen.findByLabelText(t('bills.pay.amount'))
+    await user.clear(amount)
+    await user.type(amount, '99.999')
+
+    expect(amount).toHaveAttribute('aria-invalid', 'true')
+    expect(amount).toHaveAccessibleDescription(t('common.invalidAmount', { example: '1234.50' }))
+    expect(screen.getByRole('button', { name: t('bills.pay.submit') })).toBeDisabled()
   })
 
   it('says received, not paid, for money that comes in', async () => {

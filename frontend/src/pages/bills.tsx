@@ -26,7 +26,8 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import {
-  BILL_SITUATIONS, DIRECTION_LOOK, NOBODY, billError, billsApi, moneyContext, payeesOf, queryBills, totalsOf,
+  BILL_SITUATIONS, DIRECTION_LOOK, NOBODY, billError, billsApi, installmentLabel, moneyContext, payeesOf, queryBills,
+  totalsOf,
   type Bill, type BillDirection, type BillFilter, type BillQuery,
 } from '@/lib/bills'
 import { localDateString } from '@/lib/date-utils'
@@ -281,12 +282,19 @@ export default function BillsPage() {
             const status = statusLabel(bill)
             const open = bill.status === 'open' || bill.status === 'partial'
             const responsible = nameOf(bill.responsible_user_id)
+            const installment = installmentLabel(bill)
             return (
               <li key={bill.key} className="flex items-start gap-3 px-4 py-3">
                 <div className="w-14 shrink-0 pt-0.5 text-sm tabular-nums text-muted-foreground">{day(bill.due_date)}</div>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="font-medium">{bill.description}</span>
+                    {installment && (
+                      <span className="rounded-full border px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+                        <span className="sr-only">{t('bills.installment.badge')} </span>
+                        {installment}
+                      </span>
+                    )}
                     <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${status.look}`}>{status.text}</span>
                   </div>
                   <p className="mt-0.5 text-xs text-muted-foreground">

@@ -45,6 +45,9 @@ export interface Bill {
   account_id: string | null
   category_id: string | null
   notes: string | null
+  /** Which installment of a recurring series this is, and of how many; null when not numbered. */
+  installment_number: number | null
+  installment_total: number | null
   payments: BillPayment[]
 }
 
@@ -93,6 +96,41 @@ export interface BillInput {
   notes: string | null
 }
 
+/** The occurrence due on `due_date` is installment `number` of `total`. */
+export interface BillInstallment {
+  due_date: string
+  number: number
+  total: number | null
+}
+
+/** "04/12", "37/350" or, with no known end, "4"; null when the bill is not numbered. */
+export function installmentLabel(bill: Pick<Bill, 'installment_number' | 'installment_total'>): string | null {
+  const number = bill.installment_number
+  if (number == null) return null
+  const total = bill.installment_total
+  if (total == null) return String(number)
+  return `${String(number).padStart(2, '0')}/${String(total).padStart(2, '0')}`
+}
+
+/**
+ * The installment fields as typed: both empty clears it; a number alone
+ * numbers a series with no end. Null when what was typed cannot be saved.
+ */
+export function readInstallment(
+  numberText: string,
+  totalText: string,
+  dueDate: string,
+): { installment: BillInstallment | null } | null {
+  const number = numberText.trim()
+  const total = totalText.trim()
+  if (!number && !total) return { installment: null }
+  const whole = (text: string) => (/^\d{1,4}$/.test(text) ? Number(text) : null)
+  const n = whole(number)
+  const t = total ? whole(total) : null
+  if (n == null || n < 1 || (total && (t == null || t < n))) return null
+  return { installment: { due_date: dueDate, number: n, total: t } }
+}
+
 /** One bill a payment goes to: a one-off by id, or an occurrence by its due date. */
 export type BillTarget = { bill_id: string } | { recurring_id: string; due_date: string }
 
@@ -128,7 +166,12 @@ export const billsApi = {
   },
   setDetail: async (
     recurringId: string,
-    detail: { payee_id: string | null; responsible_user_id: string | null },
+    detail: {
+      payee_id: string | null
+      responsible_user_id: string | null
+      /** Null clears the numbering. */
+      installment: BillInstallment | null
+    },
   ): Promise<void> => {
     await api.put(`/bills/recurring/${recurringId}`, detail)
   },
@@ -157,6 +200,7 @@ export const billsApi = {
 const ERROR_CODES = new Set([
   'bill_already_paid', 'bill_over_allocated', 'bill_currency_mismatch', 'bill_not_an_occurrence',
   'bill_responsible_not_member', 'bill_named_twice', 'bill_not_found', 'bill_payee_not_found',
+  'bill_installment_skipped',
 ])
 
 /** The API names what went wrong with a code; the words are ours. */

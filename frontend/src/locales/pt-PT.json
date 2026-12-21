@@ -6009,8 +6009,8 @@
       "saved": "Conta guardada"
     },
     "detail": {
-      "title": "Responsável e contraparte",
-      "hint": "Quem trata desta conta recorrente e quem está do outro lado."
+      "title": "Detalhes e prestações",
+      "hint": "Quem trata desta conta recorrente, quem está do outro lado e que prestação vence."
     },
     "pay": {
       "title": "Marcar como paga",
@@ -6051,7 +6051,8 @@
       "bill_responsible_not_member": "Essa pessoa não é membro deste espaço.",
       "bill_named_twice": "A mesma conta foi escolhida duas vezes.",
       "bill_not_found": "Esta conta já não existe.",
-      "bill_payee_not_found": "Essa entidade não está neste espaço."
+      "bill_payee_not_found": "Essa entidade não está neste espaço.",
+      "bill_installment_skipped": "Essa ocorrência foi saltada: numere outra."
     },
     "filters": {
       "status": "Estado",
@@ -6063,6 +6064,14 @@
     },
     "markPaid_receive": "Marcar como recebida",
     "undoPayment_receive": "Anular este recebimento",
-    "undone_receive": "Recebimento anulado"
+    "undone_receive": "Recebimento anulado",
+    "installment": {
+      "title": "Prestações",
+      "number": "Esta prestação",
+      "total": "De quantas",
+      "hint": "O número avança sozinho todos os meses; um mês saltado não conta. Deixe o total vazio se não houver fim.",
+      "invalid": "Use números inteiros, com a prestação até ao total.",
+      "badge": "Prestação"
+    }
   }
 }

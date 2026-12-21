@@ -6164,8 +6164,8 @@
       "saved": "Rachunek zapisany"
     },
     "detail": {
-      "title": "Kto i druga strona",
-      "hint": "Kto pilnuje tego cyklicznego rachunku i kto jest po drugiej stronie."
+      "title": "Szczegóły i raty",
+      "hint": "Kto zajmuje się tym cyklicznym rachunkiem, kto jest po drugiej stronie i która rata przypada."
     },
     "pay": {
       "title": "Oznacz jako zapłacony",
@@ -6206,7 +6206,8 @@
       "bill_responsible_not_member": "Ta osoba nie jest członkiem tej przestrzeni.",
       "bill_named_twice": "Ten sam rachunek wybrano dwa razy.",
       "bill_not_found": "Ten rachunek już nie istnieje.",
-      "bill_payee_not_found": "Tego odbiorcy nie ma w tej przestrzeni."
+      "bill_payee_not_found": "Tego odbiorcy nie ma w tej przestrzeni.",
+      "bill_installment_skipped": "To wystąpienie pominięto: ponumeruj inne."
     },
     "filters": {
       "status": "Status",
@@ -6218,6 +6219,14 @@
     },
     "markPaid_receive": "Oznacz jako otrzymany",
     "undoPayment_receive": "Cofnij ten wpływ",
-    "undone_receive": "Wpływ cofnięty"
+    "undone_receive": "Wpływ cofnięty",
+    "installment": {
+      "title": "Raty",
+      "number": "Ta rata",
+      "total": "Z ilu",
+      "hint": "Numer rośnie sam co miesiąc; pominięty miesiąc się nie liczy. Zostaw sumę pustą, jeśli nie ma końca.",
+      "invalid": "Wpisz liczby całkowite, rata nie większa niż suma.",
+      "badge": "Rata"
+    }
   }
 }

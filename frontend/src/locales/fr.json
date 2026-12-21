@@ -6010,8 +6010,8 @@
       "saved": "Facture enregistrée"
     },
     "detail": {
-      "title": "Responsable et contrepartie",
-      "hint": "Qui suit cette facture récurrente, et qui est de l'autre côté."
+      "title": "Détails et échéances",
+      "hint": "Qui s'occupe de cette facture récurrente, qui est en face et quelle échéance est due."
     },
     "pay": {
       "title": "Marquer comme payée",
@@ -6052,7 +6052,8 @@
       "bill_responsible_not_member": "Cette personne n'est pas membre de cet espace.",
       "bill_named_twice": "La même facture a été choisie deux fois.",
       "bill_not_found": "Cette facture n'existe plus.",
-      "bill_payee_not_found": "Ce bénéficiaire n’est pas dans cet espace."
+      "bill_payee_not_found": "Ce bénéficiaire n’est pas dans cet espace.",
+      "bill_installment_skipped": "Cette occurrence a été sautée : numérotez-en une autre."
     },
     "filters": {
       "status": "Statut",
@@ -6064,6 +6065,14 @@
     },
     "markPaid_receive": "Marquer comme reçue",
     "undoPayment_receive": "Annuler cet encaissement",
-    "undone_receive": "Encaissement annulé"
+    "undone_receive": "Encaissement annulé",
+    "installment": {
+      "title": "Échéances",
+      "number": "Cette échéance",
+      "total": "Sur combien",
+      "hint": "Le numéro avance seul chaque mois ; un mois sauté ne compte pas. Laissez le total vide s'il n'y a pas de fin.",
+      "invalid": "Saisissez des nombres entiers, l'échéance au plus égale au total.",
+      "badge": "Échéance"
+    }
   }
 }

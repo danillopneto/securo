@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('@/lib/api', () => ({ default: {} }))
 
 import {
-  NO_BILL_QUERY, NOBODY, filterBills, payeesOf, payableTogether, queryBills, shareOut, targetOf, totalsOf,
+  NO_BILL_QUERY, NOBODY, filterBills, installmentLabel, payeesOf, payableTogether, queryBills, readInstallment,
+  shareOut, targetOf, totalsOf,
   type Bill,
 } from './bills'
 
@@ -28,6 +29,8 @@ function bill(over: Partial<Bill>): Bill {
     account_id: null,
     category_id: null,
     notes: null,
+    installment_number: null,
+    installment_total: null,
     payments: [],
     ...over,
   }
@@ -145,5 +148,30 @@ describe('totalsOf', () => {
   it('leaves a bill the bank only scheduled still to pay', () => {
     const items = [bill({ amount: '2618.99', paid_amount: '0', status: 'scheduled' })]
     expect(totalsOf(items, '2026-03-01', 'BRL')).toMatchObject({ to_pay: '2618.99', paid: '0.00' })
+  })
+})
+
+describe('installments', () => {
+  it('labels the installment as the spreadsheet does', () => {
+    expect(installmentLabel({ installment_number: 4, installment_total: 12 })).toBe('04/12')
+    expect(installmentLabel({ installment_number: 37, installment_total: 350 })).toBe('37/350')
+    expect(installmentLabel({ installment_number: 4, installment_total: null })).toBe('4')
+    expect(installmentLabel({ installment_number: null, installment_total: null })).toBeNull()
+  })
+
+  it('reads what was typed, empty clearing it', () => {
+    expect(readInstallment('', '', '2026-03-10')).toEqual({ installment: null })
+    expect(readInstallment(' 3 ', '12', '2026-03-10')).toEqual({
+      installment: { due_date: '2026-03-10', number: 3, total: 12 },
+    })
+    expect(readInstallment('3', '', '2026-03-10')).toEqual({
+      installment: { due_date: '2026-03-10', number: 3, total: null },
+    })
+  })
+
+  it('refuses what cannot be saved', () => {
+    for (const [number, total] of [['13', '12'], ['0', ''], ['', '12'], ['2,5', ''], ['3', 'x']]) {
+      expect(readInstallment(number, total, '2026-03-10')).toBeNull()
+    }
   })
 })

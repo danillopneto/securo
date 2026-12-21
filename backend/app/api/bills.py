@@ -95,7 +95,7 @@ async def set_recurring_detail(
     ctx: WorkspaceContext = Depends(current_writable_workspace),
     session: AsyncSession = Depends(get_async_session),
 ) -> Response:
-    """Who looks after a recurring definition's bills, and who the other side is."""
+    """Who looks after a recurring definition's bills, who the other side is, and its installments."""
     await bill_service.set_detail(session, ctx, recurring_id, data)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

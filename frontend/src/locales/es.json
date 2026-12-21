@@ -6010,8 +6010,8 @@
       "saved": "Cuenta guardada"
     },
     "detail": {
-      "title": "Responsable y contraparte",
-      "hint": "Quién se encarga de esta cuenta recurrente y quién está del otro lado."
+      "title": "Detalles y cuotas",
+      "hint": "Quién se ocupa de esta cuenta recurrente, quién está del otro lado y qué cuota vence."
     },
     "pay": {
       "title": "Marcar como pagada",
@@ -6052,7 +6052,8 @@
       "bill_responsible_not_member": "Esa persona no es miembro de este espacio.",
       "bill_named_twice": "La misma cuenta se eligió dos veces.",
       "bill_not_found": "Esta cuenta ya no existe.",
-      "bill_payee_not_found": "Ese beneficiario no está en este espacio."
+      "bill_payee_not_found": "Ese beneficiario no está en este espacio.",
+      "bill_installment_skipped": "Esa ocurrencia se omitió: numera otra."
     },
     "filters": {
       "status": "Estado",
@@ -6064,6 +6065,14 @@
     },
     "markPaid_receive": "Marcar como cobrada",
     "undoPayment_receive": "Deshacer este cobro",
-    "undone_receive": "Cobro deshecho"
+    "undone_receive": "Cobro deshecho",
+    "installment": {
+      "title": "Cuotas",
+      "number": "Esta cuota",
+      "total": "De cuántas",
+      "hint": "El número avanza solo cada mes; un mes omitido no cuenta. Deja el total vacío si no tiene fin.",
+      "invalid": "Usa números enteros, con la cuota no mayor que el total.",
+      "badge": "Cuota"
+    }
   }
 }

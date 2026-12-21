@@ -6212,8 +6212,8 @@
       "saved": "Platba uložena"
     },
     "detail": {
-      "title": "Kdo a protistrana",
-      "hint": "Kdo se stará o tuto opakovanou platbu a kdo je na druhé straně."
+      "title": "Podrobnosti a splátky",
+      "hint": "Kdo se stará o tento opakovaný účet, kdo je na druhé straně a která splátka je splatná."
     },
     "pay": {
       "title": "Označit jako zaplacenou",
@@ -6254,7 +6254,8 @@
       "bill_responsible_not_member": "Tato osoba není členem tohoto prostoru.",
       "bill_named_twice": "Stejná platba byla vybrána dvakrát.",
       "bill_not_found": "Tato platba už neexistuje.",
-      "bill_payee_not_found": "Tento příjemce není v tomto prostoru."
+      "bill_payee_not_found": "Tento příjemce není v tomto prostoru.",
+      "bill_installment_skipped": "Tento výskyt byl přeskočen: očíslujte jiný."
     },
     "filters": {
       "status": "Stav",
@@ -6266,6 +6267,14 @@
     },
     "markPaid_receive": "Označit jako přijaté",
     "undoPayment_receive": "Vrátit tento příjem",
-    "undone_receive": "Příjem vrácen"
+    "undone_receive": "Příjem vrácen",
+    "installment": {
+      "title": "Splátky",
+      "number": "Tato splátka",
+      "total": "Z kolika",
+      "hint": "Číslo se každý měsíc posune samo; přeskočený měsíc se nepočítá. Pokud nemá konec, nechte celkový počet prázdný.",
+      "invalid": "Zadejte celá čísla, splátka nejvýše rovna celkovému počtu.",
+      "badge": "Splátka"
+    }
   }
 }

@@ -5982,8 +5982,8 @@
       "saved": "保存しました"
     },
     "detail": {
-      "title": "担当と相手",
-      "hint": "この定期の予定の担当者と相手方。"
+      "title": "詳細と分割",
+      "hint": "この定期請求の担当者、相手先、支払う回。"
     },
     "pay": {
       "title": "支払い済みにする",
@@ -6024,7 +6024,8 @@
       "bill_responsible_not_member": "その人はこのワークスペースのメンバーではありません。",
       "bill_named_twice": "同じ予定が2回選ばれました。",
       "bill_not_found": "この予定はもう存在しません。",
-      "bill_payee_not_found": "その取引相手はこのワークスペースにありません。"
+      "bill_payee_not_found": "その取引相手はこのワークスペースにありません。",
+      "bill_installment_skipped": "この回はスキップされています。別の回に番号を付けてください。"
     },
     "filters": {
       "status": "状態",
@@ -6036,6 +6037,14 @@
     },
     "markPaid_receive": "受取済みにする",
     "undoPayment_receive": "この受け取りを取り消す",
-    "undone_receive": "受け取りを取り消しました"
+    "undone_receive": "受け取りを取り消しました",
+    "installment": {
+      "title": "分割回数",
+      "number": "今回の回",
+      "total": "全回数",
+      "hint": "番号は毎月自動で進みます。スキップした月は数えません。終わりがない場合は全回数を空欄にしてください。",
+      "invalid": "整数を入力し、今回の回は全回数以下にしてください。",
+      "badge": "分割"
+    }
   }
 }

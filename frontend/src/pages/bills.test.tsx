@@ -47,6 +47,8 @@ const WATER = {
   account_id: null,
   category_id: null,
   notes: null,
+  installment_number: null,
+  installment_total: null,
   payments: [{
     id: 'pay-1', transaction_id: null, transaction_description: null,
     amount: '20.00', paid_on: '2026-03-05', automatic: false,
@@ -121,7 +123,38 @@ describe('BillsPage', () => {
     await user.click(await screen.findByRole('option', { name: 'Mãe' }))
     await user.click(screen.getByRole('button', { name: t('common.save') }))
     await waitFor(() => expect(client.put).toHaveBeenCalledWith('/bills/recurring/rec-1', {
-      payee_id: 'p-mom', responsible_user_id: 'ana',
+      payee_id: 'p-mom', responsible_user_id: 'ana', installment: null,
+    }))
+  })
+
+  it('shows which installment is due', async () => {
+    client.get.mockImplementation((url: string) => Promise.resolve({
+      data: url === '/bills'
+        ? { ...LIST, items: [{ ...WATER, installment_number: 4, installment_total: 12 }, RENT] }
+        : [],
+    }))
+    renderWithProviders(<BillsPage />)
+    expect(await screen.findByText('04/12')).toBeInTheDocument()
+    expect(screen.getAllByText(t('bills.installment.badge'))).toHaveLength(1)
+  })
+
+  it('numbers a recurring bill from the installment shown', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<BillsPage />)
+    await screen.findByText('Water bill')
+    await user.click(screen.getByRole('button', { name: t('bills.actionsFor', { name: 'Water bill' }) }))
+    await user.click(await screen.findByRole('menuitem', { name: t('bills.detail.title') }))
+    await user.type(await screen.findByLabelText(t('bills.installment.number')), '37')
+    await user.type(screen.getByLabelText(t('bills.installment.total')), '35')
+    expect(screen.getByText(t('bills.installment.invalid'))).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: t('common.save') })).toBeDisabled()
+    await user.clear(screen.getByLabelText(t('bills.installment.total')))
+    await user.type(screen.getByLabelText(t('bills.installment.total')), '350')
+    await user.click(screen.getByRole('button', { name: t('common.save') }))
+    await waitFor(() => expect(client.put).toHaveBeenCalledWith('/bills/recurring/rec-1', {
+      payee_id: 'p-saneago',
+      responsible_user_id: 'ana',
+      installment: { due_date: '2026-03-10', number: 37, total: 350 },
     }))
   })
 

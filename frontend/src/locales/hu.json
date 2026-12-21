@@ -5865,7 +5865,11 @@
       "partial": "Részben fizetve",
       "paid": "Fizetve",
       "skipped": "Kihagyva",
-      "overdue": "Lejárt"
+      "overdue": "Lejárt",
+      "paid_receive": "Beérkezett",
+      "partial_receive": "Részben beérkezett",
+      "paid_any": "Fizetve vagy beérkezett",
+      "partial_any": "Részben"
     },
     "summary": {
       "toPay": "Még fizetendő",
@@ -5900,7 +5904,12 @@
       "date": "Fizetés dátuma",
       "owed": "Még {{amount}} hátravan.",
       "submit": "Fizetettnek jelöl",
-      "saved": "Fizetés rögzítve"
+      "saved": "Fizetés rögzítve",
+      "title_receive": "Megjelölés beérkezettként",
+      "amount_receive": "Beérkezett összeg",
+      "date_receive": "Beérkezés dátuma",
+      "submit_receive": "Beérkezett",
+      "saved_receive": "Beérkezés rögzítve"
     },
     "link": {
       "title": "Tranzakció összekapcsolása",
@@ -5915,7 +5924,9 @@
       "total": "{{used}} / {{free}} felhasználva",
       "over": "{{used}} több, mint a tranzakcióban szabad {{free}}",
       "submit": "Összekapcsolás",
-      "saved": "Tranzakció összekapcsolva"
+      "saved": "Tranzakció összekapcsolva",
+      "hint_receive": "Válaszd ki a tranzakciót, amellyel ez beérkezett. Másokat is fedezhet, mindegyiket a saját részével.",
+      "bills_receive": "Tételek, amelyeket fedez"
     },
     "errors": {
       "bill_already_paid": "Ez a számla már ki van fizetve.",
@@ -5934,6 +5945,9 @@
       "search": "Számlák keresése",
       "count": "{{shown}} / {{total}} számla",
       "noMatch": "Egy számla sem felel meg ezeknek a szűrőknek."
-    }
+    },
+    "markPaid_receive": "Megjelölés beérkezettként",
+    "undoPayment_receive": "Beérkezés visszavonása",
+    "undone_receive": "Beérkezés visszavonva"
   }
 }

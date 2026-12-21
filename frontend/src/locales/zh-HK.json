@@ -5865,7 +5865,11 @@
       "partial": "部分已付",
       "paid": "已付",
       "skipped": "已略過",
-      "overdue": "逾期"
+      "overdue": "逾期",
+      "paid_receive": "已收款",
+      "partial_receive": "部分收款",
+      "paid_any": "已付或已收",
+      "partial_any": "部分"
     },
     "summary": {
       "toPay": "仍需支付",
@@ -5900,7 +5904,12 @@
       "date": "付款日期",
       "owed": "尚餘 {{amount}}。",
       "submit": "標記已付",
-      "saved": "付款已記錄"
+      "saved": "付款已記錄",
+      "title_receive": "標記為已收款",
+      "amount_receive": "收款金額",
+      "date_receive": "收款日期",
+      "submit_receive": "標記已收",
+      "saved_receive": "已記錄收款"
     },
     "link": {
       "title": "連結交易",
@@ -5915,7 +5924,9 @@
       "total": "已用 {{used}}，共 {{free}}",
       "over": "{{used}} 超過了此交易可用的 {{free}}",
       "submit": "連結",
-      "saved": "交易已連結"
+      "saved": "交易已連結",
+      "hint_receive": "選擇收到這筆款項的交易。它也可以涵蓋其他賬單，各佔一部分。",
+      "bills_receive": "它涵蓋的賬單"
     },
     "errors": {
       "bill_already_paid": "此賬單已付清。",
@@ -5934,6 +5945,9 @@
       "search": "搜尋賬單",
       "count": "{{shown}} / {{total}} 筆賬單",
       "noMatch": "沒有符合這些篩選條件的賬單。"
-    }
+    },
+    "markPaid_receive": "標記為已收款",
+    "undoPayment_receive": "撤銷這筆收款",
+    "undone_receive": "已撤銷收款"
   }
 }

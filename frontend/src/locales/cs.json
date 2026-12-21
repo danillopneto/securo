@@ -6099,7 +6099,11 @@
       "partial": "Částečně zaplacená",
       "paid": "Zaplacená",
       "skipped": "Přeskočená",
-      "overdue": "Po splatnosti"
+      "overdue": "Po splatnosti",
+      "paid_receive": "Přijato",
+      "partial_receive": "Přijato zčásti",
+      "paid_any": "Zaplaceno nebo přijato",
+      "partial_any": "Zčásti"
     },
     "summary": {
       "toPay": "Zbývá uhradit",
@@ -6134,7 +6138,12 @@
       "date": "Datum úhrady",
       "owed": "Zbývá {{amount}}.",
       "submit": "Označit zaplacenou",
-      "saved": "Úhrada zaznamenána"
+      "saved": "Úhrada zaznamenána",
+      "title_receive": "Označit jako přijaté",
+      "amount_receive": "Přijatá částka",
+      "date_receive": "Datum přijetí",
+      "submit_receive": "Označit přijaté",
+      "saved_receive": "Příjem zaznamenán"
     },
     "link": {
       "title": "Propojit transakci",
@@ -6149,7 +6158,9 @@
       "total": "{{used}} z {{free}} použito",
       "over": "{{used}} je víc než {{free}} volných v této transakci",
       "submit": "Propojit",
-      "saved": "Transakce propojena"
+      "saved": "Transakce propojena",
+      "hint_receive": "Vyberte transakci, kterou byla tato platba přijata. Může pokrýt i další, každou svou částí.",
+      "bills_receive": "Platby, které pokrývá"
     },
     "errors": {
       "bill_already_paid": "Tato platba je už zaplacená.",
@@ -6168,6 +6179,9 @@
       "search": "Hledat platby",
       "count": "{{shown}} z {{total}} plateb",
       "noMatch": "Těmto filtrům neodpovídá žádná platba."
-    }
+    },
+    "markPaid_receive": "Označit jako přijaté",
+    "undoPayment_receive": "Vrátit tento příjem",
+    "undone_receive": "Příjem vrácen"
   }
 }

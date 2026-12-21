@@ -5867,7 +5867,11 @@
       "partial": "Deels betaald",
       "paid": "Betaald",
       "skipped": "Overgeslagen",
-      "overdue": "Achterstallig"
+      "overdue": "Achterstallig",
+      "paid_receive": "Ontvangen",
+      "partial_receive": "Deels ontvangen",
+      "paid_any": "Betaald of ontvangen",
+      "partial_any": "Deels"
     },
     "summary": {
       "toPay": "Nog te betalen",
@@ -5902,7 +5906,12 @@
       "date": "Betaaldatum",
       "owed": "Nog {{amount}} open.",
       "submit": "Betaald markeren",
-      "saved": "Betaling vastgelegd"
+      "saved": "Betaling vastgelegd",
+      "title_receive": "Markeren als ontvangen",
+      "amount_receive": "Ontvangen bedrag",
+      "date_receive": "Ontvangstdatum",
+      "submit_receive": "Markeren ontvangen",
+      "saved_receive": "Ontvangst geregistreerd"
     },
     "link": {
       "title": "Transactie koppelen",
@@ -5917,7 +5926,9 @@
       "total": "{{used}} van {{free}} gebruikt",
       "over": "{{used}} is meer dan de {{free}} die vrij is in deze transactie",
       "submit": "Koppelen",
-      "saved": "Transactie gekoppeld"
+      "saved": "Transactie gekoppeld",
+      "hint_receive": "Kies de transactie waarmee dit is ontvangen. Ze kan ook andere dekken, elk met een deel.",
+      "bills_receive": "Rekeningen die ze dekt"
     },
     "errors": {
       "bill_already_paid": "Deze rekening is al betaald.",
@@ -5936,6 +5947,9 @@
       "search": "Rekeningen zoeken",
       "count": "{{shown}} van {{total}} rekeningen",
       "noMatch": "Geen rekeningen voor deze filters."
-    }
+    },
+    "markPaid_receive": "Markeren als ontvangen",
+    "undoPayment_receive": "Deze ontvangst ongedaan maken",
+    "undone_receive": "Ontvangst ongedaan gemaakt"
   }
 }

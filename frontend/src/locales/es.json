@@ -5891,7 +5891,11 @@
       "partial": "Pagada en parte",
       "paid": "Pagada",
       "skipped": "Saltada",
-      "overdue": "Vencida"
+      "overdue": "Vencida",
+      "paid_receive": "Cobrada",
+      "partial_receive": "Cobrada en parte",
+      "paid_any": "Pagada o cobrada",
+      "partial_any": "En parte"
     },
     "summary": {
       "toPay": "Falta pagar",
@@ -5926,7 +5930,12 @@
       "date": "Fecha del pago",
       "owed": "Faltan {{amount}}.",
       "submit": "Marcar pagada",
-      "saved": "Pago registrado"
+      "saved": "Pago registrado",
+      "title_receive": "Marcar como cobrada",
+      "amount_receive": "Importe cobrado",
+      "date_receive": "Fecha de cobro",
+      "submit_receive": "Marcar cobrada",
+      "saved_receive": "Cobro registrado"
     },
     "link": {
       "title": "Vincular transacción",
@@ -5941,7 +5950,9 @@
       "total": "{{used}} de {{free}} usados",
       "over": "{{used}} supera los {{free}} libres de esta transacción",
       "submit": "Vincular",
-      "saved": "Transacción vinculada"
+      "saved": "Transacción vinculada",
+      "hint_receive": "Elige la transacción que cobró esta cuenta. Puede cobrar otras también, cada una con su parte.",
+      "bills_receive": "Cuentas que cobra"
     },
     "errors": {
       "bill_already_paid": "Esta cuenta ya está pagada.",
@@ -5960,6 +5971,9 @@
       "search": "Buscar cuentas",
       "count": "{{shown}} de {{total}} cuentas",
       "noMatch": "Ninguna cuenta con estos filtros."
-    }
+    },
+    "markPaid_receive": "Marcar como cobrada",
+    "undoPayment_receive": "Deshacer este cobro",
+    "undone_receive": "Cobro deshecho"
   }
 }

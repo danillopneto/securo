@@ -5891,7 +5891,11 @@
       "partial": "Pagato in parte",
       "paid": "Pagato",
       "skipped": "Saltato",
-      "overdue": "Scaduto"
+      "overdue": "Scaduto",
+      "paid_receive": "Incassato",
+      "partial_receive": "Incassato in parte",
+      "paid_any": "Pagato o incassato",
+      "partial_any": "In parte"
     },
     "summary": {
       "toPay": "Ancora da pagare",
@@ -5926,7 +5930,12 @@
       "date": "Data del pagamento",
       "owed": "Mancano {{amount}}.",
       "submit": "Segna pagato",
-      "saved": "Pagamento registrato"
+      "saved": "Pagamento registrato",
+      "title_receive": "Segna come incassato",
+      "amount_receive": "Importo incassato",
+      "date_receive": "Data di incasso",
+      "submit_receive": "Segna incassato",
+      "saved_receive": "Incasso registrato"
     },
     "link": {
       "title": "Collega una transazione",
@@ -5941,7 +5950,9 @@
       "total": "{{used}} di {{free}} usati",
       "over": "{{used}} supera i {{free}} liberi in questa transazione",
       "submit": "Collega",
-      "saved": "Transazione collegata"
+      "saved": "Transazione collegata",
+      "hint_receive": "Scegli la transazione che ha incassato questo conto. Può incassarne anche altri, ciascuno con la sua parte.",
+      "bills_receive": "Conti che incassa"
     },
     "errors": {
       "bill_already_paid": "Questo conto è già pagato.",
@@ -5960,6 +5971,9 @@
       "search": "Cerca conti",
       "count": "{{shown}} di {{total}} conti",
       "noMatch": "Nessun conto corrisponde a questi filtri."
-    }
+    },
+    "markPaid_receive": "Segna come incassato",
+    "undoPayment_receive": "Annulla questo incasso",
+    "undone_receive": "Incasso annullato"
   }
 }

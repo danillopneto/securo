@@ -5866,7 +5866,11 @@
       "partial": "Teilweise bezahlt",
       "paid": "Bezahlt",
       "skipped": "Übersprungen",
-      "overdue": "Überfällig"
+      "overdue": "Überfällig",
+      "paid_receive": "Erhalten",
+      "partial_receive": "Teilweise erhalten",
+      "paid_any": "Bezahlt oder erhalten",
+      "partial_any": "Teilweise"
     },
     "summary": {
       "toPay": "Noch zu zahlen",
@@ -5901,7 +5905,12 @@
       "date": "Zahlungsdatum",
       "owed": "Noch {{amount}} offen.",
       "submit": "Bezahlt markieren",
-      "saved": "Zahlung erfasst"
+      "saved": "Zahlung erfasst",
+      "title_receive": "Als erhalten markieren",
+      "amount_receive": "Erhaltener Betrag",
+      "date_receive": "Eingangsdatum",
+      "submit_receive": "Als erhalten markieren",
+      "saved_receive": "Eingang erfasst"
     },
     "link": {
       "title": "Buchung verknüpfen",
@@ -5916,7 +5925,9 @@
       "total": "{{used}} von {{free}} verwendet",
       "over": "{{used}} ist mehr als die {{free}}, die in dieser Buchung frei sind",
       "submit": "Verknüpfen",
-      "saved": "Buchung verknüpft"
+      "saved": "Buchung verknüpft",
+      "hint_receive": "Wähle die Buchung, mit der diese Rechnung eingegangen ist. Sie kann auch andere begleichen, jede mit ihrem Anteil.",
+      "bills_receive": "Rechnungen, die sie begleicht"
     },
     "errors": {
       "bill_already_paid": "Diese Rechnung ist schon bezahlt.",
@@ -5935,6 +5946,9 @@
       "search": "Rechnungen suchen",
       "count": "{{shown}} von {{total}} Rechnungen",
       "noMatch": "Keine Rechnung passt zu diesen Filtern."
-    }
+    },
+    "markPaid_receive": "Als erhalten markieren",
+    "undoPayment_receive": "Diesen Eingang rückgängig machen",
+    "undone_receive": "Eingang rückgängig gemacht"
   }
 }

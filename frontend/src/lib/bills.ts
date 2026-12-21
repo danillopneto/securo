@@ -165,6 +165,15 @@ export function billError(error: unknown, t: TFunction): string {
 
 export type BillFilter = 'all' | BillDirection
 
+/**
+ * The words for a bill's money follow its direction: "paid" for what is
+ * paid, "received" for what comes in. Passed as i18next's `context`, which
+ * picks the `_receive` key and falls back to the plain one.
+ */
+export function moneyContext(direction: BillDirection): { context?: 'receive' } {
+  return direction === 'receive' ? { context: 'receive' } : {}
+}
+
 /** The bills a filter keeps, in the order the server gave. */
 export function filterBills(items: Bill[], filter: BillFilter): Bill[] {
   return filter === 'all' ? items : items.filter((bill) => bill.direction === filter)

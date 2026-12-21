@@ -6049,7 +6049,11 @@
       "partial": "Zapłacony częściowo",
       "paid": "Zapłacony",
       "skipped": "Pominięty",
-      "overdue": "Zaległy"
+      "overdue": "Zaległy",
+      "paid_receive": "Otrzymany",
+      "partial_receive": "Otrzymany częściowo",
+      "paid_any": "Zapłacony lub otrzymany",
+      "partial_any": "Częściowo"
     },
     "summary": {
       "toPay": "Zostało do zapłaty",
@@ -6084,7 +6088,12 @@
       "date": "Data płatności",
       "owed": "Zostało {{amount}}.",
       "submit": "Oznacz zapłacony",
-      "saved": "Płatność zapisana"
+      "saved": "Płatność zapisana",
+      "title_receive": "Oznacz jako otrzymany",
+      "amount_receive": "Otrzymana kwota",
+      "date_receive": "Data wpływu",
+      "submit_receive": "Oznacz otrzymany",
+      "saved_receive": "Wpływ zapisany"
     },
     "link": {
       "title": "Powiąż transakcję",
@@ -6099,7 +6108,9 @@
       "total": "{{used}} z {{free}} użyte",
       "over": "{{used}} to więcej niż {{free}} wolne w tej transakcji",
       "submit": "Powiąż",
-      "saved": "Transakcja powiązana"
+      "saved": "Transakcja powiązana",
+      "hint_receive": "Wybierz transakcję, którą otrzymano ten rachunek. Może pokryć też inne, każdy swoją częścią.",
+      "bills_receive": "Rachunki, które pokrywa"
     },
     "errors": {
       "bill_already_paid": "Ten rachunek jest już zapłacony.",
@@ -6118,6 +6129,9 @@
       "search": "Szukaj rachunków",
       "count": "{{shown}} z {{total}} rachunków",
       "noMatch": "Żaden rachunek nie pasuje do tych filtrów."
-    }
+    },
+    "markPaid_receive": "Oznacz jako otrzymany",
+    "undoPayment_receive": "Cofnij ten wpływ",
+    "undone_receive": "Wpływ cofnięty"
   }
 }

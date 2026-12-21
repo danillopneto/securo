@@ -5865,7 +5865,11 @@
       "partial": "Partly paid",
       "paid": "Paid",
       "skipped": "Skipped",
-      "overdue": "Overdue"
+      "overdue": "Overdue",
+      "paid_receive": "Received",
+      "partial_receive": "Partly received",
+      "paid_any": "Paid or received",
+      "partial_any": "Partly settled"
     },
     "summary": {
       "toPay": "Still to pay",
@@ -5900,7 +5904,12 @@
       "date": "Payment date",
       "owed": "{{amount}} still owed.",
       "submit": "Mark paid",
-      "saved": "Payment recorded"
+      "saved": "Payment recorded",
+      "title_receive": "Mark as received",
+      "amount_receive": "Amount received",
+      "date_receive": "Date received",
+      "submit_receive": "Mark received",
+      "saved_receive": "Receipt recorded"
     },
     "link": {
       "title": "Link a transaction",
@@ -5915,7 +5924,9 @@
       "total": "{{used}} of {{free}} used",
       "over": "{{used}} is more than the {{free}} free in this transaction",
       "submit": "Link",
-      "saved": "Transaction linked"
+      "saved": "Transaction linked",
+      "hint_receive": "Pick the transaction that received this bill. It can receive others too, each with its share.",
+      "bills_receive": "Bills it receives"
     },
     "errors": {
       "bill_already_paid": "This bill is already paid.",
@@ -5934,6 +5945,9 @@
       "search": "Search bills",
       "count": "{{shown}} of {{total}} bills",
       "noMatch": "No bills match these filters."
-    }
+    },
+    "markPaid_receive": "Mark as received",
+    "undoPayment_receive": "Undo this receipt",
+    "undone_receive": "Receipt undone"
   }
 }

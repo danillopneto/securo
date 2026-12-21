@@ -5865,7 +5865,11 @@
       "partial": "一部支払い済み",
       "paid": "支払い済み",
       "skipped": "スキップ",
-      "overdue": "期限切れ"
+      "overdue": "期限切れ",
+      "paid_receive": "受取済み",
+      "partial_receive": "一部受取済み",
+      "paid_any": "支払済みまたは受取済み",
+      "partial_any": "一部"
     },
     "summary": {
       "toPay": "未払い残高",
@@ -5900,7 +5904,12 @@
       "date": "支払日",
       "owed": "残り {{amount}}。",
       "submit": "支払い済みにする",
-      "saved": "支払いを記録しました"
+      "saved": "支払いを記録しました",
+      "title_receive": "受取済みにする",
+      "amount_receive": "受取額",
+      "date_receive": "受取日",
+      "submit_receive": "受取済みにする",
+      "saved_receive": "受け取りを記録しました"
     },
     "link": {
       "title": "取引を紐づける",
@@ -5915,7 +5924,9 @@
       "total": "{{free}} のうち {{used}} 使用",
       "over": "{{used}} はこの取引の未割当 {{free}} を超えています",
       "submit": "紐づける",
-      "saved": "取引を紐づけました"
+      "saved": "取引を紐づけました",
+      "hint_receive": "この予定を受け取った取引を選んでください。ほかの予定にも、それぞれの分を充てられます。",
+      "bills_receive": "充てる予定"
     },
     "errors": {
       "bill_already_paid": "この予定はすでに支払い済みです。",
@@ -5934,6 +5945,9 @@
       "search": "予定を検索",
       "count": "{{total}} 件中 {{shown}} 件",
       "noMatch": "この条件に合う予定はありません。"
-    }
+    },
+    "markPaid_receive": "受取済みにする",
+    "undoPayment_receive": "この受け取りを取り消す",
+    "undone_receive": "受け取りを取り消しました"
   }
 }

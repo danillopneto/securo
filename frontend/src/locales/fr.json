@@ -5891,7 +5891,11 @@
       "partial": "Payée en partie",
       "paid": "Payée",
       "skipped": "Sautée",
-      "overdue": "En retard"
+      "overdue": "En retard",
+      "paid_receive": "Reçue",
+      "partial_receive": "Reçue en partie",
+      "paid_any": "Payée ou reçue",
+      "partial_any": "En partie"
     },
     "summary": {
       "toPay": "Reste à payer",
@@ -5926,7 +5930,12 @@
       "date": "Date du paiement",
       "owed": "Reste {{amount}}.",
       "submit": "Marquer payée",
-      "saved": "Paiement enregistré"
+      "saved": "Paiement enregistré",
+      "title_receive": "Marquer comme reçue",
+      "amount_receive": "Montant reçu",
+      "date_receive": "Date de réception",
+      "submit_receive": "Marquer reçue",
+      "saved_receive": "Encaissement enregistré"
     },
     "link": {
       "title": "Lier une transaction",
@@ -5941,7 +5950,9 @@
       "total": "{{used}} sur {{free}} utilisés",
       "over": "{{used}} dépasse les {{free}} libres de cette transaction",
       "submit": "Lier",
-      "saved": "Transaction liée"
+      "saved": "Transaction liée",
+      "hint_receive": "Choisissez l’opération qui a encaissé cette facture. Elle peut en encaisser d’autres, chacune pour sa part.",
+      "bills_receive": "Factures qu’elle encaisse"
     },
     "errors": {
       "bill_already_paid": "Cette facture est déjà payée.",
@@ -5960,6 +5971,9 @@
       "search": "Rechercher des factures",
       "count": "{{shown}} sur {{total}} factures",
       "noMatch": "Aucune facture ne correspond à ces filtres."
-    }
+    },
+    "markPaid_receive": "Marquer comme reçue",
+    "undoPayment_receive": "Annuler cet encaissement",
+    "undone_receive": "Encaissement annulé"
   }
 }

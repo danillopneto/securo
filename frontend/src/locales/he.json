@@ -5916,7 +5916,11 @@
       "partial": "שולם חלקית",
       "paid": "שולם",
       "skipped": "דולג",
-      "overdue": "באיחור"
+      "overdue": "באיחור",
+      "paid_receive": "התקבל",
+      "partial_receive": "התקבל חלקית",
+      "paid_any": "שולם או התקבל",
+      "partial_any": "חלקית"
     },
     "summary": {
       "toPay": "נותר לשלם",
@@ -5951,7 +5955,12 @@
       "date": "תאריך התשלום",
       "owed": "נותרו {{amount}}.",
       "submit": "סימון ששולם",
-      "saved": "התשלום נרשם"
+      "saved": "התשלום נרשם",
+      "title_receive": "סימון כהתקבל",
+      "amount_receive": "הסכום שהתקבל",
+      "date_receive": "תאריך קבלה",
+      "submit_receive": "סימון שהתקבל",
+      "saved_receive": "הקבלה נרשמה"
     },
     "link": {
       "title": "קישור תנועה",
@@ -5966,7 +5975,9 @@
       "total": "{{used}} מתוך {{free}} בשימוש",
       "over": "{{used}} יותר מ־{{free}} הפנויים בתנועה הזו",
       "submit": "קישור",
-      "saved": "התנועה קושרה"
+      "saved": "התנועה קושרה",
+      "hint_receive": "בחרו את התנועה שבה התקבל החשבון. היא יכולה לכסות גם אחרים, כל אחד בחלקו.",
+      "bills_receive": "חשבונות שהיא מכסה"
     },
     "errors": {
       "bill_already_paid": "החשבון הזה כבר שולם.",
@@ -5985,6 +5996,9 @@
       "search": "חיפוש חשבונות",
       "count": "{{shown}} מתוך {{total}} חשבונות",
       "noMatch": "אין חשבונות שמתאימים למסננים האלה."
-    }
+    },
+    "markPaid_receive": "סימון כהתקבל",
+    "undoPayment_receive": "ביטול קבלה זו",
+    "undone_receive": "הקבלה בוטלה"
   }
 }

@@ -132,6 +132,24 @@ describe('BillsPage', () => {
     })))
   })
 
+  it('says received, not paid, for money that comes in', async () => {
+    const received = { ...RENT, status: 'paid', paid_amount: '900.00', remaining: '0' }
+    client.get.mockImplementation((url: string) =>
+      Promise.resolve({ data: url === '/bills' ? { ...LIST, items: [WATER, received] } : [] }))
+    renderWithProviders(<BillsPage />)
+    expect(await screen.findByText(t('bills.status.paid_receive'), { selector: 'span' })).toBeInTheDocument()
+    expect(screen.queryByText(t('bills.status.paid'), { selector: 'span' })).not.toBeInTheDocument()
+  })
+
+  it('offers to mark money that comes in as received', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<BillsPage />)
+    await screen.findByText('Rent from Bia')
+    await user.click(screen.getByRole('button', { name: t('bills.actionsFor', { name: 'Rent from Bia' }) }))
+    await user.click(await screen.findByRole('menuitem', { name: t('bills.markPaid_receive') }))
+    expect(await screen.findByLabelText(t('bills.pay.amount_receive'))).toBeInTheDocument()
+  })
+
   it('undoes a payment made by hand', async () => {
     const user = userEvent.setup()
     renderWithProviders(<BillsPage />)

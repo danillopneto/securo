@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import {
-  billError, billsApi, payableTogether, shareOut, targetOf,
+  billError, billsApi, moneyContext, payableTogether, shareOut, targetOf,
   type Bill, type BillCandidate, type BillDirection, type BillPerson,
 } from '@/lib/bills'
 import { payees as payeesApi } from '@/lib/api'
@@ -304,7 +304,7 @@ function PayForm({ bill, onClose }: { bill: Bill; onClose: () => void }) {
     }),
     onSuccess: async () => {
       await refresh()
-      toast.success(t('bills.pay.saved'))
+      toast.success(t('bills.pay.saved', moneyContext(bill.direction)))
       onClose()
     },
     onError: (error) => toast.error(billError(error, t)),
@@ -312,14 +312,14 @@ function PayForm({ bill, onClose }: { bill: Bill; onClose: () => void }) {
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{t('bills.pay.title')}</DialogTitle>
+        <DialogTitle>{t('bills.pay.title', moneyContext(bill.direction))}</DialogTitle>
         <DialogDescription>{t('bills.pay.hint')}</DialogDescription>
       </DialogHeader>
       <form className="min-w-0 space-y-4" onSubmit={(event) => { event.preventDefault(); if (!invalid) mutation.mutate() }}>
         <p className="text-sm font-medium">{bill.description}</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label htmlFor="bill-pay-amount">{t('bills.pay.amount')}</Label>
+            <Label htmlFor="bill-pay-amount">{t('bills.pay.amount', moneyContext(bill.direction))}</Label>
             <Input
               id="bill-pay-amount"
               inputMode="decimal"
@@ -331,7 +331,7 @@ function PayForm({ bill, onClose }: { bill: Bill; onClose: () => void }) {
             />
           </div>
           <div className="space-y-2">
-            <Label id="bill-pay-date-label" htmlFor="bill-pay-date">{t('bills.pay.date')}</Label>
+            <Label id="bill-pay-date-label" htmlFor="bill-pay-date">{t('bills.pay.date', moneyContext(bill.direction))}</Label>
             <DatePickerInput id="bill-pay-date" labelledBy="bill-pay-date-label" value={paidOn} onChange={setPaidOn} className="w-full" />
           </div>
         </div>
@@ -341,7 +341,7 @@ function PayForm({ bill, onClose }: { bill: Bill; onClose: () => void }) {
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
           <Button type="submit" disabled={invalid || mutation.isPending}>
-            {mutation.isPending ? t('common.loading') : t('bills.pay.submit')}
+            {mutation.isPending ? t('common.loading') : t('bills.pay.submit', moneyContext(bill.direction))}
           </Button>
         </DialogFooter>
       </form>
@@ -422,7 +422,7 @@ function LinkForm({ bill, bills, onClose }: { bill: Bill; bills: Bill[]; onClose
     <>
       <DialogHeader>
         <DialogTitle>{t('bills.link.title')}</DialogTitle>
-        <DialogDescription>{t('bills.link.hint')}</DialogDescription>
+        <DialogDescription>{t('bills.link.hint', moneyContext(bill.direction))}</DialogDescription>
       </DialogHeader>
       <form className="min-w-0 space-y-4" onSubmit={(event) => { event.preventDefault(); if (ready) mutation.mutate() }}>
         <div className="space-y-2">
@@ -460,7 +460,7 @@ function LinkForm({ bill, bills, onClose }: { bill: Bill; bills: Bill[]; onClose
         </fieldset>
         {chosen && (
           <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">{t('bills.link.bills')}</legend>
+            <legend className="text-sm font-medium">{t('bills.link.bills', moneyContext(bill.direction))}</legend>
             {together.map((other) => {
               const on = picked.includes(other.key)
               return (

@@ -5890,7 +5890,11 @@
       "partial": "Paga em parte",
       "paid": "Paga",
       "skipped": "Saltada",
-      "overdue": "Em atraso"
+      "overdue": "Em atraso",
+      "paid_receive": "Recebida",
+      "partial_receive": "Recebida em parte",
+      "paid_any": "Paga ou recebida",
+      "partial_any": "Em parte"
     },
     "summary": {
       "toPay": "Falta pagar",
@@ -5925,7 +5929,12 @@
       "date": "Data do pagamento",
       "owed": "Faltam {{amount}}.",
       "submit": "Marcar paga",
-      "saved": "Pagamento registado"
+      "saved": "Pagamento registado",
+      "title_receive": "Marcar como recebida",
+      "amount_receive": "Valor recebido",
+      "date_receive": "Data do recebimento",
+      "submit_receive": "Marcar recebida",
+      "saved_receive": "Recebimento registado"
     },
     "link": {
       "title": "Associar transação",
@@ -5940,7 +5949,9 @@
       "total": "{{used}} de {{free}} usados",
       "over": "{{used}} ultrapassa os {{free}} livres nesta transação",
       "submit": "Associar",
-      "saved": "Transação associada"
+      "saved": "Transação associada",
+      "hint_receive": "Escolha a transação que recebeu esta conta. Pode receber outras também, cada uma com a sua parte.",
+      "bills_receive": "Contas que ela recebe"
     },
     "errors": {
       "bill_already_paid": "Esta conta já está paga.",
@@ -5959,6 +5970,9 @@
       "search": "Pesquisar contas",
       "count": "{{shown}} de {{total}} contas",
       "noMatch": "Nenhuma conta com estes filtros."
-    }
+    },
+    "markPaid_receive": "Marcar como recebida",
+    "undoPayment_receive": "Anular este recebimento",
+    "undone_receive": "Recebimento anulado"
   }
 }

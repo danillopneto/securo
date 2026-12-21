@@ -26,7 +26,7 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import {
-  BILL_SITUATIONS, NOBODY, billError, billsApi, payeesOf, queryBills, totalsOf,
+  BILL_SITUATIONS, NOBODY, billError, billsApi, moneyContext, payeesOf, queryBills, totalsOf,
   type Bill, type BillFilter, type BillQuery,
 } from '@/lib/bills'
 import { localDateString } from '@/lib/date-utils'
@@ -132,7 +132,11 @@ export default function BillsPage() {
       key: 'status',
       label: t('bills.filters.status'),
       Icon: Activity,
-      options: BILL_SITUATIONS.map((value) => ({ value, name: t(`bills.status.${value}`) })),
+      // With both directions shown, the words say either; on one tab, that tab's.
+      options: BILL_SITUATIONS.map((value) => ({
+        value,
+        name: t(`bills.status.${value}`, filter === 'all' ? { context: 'any' } : moneyContext(filter)),
+      })),
       chosen: query.situations,
       onChange: setMany('status'),
     },
@@ -169,7 +173,7 @@ export default function BillsPage() {
 
   const statusLabel = (bill: Bill) => {
     if (bill.overdue) return { look: STATUS_LOOK.overdue, text: t('bills.status.overdue') }
-    return { look: STATUS_LOOK[bill.status], text: t(`bills.status.${bill.status}`) }
+    return { look: STATUS_LOOK[bill.status], text: t(`bills.status.${bill.status}`, moneyContext(bill.direction)) }
   }
 
   return (
@@ -277,14 +281,14 @@ export default function BillsPage() {
                             {payment.automatic && ` · ${t('bills.automatic')}`}
                           </span>
                           {canWrite && payment.id && (
-                            <Hint label={t('bills.undoPayment')}>
+                            <Hint label={t('bills.undoPayment', moneyContext(bill.direction))}>
                               <button
                                 type="button"
-                                aria-label={t('bills.undoPayment')}
+                                aria-label={t('bills.undoPayment', moneyContext(bill.direction))}
                                 className="rounded p-0.5 hover:bg-muted hover:text-foreground"
                                 onClick={() => act.mutate({
                                   run: () => billsApi.removePayment(payment.id as string),
-                                  done: t('bills.undone'),
+                                  done: t('bills.undone', moneyContext(bill.direction)),
                                 })}
                               >
                                 <Undo2 size={12} aria-hidden="true" />
@@ -322,7 +326,7 @@ export default function BillsPage() {
                     <DropdownMenuContent align="end">
                       {open && (
                         <DropdownMenuItem onSelect={() => setPaying(bill)}>
-                          <Check size={14} aria-hidden="true" />{t('bills.markPaid')}
+                          <Check size={14} aria-hidden="true" />{t('bills.markPaid', moneyContext(bill.direction))}
                         </DropdownMenuItem>
                       )}
                       {open && (

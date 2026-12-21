@@ -5837,7 +5837,6 @@
     "deleteText": "{{name}} 及其已付款記錄將被移除。不會改動任何交易。",
     "empty": "本月沒有賬單",
     "emptyHint": "定期項目會在到期日顯示在這裏；其他情況請新增一次性賬單。",
-    "mine": "只看我的",
     "kindPay": "應付",
     "kindReceive": "應收",
     "recurring": "定期",
@@ -5925,12 +5924,12 @@
       "bill_not_an_occurrence": "該日期不是此賬單的到期日。",
       "bill_responsible_not_member": "此人不是該工作區的成員。",
       "bill_named_twice": "同一賬單被選了兩次。",
-      "bill_not_found": "此賬單已不存在。"
+      "bill_not_found": "此賬單已不存在。",
+      "bill_payee_not_found": "該交易對象不在此工作區中。"
     },
     "filters": {
       "status": "狀態",
       "responsible": "負責人",
-      "counterparty": "對方",
       "nobody": "無人",
       "search": "搜尋賬單",
       "count": "{{shown}} / {{total}} 筆賬單",

@@ -651,6 +651,15 @@ async def merge_payees(
         .values(payee_id=target_id)
     )
 
+    # Bills to pay and receive name their other side (ADR F0019); the set
+    # null on delete would leave them without one.
+    from app.models.bill import Bill, BillDetail
+
+    for model in (Bill, BillDetail):
+        await session.execute(
+            update(model).where(model.payee_id.in_(source_ids)).values(payee_id=target_id)
+        )
+
     # Update mappings: point source mappings to target
     for source_id in source_ids:
         if source_id == target_id:

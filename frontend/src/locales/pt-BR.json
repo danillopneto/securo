@@ -178,7 +178,7 @@
     "mySubscription": "Minha assinatura",
     "collapseSidebar": "Recolher barra lateral",
     "expandSidebar": "Expandir barra lateral",
-    "bills": "Contas"
+    "bills": "A pagar e receber"
   },
   "invoices": {
     "title": "Cobranças",
@@ -5863,7 +5863,6 @@
     "deleteText": "{{name}} e o que foi pago nela serão removidos. Nenhuma transação é alterada.",
     "empty": "Nenhuma conta neste mês",
     "emptyHint": "As recorrentes aparecem aqui no dia do vencimento; para o resto, crie uma conta avulsa.",
-    "mine": "Só as minhas",
     "kindPay": "A pagar",
     "kindReceive": "A receber",
     "recurring": "Recorrente",
@@ -5951,12 +5950,12 @@
       "bill_not_an_occurrence": "Essa data não é um vencimento desta conta.",
       "bill_responsible_not_member": "Essa pessoa não é membro deste espaço.",
       "bill_named_twice": "A mesma conta foi escolhida duas vezes.",
-      "bill_not_found": "Esta conta não existe mais."
+      "bill_not_found": "Esta conta não existe mais.",
+      "bill_payee_not_found": "Essa pessoa não está neste espaço."
     },
     "filters": {
       "status": "Situação",
       "responsible": "Responsável",
-      "counterparty": "Contraparte",
       "nobody": "Ninguém",
       "search": "Buscar contas",
       "count": "{{shown}} de {{total}} contas",

@@ -5838,7 +5838,6 @@
     "deleteText": "{{name}} und was darauf gezahlt wurde, werden entfernt. Keine Buchung wird verändert.",
     "empty": "Keine Rechnungen in diesem Monat",
     "emptyHint": "Wiederkehrende erscheinen hier am Fälligkeitstag; für alles andere leg eine einmalige Rechnung an.",
-    "mine": "Nur meine",
     "kindPay": "Zu zahlen",
     "kindReceive": "Zu erhalten",
     "recurring": "Wiederkehrend",
@@ -5926,12 +5925,12 @@
       "bill_not_an_occurrence": "Dieses Datum ist kein Fälligkeitstag dieser Rechnung.",
       "bill_responsible_not_member": "Diese Person ist kein Mitglied dieses Bereichs.",
       "bill_named_twice": "Dieselbe Rechnung wurde zweimal gewählt.",
-      "bill_not_found": "Diese Rechnung gibt es nicht mehr."
+      "bill_not_found": "Diese Rechnung gibt es nicht mehr.",
+      "bill_payee_not_found": "Dieser Zahlungsempfänger ist nicht in diesem Arbeitsbereich."
     },
     "filters": {
       "status": "Status",
       "responsible": "Betreut von",
-      "counterparty": "Gegenpartei",
       "nobody": "Niemand",
       "search": "Rechnungen suchen",
       "count": "{{shown}} von {{total}} Rechnungen",

@@ -36,8 +36,10 @@ class Bill(Base):
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     description: Mapped[str] = mapped_column(String(500))
-    # Who owes it, or whom it is owed to: a person or a company, as typed.
-    counterparty: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    # Who owes it, or whom it is owed to: a payee, person or company.
+    payee_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("payees.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     direction: Mapped[str] = mapped_column(String(8))
     amount: Mapped[Decimal] = mapped_column(Numeric(precision=15, scale=2))
     currency: Mapped[str] = mapped_column(String(3))
@@ -74,7 +76,9 @@ class BillDetail(Base):
     workspace_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), index=True
     )
-    counterparty: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    payee_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("payees.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     responsible_user_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )

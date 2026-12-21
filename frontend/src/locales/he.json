@@ -178,7 +178,7 @@
     "mySubscription": "המינוי שלי",
     "collapseSidebar": "כיווץ סרגל הצד",
     "expandSidebar": "הרחבת סרגל הצד",
-    "bills": "חשבונות"
+    "bills": "תשלומים"
   },
   "invoices": {
     "title": "חשבוניות",
@@ -5888,7 +5888,6 @@
     "deleteText": "{{name}} ומה ששולם עליו יוסרו. אף תנועה לא משתנה.",
     "empty": "אין חשבונות החודש",
     "emptyHint": "חשבונות קבועים מופיעים כאן במועד הפירעון; לכל השאר הוסיפו חשבון חד־פעמי.",
-    "mine": "רק שלי",
     "kindPay": "לתשלום",
     "kindReceive": "לקבלה",
     "recurring": "קבוע",
@@ -5976,12 +5975,12 @@
       "bill_not_an_occurrence": "התאריך הזה אינו מועד פירעון של החשבון הזה.",
       "bill_responsible_not_member": "האדם הזה אינו חבר במרחב הזה.",
       "bill_named_twice": "אותו חשבון נבחר פעמיים.",
-      "bill_not_found": "החשבון הזה כבר לא קיים."
+      "bill_not_found": "החשבון הזה כבר לא קיים.",
+      "bill_payee_not_found": "המוטב הזה לא נמצא בסביבה הזו."
     },
     "filters": {
       "status": "מצב",
       "responsible": "באחריות",
-      "counterparty": "צד שני",
       "nobody": "אף אחד",
       "search": "חיפוש חשבונות",
       "count": "{{shown}} מתוך {{total}} חשבונות",

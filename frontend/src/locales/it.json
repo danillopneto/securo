@@ -178,7 +178,7 @@
     "mySubscription": "Il mio abbonamento",
     "collapseSidebar": "Riduci barra laterale",
     "expandSidebar": "Espandi barra laterale",
-    "bills": "Conti"
+    "bills": "Da pagare e incassare"
   },
   "invoices": {
     "title": "Invoices",
@@ -5863,7 +5863,6 @@
     "deleteText": "{{name}} e quanto pagato verranno rimossi. Nessuna transazione viene toccata.",
     "empty": "Nessun conto questo mese",
     "emptyHint": "I ricorrenti compaiono qui alla scadenza; per il resto aggiungi un conto singolo.",
-    "mine": "Solo i miei",
     "kindPay": "Da pagare",
     "kindReceive": "Da incassare",
     "recurring": "Ricorrente",
@@ -5951,12 +5950,12 @@
       "bill_not_an_occurrence": "Questa data non è una scadenza di questo conto.",
       "bill_responsible_not_member": "Questa persona non è membro di questo spazio.",
       "bill_named_twice": "Lo stesso conto è stato scelto due volte.",
-      "bill_not_found": "Questo conto non esiste più."
+      "bill_not_found": "Questo conto non esiste più.",
+      "bill_payee_not_found": "Quel beneficiario non è in questo spazio."
     },
     "filters": {
       "status": "Stato",
       "responsible": "Seguito da",
-      "counterparty": "Controparte",
       "nobody": "Nessuno",
       "search": "Cerca conti",
       "count": "{{shown}} di {{total}} conti",

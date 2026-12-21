@@ -7,17 +7,20 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { CurrencySelect } from '@/components/currency-select'
+import { PayeeSelect } from '@/components/payee-select'
 import { Button } from '@/components/ui/button'
 import { DatePickerInput } from '@/components/ui/date-picker-input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { useWorkspace } from '@/contexts/workspace-context'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import {
   billError, billsApi, payableTogether, shareOut, targetOf,
   type Bill, type BillCandidate, type BillDirection, type BillPerson,
 } from '@/lib/bills'
+import { payees as payeesApi } from '@/lib/api'
 import { localDateString } from '@/lib/date-utils'
 import { formatAmountInput, formatCurrency, parseAmountInput } from '@/lib/format'
 
@@ -50,6 +53,35 @@ function PersonSelect({ id, people, value, onChange }: {
   )
 }
 
+/** The payee on the other side, picked from the workspace's people, or created here. */
+function PayeeField({ id, direction, value, onChange }: {
+  id: string
+  direction: BillDirection
+  value: string | null
+  onChange: (value: string | null) => void
+}) {
+  const { t } = useTranslation()
+  // Payees are a module of their own; with it off there is no list to pick from.
+  const on = useWorkspace().hasModule('payees')
+  const { data: payees = [] } = useQuery({ queryKey: ['payees'], queryFn: payeesApi.list, enabled: on })
+  if (!on) return null
+  return (
+    <div className="space-y-2">
+      <Label id={`${id}-label`} htmlFor={id}>
+        {direction === 'receive' ? t('bills.form.fromWhom') : t('bills.form.toWhom')}
+      </Label>
+      <PayeeSelect
+        id={id}
+        labelledBy={`${id}-label`}
+        value={value ?? ''}
+        onChange={(next) => onChange(next || null)}
+        payees={payees}
+        creatable
+      />
+    </div>
+  )
+}
+
 // --- A one-off bill ----------------------------------------------------------
 
 interface BillFormDialogProps {
@@ -75,7 +107,7 @@ function BillForm({ bill, people, primaryCurrency, onClose }: Omit<BillFormDialo
   const locale = useDisplayLocale()
   const refresh = useRefresh()
   const [description, setDescription] = useState(bill?.description ?? '')
-  const [counterparty, setCounterparty] = useState(bill?.counterparty ?? '')
+  const [payeeId, setPayeeId] = useState<string | null>(bill?.payee_id ?? null)
   const [direction, setDirection] = useState<BillDirection>(bill?.direction ?? 'pay')
   const [amountText, setAmountText] = useState(bill ? formatAmountInput(Number(bill.amount), locale, 2, 2) : '')
   const [currency, setCurrency] = useState(bill?.currency ?? primaryCurrency)
@@ -91,7 +123,7 @@ function BillForm({ bill, people, primaryCurrency, onClose }: Omit<BillFormDialo
     mutationFn: () => {
       const input = {
         description: description.trim(),
-        counterparty: counterparty.trim() || null,
+        payee_id: payeeId,
         direction,
         amount: (Math.round((amount ?? 0) * 100) / 100).toFixed(2),
         currency,
@@ -139,12 +171,7 @@ function BillForm({ bill, people, primaryCurrency, onClose }: Omit<BillFormDialo
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="bill-counterparty">
-              {direction === 'receive' ? t('bills.form.fromWhom') : t('bills.form.toWhom')}
-            </Label>
-            <Input id="bill-counterparty" maxLength={200} value={counterparty} onChange={(e) => setCounterparty(e.target.value)} />
-          </div>
+          <PayeeField id="bill-payee" direction={direction} value={payeeId} onChange={setPayeeId} />
           <div className="space-y-2">
             <Label htmlFor="bill-amount">{t('bills.form.amount')}</Label>
             <Input
@@ -213,11 +240,11 @@ export function BillDetailDialog({ bill, people, onClose }: {
 function DetailForm({ bill, people, onClose }: { bill: Bill; people: BillPerson[]; onClose: () => void }) {
   const { t } = useTranslation()
   const refresh = useRefresh()
-  const [counterparty, setCounterparty] = useState(bill.counterparty ?? '')
+  const [payeeId, setPayeeId] = useState<string | null>(bill.payee_id)
   const [responsible, setResponsible] = useState<string | null>(bill.responsible_user_id)
   const mutation = useMutation({
     mutationFn: () => billsApi.setDetail(bill.recurring_id as string, {
-      counterparty: counterparty.trim() || null,
+      payee_id: payeeId,
       responsible_user_id: responsible,
     }),
     onSuccess: async () => {
@@ -234,17 +261,7 @@ function DetailForm({ bill, people, onClose }: { bill: Bill; people: BillPerson[
         <DialogDescription>{t('bills.detail.hint')}</DialogDescription>
       </DialogHeader>
       <form className="min-w-0 space-y-4" onSubmit={(event) => { event.preventDefault(); mutation.mutate() }}>
-        <div className="space-y-2">
-          <Label htmlFor="bill-detail-counterparty">
-            {bill.direction === 'receive' ? t('bills.form.fromWhom') : t('bills.form.toWhom')}
-          </Label>
-          <Input
-            id="bill-detail-counterparty"
-            maxLength={200}
-            value={counterparty}
-            onChange={(e) => setCounterparty(e.target.value)}
-          />
-        </div>
+        <PayeeField id="bill-detail-payee" direction={bill.direction} value={payeeId} onChange={setPayeeId} />
         <div className="space-y-2">
           <Label htmlFor="bill-detail-responsible">{t('bills.form.responsible')}</Label>
           <PersonSelect id="bill-detail-responsible" people={people} value={responsible} onChange={setResponsible} />

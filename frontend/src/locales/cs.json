@@ -6071,7 +6071,6 @@
     "deleteText": "{{name}} a co na ni bylo zaplaceno, budou odstraněny. Žádná transakce se nezmění.",
     "empty": "Tento měsíc žádné platby",
     "emptyHint": "Opakované se tu zobrazí v den splatnosti; pro ostatní přidejte jednorázovou platbu.",
-    "mine": "Jen moje",
     "kindPay": "K úhradě",
     "kindReceive": "K přijetí",
     "recurring": "Opakovaná",
@@ -6159,12 +6158,12 @@
       "bill_not_an_occurrence": "Toto datum není splatností této platby.",
       "bill_responsible_not_member": "Tato osoba není členem tohoto prostoru.",
       "bill_named_twice": "Stejná platba byla vybrána dvakrát.",
-      "bill_not_found": "Tato platba už neexistuje."
+      "bill_not_found": "Tato platba už neexistuje.",
+      "bill_payee_not_found": "Tento příjemce není v tomto prostoru."
     },
     "filters": {
       "status": "Stav",
       "responsible": "Stará se",
-      "counterparty": "Protistrana",
       "nobody": "Nikdo",
       "search": "Hledat platby",
       "count": "{{shown}} z {{total}} plateb",

@@ -30,6 +30,7 @@ from app.core.workspace_context import WorkspaceContext
 from app.models.account import Account
 from app.models.bill import Bill, BillDetail, BillPayment, BillSkip
 from app.models.category import Category
+from app.models.payee import Payee
 from app.models.recurring_transaction import RecurringTransaction
 from app.models.transaction import Transaction
 from app.schemas.bills import (
@@ -90,7 +91,7 @@ class _Entry:
     currency: str
     recurring_id: Optional[uuid.UUID] = None
     bill_id: Optional[uuid.UUID] = None
-    counterparty: Optional[str] = None
+    payee_id: Optional[uuid.UUID] = None
     responsible_user_id: Optional[uuid.UUID] = None
     account_id: Optional[uuid.UUID] = None
     category_id: Optional[uuid.UUID] = None
@@ -117,7 +118,7 @@ class _Entry:
             recurring_id=self.recurring_id,
             bill_id=self.bill_id,
             description=self.description,
-            counterparty=self.counterparty,
+            payee_id=self.payee_id,
             direction=self.direction,
             due_date=self.due_date,
             amount=self.amount,
@@ -290,7 +291,7 @@ async def _recurring_entries(
                     due_date=day,
                     amount=abs(rec.amount),
                     currency=rec.currency,
-                    counterparty=detail.counterparty if detail else None,
+                    payee_id=detail.payee_id if detail else None,
                     responsible_user_id=detail.responsible_user_id if detail else None,
                     account_id=rec.account_id,
                     category_id=rec.category_id,
@@ -326,7 +327,7 @@ async def _one_off_entries(
             due_date=bill.due_date,
             amount=bill.amount,
             currency=bill.currency,
-            counterparty=bill.counterparty,
+            payee_id=bill.payee_id,
             responsible_user_id=bill.responsible_user_id,
             account_id=bill.account_id,
             category_id=bill.category_id,
@@ -342,7 +343,20 @@ async def bills_between(
 ) -> list[BillRead]:
     entries = await _recurring_entries(session, workspace_id, start, end)
     entries += await _one_off_entries(session, workspace_id, start, end)
-    return [entry.read(today) for entry in entries]
+    items = [entry.read(today) for entry in entries]
+    payee_ids = {item.payee_id for item in items if item.payee_id is not None}
+    if payee_ids:
+        names = dict(
+            (
+                await session.execute(
+                    select(Payee.id, Payee.name).where(Payee.id.in_(payee_ids), Payee.workspace_id == workspace_id)
+                )
+            ).tuples().all()
+        )
+        for item in items:
+            if item.payee_id is not None:
+                item.payee_name = names.get(item.payee_id)
+    return items
 
 
 async def _people(session: AsyncSession, workspace_id: uuid.UUID) -> list[BillPerson]:
@@ -414,6 +428,14 @@ async def _check_member(session: AsyncSession, workspace_id: uuid.UUID, user_id:
         raise _error(status.HTTP_422_UNPROCESSABLE_CONTENT, "bill_responsible_not_member")
 
 
+async def _check_payee(session: AsyncSession, workspace_id: uuid.UUID, payee_id: Optional[uuid.UUID]) -> None:
+    if payee_id is None:
+        return
+    found = await session.scalar(select(Payee.id).where(Payee.id == payee_id, Payee.workspace_id == workspace_id))
+    if found is None:
+        raise _error(status.HTTP_422_UNPROCESSABLE_CONTENT, "bill_payee_not_found")
+
+
 async def _check_refs(session: AsyncSession, workspace_id: uuid.UUID, data: BillWrite) -> None:
     if data.account_id is not None:
         found = await session.scalar(
@@ -427,6 +449,7 @@ async def _check_refs(session: AsyncSession, workspace_id: uuid.UUID, data: Bill
         )
         if found is None:
             raise _error(status.HTTP_422_UNPROCESSABLE_CONTENT, "bill_category_not_found")
+    await _check_payee(session, workspace_id, data.payee_id)
     await _check_member(session, workspace_id, data.responsible_user_id)
 
 
@@ -489,12 +512,13 @@ async def set_detail(
     session: AsyncSession, ctx: WorkspaceContext, recurring_id: uuid.UUID, data: BillDetailWrite
 ) -> BillDetail:
     rec = await _recurring(session, ctx.id, recurring_id)
+    await _check_payee(session, ctx.id, data.payee_id)
     await _check_member(session, ctx.id, data.responsible_user_id)
     detail = await session.scalar(select(BillDetail).where(BillDetail.recurring_transaction_id == rec.id))
     if detail is None:
         detail = BillDetail(recurring_transaction_id=rec.id, workspace_id=ctx.id)
         session.add(detail)
-    detail.counterparty = data.counterparty
+    detail.payee_id = data.payee_id
     detail.responsible_user_id = data.responsible_user_id
     await session.commit()
     return detail

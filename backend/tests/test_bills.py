@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.account import Account
 from app.models.notification import Notification
+from app.models.payee import Payee
 from app.models.recurring_transaction import RecurringTransaction
 from app.models.transaction import Transaction
 from app.models.user import User
@@ -51,6 +52,13 @@ async def _recurring(
     await session.commit()
     await session.refresh(rec)
     return rec
+
+
+async def _payee(session: AsyncSession, workspace: Workspace, name: str) -> Payee:
+    payee = Payee(workspace_id=workspace.id, name=name)
+    session.add(payee)
+    await session.commit()
+    return payee
 
 
 async def _transaction(
@@ -103,7 +111,8 @@ async def test_the_month_lists_occurrences_one_offs_and_what_is_still_owed(
     client, auth_headers, session, test_workspace, test_user, test_account
 ):
     rec = await _recurring(session, test_workspace, test_user, test_account)
-    bill_id = await _one_off(client, auth_headers, counterparty="Oficina")
+    shop = await _payee(session, test_workspace, "Oficina")
+    bill_id = await _one_off(client, auth_headers, payee_id=str(shop.id))
     listing = await _bills(client, auth_headers)
     keys = [item["key"] for item in listing["items"]]
     # Overdue first, oldest first; then the month by due date.
@@ -113,7 +122,7 @@ async def test_the_month_lists_occurrences_one_offs_and_what_is_still_owed(
     march = _item(listing, f"r:{rec.id}:2026-03-10")
     assert (march["status"], march["overdue"], march["direction"]) == ("open", True, "pay")
     one_off = _item(listing, f"b:{bill_id}")
-    assert (one_off["overdue"], one_off["counterparty"]) == (False, "Oficina")
+    assert (one_off["overdue"], one_off["payee_id"], one_off["payee_name"]) == (False, str(shop.id), "Oficina")
     assert listing["overdue_count"] == 3
     # Totals are the month's own: overdue ones from before are left out.
     assert listing["totals"] == [
@@ -281,29 +290,45 @@ async def test_whoever_looks_after_a_bill_finds_it_under_mine(
     client, auth_headers, session, test_workspace, test_user, test_account
 ):
     rec = await _recurring(session, test_workspace, test_user, test_account)
+    agency = await _payee(session, test_workspace, "Imobiliária")
     await _one_off(client, auth_headers)
     response = await client.put(
         f"/api/bills/recurring/{rec.id}",
-        json={"responsible_user_id": str(test_user.id), "counterparty": " Imobiliária "},
+        json={"responsible_user_id": str(test_user.id), "payee_id": str(agency.id)},
         headers=auth_headers,
     )
     assert response.status_code == 204
     mine = await _bills(client, auth_headers, mine="true")
     assert {item["recurring_id"] for item in mine["items"]} == {str(rec.id)}
-    assert mine["items"][-1]["counterparty"] == "Imobiliária"
+    assert mine["items"][-1]["payee_name"] == "Imobiliária"
     assert [person["user_id"] for person in mine["people"]] == [str(test_user.id)]
 
     stranger = await client.put(
         f"/api/bills/recurring/{rec.id}", json={"responsible_user_id": str(uuid.uuid4())}, headers=auth_headers
     )
     assert stranger.status_code == 422 and stranger.json()["detail"] == "bill_responsible_not_member"
+    unknown = await client.put(
+        f"/api/bills/recurring/{rec.id}", json={"payee_id": str(uuid.uuid4())}, headers=auth_headers
+    )
+    assert unknown.status_code == 422 and unknown.json()["detail"] == "bill_payee_not_found"
+
+
+async def test_a_bill_follows_its_payee_through_a_merge(client, auth_headers, session, test_workspace, test_user):
+    from app.services import payee_service
+
+    typed = await _payee(session, test_workspace, "Joao")
+    kept = await _payee(session, test_workspace, "João")
+    bill_id = await _one_off(client, auth_headers, payee_id=str(typed.id))
+    await payee_service.merge_payees(session, test_workspace.id, kept.id, [typed.id])
+    item = _item(await _bills(client, auth_headers), f"b:{bill_id}")
+    assert (item["payee_id"], item["payee_name"]) == (str(kept.id), "João")
 
 
 async def test_a_one_off_bill_is_edited_and_deleted(client, auth_headers, test_account):
     bill_id = await _one_off(client, auth_headers, account_id=str(test_account.id))
     body = {
         "description": "Venda da bicicleta", "direction": "receive", "amount": "800.00",
-        "currency": "brl", "due_date": "2026-03-25", "counterparty": "João",
+        "currency": "brl", "due_date": "2026-03-25",
     }
     assert (await client.put(f"/api/bills/{bill_id}", json=body, headers=auth_headers)).status_code == 204
     item = _item(await _bills(client, auth_headers), f"b:{bill_id}")
@@ -365,9 +390,10 @@ async def test_a_backup_brings_the_bills_and_what_was_paid_back(
     rec = await _recurring(session, test_workspace, test_user, test_account)
     bill_id = await _one_off(client, auth_headers)
     charge = await _transaction(session, test_workspace, test_user, test_account)
+    agency = await _payee(session, test_workspace, "Imobiliária")
     await client.put(
         f"/api/bills/recurring/{rec.id}",
-        json={"responsible_user_id": str(test_user.id), "counterparty": "Imobiliária"},
+        json={"responsible_user_id": str(test_user.id), "payee_id": str(agency.id)},
         headers=auth_headers,
     )
     await client.post(
@@ -399,9 +425,9 @@ async def test_a_backup_brings_the_bills_and_what_was_paid_back(
     payments = (await session.execute(select(BillPayment).where(BillPayment.workspace_id == copy))).scalars().all()
     copied_rec = await session.get(RecurringTransaction, detail.recurring_transaction_id)
     assert copied_rec is not None and copied_rec.workspace_id == copy and copied_rec.id != rec.id
-    assert (detail.counterparty, skipped.recurring_transaction_id, skipped.due_date) == (
-        "Imobiliária", copied_rec.id, date(2026, 2, 10),
-    )
+    copied_payee = await session.get(Payee, detail.payee_id)
+    assert copied_payee is not None and (copied_payee.workspace_id, copied_payee.name) == (copy, "Imobiliária")
+    assert (skipped.recurring_transaction_id, skipped.due_date) == (copied_rec.id, date(2026, 2, 10))
     assert sorted((p.amount, p.bill_id == bill.id, p.recurring_transaction_id == copied_rec.id) for p in payments) == [
         (Decimal("50.00"), True, False), (Decimal("100.00"), False, True),
     ]

@@ -5863,7 +5863,6 @@
     "deleteText": "{{name}} et ce qui a été payé dessus seront supprimés. Aucune transaction n'est touchée.",
     "empty": "Aucune facture ce mois-ci",
     "emptyHint": "Les récurrences apparaissent ici à leur échéance ; pour le reste, ajoutez une facture ponctuelle.",
-    "mine": "Seulement les miennes",
     "kindPay": "À payer",
     "kindReceive": "À recevoir",
     "recurring": "Récurrente",
@@ -5951,12 +5950,12 @@
       "bill_not_an_occurrence": "Cette date n'est pas une échéance de cette facture.",
       "bill_responsible_not_member": "Cette personne n'est pas membre de cet espace.",
       "bill_named_twice": "La même facture a été choisie deux fois.",
-      "bill_not_found": "Cette facture n'existe plus."
+      "bill_not_found": "Cette facture n'existe plus.",
+      "bill_payee_not_found": "Ce bénéficiaire n’est pas dans cet espace."
     },
     "filters": {
       "status": "Statut",
       "responsible": "Suivie par",
-      "counterparty": "Contrepartie",
       "nobody": "Personne",
       "search": "Rechercher des factures",
       "count": "{{shown}} sur {{total}} factures",

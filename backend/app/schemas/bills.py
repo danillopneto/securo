@@ -35,7 +35,9 @@ class BillRead(BaseModel):
     recurring_id: Optional[uuid.UUID] = None
     bill_id: Optional[uuid.UUID] = None
     description: str
-    counterparty: Optional[str] = None
+    # The payee on the other side, and its name to show.
+    payee_id: Optional[uuid.UUID] = None
+    payee_name: Optional[str] = None
     direction: BillDirection
     due_date: date
     amount: Decimal
@@ -76,7 +78,7 @@ class BillsRead(BaseModel):
 
 class BillWrite(BaseModel):
     description: str = Field(min_length=1, max_length=500)
-    counterparty: Optional[str] = Field(default=None, max_length=200)
+    payee_id: Optional[uuid.UUID] = None
     direction: BillDirection
     amount: Decimal = _Money
     currency: str = Field(min_length=3, max_length=3)
@@ -86,7 +88,7 @@ class BillWrite(BaseModel):
     responsible_user_id: Optional[uuid.UUID] = None
     notes: Optional[str] = Field(default=None, max_length=500)
 
-    @field_validator("description", "counterparty", "notes")
+    @field_validator("description", "notes")
     @classmethod
     def _strip(cls, value: Optional[str]) -> Optional[str]:
         if value is None:
@@ -106,13 +108,8 @@ class BillWrite(BaseModel):
 
 
 class BillDetailWrite(BaseModel):
-    counterparty: Optional[str] = Field(default=None, max_length=200)
+    payee_id: Optional[uuid.UUID] = None
     responsible_user_id: Optional[uuid.UUID] = None
-
-    @field_validator("counterparty")
-    @classmethod
-    def _strip(cls, value: Optional[str]) -> Optional[str]:
-        return value.strip() or None if value is not None else None
 
 
 class BillTarget(BaseModel):

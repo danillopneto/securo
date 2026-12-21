@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('@/lib/api', () => ({ default: {} }))
 
 import {
-  NO_BILL_QUERY, NOBODY, counterpartiesOf, filterBills, payableTogether, queryBills, shareOut, targetOf, totalsOf,
+  NO_BILL_QUERY, NOBODY, filterBills, payeesOf, payableTogether, queryBills, shareOut, targetOf, totalsOf,
   type Bill,
 } from './bills'
 
@@ -14,7 +14,8 @@ function bill(over: Partial<Bill>): Bill {
     recurring_id: null,
     bill_id: '1',
     description: 'Water',
-    counterparty: null,
+    payee_id: null,
+    payee_name: null,
     direction: 'pay',
     due_date: '2026-03-10',
     amount: '100.00',
@@ -86,8 +87,8 @@ describe('targetOf', () => {
 
 describe('queryBills', () => {
   const items = [
-    bill({ key: 'water', description: 'Conta de água', counterparty: 'Saneago', responsible_user_id: 'ana', overdue: true }),
-    bill({ key: 'rent', description: 'Rent', counterparty: 'Bia', direction: 'receive', status: 'partial' }),
+    bill({ key: 'water', description: 'Conta de água', payee_id: 'p-saneago', payee_name: 'Saneago', responsible_user_id: 'ana', overdue: true }),
+    bill({ key: 'rent', description: 'Rent', payee_id: 'p-bia', payee_name: 'Bia', direction: 'receive', status: 'partial' }),
     bill({ key: 'gym', description: 'Gym', notes: 'annual plan', status: 'paid', responsible_user_id: 'bia' }),
   ]
   const keys = (query: Partial<typeof NO_BILL_QUERY>) => queryBills(items, { ...NO_BILL_QUERY, ...query }).map((b) => b.key)
@@ -96,7 +97,7 @@ describe('queryBills', () => {
     expect(keys({})).toEqual(['water', 'rent', 'gym'])
   })
 
-  it('searches the description, counterparty and notes, without accents', () => {
+  it('searches the description, payee and notes, without accents', () => {
     expect(keys({ search: 'agua' })).toEqual(['water'])
     expect(keys({ search: 'saneago' })).toEqual(['water'])
     expect(keys({ search: 'ANNUAL plan' })).toEqual(['gym'])
@@ -114,14 +115,15 @@ describe('queryBills', () => {
   })
 
   it('narrows with every filter at once', () => {
-    expect(keys({ counterparties: ['Bia', 'Saneago'], direction: 'receive' })).toEqual(['rent'])
+    expect(keys({ payees: ['p-bia', 'p-saneago'], direction: 'receive' })).toEqual(['rent'])
   })
 })
 
-describe('counterpartiesOf', () => {
-  it('lists each name once, sorted', () => {
-    const items = [bill({ counterparty: 'Saneago' }), bill({ counterparty: 'Bia' }), bill({ counterparty: 'Saneago' }), bill({})]
-    expect(counterpartiesOf(items)).toEqual(['Bia', 'Saneago'])
+describe('payeesOf', () => {
+  it('lists each payee once, sorted by name', () => {
+    const saneago = { payee_id: 'p-saneago', payee_name: 'Saneago' }
+    const items = [bill(saneago), bill({ payee_id: 'p-bia', payee_name: 'Bia' }), bill(saneago), bill({})]
+    expect(payeesOf(items)).toEqual([{ value: 'p-bia', name: 'Bia' }, { value: 'p-saneago', name: 'Saneago' }])
   })
 })
 

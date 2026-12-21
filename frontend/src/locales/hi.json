@@ -5788,8 +5788,40 @@
   },
   "stockMarket": {
     "views": "दृश्य",
-    "tableTab": "तालिका",
+    "tableTab": "पोर्टफोलियो",
     "chartsTab": "चार्ट",
+    "marketTab": "बाज़ार",
+    "indices": "सूचकांक",
+    "currencies": "मुद्राएँ",
+    "colLast": "भाव",
+    "colYtd": "इस वर्ष",
+    "showIntraday": "{{name}} का दिन",
+    "noIntraday": "आज के भाव अभी नहीं हैं।",
+    "intradayOf": "{{day}} का सत्र",
+    "previousClose": "पिछला बंद भाव {{price}}",
+    "vsIndices": "आप बनाम सूचकांक आज",
+    "aboveIndex": "{{index}} से {{points}} प्रतिशत अंक ऊपर",
+    "belowIndex": "{{index}} से {{points}} प्रतिशत अंक नीचे",
+    "compare": {
+      "stocks": "शेयर",
+      "reits": "रियल एस्टेट फंड",
+      "us": "अमेरिका"
+    },
+    "compareMine": {
+      "stocks": "आपके शेयर",
+      "reits": "आपके रियल एस्टेट फंड",
+      "us": "आपकी अमेरिकी होल्डिंग"
+    },
+    "market": {
+      "ibovespa": "Ibovespa",
+      "ifix": "IFIX",
+      "sp500": "S&P 500",
+      "nasdaq": "NASDAQ",
+      "usd": "डॉलर",
+      "eur": "यूरो",
+      "gbp": "पाउंड",
+      "btc": "बिटकॉइन"
+    },
     "groupBy": "इसके अनुसार समूह",
     "allocation": "पैसा कहाँ है",
     "shareNow": "अभी %",

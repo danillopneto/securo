@@ -5883,8 +5883,40 @@
   },
   "stockMarket": {
     "views": "Вид",
-    "tableTab": "Таблица",
+    "tableTab": "Портфель",
     "chartsTab": "Графики",
+    "marketTab": "Рынок",
+    "indices": "Индексы",
+    "currencies": "Валюты",
+    "colLast": "Курс",
+    "colYtd": "С начала года",
+    "showIntraday": "День {{name}}",
+    "noIntraday": "Пока нет цен за день.",
+    "intradayOf": "Торги {{day}}",
+    "previousClose": "предыдущее закрытие {{price}}",
+    "vsIndices": "Вы и индексы сегодня",
+    "aboveIndex": "на {{points}} п.п. выше {{index}}",
+    "belowIndex": "на {{points}} п.п. ниже {{index}}",
+    "compare": {
+      "stocks": "Акции",
+      "reits": "Фонды недвижимости",
+      "us": "США"
+    },
+    "compareMine": {
+      "stocks": "Ваши акции",
+      "reits": "Ваши фонды недвижимости",
+      "us": "Ваши активы в США"
+    },
+    "market": {
+      "ibovespa": "Ibovespa",
+      "ifix": "IFIX",
+      "sp500": "S&P 500",
+      "nasdaq": "NASDAQ",
+      "usd": "Доллар",
+      "eur": "Евро",
+      "gbp": "Фунт",
+      "btc": "Биткоин"
+    },
     "groupBy": "Группировать по",
     "allocation": "Где находятся деньги",
     "shareNow": "% сейчас",

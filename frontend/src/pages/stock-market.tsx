@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { ArrowDown, ArrowUp, ChartCandlestick, ChevronDown, ChevronRight } from 'lucide-react'
 
 import { PageHeader } from '@/components/page-header'
+import { MarketWatch } from '@/components/market-watch'
 import { StockFilterBar } from '@/components/stock-filter-bar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -16,11 +17,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Hint } from '@/components/ui/tooltip'
 import { useCollectionFilter } from '@/contexts/collection-filter-context'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
+import { useFeatureFlags } from '@/hooks/use-feature-flags'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { assets } from '@/lib/api'
 import { assetTypeKey } from '@/lib/asset-types'
 import { localDateString } from '@/lib/date-utils'
 import { formatCurrency, formatUnits, ltrAmount } from '@/lib/format'
+import { CARD_KEYS, fetchMarket, formatMarketPrice, marketNameKey, type MarketItem } from '@/lib/market-watch'
 import type { StockChartView } from '@/lib/stock-charts'
 import {
   adjustedAveragePrice, changeSincePurchase, currentStockFilter, dayTotals, displayTicker, fetchStockMarket, filterStocks, formatPercent,
@@ -32,6 +35,7 @@ import { cn } from '@/lib/utils'
 
 // The chart library only loads with the tab that draws with it.
 const StockCharts = lazy(() => import('@/components/stock-charts'))
+const IntradayChart = lazy(() => import('@/components/intraday-chart'))
 
 // The server keeps each quote for 15 minutes, so most of these reads never
 // reach Yahoo; asking more often only shows a new quote sooner.
@@ -71,6 +75,20 @@ export default function StockMarketPage() {
     staleTime: 0,
     refetchInterval: REFRESH_MS,
   })
+  // Indices are behind the server's market indices switch (ADR F0021).
+  // Asked only once the server's flags are read, so a server with the
+  // switch off is never asked.
+  const flags = useFeatureFlags()
+  const benchmarksEnabled = flags.isKnown && flags.benchmarksEnabled
+  const { data: market } = useQuery({
+    queryKey: ['stock-market', 'market'],
+    queryFn: fetchMarket,
+    enabled: benchmarksEnabled,
+    staleTime: 0,
+    refetchInterval: REFRESH_MS,
+  })
+  const marketItems = useMemo(() => (benchmarksEnabled ? market?.items ?? [] : []), [benchmarksEnabled, market])
+  const cardItems = CARD_KEYS.flatMap((key) => marketItems.filter((item) => item.key === key && item.price != null))
 
   // The active collection narrows the page to its wallets, as on the assets page.
   const positions = useMemo(() => {
@@ -140,12 +158,13 @@ export default function StockMarketPage() {
             )}
             {t('stockMarket.delayNote')}
           </p>
-          {(!day.empty || data?.dollar) && (
+          {(!day.empty || data?.dollar || cardItems.length > 0) && (
             <div className="mb-3 flex flex-wrap gap-3">
               {!day.empty && (
                 <DayResultCard day={day} primary={primary} locale={locale} dateLocale={dateLocale} money={money} />
               )}
               {data?.dollar && <DollarCard dollar={data.dollar} locale={locale} />}
+              {cardItems.map((item) => <MarketCard key={item.key} item={item} locale={locale} />)}
             </div>
           )}
           <StockFilterBar
@@ -159,6 +178,9 @@ export default function StockMarketPage() {
             <TabsList variant="line" aria-label={t('stockMarket.views')}>
               <TabsTrigger value="table" className="flex-none cursor-pointer px-3 after:bg-primary">{t('stockMarket.tableTab')}</TabsTrigger>
               <TabsTrigger value="charts" className="flex-none cursor-pointer px-3 after:bg-primary">{t('stockMarket.chartsTab')}</TabsTrigger>
+              {benchmarksEnabled && (
+                <TabsTrigger value="market" className="flex-none cursor-pointer px-3 after:bg-primary">{t('stockMarket.marketTab')}</TabsTrigger>
+              )}
             </TabsList>
             <TabsContent value="table" className="min-w-0">
               <div className="@container overflow-hidden rounded-xl border border-border bg-card shadow-sm">
@@ -267,10 +289,18 @@ export default function StockMarketPage() {
                     onViewChange={setChartView}
                     typeName={typeName}
                     showDay
+                    market={marketItems}
                   />
                 </Suspense>
               )}
             </TabsContent>
+            {benchmarksEnabled && (
+              <TabsContent value="market" className="min-w-0">
+                {market
+                  ? <MarketWatch items={marketItems} />
+                  : <Skeleton className="h-64 w-full rounded-xl" />}
+              </TabsContent>
+            )}
           </Tabs>
         </>
       )}
@@ -295,7 +325,7 @@ function DayResultCard({ day, primary, locale, dateLocale, money }: {
     })
     : t('stockMarket.dayResult')
   return (
-    <section aria-label={title} className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-xl border border-border bg-card px-4 py-3 shadow-sm">
+    <section aria-label={title} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border bg-card px-4 py-3 shadow-sm">
       <Hint label={t('stockMarket.dayResultHint')}>
         <span tabIndex={0} className="cursor-default rounded-sm text-xs text-muted-foreground underline decoration-dotted underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           {title}
@@ -324,10 +354,26 @@ function DollarCard({ dollar, locale }: { dollar: DollarQuote; locale: string })
     style: 'currency', currency: dollar.currency, minimumFractionDigits: 4, maximumFractionDigits: 4,
   }).format(Number(dollar.price)))
   return (
-    <section aria-label={t('stockMarket.dollar')} className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-xl border border-border bg-card px-4 py-3 shadow-sm">
+    <section aria-label={t('stockMarket.dollar')} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border bg-card px-4 py-3 shadow-sm">
       <span className="text-xs text-muted-foreground">{t('stockMarket.dollar')}</span>
       <span className="text-lg font-semibold tabular-nums">
         {price}
+        <span className={cn('ms-2 text-sm font-medium', toneOf(change))}>{formatPercent(change, locale)}</span>
+      </span>
+    </section>
+  )
+}
+
+/** An index's level and its move since the previous close (ADR F0021). */
+function MarketCard({ item, locale }: { item: MarketItem; locale: string }) {
+  const { t } = useTranslation()
+  const name = t(marketNameKey(item.key))
+  const change = toNumber(item.day_change_pct)
+  return (
+    <section aria-label={name} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border bg-card px-4 py-3 shadow-sm">
+      <span className="text-xs text-muted-foreground">{name}</span>
+      <span className="text-lg font-semibold tabular-nums">
+        {formatMarketPrice(item, Number(item.price), locale)}
         <span className={cn('ms-2 text-sm font-medium', toneOf(change))}>{formatPercent(change, locale)}</span>
       </span>
     </section>
@@ -468,7 +514,10 @@ function StockRow({
         <TableRow id={detailId} className="hover:bg-transparent">
           <TableCell colSpan={columnCount} className="bg-muted/20 p-0">
             {/* Pinned to the visible part of the card while the table scrolls sideways. */}
-            <div className="sticky start-0 w-[100cqw] max-w-full p-4">
+            <div className="sticky start-0 w-[100cqw] max-w-full space-y-4 p-4">
+              <Suspense fallback={<Skeleton className="h-40 w-full rounded-lg" />}>
+                <IntradayChart symbol={position.ticker} format={(value) => money(value, position.currency)} />
+              </Suspense>
               <StockLedger position={position} locale={locale} dateLocale={dateLocale} money={money} mask={mask} />
             </div>
           </TableCell>

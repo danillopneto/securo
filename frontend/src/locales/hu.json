@@ -5788,8 +5788,40 @@
   },
   "stockMarket": {
     "views": "Nézet",
-    "tableTab": "Táblázat",
+    "tableTab": "Portfólió",
     "chartsTab": "Grafikonok",
+    "marketTab": "Piac",
+    "indices": "Indexek",
+    "currencies": "Devizák",
+    "colLast": "Árfolyam",
+    "colYtd": "Év eleje óta",
+    "showIntraday": "{{name}} napja",
+    "noIntraday": "Még nincsenek napi árak.",
+    "intradayOf": "{{day}} kereskedési nap",
+    "previousClose": "előző záróár {{price}}",
+    "vsIndices": "Ön és az indexek ma",
+    "aboveIndex": "{{points}} százalékponttal a(z) {{index}} felett",
+    "belowIndex": "{{points}} százalékponttal a(z) {{index}} alatt",
+    "compare": {
+      "stocks": "Részvények",
+      "reits": "Ingatlanalapok",
+      "us": "USA"
+    },
+    "compareMine": {
+      "stocks": "Az Ön részvényei",
+      "reits": "Az Ön ingatlanalapjai",
+      "us": "Az Ön amerikai eszközei"
+    },
+    "market": {
+      "ibovespa": "Ibovespa",
+      "ifix": "IFIX",
+      "sp500": "S&P 500",
+      "nasdaq": "NASDAQ",
+      "usd": "Dollár",
+      "eur": "Euró",
+      "gbp": "Font",
+      "btc": "Bitcoin"
+    },
     "groupBy": "Csoportosítás",
     "allocation": "Hol van a pénz",
     "shareNow": "% most",

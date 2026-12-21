@@ -453,7 +453,8 @@ class Settings(BaseSettings):
     # Índice DI from the Central Bank of Brazil with Ipeadata as a fallback.
     # They are only contacted when someone searches for or compares against
     # an index. Set PERFORMANCE_BENCHMARKS_ENABLED=false to avoid those
-    # external hosts; portfolio returns keep working without them.
+    # external hosts; portfolio returns keep working without them. The
+    # stock market page's indices and currencies follow it too (ADR F0021).
     performance_benchmarks_enabled: bool = True
 
     # Data plugins (categories and rules) from the plugin catalog. Gated by

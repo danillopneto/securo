@@ -5788,8 +5788,40 @@
   },
   "stockMarket": {
     "views": "表示",
-    "tableTab": "表",
+    "tableTab": "ポートフォリオ",
     "chartsTab": "グラフ",
+    "marketTab": "マーケット",
+    "indices": "指数",
+    "currencies": "通貨",
+    "colLast": "現在値",
+    "colYtd": "年初来",
+    "showIntraday": "{{name}}の値動き",
+    "noIntraday": "本日の値動きはまだありません。",
+    "intradayOf": "{{day}}の取引",
+    "previousClose": "前日終値 {{price}}",
+    "vsIndices": "本日の指数との比較",
+    "aboveIndex": "{{index}}を{{points}}ポイント上回る",
+    "belowIndex": "{{index}}を{{points}}ポイント下回る",
+    "compare": {
+      "stocks": "株式",
+      "reits": "不動産ファンド",
+      "us": "米国"
+    },
+    "compareMine": {
+      "stocks": "あなたの株式",
+      "reits": "あなたの不動産ファンド",
+      "us": "あなたの米国資産"
+    },
+    "market": {
+      "ibovespa": "Ibovespa",
+      "ifix": "IFIX",
+      "sp500": "S&P 500",
+      "nasdaq": "NASDAQ",
+      "usd": "ドル",
+      "eur": "ユーロ",
+      "gbp": "ポンド",
+      "btc": "ビットコイン"
+    },
     "groupBy": "グループ化",
     "allocation": "資産の内訳",
     "shareNow": "現在の%",

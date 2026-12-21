@@ -67,3 +67,40 @@ class StockMarketRead(BaseModel):
     positions: list[StockPosition]
     # Null in a workspace kept in dollars, or when the quote could not be read.
     dollar: Optional[DollarQuote] = None
+
+
+class MarketItem(BaseModel):
+    """An index or a currency on the stock market page's market tab (ADR F0021)."""
+
+    # A fixed name the page translates: "ibovespa", "usd", "btc"...
+    key: str
+    kind: str  # "index" or "currency"
+    symbol: str
+    # What the price is in: the primary currency for a rate, the dollar for
+    # bitcoin, and none for an index, which is in points.
+    currency: Optional[str] = None
+    price: Optional[Decimal] = None
+    day_change_pct: Optional[Decimal] = None
+    # Against the last close of the year before.
+    ytd_pct: Optional[Decimal] = None
+    price_date: Optional[date] = None
+    quoted_at: Optional[datetime] = None
+
+
+class MarketRead(BaseModel):
+    items: list[MarketItem]
+
+
+class IntradayPoint(BaseModel):
+    at: datetime
+    price: Decimal
+
+
+class IntradayRead(BaseModel):
+    """A symbol's five-minute prices through its last trading day."""
+
+    symbol: str
+    day: Optional[date] = None
+    # The line the day is drawn against.
+    previous_close: Optional[Decimal] = None
+    points: list[IntradayPoint]

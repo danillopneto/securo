@@ -6022,8 +6022,40 @@
   },
   "stockMarket": {
     "views": "Zobrazení",
-    "tableTab": "Tabulka",
+    "tableTab": "Portfolio",
     "chartsTab": "Grafy",
+    "marketTab": "Trh",
+    "indices": "Indexy",
+    "currencies": "Měny",
+    "colLast": "Kurz",
+    "colYtd": "Od začátku roku",
+    "showIntraday": "Den {{name}}",
+    "noIntraday": "Zatím žádné ceny ze dne.",
+    "intradayOf": "Obchodní den {{day}}",
+    "previousClose": "předchozí závěr {{price}}",
+    "vsIndices": "Vy a indexy dnes",
+    "aboveIndex": "{{points}} p. b. nad {{index}}",
+    "belowIndex": "{{points}} p. b. pod {{index}}",
+    "compare": {
+      "stocks": "Akcie",
+      "reits": "Realitní fondy",
+      "us": "USA"
+    },
+    "compareMine": {
+      "stocks": "Vaše akcie",
+      "reits": "Vaše realitní fondy",
+      "us": "Vaše aktiva v USA"
+    },
+    "market": {
+      "ibovespa": "Ibovespa",
+      "ifix": "IFIX",
+      "sp500": "S&P 500",
+      "nasdaq": "NASDAQ",
+      "usd": "Dolar",
+      "eur": "Euro",
+      "gbp": "Libra",
+      "btc": "Bitcoin"
+    },
     "groupBy": "Seskupit podle",
     "allocation": "Kde jsou peníze",
     "shareNow": "% nyní",

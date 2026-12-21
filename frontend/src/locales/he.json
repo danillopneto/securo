@@ -5839,8 +5839,40 @@
   },
   "stockMarket": {
     "views": "תצוגה",
-    "tableTab": "טבלה",
+    "tableTab": "תיק",
     "chartsTab": "תרשימים",
+    "marketTab": "שוק",
+    "indices": "מדדים",
+    "currencies": "מטבעות",
+    "colLast": "שער",
+    "colYtd": "מתחילת השנה",
+    "showIntraday": "היום של {{name}}",
+    "noIntraday": "עדיין אין מחירים להיום.",
+    "intradayOf": "מסחר של {{day}}",
+    "previousClose": "סגירה קודמת {{price}}",
+    "vsIndices": "אתם מול המדדים היום",
+    "aboveIndex": "{{points}} נ״א מעל {{index}}",
+    "belowIndex": "{{points}} נ״א מתחת ל{{index}}",
+    "compare": {
+      "stocks": "מניות",
+      "reits": "קרנות נדל״ן",
+      "us": "ארה״ב"
+    },
+    "compareMine": {
+      "stocks": "המניות שלכם",
+      "reits": "קרנות הנדל״ן שלכם",
+      "us": "הנכסים שלכם בארה״ב"
+    },
+    "market": {
+      "ibovespa": "Ibovespa",
+      "ifix": "IFIX",
+      "sp500": "S&P 500",
+      "nasdaq": "NASDAQ",
+      "usd": "דולר",
+      "eur": "אירו",
+      "gbp": "לירה שטרלינג",
+      "btc": "ביטקוין"
+    },
     "groupBy": "קיבוץ לפי",
     "allocation": "איפה הכסף",
     "shareNow": "% כעת",

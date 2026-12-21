@@ -122,9 +122,9 @@ async def test_legacy_document_payee_takes_the_name_on_resync(
 
     await _resync(session, row, _payload(name=None))
 
-    assert row.payee == "PESSOA TESTE"
+    assert row.payee == "Pessoa Teste"
     assert row.payee_id == legacy.id
-    assert legacy.name == "PESSOA TESTE"
+    assert legacy.name == "Pessoa Teste"
     assert legacy.type == "person"
     assert await _documents(session, legacy.id) == [CPF]
 
@@ -168,7 +168,7 @@ async def test_row_linked_by_document_under_another_name_takes_corrections(
     # The bank corrects the counterparty itself.
     await _resync(session, row, _payload(name="BOB", cpf=OTHER_CPF))
 
-    assert row.payee == "BOB"
+    assert row.payee == "Bob"
     assert row.payee_id is not None and row.payee_id != holder.id
     assert await _documents(session, row.payee_id) == [OTHER_CPF]
 

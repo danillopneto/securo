@@ -33,6 +33,7 @@ from app.providers.base import (
     mask_last4,
 )
 from app.providers.pluggy_constants import pluggy_icon_for_compe
+from app.providers.pluggy_person_names import pascal_case_name, pix_description_payee
 
 logger = logging.getLogger(__name__)
 
@@ -2213,6 +2214,9 @@ class PluggyProvider(BankProvider):
         if name is None:
             name = _transfer_description_payee(txn.get("description"), txn_type)
         if name is None:
+            # Fork: "Pix enviado NAME" and the like (pluggy_person_names).
+            name = pix_description_payee(txn.get("description"), txn_type)
+        if name is None:
             shop = _operation_info_payee(txn.get("operationTypeAdditionalInfo"))
             if shop is not None and not _is_transfer(txn):
                 # A shop's name: the document beside it is not the shop's.
@@ -2232,6 +2236,10 @@ class PluggyProvider(BankProvider):
         kind, value = _counterparty_tax_id(document)
         if name is None:
             return _PayeeChoice(None)
+        if kind == "cpf" and any(c.isalpha() for c in name):
+            # Fork: a person's name in Pascal Case (pluggy_person_names).
+            name = pascal_case_name(name)
+            aliases = (legacy,) if isinstance(legacy, str) and legacy and legacy != name else ()
         return _PayeeChoice(name, kind, value, aliases)
 
     @staticmethod

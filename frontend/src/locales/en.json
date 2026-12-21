@@ -5926,6 +5926,15 @@
       "bill_responsible_not_member": "That person is not a member of this workspace.",
       "bill_named_twice": "The same bill was chosen twice.",
       "bill_not_found": "This bill no longer exists."
+    },
+    "filters": {
+      "status": "Status",
+      "responsible": "Looked after by",
+      "counterparty": "Counterparty",
+      "nobody": "Nobody",
+      "search": "Search bills",
+      "count": "{{shown}} of {{total}} bills",
+      "noMatch": "No bills match these filters."
     }
   }
 }

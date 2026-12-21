@@ -5926,6 +5926,15 @@
       "bill_responsible_not_member": "此人不是该工作区的成员。",
       "bill_named_twice": "同一账单被选了两次。",
       "bill_not_found": "此账单已不存在。"
+    },
+    "filters": {
+      "status": "状态",
+      "responsible": "负责人",
+      "counterparty": "对方",
+      "nobody": "无人",
+      "search": "搜索账单",
+      "count": "{{shown}} / {{total}} 笔账单",
+      "noMatch": "没有符合这些筛选条件的账单。"
     }
   }
 }

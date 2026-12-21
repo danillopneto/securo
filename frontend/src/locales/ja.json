@@ -5926,6 +5926,15 @@
       "bill_responsible_not_member": "その人はこのワークスペースのメンバーではありません。",
       "bill_named_twice": "同じ予定が2回選ばれました。",
       "bill_not_found": "この予定はもう存在しません。"
+    },
+    "filters": {
+      "status": "状態",
+      "responsible": "担当",
+      "counterparty": "相手",
+      "nobody": "なし",
+      "search": "予定を検索",
+      "count": "{{total}} 件中 {{shown}} 件",
+      "noMatch": "この条件に合う予定はありません。"
     }
   }
 }

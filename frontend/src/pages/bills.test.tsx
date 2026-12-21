@@ -136,3 +136,35 @@ describe('BillsPage', () => {
     expect(screen.queryByRole('button', { name: t('bills.actionsFor', { name: 'Water bill' }) })).not.toBeInTheDocument()
   })
 })
+
+describe('BillsPage filters', () => {
+  it('searches and keeps the search in the address', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<BillsPage />)
+    await screen.findByText('Water bill')
+    await user.type(screen.getByPlaceholderText(t('bills.filters.search')), 'saneago')
+    expect(screen.queryByText('Rent from Bia')).not.toBeInTheDocument()
+    expect(screen.getByText('Water bill')).toBeInTheDocument()
+  })
+
+  it('reads the filters from the address', async () => {
+    renderWithProviders(<BillsPage />, { route: '/bills?status=open&party=Bia' })
+    expect(await screen.findByText('Rent from Bia')).toBeInTheDocument()
+    expect(screen.queryByText('Water bill')).not.toBeInTheDocument()
+    // The cards follow the filters: only Bia's rent is left to receive.
+    expect(screen.getByText(t('bills.summary.receivedOf', { done: 'R$0.00', total: 'R$900.00' }))).toBeInTheDocument()
+    expect(screen.getByText(t('bills.summary.paidOf', { done: 'R$0.00', total: 'R$0.00' }))).toBeInTheDocument()
+  })
+
+  it('says when nothing matches', async () => {
+    renderWithProviders(<BillsPage />, { route: '/bills?q=nothing-like-this' })
+    expect(await screen.findByText(t('bills.filters.noMatch'))).toBeInTheDocument()
+  })
+
+  it('asks the API for the month in the address', async () => {
+    renderWithProviders(<BillsPage />, { route: '/bills?month=2026-01' })
+    await waitFor(() => expect(client.get).toHaveBeenCalledWith('/bills', expect.objectContaining({
+      params: expect.objectContaining({ month: '2026-01-01' }),
+    })))
+  })
+})

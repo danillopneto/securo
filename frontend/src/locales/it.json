@@ -5952,6 +5952,15 @@
       "bill_responsible_not_member": "Questa persona non è membro di questo spazio.",
       "bill_named_twice": "Lo stesso conto è stato scelto due volte.",
       "bill_not_found": "Questo conto non esiste più."
+    },
+    "filters": {
+      "status": "Stato",
+      "responsible": "Seguito da",
+      "counterparty": "Controparte",
+      "nobody": "Nessuno",
+      "search": "Cerca conti",
+      "count": "{{shown}} di {{total}} conti",
+      "noMatch": "Nessun conto corrisponde a questi filtri."
     }
   }
 }

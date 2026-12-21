@@ -5926,6 +5926,15 @@
       "bill_responsible_not_member": "此人不是該工作區的成員。",
       "bill_named_twice": "同一賬單被選了兩次。",
       "bill_not_found": "此賬單已不存在。"
+    },
+    "filters": {
+      "status": "狀態",
+      "responsible": "負責人",
+      "counterparty": "對方",
+      "nobody": "無人",
+      "search": "搜尋賬單",
+      "count": "{{shown}} / {{total}} 筆賬單",
+      "noMatch": "沒有符合這些篩選條件的賬單。"
     }
   }
 }

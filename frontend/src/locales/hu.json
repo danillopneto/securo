@@ -5926,6 +5926,15 @@
       "bill_responsible_not_member": "Ez a személy nem tagja ennek a térnek.",
       "bill_named_twice": "Ugyanazt a számlát kétszer választottad.",
       "bill_not_found": "Ez a számla már nem létezik."
+    },
+    "filters": {
+      "status": "Állapot",
+      "responsible": "Felelős",
+      "counterparty": "Partner",
+      "nobody": "Senki",
+      "search": "Számlák keresése",
+      "count": "{{shown}} / {{total}} számla",
+      "noMatch": "Egy számla sem felel meg ezeknek a szűrőknek."
     }
   }
 }

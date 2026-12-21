@@ -6144,6 +6144,15 @@
       "bill_responsible_not_member": "Táto osoba nie je členom tohto priestoru.",
       "bill_named_twice": "Rovnaká platba bola vybraná dvakrát.",
       "bill_not_found": "Táto platba už neexistuje."
+    },
+    "filters": {
+      "status": "Stav",
+      "responsible": "Stará sa",
+      "counterparty": "Protistrana",
+      "nobody": "Nikto",
+      "search": "Hľadať platby",
+      "count": "{{shown}} z {{total}} platieb",
+      "noMatch": "Týmto filtrom nezodpovedá žiadna platba."
     }
   }
 }

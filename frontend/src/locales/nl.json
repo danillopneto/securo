@@ -5928,6 +5928,15 @@
       "bill_responsible_not_member": "Die persoon is geen lid van deze ruimte.",
       "bill_named_twice": "Dezelfde rekening is twee keer gekozen.",
       "bill_not_found": "Deze rekening bestaat niet meer."
+    },
+    "filters": {
+      "status": "Status",
+      "responsible": "Beheerd door",
+      "counterparty": "Tegenpartij",
+      "nobody": "Niemand",
+      "search": "Rekeningen zoeken",
+      "count": "{{shown}} van {{total}} rekeningen",
+      "noMatch": "Geen rekeningen voor deze filters."
     }
   }
 }

@@ -6110,6 +6110,15 @@
       "bill_responsible_not_member": "Ta osoba nie jest członkiem tej przestrzeni.",
       "bill_named_twice": "Ten sam rachunek wybrano dwa razy.",
       "bill_not_found": "Ten rachunek już nie istnieje."
+    },
+    "filters": {
+      "status": "Status",
+      "responsible": "Pilnuje",
+      "counterparty": "Druga strona",
+      "nobody": "Nikt",
+      "search": "Szukaj rachunków",
+      "count": "{{shown}} z {{total}} rachunków",
+      "noMatch": "Żaden rachunek nie pasuje do tych filtrów."
     }
   }
 }

@@ -1,13 +1,15 @@
 // Bills to pay and to receive (ADR F0019): the month's recurring occurrences
 // and one-off bills, what was paid toward each, and what is late.
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import {
-  CalendarCheck, CalendarX2, Check, Link2, MoreHorizontal, Pencil, Plus, RotateCcw, SkipForward, Trash2, Undo2, UserRound,
+  Activity, Building2, CalendarCheck, CalendarX2, Check, Link2, MoreHorizontal, Pencil, Plus, RotateCcw, SkipForward, Trash2, Undo2, UserRound,
 } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { FilterBar, type FilterSection } from '@/components/filter-bar'
 import { BillDetailDialog, BillFormDialog, BillLinkDialog, BillPayDialog } from '@/components/bill-dialogs'
 import { MonthStepper } from '@/components/month-stepper'
 import { PageHeader } from '@/components/page-header'
@@ -25,7 +27,10 @@ import { useAuth } from '@/contexts/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
-import { billError, billsApi, filterBills, type Bill, type BillFilter, type BillTotals } from '@/lib/bills'
+import {
+  BILL_SITUATIONS, NOBODY, billError, billsApi, counterpartiesOf, queryBills, totalsOf,
+  type Bill, type BillFilter, type BillQuery,
+} from '@/lib/bills'
 import { localDateString } from '@/lib/date-utils'
 import { formatCurrency } from '@/lib/format'
 
@@ -74,9 +79,32 @@ export default function BillsPage() {
   const { canWrite } = useWorkspace()
   const queryClient = useQueryClient()
 
-  const [month, setMonth] = useState(() => localDateString().slice(0, 7))
-  const [filter, setFilter] = useState<BillFilter>('all')
-  const [mine, setMine] = useState(false)
+  // Every filter lives in the address, so a reload or a shared link keeps it.
+  const [params, setParams] = useSearchParams()
+  const month = /^\d{4}-\d{2}$/.test(params.get('month') ?? '') ? params.get('month') as string : localDateString().slice(0, 7)
+  const mine = params.get('mine') === '1'
+  const direction = params.get('type')
+  const query: BillQuery = {
+    direction: direction === 'pay' || direction === 'receive' ? direction : 'all',
+    search: params.get('q') ?? '',
+    situations: params.getAll('status'),
+    people: params.getAll('who'),
+    counterparties: params.getAll('party'),
+  }
+  const update = (change: (next: URLSearchParams) => void) => {
+    const next = new URLSearchParams(params)
+    change(next)
+    setParams(next, { replace: true })
+  }
+  const setOne = (key: string, value: string | null) => update((next) => {
+    if (value) next.set(key, value)
+    else next.delete(key)
+  })
+  const setMany = (key: string) => (values: string[]) => update((next) => {
+    next.delete(key)
+    values.forEach((value) => next.append(key, value))
+  })
+  const filter = query.direction
   const [editing, setEditing] = useState<Bill | 'new' | null>(null)
   const [detail, setDetail] = useState<Bill | null>(null)
   const [paying, setPaying] = useState<Bill | null>(null)
@@ -87,18 +115,49 @@ export default function BillsPage() {
     queryKey: ['bills', month, mine],
     queryFn: () => billsApi.list(month, mine),
   })
-  const items = useMemo(() => filterBills(data?.items ?? [], filter), [data, filter])
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the query is rebuilt from the address each render
+  const items = useMemo(() => queryBills(data?.items ?? [], query), [data, params])
   const people = data?.people ?? []
   const nameOf = (userId: string | null) => people.find((person) => person.user_id === userId)?.name
   const money = (value: string | number, currency: string) => mask(formatCurrency(Number(value), currency, locale))
   const day = (iso: string) =>
     new Date(`${iso}T12:00:00`).toLocaleDateString(dateLocale, { day: '2-digit', month: 'short' })
   const primary = user?.preferences?.currency_display ?? 'BRL'
-  // The cards show one currency: the person's own when the month has it.
-  const totals: BillTotals[] = [
-    data?.totals.find((total) => total.currency === primary)
-      ?? data?.totals[0]
-      ?? { currency: primary, to_pay: '0', paid: '0', to_receive: '0', received: '0' },
+  // The cards follow the filters, in one currency: the person's own when the month has it.
+  const currency = data?.totals.find((total) => total.currency === primary)?.currency
+    ?? data?.totals[0]?.currency ?? primary
+  const totals = [totalsOf(items, data?.month ?? `${month}-01`, currency)]
+  const overdueCount = items.filter((bill) => bill.overdue).length
+  const filtering = !!query.search.trim() || query.situations.length + query.people.length + query.counterparties.length > 0
+
+  const sections: FilterSection[] = [
+    {
+      key: 'status',
+      label: t('bills.filters.status'),
+      Icon: Activity,
+      options: BILL_SITUATIONS.map((value) => ({ value, name: t(`bills.status.${value}`) })),
+      chosen: query.situations,
+      onChange: setMany('status'),
+    },
+    {
+      key: 'who',
+      label: t('bills.filters.responsible'),
+      Icon: UserRound,
+      options: [
+        ...people.map((person) => ({ value: person.user_id, name: person.name })),
+        { value: NOBODY, name: t('bills.filters.nobody') },
+      ],
+      chosen: query.people,
+      onChange: setMany('who'),
+    },
+    {
+      key: 'party',
+      label: t('bills.filters.counterparty'),
+      Icon: Building2,
+      options: counterpartiesOf(data?.items ?? []).map((name) => ({ value: name, name })),
+      chosen: query.counterparties,
+      onChange: setMany('party'),
+    },
   ]
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['bills'] })
@@ -129,8 +188,8 @@ export default function BillsPage() {
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <MonthStepper value={month} onChange={setMonth} locale={locale} />
-        <Tabs value={filter} onValueChange={(value) => setFilter(value as BillFilter)}>
+        <MonthStepper value={month} onChange={(value) => setOne('month', value)} locale={locale} />
+        <Tabs value={filter} onValueChange={(value) => setOne('type', (value as BillFilter) === 'all' ? null : value)}>
           <TabsList>
             <TabsTrigger value="all">{t('bills.filter.all')}</TabsTrigger>
             <TabsTrigger value="pay">{t('bills.filter.pay')}</TabsTrigger>
@@ -139,7 +198,7 @@ export default function BillsPage() {
         </Tabs>
         {people.length > 1 && (
           <div className="flex items-center gap-2">
-            <Switch id="bills-mine" checked={mine} onCheckedChange={setMine} />
+            <Switch id="bills-mine" checked={mine} onCheckedChange={(on) => setOne('mine', on ? '1' : null)} />
             <Label htmlFor="bills-mine">{t('bills.mine')}</Label>
           </div>
         )}
@@ -168,11 +227,22 @@ export default function BillsPage() {
         ))}
         <div className="rounded-xl border bg-card p-4">
           <p className="text-xs font-medium text-muted-foreground">{t('bills.summary.overdue')}</p>
-          <p className={`mt-1 text-xl font-semibold tabular-nums ${data?.overdue_count ? 'text-rose-700 dark:text-rose-400' : ''}`}>
-            {data?.overdue_count ?? 0}
+          <p className={`mt-1 text-xl font-semibold tabular-nums ${overdueCount ? 'text-rose-700 dark:text-rose-400' : ''}`}>
+            {overdueCount}
           </p>
           <p className="mt-1.5 text-xs text-muted-foreground">{t('bills.summary.overdueHint')}</p>
         </div>
+      </div>
+
+      <div className="mb-4">
+        <FilterBar
+          search={query.search}
+          onSearch={(search) => setOne('q', search || null)}
+          searchPlaceholder={t('bills.filters.search')}
+          sections={sections}
+          count={t('bills.filters.count', { shown: items.length, total: data?.items.length ?? 0 })}
+          onClear={() => update((next) => ['q', 'status', 'who', 'party'].forEach((key) => next.delete(key)))}
+        />
       </div>
 
       {isLoading ? (
@@ -180,8 +250,8 @@ export default function BillsPage() {
       ) : items.length === 0 ? (
         <div className="rounded-xl border border-dashed p-10 text-center">
           <CalendarCheck className="mx-auto mb-3 text-muted-foreground" size={28} aria-hidden="true" />
-          <p className="font-medium">{t('bills.empty')}</p>
-          <p className="mt-1 text-sm text-muted-foreground">{t('bills.emptyHint')}</p>
+          <p className="font-medium">{filtering ? t('bills.filters.noMatch') : t('bills.empty')}</p>
+          {!filtering && <p className="mt-1 text-sm text-muted-foreground">{t('bills.emptyHint')}</p>}
         </div>
       ) : (
         <ul className="divide-y rounded-xl border bg-card" aria-label={t('bills.title')}>
@@ -312,7 +382,7 @@ export default function BillsPage() {
           })}
         </ul>
       )}
-      {data && data.overdue_count > 0 && filter === 'all' && (
+      {overdueCount > 0 && (
         <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
           <CalendarX2 size={14} aria-hidden="true" />{t('bills.overdueNote')}
         </p>

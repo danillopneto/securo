@@ -6021,6 +6021,15 @@
       "bill_responsible_not_member": "Этот человек не участник этого пространства.",
       "bill_named_twice": "Один и тот же счёт выбран дважды.",
       "bill_not_found": "Этого счёта больше нет."
+    },
+    "filters": {
+      "status": "Статус",
+      "responsible": "Отвечает",
+      "counterparty": "Контрагент",
+      "nobody": "Никто",
+      "search": "Поиск счетов",
+      "count": "{{shown}} из {{total}} счетов",
+      "noMatch": "Нет счетов под эти фильтры."
     }
   }
 }

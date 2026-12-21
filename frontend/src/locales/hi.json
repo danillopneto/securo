@@ -5926,6 +5926,15 @@
       "bill_responsible_not_member": "यह व्यक्ति इस स्पेस का सदस्य नहीं है।",
       "bill_named_twice": "एक ही बिल दो बार चुना गया।",
       "bill_not_found": "यह बिल अब मौजूद नहीं है।"
+    },
+    "filters": {
+      "status": "स्थिति",
+      "responsible": "देखरेख",
+      "counterparty": "दूसरा पक्ष",
+      "nobody": "कोई नहीं",
+      "search": "बिल खोजें",
+      "count": "{{total}} में से {{shown}} बिल",
+      "noMatch": "इन फ़िल्टरों से कोई बिल मेल नहीं खाता।"
     }
   }
 }

@@ -5977,6 +5977,15 @@
       "bill_responsible_not_member": "האדם הזה אינו חבר במרחב הזה.",
       "bill_named_twice": "אותו חשבון נבחר פעמיים.",
       "bill_not_found": "החשבון הזה כבר לא קיים."
+    },
+    "filters": {
+      "status": "מצב",
+      "responsible": "באחריות",
+      "counterparty": "צד שני",
+      "nobody": "אף אחד",
+      "search": "חיפוש חשבונות",
+      "count": "{{shown}} מתוך {{total}} חשבונות",
+      "noMatch": "אין חשבונות שמתאימים למסננים האלה."
     }
   }
 }

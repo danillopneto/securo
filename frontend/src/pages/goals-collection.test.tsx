@@ -25,7 +25,7 @@ vi.mock('@/lib/api', () => ({
   collections: api.collections,
   currencies: api.currencies,
 }))
-vi.mock('@/hooks/use-display-locale', () => ({ useDisplayLocale: () => 'en-US', useDateLocale: () => 'en-US' }))
+vi.mock('@/hooks/use-display-locale', () => ({ useDisplayLocale: () => 'en-US', useDateLocale: () => 'en-US', useDisplayLocaleSettled: () => true }))
 vi.mock('@/contexts/auth-context', () => ({ useAuth: () => ({ user: { preferences: { currency_display: 'BRL' } } }) }))
 vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => ({ canWrite: true, current: { id: 'ws-1' } }) }))
 vi.mock('@/hooks/use-privacy-mode', () => ({

@@ -60,6 +60,18 @@ def test_only_a_pending_unlinked_row_with_a_month_takes_the_forecast(row):
     assert forecast_due_date(row, CARD) is None
 
 
+def test_a_forecast_due_before_the_charge_is_ignored():
+    # C6 sent an annual fee pending on 29 Sep with the forecast "2026-09".
+    row = _row(month="2026-09", on=date(2026, 9, 29))
+    assert forecast_due_date(row, CARD) is None
+    apply_effective_date(row, CARD)
+    assert row.effective_date == date(2026, 10, 9)
+
+
+def test_a_forecast_due_on_the_charge_day_is_taken():
+    assert forecast_due_date(_row(month="2027-01", on=date(2027, 1, 9)), CARD) == date(2027, 1, 9)
+
+
 def test_a_card_without_a_due_day_takes_no_forecast():
     assert forecast_due_date(_row(), SimpleNamespace(payment_due_day=None)) is None
 

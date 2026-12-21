@@ -18,6 +18,7 @@ What `billForecastDate` means changed at the provider around mid-2026: on rows p
 - **A pending card row not linked to a bill takes the bill the bank forecasts**: the card's due day in the `billForecastDate` month, clamped to the month's last day, read in `app/services/card_bill_forecast.py` (`forecast_due_date`). It sits between the bank's linked bill and cycle math in `apply_effective_date`, so every path that files a row (sync, a change to the card's close or due day, manual edits) reads it the same way.
 - **A manual override and a linked bill still win.** A posted row is filed by the bill the bank links it to, and is not read from the forecast, whose meaning on older rows was different.
 - **Nothing happens without a due day or a well-formed month.**
+- **A forecast whose bill would fall due before the charge is ignored.** C6 sends pending rows with the month the bill closes (an annual fee on 29 September forecast "2026-09"); read as the due month it would file the charge in a bill due before it, so cycle math decides.
 
 ## Consequences
 

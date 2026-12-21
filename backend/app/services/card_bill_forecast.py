@@ -8,7 +8,8 @@ and that month with the card's due day is the bill's due date.
 
 Only a pending row not yet linked to a bill takes it: a posted row is filed by
 the bill the bank links it to, and older payloads used the month the bill
-closed, not the one it was due.
+closed, not the one it was due. A forecast whose bill would fall due before
+the charge itself is read the other way and ignored.
 """
 
 from __future__ import annotations
@@ -39,4 +40,10 @@ def forecast_due_date(transaction: Any, account: Any) -> Optional[date]:
     year, number = int(match.group(1)), int(match.group(2))
     if not 1 <= number <= 12:
         return None
-    return date(year, number, min(due_day, calendar.monthrange(year, number)[1]))
+    due = date(year, number, min(due_day, calendar.monthrange(year, number)[1]))
+    # A bill is never due before the charge it holds: a forecast that says so
+    # reads the month another way (C6 names the month the bill closes).
+    on = getattr(transaction, "date", None)
+    if isinstance(on, date) and due < on:
+        return None
+    return due

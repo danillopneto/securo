@@ -158,10 +158,72 @@ async def test_a_paid_charge_the_recurring_matching_linked_pays_the_occurrence_w
     assert march["payments"] == [
         {
             "id": None, "amount": "97.40", "paid_on": "2026-03-11", "transaction_id": str(charge.id),
-            "transaction_description": "PIX ENVIADO", "automatic": True,
+            "transaction_description": "PIX ENVIADO", "automatic": True, "scheduled": False,
         }
     ]
     assert _item(listing, f"r:{rec.id}:2026-02-10")["status"] == "open"
+
+
+async def test_a_debit_the_bank_scheduled_for_later_leaves_the_occurrence_scheduled_not_paid(
+    client, auth_headers, session, test_workspace, test_user, test_account, monkeypatch
+):
+    async def before_the_due_date(session, workspace_id):
+        return date(2026, 3, 8)
+
+    monkeypatch.setattr(bill_service, "workspace_today", before_the_due_date)
+    rec = await _recurring(session, test_workspace, test_user, test_account)
+    # The bank reports a debit it will carry out on the 11th as pending.
+    charge = await _transaction(
+        session, test_workspace, test_user, test_account,
+        amount=Decimal("100.00"), date=date(2026, 3, 11), status="pending",
+        recurring_transaction_id=rec.id, is_paid=True,
+    )
+    listing = await _bills(client, auth_headers)
+    march = _item(listing, f"r:{rec.id}:2026-03-10")
+    assert (march["status"], march["overdue"], march["remaining"], march["paid_amount"]) == (
+        "scheduled", False, "0", "0"
+    )
+    assert march["payments"][0]["scheduled"] is True
+    # Still to pay in the month's totals, and nothing to offer paying again.
+    assert listing["totals"][0]["to_pay"] == "100.00" and listing["totals"][0]["paid"] == "0"
+
+    # Once the bank posts it, the occurrence is paid.
+    charge.status = "posted"
+    await session.commit()
+    march = _item(await _bills(client, auth_headers), f"r:{rec.id}:2026-03-10")
+    assert march["status"] == "paid" and march["payments"][0]["scheduled"] is False
+
+
+async def test_a_pending_debit_dated_today_or_before_counts_as_paid(
+    client, auth_headers, session, test_workspace, test_user, test_account
+):
+    rec = await _recurring(session, test_workspace, test_user, test_account)
+    await _transaction(
+        session, test_workspace, test_user, test_account,
+        amount=Decimal("100.00"), date=date(2026, 3, 11), status="pending",
+        recurring_transaction_id=rec.id, is_paid=True,
+    )
+    march = _item(await _bills(client, auth_headers), f"r:{rec.id}:2026-03-10")
+    assert march["status"] == "paid"
+
+
+async def test_a_one_off_paid_by_a_scheduled_transaction_is_scheduled(
+    client, auth_headers, session, test_workspace, test_user, test_account
+):
+    bill_id = await _one_off(client, auth_headers)
+    scheduled = await _transaction(
+        session, test_workspace, test_user, test_account,
+        amount=Decimal("50.00"), date=date(2026, 3, 20), status="pending",
+    )
+    response = await client.post(
+        "/api/bills/payments",
+        json={"transaction_id": str(scheduled.id), "allocations": [{"bill_id": bill_id}]},
+        headers=auth_headers,
+    )
+    assert response.status_code == 201, response.text
+    assert response.json()[0]["scheduled"] is True
+    one_off = _item(await _bills(client, auth_headers), f"b:{bill_id}")
+    assert (one_off["status"], one_off["remaining"]) == ("scheduled", "0")
 
 
 async def test_marking_paid_by_hand_can_be_partial_and_undone(

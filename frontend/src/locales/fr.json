@@ -5908,6 +5908,7 @@
     "oneOff": "Ponctuelle",
     "lookedAfterBy": "Suivie par {{name}}",
     "paidOn": "{{amount}} le {{date}}",
+    "scheduledOn": "{{amount}} programmé le {{date}}",
     "automatic": "reconnue par la récurrence",
     "undoPayment": "Annuler ce paiement",
     "undone": "Paiement annulé",
@@ -5928,6 +5929,7 @@
     "status": {
       "open": "En attente",
       "partial": "Payée en partie",
+      "scheduled": "Programmée",
       "paid": "Payée",
       "skipped": "Sautée",
       "overdue": "En retard",

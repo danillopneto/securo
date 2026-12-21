@@ -361,9 +361,9 @@ function DollarCard({ dollar, locale }: { dollar: DollarQuote; locale: string })
   return (
     <section aria-label={t('stockMarket.dollar')} className="flex flex-1 items-center justify-between gap-x-3 whitespace-nowrap rounded-xl border border-border bg-card px-3 py-2 shadow-sm">
       <span className="text-xs text-muted-foreground">{t('stockMarket.dollar')}</span>
-      <span className="text-base font-semibold tabular-nums">
+      <span className={cn('text-base font-semibold tabular-nums', toneOf(change))}>
         {price}
-        <span className={cn('ms-1.5 text-xs font-medium', toneOf(change))}>{formatPercent(change, locale)}</span>
+        <span className="ms-1.5 text-xs font-medium">{formatPercent(change, locale)}</span>
       </span>
     </section>
   )
@@ -377,9 +377,9 @@ function MarketCard({ item, locale }: { item: MarketItem; locale: string }) {
   return (
     <section aria-label={name} className="flex flex-1 items-center justify-between gap-x-3 whitespace-nowrap rounded-xl border border-border bg-card px-3 py-2 shadow-sm">
       <span className="text-xs text-muted-foreground">{name}</span>
-      <span className="text-base font-semibold tabular-nums">
+      <span className={cn('text-base font-semibold tabular-nums', toneOf(change))}>
         {formatMarketPrice(item, Number(item.price), locale)}
-        <span className={cn('ms-1.5 text-xs font-medium', toneOf(change))}>{formatPercent(change, locale)}</span>
+        <span className="ms-1.5 text-xs font-medium">{formatPercent(change, locale)}</span>
       </span>
     </section>
   )

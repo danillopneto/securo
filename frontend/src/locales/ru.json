@@ -5977,6 +5977,7 @@
     "oneOff": "Разовый",
     "lookedAfterBy": "Отвечает: {{name}}",
     "paidOn": "{{amount}} {{date}}",
+    "scheduledOn": "{{amount}} запланировано на {{date}}",
     "automatic": "распознан по регулярному платежу",
     "undoPayment": "Отменить эту оплату",
     "undone": "Оплата отменена",
@@ -5997,6 +5998,7 @@
     "status": {
       "open": "Открыт",
       "partial": "Оплачен частично",
+      "scheduled": "Запланирован",
       "paid": "Оплачен",
       "skipped": "Пропущен",
       "overdue": "Просрочен",

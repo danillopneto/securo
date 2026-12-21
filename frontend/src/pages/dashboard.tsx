@@ -67,6 +67,7 @@ import type { Rule, Transaction, TransactionApplyScope } from '@/types'
 import { formatCompactCurrency, formatCurrency, formatOutflow, ltrAmount } from '@/lib/format'
 import { readHideIgnored } from '@/lib/hide-ignored'
 import { shouldShowPendingBadge } from '@/lib/transaction-status'
+import { isBankScheduled } from '@/lib/bank-scheduled'
 import { readCalendarDateBasis } from '@/lib/transaction-calendar'
 import { listDate } from '@/lib/list-date'
 import { ReportingDateBadge } from '@/components/reporting-date-badge'
@@ -811,6 +812,8 @@ export default function DashboardPage() {
     categoryColor: string | null
     accountId: string | null
     isProjected: boolean
+    /** A synced row the bank scheduled for a later day: badged as projected, still clickable. */
+    bankScheduled: boolean
     attachmentCount: number
     isShared: boolean
     parentTotal: number | null
@@ -875,6 +878,7 @@ export default function DashboardPage() {
         categoryColor: tx.category?.color ?? null,
         accountId: tx.account_id ?? null,
         isProjected: false,
+        bankScheduled: isBankScheduled(tx),
         attachmentCount: tx.attachment_count ?? 0,
         isShared,
         parentTotal: isShared ? Number(tx.amount) : null,
@@ -910,6 +914,7 @@ export default function DashboardPage() {
         categoryColor: pt.category_color ?? null,
         accountId: pt.account_id,
         isProjected: true,
+        bankScheduled: false,
         attachmentCount: 0,
         isShared: false,
         parentTotal: null,
@@ -1784,7 +1789,7 @@ export default function DashboardPage() {
                               </span>
                             )}
                             <PaybackBadge tx={row} />
-                            {row.isProjected && (
+                            {(row.isProjected || row.bankScheduled) && (
                               <ProjectedTransactionBadge />
                             )}
                             {row.installmentNumber != null && row.totalInstallments != null && (
@@ -1904,7 +1909,7 @@ export default function DashboardPage() {
                                     </span>
                                   )}
                                   <PaybackBadge tx={row} />
-                                  {row.isProjected && (
+                                  {(row.isProjected || row.bankScheduled) && (
                                     <ProjectedTransactionBadge />
                                   )}
                                   {row.installmentNumber != null && row.totalInstallments != null && (

@@ -5882,6 +5882,7 @@
     "oneOff": "एक बार का",
     "lookedAfterBy": "देखरेख: {{name}}",
     "paidOn": "{{date}} को {{amount}}",
+    "scheduledOn": "{{amount}} {{date}} के लिए निर्धारित",
     "automatic": "आवर्ती ने पहचाना",
     "undoPayment": "यह भुगतान वापस लें",
     "undone": "भुगतान वापस लिया गया",
@@ -5902,6 +5903,7 @@
     "status": {
       "open": "खुला",
       "partial": "आंशिक भुगतान",
+      "scheduled": "निर्धारित",
       "paid": "भुगतान हुआ",
       "skipped": "छोड़ा गया",
       "overdue": "बकाया",

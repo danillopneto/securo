@@ -9,6 +9,8 @@ import { TransactionFlagMarker } from '@/components/transaction-flag-marker'
 import { useTranslation } from 'react-i18next'
 import { formatCurrency, ltrAmount } from '@/lib/format'
 import { shouldShowPendingBadge } from '@/lib/transaction-status'
+import { isBankScheduled } from '@/lib/bank-scheduled'
+import { ProjectedTransactionBadge } from '@/components/projected-transaction-badge'
 import { isTransferTransaction } from '@/lib/transaction-transfer'
 import { transactionDescription } from '@/lib/transaction-description'
 import { ReportingDateBadge } from '@/components/reporting-date-badge'
@@ -106,6 +108,7 @@ export function MobileTransactionRow({
   const showRecurringBadge = tx.recurring_transaction_id != null && !virtual
   const showInstallmentBadge = tx.installment_number != null && tx.total_installments != null
   const showPendingBadge = shouldShowPendingBadge(tx)
+  const showBankScheduled = !virtual && isBankScheduled(tx)
   const showAttachmentIcon = (tx.attachment_count ?? 0) > 0
   const hasBadges =
     showGroupBadge ||
@@ -122,6 +125,7 @@ export function MobileTransactionRow({
     showRecurringBadge ||
     showInstallmentBadge ||
     showPendingBadge ||
+    showBankScheduled ||
     showAttachmentIcon
 
   return (
@@ -228,6 +232,7 @@ export function MobileTransactionRow({
                 {tx.installment_number}/{tx.total_installments}
               </span>
             )}
+            {showBankScheduled && <ProjectedTransactionBadge />}
             {showPendingBadge && (
               <span
                 title={t('transactions.pending')}

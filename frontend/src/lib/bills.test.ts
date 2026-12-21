@@ -141,4 +141,9 @@ describe('totalsOf', () => {
       currency: 'BRL', to_pay: '150.10', paid: '90.05', to_receive: '200.00', received: '200.00',
     })
   })
+
+  it('leaves a bill the bank only scheduled still to pay', () => {
+    const items = [bill({ amount: '2618.99', paid_amount: '0', status: 'scheduled' })]
+    expect(totalsOf(items, '2026-03-01', 'BRL')).toMatchObject({ to_pay: '2618.99', paid: '0.00' })
+  })
 })

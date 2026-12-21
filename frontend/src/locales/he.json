@@ -5933,6 +5933,7 @@
     "oneOff": "חד־פעמי",
     "lookedAfterBy": "באחריות {{name}}",
     "paidOn": "{{amount}} ב־{{date}}",
+    "scheduledOn": "{{amount}} מתוזמן ל-{{date}}",
     "automatic": "זוהה על ידי החיוב הקבוע",
     "undoPayment": "ביטול התשלום הזה",
     "undone": "התשלום בוטל",
@@ -5953,6 +5954,7 @@
     "status": {
       "open": "פתוח",
       "partial": "שולם חלקית",
+      "scheduled": "מתוזמן",
       "paid": "שולם",
       "skipped": "דולג",
       "overdue": "באיחור",

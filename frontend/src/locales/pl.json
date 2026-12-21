@@ -6066,6 +6066,7 @@
     "oneOff": "Jednorazowy",
     "lookedAfterBy": "Pilnuje: {{name}}",
     "paidOn": "{{amount}} dnia {{date}}",
+    "scheduledOn": "{{amount}} zaplanowano na {{date}}",
     "automatic": "rozpoznany przez cykl",
     "undoPayment": "Cofnij tę płatność",
     "undone": "Płatność cofnięta",
@@ -6086,6 +6087,7 @@
     "status": {
       "open": "Otwarty",
       "partial": "Zapłacony częściowo",
+      "scheduled": "Zaplanowana",
       "paid": "Zapłacony",
       "skipped": "Pominięty",
       "overdue": "Zaległy",

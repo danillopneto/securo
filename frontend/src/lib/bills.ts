@@ -7,7 +7,8 @@ import { extractApiError } from '@/lib/api-errors'
 import { normalizeText } from '@/lib/utils'
 
 export type BillDirection = 'pay' | 'receive'
-export type BillStatus = 'open' | 'partial' | 'paid' | 'skipped'
+/** `scheduled`: covered by a debit or credit the bank will only carry out later. */
+export type BillStatus = 'open' | 'partial' | 'scheduled' | 'paid' | 'skipped'
 
 /** Decimal amounts arrive as strings. */
 export interface BillPayment {
@@ -18,6 +19,8 @@ export interface BillPayment {
   transaction_id: string | null
   transaction_description: string | null
   automatic: boolean
+  /** The transaction is pending at the bank and dated after today. */
+  scheduled: boolean
 }
 
 export interface Bill {
@@ -211,8 +214,8 @@ export function shareOut(free: number, bills: Bill[]): Record<string, number> {
 }
 
 /** What a row's badge says: late wins over the status it would have. */
-export type BillSituation = 'open' | 'overdue' | 'partial' | 'paid' | 'skipped'
-export const BILL_SITUATIONS: BillSituation[] = ['overdue', 'open', 'partial', 'paid', 'skipped']
+export type BillSituation = 'open' | 'overdue' | 'partial' | 'scheduled' | 'paid' | 'skipped'
+export const BILL_SITUATIONS: BillSituation[] = ['overdue', 'open', 'partial', 'scheduled', 'paid', 'skipped']
 
 export function situationOf(bill: Bill): BillSituation {
   return bill.overdue ? 'overdue' : bill.status

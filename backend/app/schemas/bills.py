@@ -11,7 +11,7 @@ BillDirection = Literal["pay", "receive"]
 BillSource = Literal["recurring", "one_off"]
 # `open`: nothing paid yet; `partial`: some of it; `paid`: all, or what the
 # bank charged for it; `skipped`: it will not happen this time.
-BillStatus = Literal["open", "partial", "paid", "skipped"]
+BillStatus = Literal["open", "partial", "scheduled", "paid", "skipped"]
 
 _Money = Field(gt=0, max_digits=15, decimal_places=2)
 
@@ -26,6 +26,9 @@ class BillPaymentRead(BaseModel):
     transaction_description: Optional[str] = None
     # Found by the recurring definition's own matching, not recorded here.
     automatic: bool = False
+    # The bank reported the transaction as still to happen (pending, dated
+    # after today): the bill is scheduled, not yet paid.
+    scheduled: bool = False
 
 
 class BillRead(BaseModel):

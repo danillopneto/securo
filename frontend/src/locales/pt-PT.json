@@ -5907,6 +5907,7 @@
     "oneOff": "Avulsa",
     "lookedAfterBy": "Responsável: {{name}}",
     "paidOn": "{{amount}} em {{date}}",
+    "scheduledOn": "{{amount}} agendado para {{date}}",
     "automatic": "reconhecida pela recorrência",
     "undoPayment": "Anular este pagamento",
     "undone": "Pagamento anulado",
@@ -5927,6 +5928,7 @@
     "status": {
       "open": "Em aberto",
       "partial": "Paga em parte",
+      "scheduled": "Agendada",
       "paid": "Paga",
       "skipped": "Saltada",
       "overdue": "Em atraso",

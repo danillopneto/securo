@@ -218,3 +218,14 @@ async def test_a_bill_whose_close_is_unknown_is_paid_by_what_it_lists(client, au
 async def test_a_bill_with_nothing_to_pay_is_left_out(client, auth_headers, session, card):
     await _bill(session, card, "0.00")
     assert _cards(await _listing(client, auth_headers)) == []
+
+
+async def test_a_tie_keeps_the_date_the_bank_lists(client, auth_headers, session, card):
+    # Both readings find it paid; the card's would date it by the next
+    # bill's payment, the bank lists the one made on its own close day.
+    await _bill(session, card, "1032.20", due=date(2026, 11, 12), paid=[("1032.20", "2026-11-03")])
+    await _bill(session, card, "2245.07", due=DUE, paid=[("2245.07", "2026-12-03")])
+    await _row(session, card, "1032.20", date(2026, 11, 3), type="credit", card_credit_kind=CARD_PAYMENT)
+    await _row(session, card, "2245.07", date(2026, 12, 3), type="credit", card_credit_kind=CARD_PAYMENT)
+    [item] = _cards(await _listing(client, auth_headers, "2026-11"))
+    assert (item["status"], [p["paid_on"] for p in item["payments"]]) == ("paid", ["2026-11-03"])

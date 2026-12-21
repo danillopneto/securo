@@ -101,7 +101,10 @@ def _by_its_own_list(bill: CreditCardBill, total: Decimal) -> Optional[Settlemen
 
 
 def _paid_more(*settlements: Optional[Settlement]) -> Optional[Settlement]:
-    """Of two readings of one bill, the one that finds more of it paid."""
+    """Of two readings of one bill, the one that finds more of it paid.
+
+    On a tie the first wins, so the bank's own list keeps its payment date.
+    """
     known = [s for s in settlements if s is not None]
     return max(known, key=lambda s: (s.paid_amount, s.pending_amount), default=None)
 
@@ -197,7 +200,7 @@ async def card_bills(
             total = Decimal(bill.total_amount)
             if total <= 0:
                 continue  # Nothing to pay.
-            settlement = _paid_more(settled.get(bill.id), _by_its_own_list(bill, total))
+            settlement = _paid_more(_by_its_own_list(bill, total), settled.get(bill.id))
             if settlement is None and bill.due_date < today:
                 continue  # Past due, yet the card cannot tell what paid it.
             found.append(_read(card, bill.due_date, total, bill.currency, today, responsible, settlement))

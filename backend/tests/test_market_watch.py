@@ -12,7 +12,7 @@ from httpx import AsyncClient
 from app.core.app_clock import app_today
 from app.core.config import get_settings
 from app.models.asset import Asset
-from app.providers import market_intraday
+from app.providers import b3_index, market_intraday
 from app.providers.market_intraday import Intraday
 from app.providers.market_price import (
     DailyCloses,
@@ -52,6 +52,20 @@ class FakeMarket(MarketPriceProvider):
             raise MarketPriceRateLimitedError("throttled")
         close = self._year_end.get(symbol)
         return DailyCloses("BRL", [(end - timedelta(days=1), Decimal(close))]) if close else None
+
+
+_B3_REAL = {name: getattr(b3_index, name) for name in ("get_quote", "get_day", "get_year_close")}
+
+
+@pytest.fixture(autouse=True)
+def no_b3(monkeypatch):
+    """B3 answers nothing unless a test says otherwise."""
+
+    async def nothing(*args):
+        return None
+
+    for name in _B3_REAL:
+        monkeypatch.setattr(b3_index, name, nothing)
 
 
 @pytest.fixture
@@ -259,26 +273,149 @@ async def test_intraday_provider_gives_up_quietly_when_throttled_or_refused(monk
     assert cooled == [True]
 
 
-async def test_the_ifix_moves_with_the_fund_that_tracks_it(benchmarks):
+async def test_the_ifix_is_read_from_b3(benchmarks, monkeypatch):
     today = app_today()
-    provider = FakeMarket(
-        {
-            # Yahoo's IFIX has a level and no usable previous close.
-            "IFIX.SA": ("3526.15", None, today),
-            "XFIX11.SA": ("12.40", "12.25", today),
-        },
-        year_end={"XFIX11.SA": "13.00", "IFIX.SA": "9999"},
-    )
+    provider = FakeMarket({"IFIX.SA": ("3526.15", None, today)})
+    years: list[tuple[str, int]] = []
+
+    async def quote(index):
+        return b3_index.B3Quote(Decimal("3532.12"), Decimal("3468.64"), today, FETCHED)
+
+    async def year_close(index, year):
+        years.append((index, year))
+        return Decimal("3775.31")
+
+    monkeypatch.setattr(b3_index, "get_quote", quote)
+    monkeypatch.setattr(b3_index, "get_year_close", year_close)
 
     read = await market_watch_service.get_market("BRL", market_provider=provider)
 
     ifix = next(item for item in read.items if item.key == "ifix")
-    assert ifix.price == Decimal("3526.15")
-    assert (ifix.day_change_pct, ifix.ytd_pct) == (Decimal("1.22"), Decimal("-4.62"))
+    assert (ifix.price, ifix.day_change_pct, ifix.ytd_pct) == (
+        Decimal("3532.12"), Decimal("1.83"), Decimal("-6.44"),
+    )
+    assert years == [("IFIX", today.year - 1)]
+    # Yahoo is never asked for the IFIX's history.
     assert "IFIX.SA" not in provider.histories
-    assert "XFIX11.SA" in provider.asked[0]
 
-    with patch.object(market_intraday, "get_intraday", return_value=_day(today)):
-        day = await market_watch_service.get_intraday("IFIX.SA", market_provider=provider)
-    # 3526.15 x 12.25 / 12.40: the level less the fund's move since its close.
-    assert day.previous_close == Decimal("3483.49")
+
+async def test_without_b3_the_ifix_keeps_yahoos_level_and_no_change(benchmarks):
+    today = app_today()
+    provider = FakeMarket({"IFIX.SA": ("3526.15", "3487.00", today)}, year_end={"IFIX.SA": "9999"})
+
+    read = await market_watch_service.get_market("BRL", market_provider=provider)
+
+    ifix = next(item for item in read.items if item.key == "ifix")
+    assert (ifix.price, ifix.day_change_pct, ifix.ytd_pct) == (Decimal("3526.15"), None, None)
+
+
+async def test_the_ifix_day_is_b3s(monkeypatch):
+    today = app_today()
+    points = [(datetime(2026, 12, 21, 13, 0, tzinfo=timezone.utc), Decimal("3469.14"))]
+
+    async def day(index):
+        assert index == "IFIX"
+        return b3_index.B3Day(today, points, Decimal("3468.77"))
+
+    monkeypatch.setattr(b3_index, "get_day", day)
+    with patch.object(market_intraday, "get_intraday") as yahoo:
+        read = await market_watch_service.get_intraday("IFIX.SA", market_provider=FakeMarket({}))
+
+    assert (read.day, read.previous_close) == (today, Decimal("3468.77"))
+    assert [p.price for p in read.points] == [Decimal("3469.14")]
+    yahoo.assert_not_called()
+
+
+# B3's own answers, trimmed.
+B3_QUOTE = {
+    "BizSts": {"cd": "OK"},
+    "Msg": {"dtTm": "2026-12-21 14:01:02"},
+    "Trad": [{"scty": {"SctyQtn": {"curPrc": 3531.76, "prcFlcn": 1.82}, "symb": "IFIX"}}],
+}
+B3_DAY = {
+    "TradgFlr": {
+        "date": "2026-12-21",
+        "scty": {
+            "lstQtn": [
+                {"closPric": 3469.14, "dtTm": "10:00:01", "prcFlcn": 0.0106666051655197663725182100},
+                {"closPric": 3470.11, "dtTm": "10:00:31", "prcFlcn": 0.0386304078967472619977686600},
+                {"closPric": 3473.27, "dtTm": "10:05:01", "prcFlcn": 0.1297289817428079693954917700},
+                {"closPric": 3471.36, "dtTm": "10:06:31", "prcFlcn": 0.0746662361586383646076274900},
+            ]
+        },
+    }
+}
+B3_YEAR = {
+    "results": [
+        {"day": 30, "rateValue11": None, "rateValue12": "3.775,31"},
+        {"day": 31, "rateValue10": "3.593,58", "rateValue12": None},
+    ]
+}
+
+
+@pytest.fixture
+def b3_cache(monkeypatch):
+    store: dict[str, object] = {}
+
+    async def read(kind, key):
+        return store.get(f"{kind}:{key}")
+
+    async def write(kind, key, value, ttl):
+        store[f"{kind}:{key}"] = value
+
+    monkeypatch.setattr(b3_index.market_data_guard, "read", read)
+    monkeypatch.setattr(b3_index.market_data_guard, "write", write)
+    # These tests read through the provider itself, not the stub.
+    for name, real in _B3_REAL.items():
+        monkeypatch.setattr(b3_index, name, real)
+    return store
+
+
+async def test_b3_provider_reads_the_quote_the_day_and_the_year(b3_cache, monkeypatch):
+    asked: list[str] = []
+    answers = {"InstrumentQuotation": B3_QUOTE, "DailyFluctuationHistory": B3_DAY, "GetPortfolioDay": B3_YEAR}
+
+    async def get_json(url):
+        asked.append(url)
+        return next(body for name, body in answers.items() if name in url)
+
+    monkeypatch.setattr(b3_index, "_get_json", get_json)
+
+    quote = await b3_index.get_quote("IFIX")
+    again = await b3_index.get_quote("IFIX")
+    day = await b3_index.get_day("IFIX")
+    year = await b3_index.get_year_close("IFIX", 2025)
+
+    assert quote == again
+    assert quote is not None
+    assert (quote.price, quote.previous, quote.on) == (Decimal("3531.76"), Decimal("3468.63"), date(2026, 12, 21))
+    assert day is not None
+    # One point per five minutes, the last one kept; the close before to the cent.
+    assert [str(price) for _, price in day.points] == ["3469.14", "3473.27", "3471.36"]
+    assert day.points[0][0] == datetime(2026, 12, 21, 13, 0, 1, tzinfo=timezone.utc)
+    assert day.previous == Decimal("3468.77")
+    assert year == Decimal("3775.31")
+    # Cached: the quote was asked once.
+    assert len(asked) == 3
+    assert "GetPortfolioDay/eyJpbmRleCI6IklGSVgiLCJsYW5ndWFnZSI6InB0LWJyIiwieWVhciI6IjIwMjUifQ==" in asked[2]
+
+
+async def test_b3_provider_remembers_a_failure_and_never_raises(b3_cache, monkeypatch):
+    calls: list[str] = []
+
+    async def broken(url):
+        calls.append(url)
+        raise OSError("B3 is down")
+
+    async def odd(url):
+        calls.append(url)
+        return {"Trad": [{"scty": {"SctyQtn": {"curPrc": "n/a"}}}], "TradgFlr": {"date": "?"}}
+
+    monkeypatch.setattr(b3_index, "_get_json", broken)
+    assert await b3_index.get_quote("IFIX") is None
+    assert await b3_index.get_quote("IFIX") is None
+    assert len(calls) == 1
+
+    monkeypatch.setattr(b3_index, "_get_json", odd)
+    assert await b3_index.get_day("IFIX") is None
+    assert await b3_index.get_year_close("IFIX", 2025) is None

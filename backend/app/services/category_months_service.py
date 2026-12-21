@@ -29,7 +29,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.app_clock import app_today
-from app.models.account import Account
+from app.models.account import Account, account_shown_name
 from app.models.category import Category
 from app.models.transaction import Transaction
 from app.schemas.category_months import (
@@ -210,7 +210,7 @@ async def get_category_month_transactions(
                     Transaction.description,
                     Transaction.type,
                     Transaction.account_id,
-                    Account.name,
+                    account_shown_name(),
                     line_category_id(),
                     amount,
                 )
@@ -224,7 +224,7 @@ async def get_category_month_transactions(
                 Transaction.description,
                 Transaction.type,
                 Transaction.account_id,
-                Account.name,
+                account_shown_name(),
                 line_category_id(),
             )
             .order_by(Transaction.date.desc(), Transaction.description, Transaction.id)

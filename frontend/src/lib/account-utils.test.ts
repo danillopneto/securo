@@ -3,6 +3,7 @@ import {
   getAccountBaseName,
   getAccountLabel,
   getAccountName,
+  hasFxEstimate,
   sidebarAccountBalance,
   sidebarAccounts,
   sortAccountsByAbsoluteBalance,
@@ -11,6 +12,13 @@ import {
 } from './account-utils'
 
 describe('getAccountName', () => {
+  it('shows the name the person gave, and the bank name when that one is empty or missing', () => {
+    expect(getAccountName({ name: 'ITAU UNIBANCO 1234', display_name: 'Household' })).toBe('Household')
+    expect(getAccountName({ name: 'ITAU UNIBANCO 1234', display_name: '' })).toBe('ITAU UNIBANCO 1234')
+    expect(getAccountName({ name: 'ITAU UNIBANCO 1234', display_name: null })).toBe('ITAU UNIBANCO 1234')
+    expect(getAccountName({ name: 'ITAU UNIBANCO 1234' })).toBe('ITAU UNIBANCO 1234')
+  })
+
   it("appends the creator's first name when the backend sends one", () => {
     expect(getAccountName({ name: 'Nubank', display_name: null, owner_name: 'Ana' })).toBe('Nubank (Ana)')
     expect(getAccountName({ name: 'NU PAGAMENTOS', display_name: 'Nubank', owner_name: 'Ana' })).toBe(
@@ -196,5 +204,26 @@ describe('sidebarAccountBalance', () => {
 
     expect(amount).toBe(90)
     expect(isPrimary).toBe(true)
+  })
+})
+
+describe('hasFxEstimate', () => {
+  it('ignores a foreign account without a rate when its balance is zero', () => {
+    const accounts = [
+      { current_balance: 1200, fx_fallback: false },
+      { current_balance: 0, fx_fallback: true },
+    ]
+
+    expect(hasFxEstimate(accounts)).toBe(false)
+  })
+
+  it('flags a foreign account without a rate that holds money', () => {
+    expect(hasFxEstimate([{ current_balance: -35.5, fx_fallback: true }])).toBe(true)
+    expect(hasFxEstimate([{ current_balance: 0.01, fx_fallback: true }])).toBe(true)
+  })
+
+  it('does not flag accounts that all have a rate', () => {
+    expect(hasFxEstimate([{ current_balance: 500, fx_fallback: false }])).toBe(false)
+    expect(hasFxEstimate([])).toBe(false)
   })
 })

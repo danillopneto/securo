@@ -12,6 +12,7 @@ import { screen, waitFor } from '@testing-library/react'
 import { AddHoldingTransactionDialog, HoldingLedger } from '@/pages/assets'
 import { renderWithProviders, t } from '@/test/utils'
 import type { Asset, AssetTransaction } from '@/types'
+import { formatAmountInput } from '@/lib/format'
 
 const api = vi.hoisted(() => ({
   assets: {
@@ -27,6 +28,7 @@ vi.mock('@/lib/api', () => ({ assets: api.assets }))
 vi.mock('@/hooks/use-display-locale', () => ({
   useDisplayLocale: () => 'en-US',
   useDateLocale: () => 'en-US',
+  useDisplayLocaleSettled: () => true,
 }))
 vi.mock('@/hooks/use-timezone', () => ({ useEffectiveTimezone: () => 'UTC' }))
 
@@ -95,10 +97,10 @@ function makeTransaction(overrides: Partial<AssetTransaction> = {}): AssetTransa
   }
 }
 
-function renderLedger(onEdit = vi.fn()) {
+function renderLedger(onEdit = vi.fn(), holding = makeHolding()) {
   renderWithProviders(
     <HoldingLedger
-      asset={makeHolding()}
+      asset={holding}
       locale="en-US"
       dateLocale="en-US"
       mask={(value) => value}
@@ -130,9 +132,10 @@ describe('HoldingLedger', () => {
     expect(screen.getByRole('button', { name: t('common.delete') })).toBeInTheDocument()
   })
 
+  // A holding whose connection is gone lets its trades be edited (the split test covers that).
   it('offers no editing on an entry a connection brought in', async () => {
     api.assets.transactions.mockResolvedValue([makeTransaction({ source: 'sync' })])
-    renderLedger()
+    renderLedger(vi.fn(), makeHolding({ connection_id: 'conn-1' }))
 
     await screen.findByText(t('assets.txBuy'))
     expect(screen.queryByRole('button', { name: t('assets.editTransaction') })).not.toBeInTheDocument()
@@ -157,10 +160,13 @@ describe('AddHoldingTransactionDialog editing an entry', () => {
     const { user } = renderEdit(makeTransaction())
 
     expect(screen.getByText(new RegExp(t('assets.editTransaction')))).toBeInTheDocument()
-    const [quantity, price, fee] = screen.getAllByRole('spinbutton')
-    expect(quantity).toHaveValue(10)
-    expect(price).toHaveValue(20)
-    expect(fee).toHaveValue(1.5)
+    // The fields are text in the display format, as the Transactions tab's are.
+    const quantity = screen.getByLabelText(t('assets.quantity'))
+    const price = screen.getByLabelText(t('assets.unitPrice'))
+    const fee = screen.getByLabelText(t('assets.fee'))
+    expect(quantity).toHaveValue(formatAmountInput(10, 'en-US', 8))
+    expect(price).toHaveValue(formatAmountInput(20, 'en-US', 6))
+    expect(fee).toHaveValue(formatAmountInput(1.5, 'en-US', 2))
 
     await user.clear(price)
     await user.type(price, '18.5')
@@ -176,6 +182,37 @@ describe('AddHoldingTransactionDialog editing an entry', () => {
       }),
     )
     expect(api.assets.addTransaction).not.toHaveBeenCalled()
+  })
+
+  // The fields are written and read in the display format: a comma decimal
+  // in pt-BR is the decimal, not a cut-off (parseFloat read "18,5" as 18).
+  it('reads an edit in the display format of a pt-BR reader', async () => {
+    const { user } = renderWithProviders(
+      <AddHoldingTransactionDialog
+        assetId="asset-1"
+        holding={makeHolding()}
+        editingTx={makeTransaction()}
+        locale="pt-BR"
+        onClose={vi.fn()}
+        onChanged={vi.fn()}
+      />,
+    )
+
+    const price = screen.getByLabelText(t('assets.unitPrice'))
+    expect(price).toHaveValue(formatAmountInput(20, 'pt-BR', 6))
+    await user.clear(price)
+    await user.type(price, '18,5')
+    await user.click(screen.getByRole('button', { name: t('common.save') }))
+
+    await waitFor(() =>
+      expect(api.assets.updateTransaction).toHaveBeenCalledExactlyOnceWith('tx-1', {
+        kind: 'buy',
+        quantity: 10,
+        price: 18.5,
+        fee: 1.5,
+        date: '2026-01-15',
+      }),
+    )
   })
 
   it('does not warn of overselling when editing a sell of every held unit', () => {

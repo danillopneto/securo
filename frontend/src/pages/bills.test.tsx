@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { QueryClient } from '@tanstack/react-query'
 
 import BillsPage from '@/pages/bills'
 import { renderWithProviders, t } from '@/test/utils'
@@ -148,6 +149,17 @@ describe('BillsPage', () => {
     await user.click(screen.getByRole('button', { name: t('bills.actionsFor', { name: 'Rent from Bia' }) }))
     await user.click(await screen.findByRole('menuitem', { name: t('bills.markPaid_receive') }))
     expect(await screen.findByLabelText(t('bills.pay.amount_receive'))).toBeInTheDocument()
+  })
+
+  it('reads the bills again on every visit, whatever the app keeps cached', async () => {
+    // As in App.tsx: five minutes before a query counts as stale.
+    const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 5 * 60 * 1000, retry: false } } })
+    const listed = () => client.get.mock.calls.filter(([url]) => url === '/bills').length
+    const first = renderWithProviders(<BillsPage />, { queryClient })
+    await screen.findByText('Water bill')
+    first.unmount()
+    renderWithProviders(<BillsPage />, { queryClient })
+    await waitFor(() => expect(listed()).toBe(2))
   })
 
   it('undoes a payment made by hand', async () => {

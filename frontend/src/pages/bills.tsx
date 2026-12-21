@@ -111,6 +111,9 @@ export default function BillsPage() {
   const { data, isLoading } = useQuery({
     queryKey: ['bills', month],
     queryFn: () => billsApi.list(month),
+    // Built from recurring items, transactions and sync, all changed on other
+    // pages: read it again on every visit rather than keep the app's five minutes.
+    staleTime: 0,
   })
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the query is rebuilt from the address each render
   const items = useMemo(() => queryBills(data?.items ?? [], query), [data, params])

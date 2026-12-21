@@ -184,6 +184,37 @@ describe('AddHoldingTransactionDialog editing an entry', () => {
     expect(api.assets.addTransaction).not.toHaveBeenCalled()
   })
 
+  // The fields are written and read in the display format: a comma decimal
+  // in pt-BR is the decimal, not a cut-off (parseFloat read "18,5" as 18).
+  it('reads an edit in the display format of a pt-BR reader', async () => {
+    const { user } = renderWithProviders(
+      <AddHoldingTransactionDialog
+        assetId="asset-1"
+        holding={makeHolding()}
+        editingTx={makeTransaction()}
+        locale="pt-BR"
+        onClose={vi.fn()}
+        onChanged={vi.fn()}
+      />,
+    )
+
+    const price = screen.getByLabelText(t('assets.unitPrice'))
+    expect(price).toHaveValue(formatAmountInput(20, 'pt-BR', 6))
+    await user.clear(price)
+    await user.type(price, '18,5')
+    await user.click(screen.getByRole('button', { name: t('common.save') }))
+
+    await waitFor(() =>
+      expect(api.assets.updateTransaction).toHaveBeenCalledExactlyOnceWith('tx-1', {
+        kind: 'buy',
+        quantity: 10,
+        price: 18.5,
+        fee: 1.5,
+        date: '2026-01-15',
+      }),
+    )
+  })
+
   it('does not warn of overselling when editing a sell of every held unit', () => {
     // The held units already leave this sell out, so the new-sell check does not fit.
     renderEdit(makeTransaction({ kind: 'sell', quantity: 15 }))

@@ -4647,16 +4647,17 @@ export function AddHoldingTransactionDialog({
           ? assets.updateTransaction(editingTx.id, split)
           : assets.addTransaction(assetId!, { kind: 'split', ...split })
       }
+      // The save button stays disabled until quantity and price read, in the
+      // display format the fields are written in.
       if (editingTx) {
         return assets.updateTransaction(editingTx.id, {
           kind,
-          quantity: parseFloat(quantity),
-          price: parseFloat(price),
-          fee: fee ? parseFloat(fee) : 0,
+          quantity: tradeQuantity!,
+          price: tradePrice!,
+          fee: trade.feeReading.value ?? 0,
           date,
         })
       }
-      // The save button stays disabled until quantity and price read.
       return assets.addTransaction(assetId!, {
         kind,
         quantity: tradeQuantity!,

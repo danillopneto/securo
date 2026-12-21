@@ -6,6 +6,7 @@ what is charged from December 3 on falls due on January 12.
 """
 
 import uuid
+from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
 
@@ -45,7 +46,7 @@ async def card(session, test_user, test_workspace) -> Account:
     return account
 
 
-async def _bill(session, card: Account, total: str, due: date = DUE, paid: list[tuple[str, str]] = ()) -> None:
+async def _bill(session, card: Account, total: str, due: date = DUE, paid: Sequence[tuple[str, str]] = ()) -> None:
     session.add(CreditCardBill(
         user_id=card.user_id, workspace_id=card.workspace_id, account_id=card.id,
         external_id=f"bill-{due}", due_date=due, total_amount=Decimal(total), currency="BRL",

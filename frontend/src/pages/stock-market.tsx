@@ -330,7 +330,7 @@ function DayResultCard({ day, primary, locale, dateLocale, money }: {
     })
     : t('stockMarket.dayResult')
   return (
-    <section aria-label={title} className="flex items-center gap-x-2 whitespace-nowrap rounded-xl border border-border bg-card px-3 py-2 shadow-sm">
+    <section aria-label={title} className="flex flex-1 items-center justify-between gap-x-3 whitespace-nowrap rounded-xl border border-border bg-card px-3 py-2 shadow-sm">
       <Hint label={t('stockMarket.dayResultHint')}>
         <span tabIndex={0} className="cursor-default rounded-sm text-xs text-muted-foreground underline decoration-dotted underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           {title}
@@ -359,7 +359,7 @@ function DollarCard({ dollar, locale }: { dollar: DollarQuote; locale: string })
     style: 'currency', currency: dollar.currency, minimumFractionDigits: 4, maximumFractionDigits: 4,
   }).format(Number(dollar.price)))
   return (
-    <section aria-label={t('stockMarket.dollar')} className="flex items-center gap-x-2 whitespace-nowrap rounded-xl border border-border bg-card px-3 py-2 shadow-sm">
+    <section aria-label={t('stockMarket.dollar')} className="flex flex-1 items-center justify-between gap-x-3 whitespace-nowrap rounded-xl border border-border bg-card px-3 py-2 shadow-sm">
       <span className="text-xs text-muted-foreground">{t('stockMarket.dollar')}</span>
       <span className="text-base font-semibold tabular-nums">
         {price}
@@ -375,7 +375,7 @@ function MarketCard({ item, locale }: { item: MarketItem; locale: string }) {
   const name = t(marketNameKey(item.key))
   const change = toNumber(item.day_change_pct)
   return (
-    <section aria-label={name} className="flex items-center gap-x-2 whitespace-nowrap rounded-xl border border-border bg-card px-3 py-2 shadow-sm">
+    <section aria-label={name} className="flex flex-1 items-center justify-between gap-x-3 whitespace-nowrap rounded-xl border border-border bg-card px-3 py-2 shadow-sm">
       <span className="text-xs text-muted-foreground">{name}</span>
       <span className="text-base font-semibold tabular-nums">
         {formatMarketPrice(item, Number(item.price), locale)}

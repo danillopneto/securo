@@ -90,6 +90,8 @@ import { useCollectionFilter } from '@/contexts/collection-filter-context'
 import { formatCurrency, ltrAmount } from '@/lib/format'
 import { readHideIgnored, storeHideIgnored } from '@/lib/hide-ignored'
 import { shouldShowPendingBadge } from '@/lib/transaction-status'
+import { isBankScheduled } from '@/lib/bank-scheduled'
+import { ProjectedTransactionBadge } from '@/components/projected-transaction-badge'
 import { isTransferTransaction } from '@/lib/transaction-transfer'
 import { readCalendarDateBasis } from '@/lib/transaction-calendar'
 import { calendarFilterParams, calendarIsFiltered, type CalendarFilterState } from '@/lib/calendar-filters'
@@ -1546,6 +1548,7 @@ export default function TransactionsPage() {
                 {tx.installment_number}/{tx.total_installments}
               </span>
             )}
+            {isBankScheduled(tx) && <ProjectedTransactionBadge />}
             {shouldShowPendingBadge(tx) && (
               <span
                 title={t('transactions.pending')}

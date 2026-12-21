@@ -5882,6 +5882,7 @@
     "oneOff": "一次性",
     "lookedAfterBy": "負責人：{{name}}",
     "paidOn": "{{date}} 付 {{amount}}",
+    "scheduledOn": "{{amount}}，預計 {{date}}",
     "automatic": "由定期配對識別",
     "undoPayment": "撤銷此付款",
     "undone": "付款已撤銷",
@@ -5902,6 +5903,7 @@
     "status": {
       "open": "未付",
       "partial": "部分已付",
+      "scheduled": "已預約",
       "paid": "已付",
       "skipped": "已略過",
       "overdue": "逾期",

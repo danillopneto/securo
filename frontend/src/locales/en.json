@@ -5882,6 +5882,7 @@
     "oneOff": "One-off",
     "lookedAfterBy": "Looked after by {{name}}",
     "paidOn": "{{amount}} on {{date}}",
+    "scheduledOn": "{{amount}} scheduled for {{date}}",
     "automatic": "matched by the recurring item",
     "undoPayment": "Undo this payment",
     "undone": "Payment undone",
@@ -5902,6 +5903,7 @@
     "status": {
       "open": "Open",
       "partial": "Partly paid",
+      "scheduled": "Scheduled",
       "paid": "Paid",
       "skipped": "Skipped",
       "overdue": "Overdue",

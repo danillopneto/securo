@@ -5884,6 +5884,7 @@
     "oneOff": "Los",
     "lookedAfterBy": "Beheerd door {{name}}",
     "paidOn": "{{amount}} op {{date}}",
+    "scheduledOn": "{{amount}} gepland op {{date}}",
     "automatic": "herkend door de herhaling",
     "undoPayment": "Deze betaling ongedaan maken",
     "undone": "Betaling ongedaan gemaakt",
@@ -5904,6 +5905,7 @@
     "status": {
       "open": "Open",
       "partial": "Deels betaald",
+      "scheduled": "Gepland",
       "paid": "Betaald",
       "skipped": "Overgeslagen",
       "overdue": "Achterstallig",

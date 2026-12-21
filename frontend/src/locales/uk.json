@@ -5977,6 +5977,7 @@
     "oneOff": "Разовий",
     "lookedAfterBy": "Відповідає: {{name}}",
     "paidOn": "{{amount}} {{date}}",
+    "scheduledOn": "{{amount}} заплановано на {{date}}",
     "automatic": "розпізнано за регулярним платежем",
     "undoPayment": "Скасувати цю оплату",
     "undone": "Оплату скасовано",
@@ -5997,6 +5998,7 @@
     "status": {
       "open": "Відкритий",
       "partial": "Сплачено частково",
+      "scheduled": "Заплановано",
       "paid": "Сплачено",
       "skipped": "Пропущено",
       "overdue": "Прострочено",

@@ -5882,6 +5882,7 @@
     "oneOff": "Egyszeri",
     "lookedAfterBy": "Felelős: {{name}}",
     "paidOn": "{{amount}}, {{date}}",
+    "scheduledOn": "{{amount}} ütemezve: {{date}}",
     "automatic": "az ismétlődés felismerte",
     "undoPayment": "Fizetés visszavonása",
     "undone": "Fizetés visszavonva",
@@ -5902,6 +5903,7 @@
     "status": {
       "open": "Nyitott",
       "partial": "Részben fizetve",
+      "scheduled": "Ütemezett",
       "paid": "Fizetve",
       "skipped": "Kihagyva",
       "overdue": "Lejárt",

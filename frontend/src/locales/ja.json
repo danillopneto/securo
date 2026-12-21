@@ -5882,6 +5882,7 @@
     "oneOff": "単発",
     "lookedAfterBy": "担当：{{name}}",
     "paidOn": "{{date}} に {{amount}}",
+    "scheduledOn": "{{amount}}（{{date}} 予定）",
     "automatic": "定期の照合で認識",
     "undoPayment": "この支払いを取り消す",
     "undone": "支払いを取り消しました",
@@ -5902,6 +5903,7 @@
     "status": {
       "open": "未払い",
       "partial": "一部支払い済み",
+      "scheduled": "予定",
       "paid": "支払い済み",
       "skipped": "スキップ",
       "overdue": "期限切れ",

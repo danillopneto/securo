@@ -10,6 +10,10 @@ each comes from two places:
   that occurrence in full: a bill whose amount varies is still paid;
 - payments recorded here, by hand or as shares of a transaction.
 
+A transaction the bank reports as still to happen (pending and dated after
+today, such as a scheduled debit) makes its share *scheduled*, not paid: a
+bill covered that way reads "scheduled" until the bank posts it.
+
 Nothing here creates, changes or deletes a transaction or a recurring
 definition.
 """
@@ -100,18 +104,21 @@ class _Entry:
     payments: list[BillPaymentRead] = field(default_factory=list)
 
     def read(self, today: date) -> BillRead:
-        automatic = any(p.automatic for p in self.payments)
-        paid = sum((p.amount for p in self.payments), _ZERO)
+        done = [p for p in self.payments if not p.scheduled]
+        covered = sum((p.amount for p in self.payments), _ZERO)
+        paid = sum((p.amount for p in done), _ZERO)
         state: BillStatus
         if self.skipped:
             state = "skipped"
-        elif automatic or paid >= self.amount:
+        elif any(p.automatic for p in done) or paid >= self.amount:
             state = "paid"
-        elif paid > 0:
+        elif any(p.automatic for p in self.payments) or covered >= self.amount:
+            state = "scheduled"
+        elif covered > 0:
             state = "partial"
         else:
             state = "open"
-        remaining = max(self.amount - paid, _ZERO) if state in ("open", "partial") else _ZERO
+        remaining = max(self.amount - covered, _ZERO) if state in ("open", "partial") else _ZERO
         return BillRead(
             key=self.key,
             source=self.source,
@@ -148,29 +155,38 @@ def _occurrences(rec: RecurringTransaction, start: date, end: date) -> list[date
     )
 
 
+def is_scheduled(transaction_status: Optional[str], transaction_date: Optional[date], today: date) -> bool:
+    """A transaction the bank has yet to carry out: pending and dated after today."""
+    return transaction_status == "pending" and transaction_date is not None and transaction_date > today
+
+
 async def _recorded_payments(
-    session: AsyncSession, workspace_id: uuid.UUID, *conditions
-) -> list[tuple[BillPayment, Optional[str]]]:
+    session: AsyncSession, workspace_id: uuid.UUID, today: date, *conditions
+) -> list[tuple[BillPayment, BillPaymentRead]]:
     rows = await session.execute(
-        select(BillPayment, Transaction.description)
+        select(BillPayment, Transaction.description, Transaction.status, Transaction.date)
         .outerjoin(Transaction, BillPayment.transaction_id == Transaction.id)
         .where(BillPayment.workspace_id == workspace_id, *conditions)
     )
-    return [(payment, description) for payment, description in rows.all()]
+    return [
+        (payment, _payment_read(payment, description, is_scheduled(tx_status, tx_date, today)))
+        for payment, description, tx_status, tx_date in rows.all()
+    ]
 
 
-def _payment_read(payment: BillPayment, description: Optional[str]) -> BillPaymentRead:
+def _payment_read(payment: BillPayment, description: Optional[str], scheduled: bool = False) -> BillPaymentRead:
     return BillPaymentRead(
         id=payment.id,
         amount=payment.amount,
         paid_on=payment.paid_on,
         transaction_id=payment.transaction_id,
         transaction_description=description,
+        scheduled=scheduled,
     )
 
 
 async def _recurring_entries(
-    session: AsyncSession, workspace_id: uuid.UUID, start: date, end: date
+    session: AsyncSession, workspace_id: uuid.UUID, start: date, end: date, today: date
 ) -> list[_Entry]:
     """The occurrences due in ``[start, end)`` of the active definitions."""
     recs = (
@@ -220,17 +236,16 @@ async def _recurring_entries(
         ).scalars()
     }
     recorded: dict[tuple[uuid.UUID, date], list[BillPaymentRead]] = defaultdict(list)
-    for payment, description in await _recorded_payments(
+    for payment, read in await _recorded_payments(
         session,
         workspace_id,
+        today,
         BillPayment.recurring_transaction_id.in_(ids),
         BillPayment.due_date >= start,
         BillPayment.due_date < end,
     ):
         assert payment.recurring_transaction_id is not None and payment.due_date is not None
-        recorded[(payment.recurring_transaction_id, payment.due_date)].append(
-            _payment_read(payment, description)
-        )
+        recorded[(payment.recurring_transaction_id, payment.due_date)].append(read)
 
     # Charges the definitions' own matching linked and that are paid. One
     # already shared out here is left to those shares, so it counts once.
@@ -275,6 +290,7 @@ async def _recurring_entries(
                     transaction_id=charge.id,
                     transaction_description=charge.description,
                     automatic=True,
+                    scheduled=is_scheduled(charge.status, charge.date, today),
                 )
             )
         detail = details.get(rec.id)
@@ -303,7 +319,7 @@ async def _recurring_entries(
 
 
 async def _one_off_entries(
-    session: AsyncSession, workspace_id: uuid.UUID, start: date, end: date
+    session: AsyncSession, workspace_id: uuid.UUID, start: date, end: date, today: date
 ) -> list[_Entry]:
     bills = (
         await session.execute(
@@ -312,11 +328,11 @@ async def _one_off_entries(
     ).scalars().all()
     recorded: dict[uuid.UUID, list[BillPaymentRead]] = defaultdict(list)
     if bills:
-        for payment, description in await _recorded_payments(
-            session, workspace_id, BillPayment.bill_id.in_([bill.id for bill in bills])
+        for payment, read in await _recorded_payments(
+            session, workspace_id, today, BillPayment.bill_id.in_([bill.id for bill in bills])
         ):
             assert payment.bill_id is not None
-            recorded[payment.bill_id].append(_payment_read(payment, description))
+            recorded[payment.bill_id].append(read)
     return [
         _Entry(
             key=f"b:{bill.id}",
@@ -341,8 +357,8 @@ async def _one_off_entries(
 async def bills_between(
     session: AsyncSession, workspace_id: uuid.UUID, start: date, end: date, today: date
 ) -> list[BillRead]:
-    entries = await _recurring_entries(session, workspace_id, start, end)
-    entries += await _one_off_entries(session, workspace_id, start, end)
+    entries = await _recurring_entries(session, workspace_id, start, end, today)
+    entries += await _one_off_entries(session, workspace_id, start, end, today)
     items = [entry.read(today) for entry in entries]
     payee_ids = {item.payee_id for item in items if item.payee_id is not None}
     if payee_ids:
@@ -619,7 +635,10 @@ async def pay(session: AsyncSession, ctx: WorkspaceContext, data: BillPaymentWri
     session.add_all(rows)
     await session.commit()
     description = transaction.description if transaction is not None else None
-    return [_payment_read(row, description) for row in rows]
+    scheduled = transaction is not None and is_scheduled(
+        transaction.status, transaction.date, await workspace_today(session, ctx.id)
+    )
+    return [_payment_read(row, description, scheduled) for row in rows]
 
 
 async def remove_payment(session: AsyncSession, ctx: WorkspaceContext, payment_id: uuid.UUID) -> None:

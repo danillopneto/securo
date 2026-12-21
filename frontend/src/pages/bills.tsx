@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import {
-  Activity, CalendarCheck, CalendarX2, Check, Link2, MoreHorizontal, Pencil, Plus, RotateCcw, SkipForward, Trash2, Undo2, UserRound, Users,
+  Activity, CalendarCheck, CalendarClock, CalendarX2, Check, Link2, MoreHorizontal, Pencil, Plus, RotateCcw, SkipForward, Trash2, Undo2, UserRound, Users,
 } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -35,6 +35,7 @@ import { formatCurrency, ltrAmount } from '@/lib/format'
 const STATUS_LOOK: Record<string, string> = {
   paid: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300',
   partial: 'bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-300',
+  scheduled: 'bg-sky-100 text-sky-900 dark:bg-sky-500/15 dark:text-sky-300',
   open: 'bg-muted text-foreground',
   skipped: 'bg-muted text-muted-foreground',
   overdue: 'bg-rose-100 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300',
@@ -300,9 +301,13 @@ export default function BillsPage() {
                     <ul className="mt-1 space-y-0.5">
                       {bill.payments.map((payment, index) => (
                         <li key={payment.id ?? `${payment.transaction_id}-${index}`} className="flex items-center gap-1 text-xs text-muted-foreground">
-                          <Check size={12} aria-hidden="true" className="shrink-0 text-emerald-700 dark:text-emerald-400" />
+                          {payment.scheduled ? (
+                            <CalendarClock size={12} aria-hidden="true" className="shrink-0 text-sky-700 dark:text-sky-400" />
+                          ) : (
+                            <Check size={12} aria-hidden="true" className="shrink-0 text-emerald-700 dark:text-emerald-400" />
+                          )}
                           <span className="min-w-0 truncate">
-                            {t('bills.paidOn', { amount: money(payment.amount, bill.currency), date: day(payment.paid_on) })}
+                            {t(payment.scheduled ? 'bills.scheduledOn' : 'bills.paidOn', { amount: money(payment.amount, bill.currency), date: day(payment.paid_on) })}
                             {payment.transaction_description && ` · ${payment.transaction_description}`}
                             {payment.automatic && ` · ${t('bills.automatic')}`}
                           </span>

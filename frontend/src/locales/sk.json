@@ -6100,6 +6100,7 @@
     "oneOff": "Jednorazová",
     "lookedAfterBy": "Stará sa: {{name}}",
     "paidOn": "{{amount}} dňa {{date}}",
+    "scheduledOn": "{{amount}} naplánované na {{date}}",
     "automatic": "rozpoznané opakovaním",
     "undoPayment": "Vrátiť túto úhradu",
     "undone": "Úhrada vrátená",
@@ -6120,6 +6121,7 @@
     "status": {
       "open": "Otvorená",
       "partial": "Čiastočne zaplatená",
+      "scheduled": "Naplánovaná",
       "paid": "Zaplatená",
       "skipped": "Preskočená",
       "overdue": "Po splatnosti",

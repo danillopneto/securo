@@ -5883,6 +5883,7 @@
     "oneOff": "Einmalig",
     "lookedAfterBy": "Betreut von {{name}}",
     "paidOn": "{{amount}} am {{date}}",
+    "scheduledOn": "{{amount}} geplant für {{date}}",
     "automatic": "von der Wiederholung erkannt",
     "undoPayment": "Diese Zahlung zurücknehmen",
     "undone": "Zahlung zurückgenommen",
@@ -5903,6 +5904,7 @@
     "status": {
       "open": "Offen",
       "partial": "Teilweise bezahlt",
+      "scheduled": "Geplant",
       "paid": "Bezahlt",
       "skipped": "Übersprungen",
       "overdue": "Überfällig",

@@ -5908,6 +5908,7 @@
     "oneOff": "Suelta",
     "lookedAfterBy": "Responsable: {{name}}",
     "paidOn": "{{amount}} el {{date}}",
+    "scheduledOn": "{{amount}} programado para el {{date}}",
     "automatic": "reconocida por la recurrencia",
     "undoPayment": "Deshacer este pago",
     "undone": "Pago deshecho",
@@ -5928,6 +5929,7 @@
     "status": {
       "open": "Pendiente",
       "partial": "Pagada en parte",
+      "scheduled": "Programada",
       "paid": "Pagada",
       "skipped": "Saltada",
       "overdue": "Vencida",

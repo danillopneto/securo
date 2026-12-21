@@ -8,7 +8,8 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 BillDirection = Literal["pay", "receive"]
-BillSource = Literal["recurring", "one_off"]
+# `card`: a credit card's bill, read from the card (ADR F0024).
+BillSource = Literal["recurring", "one_off", "card"]
 # `open`: nothing paid yet; `partial`: some of it; `paid`: all, or what the
 # bank charged for it; `skipped`: it will not happen this time.
 BillStatus = Literal["open", "partial", "scheduled", "paid", "skipped"]
@@ -57,6 +58,11 @@ class BillRead(BaseModel):
     # many; both empty when the series names none.
     installment_number: Optional[int] = None
     installment_total: Optional[int] = None
+    # A card's bill whose cycle has not closed: its amount is what it holds so far.
+    card_open: bool = False
+    # A recurring bill charged on a credit card: the card's name. Its money
+    # leaves with the card's bill, so it is left out of the totals.
+    on_card: Optional[str] = None
     payments: list[BillPaymentRead]
 
 

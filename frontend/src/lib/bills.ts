@@ -26,7 +26,8 @@ export interface BillPayment {
 export interface Bill {
   /** `r:<recurring id>:<due date>` or `b:<bill id>`. */
   key: string
-  source: 'recurring' | 'one_off'
+  /** `card`: a credit card's bill, read from the card and never paid here. */
+  source: 'recurring' | 'one_off' | 'card'
   recurring_id: string | null
   bill_id: string | null
   description: string
@@ -48,6 +49,10 @@ export interface Bill {
   /** Which installment of a recurring series this is, and of how many; null when not numbered. */
   installment_number: number | null
   installment_total: number | null
+  /** A card's bill whose cycle has not closed: the amount so far. */
+  card_open: boolean
+  /** A recurring bill charged on this card: it leaves with the card's bill. */
+  on_card: string | null
   payments: BillPayment[]
 }
 
@@ -232,10 +237,11 @@ export function filterBills(items: Bill[], filter: BillFilter): Bill[] {
   return filter === 'all' ? items : items.filter((bill) => bill.direction === filter)
 }
 
-/** Open bills a transaction could pay together: same direction and currency. */
+/** Open bills a transaction could pay together: same direction and currency, not a card's. */
 export function payableTogether(items: Bill[], direction: BillDirection, currency: string): Bill[] {
   return items.filter(
-    (bill) => bill.direction === direction
+    (bill) => bill.source !== 'card'
+      && bill.direction === direction
       && bill.currency === currency
       && (bill.status === 'open' || bill.status === 'partial'),
   )
@@ -304,12 +310,14 @@ export function payeesOf(items: Bill[]): { value: string; name: string }[] {
 /**
  * The month's totals for one currency over the bills shown, so the cards
  * follow the filters. As on the server: only bills due in the month itself,
- * skipped ones left out, a paid bill counted whole.
+ * skipped ones and those charged on a card left out, a paid bill counted whole.
  */
 export function totalsOf(items: Bill[], monthStart: string, currency: string): BillTotals {
   const cents = { to_pay: 0, paid: 0, to_receive: 0, received: 0 }
   for (const bill of items) {
     if (bill.currency !== currency || bill.due_date < monthStart || bill.status === 'skipped') continue
+    // A bill charged on a card is in the card's bill already.
+    if (bill.on_card) continue
     const amount = Math.round(Number(bill.amount) * 100)
     const settled = bill.status === 'paid' ? amount : Math.round(Number(bill.paid_amount) * 100)
     if (bill.direction === 'pay') {

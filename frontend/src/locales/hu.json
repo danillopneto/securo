@@ -6045,6 +6045,11 @@
       "hint": "A szám minden hónapban magától lép tovább; a kihagyott hónap nem számít. Hagyja üresen az összeset, ha nincs vége.",
       "invalid": "Egész számokat adjon meg, a részlet legfeljebb az összes.",
       "badge": "Részlet"
+    },
+    "card": {
+      "kind": "Kártyaszámla",
+      "open": "Nyitott számla, részleges",
+      "onCard": "a(z) {{name}} kártyán"
     }
   }
 }

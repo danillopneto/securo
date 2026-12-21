@@ -126,4 +126,5 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [F0021](F0021-indices-currencies-and-the-day-on-the-stock-market-page.md) | Indices, currencies and the day on the stock market page (this fork's own line) |
 | [F0022](F0022-the-ifix-from-b3.md) | The IFIX from B3 (this fork's own line) |
 | [F0023](F0023-installments-of-a-recurring-bill.md) | Installments of a recurring bill (this fork's own line) |
+| [F0024](F0024-card-bills-on-the-bills-page.md) | Credit-card bills on the bills page (this fork's own line) |
 | [0096](0096-closes-trusted-from-the-trades-that-agree.md) | A fill trusts a source's closes back to the trades that agree with them, in date order |

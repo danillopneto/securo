@@ -6072,6 +6072,11 @@
       "hint": "O número avança sozinho todos os meses; um mês saltado não conta. Deixe o total vazio se não houver fim.",
       "invalid": "Use números inteiros, com a prestação até ao total.",
       "badge": "Prestação"
+    },
+    "card": {
+      "kind": "Fatura do cartão",
+      "open": "Fatura aberta, parcial",
+      "onCard": "no cartão {{name}}"
     }
   }
 }

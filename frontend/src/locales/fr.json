@@ -6073,6 +6073,11 @@
       "hint": "Le numéro avance seul chaque mois ; un mois sauté ne compte pas. Laissez le total vide s'il n'y a pas de fin.",
       "invalid": "Saisissez des nombres entiers, l'échéance au plus égale au total.",
       "badge": "Échéance"
+    },
+    "card": {
+      "kind": "Relevé de carte",
+      "open": "Relevé ouvert, partiel",
+      "onCard": "sur la carte {{name}}"
     }
   }
 }

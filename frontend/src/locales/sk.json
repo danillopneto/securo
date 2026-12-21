@@ -6259,6 +6259,11 @@
       "hint": "Číslo sa každý mesiac posunie samo; preskočený mesiac sa nepočíta. Ak nemá koniec, nechajte celkový počet prázdny.",
       "invalid": "Zadajte celé čísla, splátka najviac rovná celkovému počtu.",
       "badge": "Splátka"
+    },
+    "card": {
+      "kind": "Výpis karty",
+      "open": "Otvorený výpis, priebežný",
+      "onCard": "na karte {{name}}"
     }
   }
 }

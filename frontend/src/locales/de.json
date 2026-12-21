@@ -6046,6 +6046,11 @@
       "hint": "Die Nummer zählt jeden Monat selbst weiter; ein übersprungener Monat zählt nicht. Lassen Sie die Gesamtzahl leer, wenn es kein Ende gibt.",
       "invalid": "Ganze Zahlen eingeben, die Rate nicht größer als die Gesamtzahl.",
       "badge": "Rate"
+    },
+    "card": {
+      "kind": "Kartenabrechnung",
+      "open": "Offene Abrechnung, vorläufig",
+      "onCard": "auf der Karte {{name}}"
     }
   }
 }

@@ -5982,8 +5982,8 @@
       "saved": "账单已保存"
     },
     "detail": {
-      "title": "负责人与对方",
-      "hint": "谁负责这笔定期账单，对方是谁。"
+      "title": "详情与分期",
+      "hint": "谁负责这笔周期账单、对方是谁，以及到期的是第几期。"
     },
     "pay": {
       "title": "标记为已付",
@@ -6024,7 +6024,8 @@
       "bill_responsible_not_member": "此人不是该工作区的成员。",
       "bill_named_twice": "同一账单被选了两次。",
       "bill_not_found": "此账单已不存在。",
-      "bill_payee_not_found": "该交易对象不在此工作区中。"
+      "bill_payee_not_found": "该交易对象不在此工作区中。",
+      "bill_installment_skipped": "该期已跳过：请为其他期编号。"
     },
     "filters": {
       "status": "状态",
@@ -6036,6 +6037,14 @@
     },
     "markPaid_receive": "标记为已收款",
     "undoPayment_receive": "撤销这笔收款",
-    "undone_receive": "已撤销收款"
+    "undone_receive": "已撤销收款",
+    "installment": {
+      "title": "分期",
+      "number": "本期",
+      "total": "共几期",
+      "hint": "期数每月自动递增；跳过的月份不计。若没有结束，请将总期数留空。",
+      "invalid": "请输入整数，本期不能大于总期数。",
+      "badge": "分期"
+    }
   }
 }

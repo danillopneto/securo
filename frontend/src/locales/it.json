@@ -6010,8 +6010,8 @@
       "saved": "Conto salvato"
     },
     "detail": {
-      "title": "Chi e controparte",
-      "hint": "Chi segue questo conto ricorrente e chi c'è dall'altra parte."
+      "title": "Dettagli e rate",
+      "hint": "Chi si occupa di questo conto ricorrente, chi è dall'altra parte e quale rata scade."
     },
     "pay": {
       "title": "Segna come pagato",
@@ -6052,7 +6052,8 @@
       "bill_responsible_not_member": "Questa persona non è membro di questo spazio.",
       "bill_named_twice": "Lo stesso conto è stato scelto due volte.",
       "bill_not_found": "Questo conto non esiste più.",
-      "bill_payee_not_found": "Quel beneficiario non è in questo spazio."
+      "bill_payee_not_found": "Quel beneficiario non è in questo spazio.",
+      "bill_installment_skipped": "Quella scadenza è stata saltata: numerane un'altra."
     },
     "filters": {
       "status": "Stato",
@@ -6064,6 +6065,14 @@
     },
     "markPaid_receive": "Segna come incassato",
     "undoPayment_receive": "Annulla questo incasso",
-    "undone_receive": "Incasso annullato"
+    "undone_receive": "Incasso annullato",
+    "installment": {
+      "title": "Rate",
+      "number": "Questa rata",
+      "total": "Di quante",
+      "hint": "Il numero avanza da solo ogni mese; un mese saltato non conta. Lascia vuoto il totale se non c'è una fine.",
+      "invalid": "Usa numeri interi, con la rata non oltre il totale.",
+      "badge": "Rata"
+    }
   }
 }

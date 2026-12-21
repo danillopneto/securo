@@ -14,8 +14,9 @@ A transaction the bank reports as still to happen (pending and dated after
 today, such as a scheduled debit) makes its share *scheduled*, not paid: a
 bill covered that way reads "scheduled" until the bank posts it.
 
-Nothing here creates, changes or deletes a transaction or a recurring
-definition.
+Nothing here creates, changes or deletes a transaction. A recurring
+definition is changed in one way only: a series numbered with a total ends on
+its last installment (`bill_installments`).
 """
 
 import uuid
@@ -53,7 +54,7 @@ from app.schemas.bills import (
     BillTotals,
     BillWrite,
 )
-from app.services import recurring_match_service
+from app.services import bill_installments, recurring_match_service
 from app.services.recurring_transaction_service import (
     MAX_EFFECTIVE_SHIFT_DAYS,
     _advance_months,
@@ -101,6 +102,8 @@ class _Entry:
     category_id: Optional[uuid.UUID] = None
     notes: Optional[str] = None
     skipped: bool = False
+    installment_number: Optional[int] = None
+    installment_total: Optional[int] = None
     payments: list[BillPaymentRead] = field(default_factory=list)
 
     def read(self, today: date) -> BillRead:
@@ -138,6 +141,8 @@ class _Entry:
             account_id=self.account_id,
             category_id=self.category_id,
             notes=self.notes,
+            installment_number=self.installment_number,
+            installment_total=self.installment_total if self.installment_number is not None else None,
             payments=sorted(self.payments, key=lambda p: (p.paid_on, str(p.id))),
         )
 
@@ -235,6 +240,18 @@ async def _recurring_entries(
             )
         ).scalars()
     }
+    # A numbered series counts from its anchor, so it needs every skip.
+    numbered = [rec_id for rec_id, detail in details.items() if bill_installments.has_plan(detail)]
+    series_skips: dict[uuid.UUID, set[date]] = defaultdict(set)
+    if numbered:
+        for rec_id, day in (
+            await session.execute(
+                select(BillSkip.recurring_transaction_id, BillSkip.due_date).where(
+                    BillSkip.recurring_transaction_id.in_(numbered)
+                )
+            )
+        ).tuples():
+            series_skips[rec_id].add(day)
     recorded: dict[tuple[uuid.UUID, date], list[BillPaymentRead]] = defaultdict(list)
     for payment, read in await _recorded_payments(
         session,
@@ -294,6 +311,9 @@ async def _recurring_entries(
                 )
             )
         detail = details.get(rec.id)
+        numbers: dict[date, int] = {}
+        if detail is not None and bill_installments.has_plan(detail):
+            numbers = bill_installments.numbers(rec, detail, series_skips[rec.id], end)
         for day in around:
             if not start <= day < end:
                 continue
@@ -312,6 +332,8 @@ async def _recurring_entries(
                     account_id=rec.account_id,
                     category_id=rec.category_id,
                     skipped=(rec.id, day) in skips,
+                    installment_number=numbers.get(day),
+                    installment_total=detail.installment_total if detail else None,
                     payments=automatic.get(day, []) + recorded.get((rec.id, day), []),
                 )
             )
@@ -536,8 +558,44 @@ async def set_detail(
         session.add(detail)
     detail.payee_id = data.payee_id
     detail.responsible_user_id = data.responsible_user_id
+    plan = data.installment
+    if plan is None:
+        detail.installment_anchor_date = None
+        detail.installment_anchor_number = None
+        detail.installment_total = None
+    else:
+        _check_occurrence(rec, plan.due_date)
+        skipped = await _skipped(session, rec.id)
+        if plan.due_date in skipped:
+            raise _error(status.HTTP_422_UNPROCESSABLE_CONTENT, "bill_installment_skipped")
+        detail.installment_anchor_date = plan.due_date
+        detail.installment_anchor_number = plan.number
+        detail.installment_total = plan.total
+        _end_series(rec, detail, skipped)
     await session.commit()
     return detail
+
+
+async def _skipped(session: AsyncSession, recurring_id: uuid.UUID) -> set[date]:
+    return set(
+        (
+            await session.execute(select(BillSkip.due_date).where(BillSkip.recurring_transaction_id == recurring_id))
+        ).scalars()
+    )
+
+
+def _end_series(rec: RecurringTransaction, detail: BillDetail, skipped: set[date]) -> None:
+    """A numbered series with a total ends on its last installment."""
+    last = bill_installments.last_nominal(rec, detail, skipped)
+    if last is not None:
+        rec.end_date = last
+
+
+async def _refresh_end(session: AsyncSession, rec: RecurringTransaction) -> None:
+    """After a skip or its undoing, the last installment may have moved."""
+    detail = await session.scalar(select(BillDetail).where(BillDetail.recurring_transaction_id == rec.id))
+    if bill_installments.has_plan(detail) and detail is not None and detail.installment_total is not None:
+        _end_series(rec, detail, await _skipped(session, rec.id))
 
 
 async def skip(session: AsyncSession, ctx: WorkspaceContext, data: BillSkipWrite) -> None:
@@ -550,6 +608,8 @@ async def skip(session: AsyncSession, ctx: WorkspaceContext, data: BillSkipWrite
     )
     if exists is None:
         session.add(BillSkip(workspace_id=ctx.id, recurring_transaction_id=rec.id, due_date=data.due_date))
+        await session.flush()
+        await _refresh_end(session, rec)
         await session.commit()
 
 
@@ -561,6 +621,13 @@ async def unskip(session: AsyncSession, ctx: WorkspaceContext, recurring_id: uui
             BillSkip.due_date == due_date,
         )
     )
+    rec = await session.scalar(
+        select(RecurringTransaction).where(
+            RecurringTransaction.id == recurring_id, RecurringTransaction.workspace_id == ctx.id
+        )
+    )
+    if rec is not None:
+        await _refresh_end(session, rec)
     await session.commit()
 
 

@@ -53,6 +53,10 @@ class BillRead(BaseModel):
     account_id: Optional[uuid.UUID] = None
     category_id: Optional[uuid.UUID] = None
     notes: Optional[str] = None
+    # Which installment of a recurring series this occurrence is, and of how
+    # many; both empty when the series names none.
+    installment_number: Optional[int] = None
+    installment_total: Optional[int] = None
     payments: list[BillPaymentRead]
 
 
@@ -110,9 +114,26 @@ class BillWrite(BaseModel):
         return self
 
 
+class BillInstallmentWrite(BaseModel):
+    """The occurrence due on ``due_date`` is installment ``number`` of ``total``."""
+
+    due_date: date
+    number: int = Field(ge=1, le=9999)
+    # Empty for a series with no known end.
+    total: Optional[int] = Field(default=None, ge=1, le=9999)
+
+    @model_validator(mode="after")
+    def _within(self) -> "BillInstallmentWrite":
+        if self.total is not None and self.number > self.total:
+            raise ValueError("number is past the total")
+        return self
+
+
 class BillDetailWrite(BaseModel):
     payee_id: Optional[uuid.UUID] = None
     responsible_user_id: Optional[uuid.UUID] = None
+    # Empty clears the numbering; the definition's end date is left as it is.
+    installment: Optional[BillInstallmentWrite] = None
 
 
 class BillTarget(BaseModel):

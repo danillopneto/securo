@@ -5983,8 +5983,8 @@
       "saved": "Rechnung gespeichert"
     },
     "detail": {
-      "title": "Wer und an wen",
-      "hint": "Wer sich um diese wiederkehrende Rechnung kümmert, und wer auf der anderen Seite steht."
+      "title": "Details und Raten",
+      "hint": "Wer sich um diese wiederkehrende Rechnung kümmert, wer auf der anderen Seite steht und welche Rate fällig ist."
     },
     "pay": {
       "title": "Als bezahlt markieren",
@@ -6025,7 +6025,8 @@
       "bill_responsible_not_member": "Diese Person ist kein Mitglied dieses Bereichs.",
       "bill_named_twice": "Dieselbe Rechnung wurde zweimal gewählt.",
       "bill_not_found": "Diese Rechnung gibt es nicht mehr.",
-      "bill_payee_not_found": "Dieser Zahlungsempfänger ist nicht in diesem Arbeitsbereich."
+      "bill_payee_not_found": "Dieser Zahlungsempfänger ist nicht in diesem Arbeitsbereich.",
+      "bill_installment_skipped": "Dieser Termin wurde übersprungen: nummerieren Sie einen anderen."
     },
     "filters": {
       "status": "Status",
@@ -6037,6 +6038,14 @@
     },
     "markPaid_receive": "Als erhalten markieren",
     "undoPayment_receive": "Diesen Eingang rückgängig machen",
-    "undone_receive": "Eingang rückgängig gemacht"
+    "undone_receive": "Eingang rückgängig gemacht",
+    "installment": {
+      "title": "Raten",
+      "number": "Diese Rate",
+      "total": "Von wie vielen",
+      "hint": "Die Nummer zählt jeden Monat selbst weiter; ein übersprungener Monat zählt nicht. Lassen Sie die Gesamtzahl leer, wenn es kein Ende gibt.",
+      "invalid": "Ganze Zahlen eingeben, die Rate nicht größer als die Gesamtzahl.",
+      "badge": "Rate"
+    }
   }
 }

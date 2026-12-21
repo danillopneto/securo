@@ -11,7 +11,7 @@ from datetime import date as _date, datetime
 from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, Numeric, String, UniqueConstraint, func
+from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, Numeric, String, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -66,6 +66,14 @@ class BillDetail(Base):
     """
 
     __tablename__ = "bill_details"
+    __table_args__ = (
+        CheckConstraint(
+            "(installment_anchor_date IS NULL AND installment_anchor_number IS NULL AND installment_total IS NULL)"
+            " OR (installment_anchor_date IS NOT NULL AND installment_anchor_number >= 1"
+            " AND (installment_total IS NULL OR installment_total >= installment_anchor_number))",
+            name="ck_bill_details_installment",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     recurring_transaction_id: Mapped[uuid.UUID] = mapped_column(
@@ -82,6 +90,12 @@ class BillDetail(Base):
     responsible_user_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
+    # Installments: the occurrence due on the anchor date is number
+    # `installment_anchor_number`; the others are counted from it, a skipped
+    # occurrence taking no number. `installment_total` ends the series.
+    installment_anchor_date: Mapped[Optional[_date]] = mapped_column(Date, nullable=True)
+    installment_anchor_number: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    installment_total: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
 
 
 class BillPayment(Base):

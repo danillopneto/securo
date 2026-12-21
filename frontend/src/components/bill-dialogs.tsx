@@ -18,7 +18,7 @@ import { WhenLocaleSettled } from '@/components/when-locale-settled'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import {
-  billError, billsApi, moneyContext, payableTogether, shareOut, targetOf,
+  billError, billsApi, moneyContext, payableTogether, readInstallment, shareOut, targetOf,
   type Bill, type BillCandidate, type BillDirection, type BillPerson,
 } from '@/lib/bills'
 import { payees as payeesApi } from '@/lib/api'
@@ -250,10 +250,14 @@ function DetailForm({ bill, people, onClose }: { bill: Bill; people: BillPerson[
   const refresh = useRefresh()
   const [payeeId, setPayeeId] = useState<string | null>(bill.payee_id)
   const [responsible, setResponsible] = useState<string | null>(bill.responsible_user_id)
+  const [numberText, setNumberText] = useState(bill.installment_number?.toString() ?? '')
+  const [totalText, setTotalText] = useState(bill.installment_total?.toString() ?? '')
+  const installment = readInstallment(numberText, totalText, bill.due_date)
   const mutation = useMutation({
     mutationFn: () => billsApi.setDetail(bill.recurring_id as string, {
       payee_id: payeeId,
       responsible_user_id: responsible,
+      installment: installment?.installment ?? null,
     }),
     onSuccess: async () => {
       await refresh()
@@ -268,15 +272,51 @@ function DetailForm({ bill, people, onClose }: { bill: Bill; people: BillPerson[
         <DialogTitle>{bill.description}</DialogTitle>
         <DialogDescription>{t('bills.detail.hint')}</DialogDescription>
       </DialogHeader>
-      <form className="min-w-0 space-y-4" onSubmit={(event) => { event.preventDefault(); mutation.mutate() }}>
+      <form className="min-w-0 space-y-4" onSubmit={(event) => { event.preventDefault(); if (installment) mutation.mutate() }}>
         <PayeeField id="bill-detail-payee" direction={bill.direction} value={payeeId} onChange={setPayeeId} />
         <div className="space-y-2">
           <Label htmlFor="bill-detail-responsible">{t('bills.form.responsible')}</Label>
           <PersonSelect id="bill-detail-responsible" people={people} value={responsible} onChange={setResponsible} />
         </div>
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium">{t('bills.installment.title')}</legend>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="bill-detail-installment-number">{t('bills.installment.number')}</Label>
+              <Input
+                id="bill-detail-installment-number"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={4}
+                value={numberText}
+                aria-invalid={!installment || undefined}
+                aria-describedby="bill-detail-installment-note"
+                onChange={(e) => setNumberText(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="bill-detail-installment-total">{t('bills.installment.total')}</Label>
+              <Input
+                id="bill-detail-installment-total"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={4}
+                value={totalText}
+                aria-invalid={!installment || undefined}
+                aria-describedby="bill-detail-installment-note"
+                onChange={(e) => setTotalText(e.target.value)}
+              />
+            </div>
+          </div>
+          <p id="bill-detail-installment-note" aria-live="polite" className="min-h-4 text-xs text-muted-foreground">
+            {installment
+              ? t('bills.installment.hint')
+              : <span className={ERROR_TEXT}>{t('bills.installment.invalid')}</span>}
+          </p>
+        </fieldset>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
-          <Button type="submit" disabled={mutation.isPending}>
+          <Button type="submit" disabled={!installment || mutation.isPending}>
             {mutation.isPending ? t('common.loading') : t('common.save')}
           </Button>
         </DialogFooter>

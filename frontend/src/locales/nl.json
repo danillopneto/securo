@@ -5984,8 +5984,8 @@
       "saved": "Rekening opgeslagen"
     },
     "detail": {
-      "title": "Wie en tegenpartij",
-      "hint": "Wie deze terugkerende rekening beheert, en wie aan de andere kant staat."
+      "title": "Details en termijnen",
+      "hint": "Wie deze terugkerende rekening beheert, wie aan de andere kant staat en welke termijn vervalt."
     },
     "pay": {
       "title": "Als betaald markeren",
@@ -6026,7 +6026,8 @@
       "bill_responsible_not_member": "Die persoon is geen lid van deze ruimte.",
       "bill_named_twice": "Dezelfde rekening is twee keer gekozen.",
       "bill_not_found": "Deze rekening bestaat niet meer.",
-      "bill_payee_not_found": "Die begunstigde staat niet in deze werkruimte."
+      "bill_payee_not_found": "Die begunstigde staat niet in deze werkruimte.",
+      "bill_installment_skipped": "Die keer is overgeslagen: nummer een andere."
     },
     "filters": {
       "status": "Status",
@@ -6038,6 +6039,14 @@
     },
     "markPaid_receive": "Markeren als ontvangen",
     "undoPayment_receive": "Deze ontvangst ongedaan maken",
-    "undone_receive": "Ontvangst ongedaan gemaakt"
+    "undone_receive": "Ontvangst ongedaan gemaakt",
+    "installment": {
+      "title": "Termijnen",
+      "number": "Deze termijn",
+      "total": "Van hoeveel",
+      "hint": "Het nummer telt elke maand vanzelf door; een overgeslagen maand telt niet. Laat het totaal leeg als er geen einde is.",
+      "invalid": "Gebruik hele getallen, de termijn niet groter dan het totaal.",
+      "badge": "Termijn"
+    }
   }
 }

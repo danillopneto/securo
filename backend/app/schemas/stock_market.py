@@ -31,6 +31,10 @@ class StockPosition(BaseModel):
     price: Optional[Decimal] = None
     # Percent against the previous trading day's close.
     day_change_pct: Optional[Decimal] = None
+    # What the units held moved by since that close, in the holding's currency
+    # and converted at today's rate: today's result of the holding.
+    day_change: Optional[Decimal] = None
+    day_change_primary: Optional[Decimal] = None
     # The trading day of `price`, and when the source was asked for it.
     price_date: Optional[date] = None
     quoted_at: Optional[datetime] = None
@@ -48,6 +52,18 @@ class StockPosition(BaseModel):
     payouts_primary: Optional[Decimal] = None
 
 
+class DollarQuote(BaseModel):
+    """The dollar in the primary currency, from the quote the conversions use."""
+
+    currency: str
+    price: Decimal
+    day_change_pct: Optional[Decimal] = None
+    price_date: Optional[date] = None
+    quoted_at: Optional[datetime] = None
+
+
 class StockMarketRead(BaseModel):
     primary_currency: str
     positions: list[StockPosition]
+    # Null in a workspace kept in dollars, or when the quote could not be read.
+    dollar: Optional[DollarQuote] = None

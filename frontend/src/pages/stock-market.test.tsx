@@ -31,7 +31,8 @@ vi.mock('@/contexts/collection-filter-context', () => ({ useCollectionFilter: ()
 const SUZB3 = {
   asset_id: 'suzb', name: 'Suzano', ticker: 'SUZB3.SA', type: 'stock', logo_url: null,
   group_id: 'xp', wallet_name: 'XP', currency: 'BRL', units: '400', average_price: '50.38',
-  price: '48.57', day_change_pct: '-2.37', price_date: '2026-12-15',
+  price: '48.57', day_change_pct: '-2.37', day_change: '-472.00', day_change_primary: '-472.00',
+  price_date: '2026-12-15',
   quoted_at: '2026-12-15T19:38:00Z', is_saved_price: false, invested: '20152.00',
   value: '19428.00', profit: '-724.00', profit_pct: '-3.59', invested_primary: '20152.00',
   value_primary: '19428.00', value_usd: '3364.09',
@@ -40,12 +41,13 @@ const SUZB3 = {
 const AAPL = {
   ...SUZB3, asset_id: 'aapl', name: 'Apple', ticker: 'AAPL', group_id: 'avenue', wallet_name: 'Avenue',
   currency: 'USD', units: '10', average_price: '150', price: '200', day_change_pct: '1.25',
+  day_change: '24.69', day_change_primary: '142.59',
   invested: '1500.00', value: '2000.00', profit: '500.00', profit_pct: '33.33',
   invested_primary: '8662.65', value_primary: '11550.20', value_usd: '2000.00',
 }
 
-const answer = (positions: unknown[], primary_currency = 'BRL') =>
-  client.get.mockResolvedValue({ data: { primary_currency, positions } })
+const answer = (positions: unknown[], primary_currency = 'BRL', dollar: unknown = null) =>
+  client.get.mockResolvedValue({ data: { primary_currency, positions, dollar } })
 const rowOf = async (ticker: string) => (await screen.findByText(ticker)).closest('tr') as HTMLElement
 
 beforeEach(() => {
@@ -70,6 +72,35 @@ describe('Stock market page', () => {
     const footer = screen.getByText(t('stockMarket.total')).closest('tr') as HTMLElement
     expect(footer).toHaveTextContent('R$30,978.20')
     expect(footer).toHaveTextContent('$5,364.09')
+  })
+
+  it("shows today's result under the change, in a card, and the dollar beside it", async () => {
+    answer([SUZB3, AAPL], 'BRL', {
+      currency: 'BRL', price: '5.7751', day_change_pct: '0.42', price_date: '2026-12-15', quoted_at: null,
+    })
+    renderWithProviders(<StockMarketPage />)
+
+    const row = await rowOf('SUZB3')
+    expect(within(row).getByText('-2.37%').closest('td')).toHaveTextContent('-R$472.00')
+    // Each holding's result in its own currency.
+    expect(within(await rowOf('AAPL')).getByText('+1.25%').closest('td')).toHaveTextContent('$24.69')
+
+    // The quotes are from an earlier day than today, so the card names it.
+    const card = screen.getByRole('region', { name: /^Result of / })
+    expect(card).toHaveTextContent('-R$329.41')
+    expect(card).toHaveTextContent(t('stockMarket.dayUpDown', { up: 1, down: 1 }))
+    const dollar = screen.getByRole('region', { name: t('stockMarket.dollar') })
+    expect(dollar).toHaveTextContent('R$5.7751')
+    expect(dollar).toHaveTextContent('+0.42%')
+
+    const footer = screen.getByText(t('stockMarket.total')).closest('tr') as HTMLElement
+    expect(footer).toHaveTextContent('-R$329.41')
+  })
+
+  it('has no dollar card in a workspace kept in dollars', async () => {
+    renderWithProviders(<StockMarketPage />)
+    await rowOf('SUZB3')
+    expect(screen.queryByRole('region', { name: t('stockMarket.dollar') })).not.toBeInTheDocument()
   })
 
   it('filters by type and broker, and adds up only what is left', async () => {
@@ -113,6 +144,16 @@ describe('Stock market page', () => {
     await user.click(await screen.findByRole('tab', { name: t('stockMarket.chartsTab') }))
     return screen.findByRole('table', { name: t('stockMarket.allocation') })
   }
+
+  it("draws what each group added to today's result", async () => {
+    answer([SUZB3, { ...AAPL, type: 'etf' }])
+    const { user } = renderWithProviders(<StockMarketPage />)
+    await openCharts(user)
+    const day = screen.getByRole('list', { name: t('stockMarket.dayContribution') })
+    expect(within(day).getAllByRole('listitem').map((row) => row.textContent)).toEqual([
+      expect.stringContaining('R$142.59'), expect.stringContaining('-R$472.00'),
+    ])
+  })
 
   it('draws the value and the profit of what the filters leave', async () => {
     answer([SUZB3, { ...AAPL, type: 'etf' }])

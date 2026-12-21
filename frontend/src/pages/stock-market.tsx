@@ -19,13 +19,14 @@ import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { assets } from '@/lib/api'
 import { assetTypeKey } from '@/lib/asset-types'
+import { localDateString } from '@/lib/date-utils'
 import { formatCurrency, formatUnits, ltrAmount } from '@/lib/format'
 import type { StockChartView } from '@/lib/stock-charts'
 import {
-  adjustedAveragePrice, changeSincePurchase, currentStockFilter, displayTicker, fetchStockMarket, filterStocks, formatPercent,
+  adjustedAveragePrice, changeSincePurchase, currentStockFilter, dayTotals, displayTicker, fetchStockMarket, filterStocks, formatPercent,
   nextStockSort, NO_STOCK_FILTER, oldestQuote, profitInPrimary, sortStocks, stockTotals, toneOf, toNumber, upsideToCost,
   withPayoutsInPrimary, withPayoutsPct,
-  type StockFilter, type StockPosition, type StockSort, type StockSortKey,
+  type DollarQuote, type StockFilter, type StockPosition, type StockSort, type StockSortKey,
 } from '@/lib/stock-market'
 import { cn } from '@/lib/utils'
 
@@ -83,6 +84,7 @@ export default function StockMarketPage() {
   const rows = useMemo(() => sortStocks(shown, sort, locale, typeName), [shown, sort, locale, typeName])
   // The totals are of what the filters leave on screen.
   const totals = useMemo(() => stockTotals(shown), [shown])
+  const day = useMemo(() => dayTotals(shown), [shown])
   // With no cost known in the whole selection, "0" would read as free.
   const hasCost = totals.profitPct != null
 
@@ -97,7 +99,7 @@ export default function StockMarketPage() {
     { key: 'wallet', label: t('assets.wallet'), text: true },
     { key: 'units', label: t('assets.colQuantity') },
     { key: 'price', label: t('stockMarket.colPrice'), hint: t('stockMarket.adjustedPriceHint') },
-    { key: 'dayChange', label: t('stockMarket.colDayChange') },
+    { key: 'dayChange', label: t('stockMarket.colDayChange'), hint: t('stockMarket.dayResultHint') },
     { key: 'invested', label: t('assets.colInvested') },
     { key: 'value', label: t('stockMarket.colValue') },
     { key: 'profit', label: t('stockMarket.colProfit') },
@@ -138,6 +140,14 @@ export default function StockMarketPage() {
             )}
             {t('stockMarket.delayNote')}
           </p>
+          {(!day.empty || data?.dollar) && (
+            <div className="mb-3 flex flex-wrap gap-3">
+              {!day.empty && (
+                <DayResultCard day={day} primary={primary} locale={locale} dateLocale={dateLocale} money={money} />
+              )}
+              {data?.dollar && <DollarCard dollar={data.dollar} locale={locale} />}
+            </div>
+          )}
           <StockFilterBar
             positions={positions}
             shownCount={shown.length}
@@ -206,7 +216,11 @@ export default function StockMarketPage() {
                   </TableBody>
                   <TableFooter>
                     <TableRow className="hover:bg-transparent tabular-nums">
-                      <TableCell colSpan={6} className="ps-4">{t('stockMarket.total')}</TableCell>
+                      <TableCell colSpan={5} className="ps-4">{t('stockMarket.total')}</TableCell>
+                      <TableCell className={cn('text-end', toneOf(day.empty ? null : day.amount))}>
+                        {formatPercent(day.empty ? null : day.pct, locale)}
+                        {!day.empty && <span className="block text-[11px] font-normal text-muted-foreground">{money(day.amount, primary)}</span>}
+                      </TableCell>
                       <TableCell className="text-end">
                         <Amounts
                           first={money(hasCost ? totals.invested : null, primary)}
@@ -252,6 +266,7 @@ export default function StockMarketPage() {
                     view={chartView}
                     onViewChange={setChartView}
                     typeName={typeName}
+                    showDay
                   />
                 </Suspense>
               )}
@@ -260,6 +275,62 @@ export default function StockMarketPage() {
         </>
       )}
     </div>
+  )
+}
+
+/** Today's result of the holdings on screen. Before the market opens the quotes
+ * are the last trading day's, and the card says which day it is. */
+function DayResultCard({ day, primary, locale, dateLocale, money }: {
+  day: ReturnType<typeof dayTotals>
+  primary: string
+  locale: string
+  dateLocale: string
+  money: (value: string | number | null, currency: string) => string
+}) {
+  const { t } = useTranslation()
+  const earlier = day.date != null && day.date < localDateString()
+  const title = earlier
+    ? t('stockMarket.dayResultOn', {
+      date: new Date(`${day.date}T12:00:00`).toLocaleDateString(dateLocale, { weekday: 'short', day: '2-digit', month: '2-digit' }),
+    })
+    : t('stockMarket.dayResult')
+  return (
+    <section aria-label={title} className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-xl border border-border bg-card px-4 py-3 shadow-sm">
+      <Hint label={t('stockMarket.dayResultHint')}>
+        <span tabIndex={0} className="cursor-default rounded-sm text-xs text-muted-foreground underline decoration-dotted underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          {title}
+        </span>
+      </Hint>
+      <span className={cn('text-lg font-semibold tabular-nums', toneOf(day.amount))}>
+        {money(day.amount, primary)}
+        <span className="ms-2 text-sm font-medium">{formatPercent(day.pct, locale)}</span>
+      </span>
+      <span className="text-xs text-muted-foreground tabular-nums">
+        <span className={toneOf(1)}>▲ {day.up}</span>
+        <span className="mx-2" aria-hidden="true">·</span>
+        <span className={toneOf(-1)}>▼ {day.down}</span>
+        <span className="sr-only">{t('stockMarket.dayUpDown', { up: day.up, down: day.down })}</span>
+      </span>
+    </section>
+  )
+}
+
+/** The dollar and its move since the previous close. A rate, not a holding, so
+ * privacy mode leaves it shown. */
+function DollarCard({ dollar, locale }: { dollar: DollarQuote; locale: string }) {
+  const { t } = useTranslation()
+  const change = toNumber(dollar.day_change_pct)
+  const price = ltrAmount(new Intl.NumberFormat(locale, {
+    style: 'currency', currency: dollar.currency, minimumFractionDigits: 4, maximumFractionDigits: 4,
+  }).format(Number(dollar.price)))
+  return (
+    <section aria-label={t('stockMarket.dollar')} className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-xl border border-border bg-card px-4 py-3 shadow-sm">
+      <span className="text-xs text-muted-foreground">{t('stockMarket.dollar')}</span>
+      <span className="text-lg font-semibold tabular-nums">
+        {price}
+        <span className={cn('ms-2 text-sm font-medium', toneOf(change))}>{formatPercent(change, locale)}</span>
+      </span>
+    </section>
   )
 }
 
@@ -364,7 +435,12 @@ function StockRow({
             </span>
           )}
         </TableCell>
-        <TableCell className={cn('text-end font-medium', toneOf(dayChange))}>{formatPercent(dayChange, locale)}</TableCell>
+        <TableCell className={cn('text-end font-medium', toneOf(dayChange))}>
+          {formatPercent(dayChange, locale)}
+          {position.day_change != null && (
+            <span className="block text-[11px] font-normal text-muted-foreground">{money(position.day_change, position.currency)}</span>
+          )}
+        </TableCell>
         <TableCell className="text-end">
           <Amounts {...amounts(position.invested, position.invested_primary)} />
         </TableCell>

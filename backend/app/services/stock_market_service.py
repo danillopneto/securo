@@ -23,7 +23,7 @@ from app.providers.market_price import (
     MarketPriceRateLimitedError,
     get_market_price_provider,
 )
-from app.schemas.stock_market import StockMarketRead, StockPosition
+from app.schemas.stock_market import DollarQuote, StockMarketRead, StockPosition
 from app.services.asset_service import (
     _last_split_dates,
     entered_average_price,
@@ -147,7 +147,33 @@ async def get_stock_market(
             # unit before the split and the quantity is already after it.
             close = None
         positions.append(_position(asset, wallet, close, rates))
-    return StockMarketRead(primary_currency=primary_currency, positions=positions)
+    return StockMarketRead(
+        primary_currency=primary_currency,
+        positions=positions,
+        dollar=_dollar(closes, primary_currency),
+    )
+
+
+def _dollar(
+    closes: dict[str, Optional[LatestClose]], primary_currency: str
+) -> Optional[DollarQuote]:
+    """The dollar's quote the conversions already read: no lookup of its own."""
+    if primary_currency == "USD":
+        return None
+    close = closes.get(_fx_symbol("USD", primary_currency))
+    if close is None or close.price <= 0:
+        return None
+    return DollarQuote(
+        currency=primary_currency,
+        price=close.price.quantize(Decimal("0.0001")),
+        day_change_pct=(
+            _percent(close.price - close.previous, close.previous)
+            if close.previous is not None
+            else None
+        ),
+        price_date=close.on,
+        quoted_at=close.fetched_at,
+    )
 
 
 def _position(
@@ -171,6 +197,13 @@ def _position(
     profit = value - invested if value is not None and invested is not None else None
 
     to_primary = rates[asset.currency]
+    # Every unit held today against the previous close: units bought today
+    # count from that close too, not from what was paid for them.
+    day_change = (
+        _money((close.price - close.previous) * units)
+        if close is not None and close.previous is not None and close.previous > 0
+        else None
+    )
     usd_to_primary = rates["USD"]
     if asset.currency == "USD":
         value_usd = value
@@ -197,6 +230,8 @@ def _position(
             if close is not None and close.previous is not None
             else None
         ),
+        day_change=day_change,
+        day_change_primary=_money(day_change, to_primary),
         price_date=close.on if close is not None else None,
         quoted_at=close.fetched_at if close is not None else asset.last_price_at,
         is_saved_price=close is None and price is not None,

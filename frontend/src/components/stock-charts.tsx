@@ -7,7 +7,7 @@ import { useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { formatCurrency, ltrAmount } from '@/lib/format'
 import {
-  allocationSlices, groupStocks, profitBars, SLICE_COLORS, sliceSlots,
+  allocationSlices, dayBars, groupStocks, profitBars, SLICE_COLORS, sliceSlots,
   type ProfitMeasure, type ProfitUnit, type StockChartView, type StockGroupKey,
 } from '@/lib/stock-charts'
 import { formatPercent, toneOf, type HoldingLike } from '@/lib/stock-market'
@@ -45,7 +45,7 @@ export function Choice<T extends string>({ label, value, options, onChange }: {
 }
 
 /** Where the money is and what it earned, over the holdings the filters leave. */
-export default function StockCharts({ positions, shown, primary, view, onViewChange, typeName, nameOfClass }: {
+export default function StockCharts({ positions, shown, primary, view, onViewChange, typeName, nameOfClass, showDay = false }: {
   /** The whole portfolio, which fixes the colours. */
   positions: HoldingLike[]
   shown: HoldingLike[]
@@ -55,12 +55,15 @@ export default function StockCharts({ positions, shown, primary, view, onViewCha
   typeName: (type: string) => string
   /** The name of a class, where holdings have one to group by. */
   nameOfClass?: (assetClass: string) => string
+  /** Draw what each group added to today's result (the stock market page only). */
+  showDay?: boolean
 }) {
   const { t } = useTranslation()
   const locale = useDisplayLocale()
   const { mask } = usePrivacyMode()
   const allocationId = useId()
   const profitId = useId()
+  const dayId = useId()
   const { currency, groups, partial } = useMemo(
     () => groupStocks(shown, view.group, primary), [shown, view.group, primary])
   const slices = useMemo(() => allocationSlices(groups), [groups])
@@ -68,6 +71,7 @@ export default function StockCharts({ positions, shown, primary, view, onViewCha
     () => sliceSlots(groupStocks(positions, view.group, primary).groups, slices),
     [positions, view.group, primary, slices])
   const { bars, zero } = useMemo(() => profitBars(groups, view.unit, view.measure), [groups, view.unit, view.measure])
+  const day = useMemo(() => dayBars(shown, view.group, primary), [shown, view.group, primary])
   // With nothing recorded, both measures would draw the same bars.
   const hasPayouts = groups.some((group) => !!group.payouts)
 
@@ -100,7 +104,7 @@ export default function StockCharts({ positions, shown, primary, view, onViewCha
     { value: 'asset', name: t('assets.colAsset') },
   ]
   // A bond's year is at the end of its name, so names longer than a ticker get room.
-  const longNames = bars.some((bar) => nameOf(bar.key).length > 14)
+  const longNames = [...bars, ...(showDay ? day.bars : [])].some((bar) => nameOf(bar.key).length > 14)
   const total = parts.reduce((sum, part) => sum + part.value, 0)
 
   return (
@@ -268,8 +272,48 @@ export default function StockCharts({ positions, shown, primary, view, onViewCha
             </ul>
           )}
         </section>
+        {showDay && (
+          <section aria-labelledby={dayId} className="min-w-0 rounded-xl border border-border bg-card p-4 shadow-sm lg:col-span-2">
+            <h2 id={dayId} className="mb-3 text-sm font-semibold">{t('stockMarket.dayContribution')}</h2>
+            {day.bars.length === 0 ? (
+              <p className="py-8 text-center text-sm text-muted-foreground">{t('stockMarket.noChartData')}</p>
+            ) : (
+              <ul aria-labelledby={dayId} className="text-sm">
+                {day.bars.map((bar) => (
+                  <li key={bar.key}>
+                    <div className={cn(
+                      'grid items-center gap-3 rounded-md px-1 transition-colors hover:bg-muted/60',
+                      longNames
+                        ? 'grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_8rem] sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_9rem]'
+                        : 'grid-cols-[minmax(0,5.5rem)_minmax(0,1fr)_8rem] sm:grid-cols-[minmax(0,8rem)_minmax(0,1fr)_9rem]',
+                    )}>
+                      <span className={cn('my-1.5', longNames ? 'line-clamp-2 leading-tight [overflow-wrap:anywhere]' : 'truncate')}>{nameOf(bar.key)}</span>
+                      <span aria-hidden="true" dir="ltr" className="relative h-full min-h-8">
+                        <span className="absolute inset-y-0 w-px bg-border" style={{ left: `${day.zero}%` }} />
+                        <span
+                          className={cn('absolute top-1/2 h-3 -translate-y-1/2', bar.amount < 0 ? 'rounded-s-[4px]' : 'rounded-e-[4px]')}
+                          style={{
+                            left: `${bar.start}%`,
+                            width: `${bar.size}%`,
+                            minWidth: bar.amount === 0 ? 0 : 2,
+                            backgroundColor: bar.amount < 0 ? 'var(--chart-expense)' : 'var(--chart-income)',
+                          }}
+                        />
+                      </span>
+                      {/* The figures are text, so they need no hint to be read. */}
+                      <span className={cn('whitespace-nowrap text-end font-medium tabular-nums', toneOf(bar.amount))}>
+                        {mask(formatCurrency(bar.amount, day.currency, locale))}
+                        <span className="block text-[11px] font-normal">{formatPercent(bar.pct, locale)}</span>
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
       </div>
-      {partial && <p className="mt-2 text-xs text-muted-foreground">{t('stockMarket.partialTotal')}</p>}
+      {(partial || (showDay && day.partial)) && <p className="mt-2 text-xs text-muted-foreground">{t('stockMarket.partialTotal')}</p>}
     </div>
   )
 }

@@ -149,10 +149,15 @@ export interface ProfitBar extends StockGroup {
 
 /** Biggest gain to biggest loss, on one scale that always holds zero. */
 export function profitBars(groups: StockGroup[], unit: ProfitUnit, measure: ProfitMeasure = 'profit'): { bars: ProfitBar[]; zero: number } {
-  const rows = groups
+  return scaledBars(groups
     .map((group) => ({ ...group, amount: earned(group, unit, measure) }))
-    .filter((row): row is StockGroup & { amount: number } => row.amount != null)
-    .sort((a, b) => b.amount - a.amount || a.key.localeCompare(b.key))
+    .filter((row): row is StockGroup & { amount: number } => row.amount != null))
+}
+
+function scaledBars<T extends { key: string; amount: number }>(
+  unsorted: T[],
+): { bars: (T & { start: number; size: number })[]; zero: number } {
+  const rows = [...unsorted].sort((a, b) => b.amount - a.amount || a.key.localeCompare(b.key))
   const low = Math.min(0, ...rows.map((row) => row.amount))
   const span = Math.max(0, ...rows.map((row) => row.amount)) - low || 1
   const at = (amount: number) => ((amount - low) / span) * 100
@@ -162,4 +167,41 @@ export function profitBars(groups: StockGroup[], unit: ProfitUnit, measure: Prof
       ...row, start: at(Math.min(0, row.amount)), size: (Math.abs(row.amount) / span) * 100,
     })),
   }
+}
+
+export interface DayBar {
+  key: string
+  /** What the group moved by today, in the chart's currency. */
+  amount: number
+  /** Against what the group was worth at the previous close. */
+  pct: number | null
+  start: number
+  size: number
+}
+
+/** What each group added to or took from today's result, biggest gain first. */
+export function dayBars(positions: HoldingLike[], by: StockGroupKey, primary: string): {
+  currency: string; bars: DayBar[]; zero: number; partial: boolean
+} {
+  const currency = chartCurrency(positions, primary)
+  const sums = new Map<string, { amount: number; before: number }>()
+  let partial = false
+  for (const position of positions) {
+    const own = position.currency === currency
+    const change = toNumber(own ? position.day_change : position.day_change_primary)
+    const value = toNumber(own ? position.value : position.value_primary)
+    if (change == null || value == null) {
+      partial = true
+      continue
+    }
+    const key = groupKey(position, by)
+    const sum = sums.get(key) ?? { amount: 0, before: 0 }
+    sum.amount += change
+    sum.before += value - change
+    sums.set(key, sum)
+  }
+  const { bars, zero } = scaledBars([...sums].map(([key, { amount, before }]) => ({
+    key, amount, pct: before > 0 ? (amount / before) * 100 : null,
+  })))
+  return { currency, bars, zero, partial }
 }

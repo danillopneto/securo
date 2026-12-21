@@ -81,6 +81,8 @@ async def test_values_a_holding_at_the_quote_with_todays_change(session, test_us
     assert position.wallet_name == "XP"
     assert position.price == Decimal("48.57")
     assert position.day_change_pct == Decimal("-2.37")
+    # 400 units at 1.18 less than the previous close.
+    assert position.day_change == position.day_change_primary == Decimal("-472.00")
     assert position.value == position.value_primary == Decimal("19428.00")
     assert position.value_usd == Decimal("3885.60")
     assert position.profit == Decimal("-724.00")
@@ -88,6 +90,11 @@ async def test_values_a_holding_at_the_quote_with_todays_change(session, test_us
     assert position.quoted_at == FETCHED
     assert position.is_saved_price is False
     assert provider.asked == [["SUZB3.SA", "USDBRL=X"]]
+    # The dollar's quote rides on the one the conversion read.
+    assert read.dollar is not None
+    assert (read.dollar.currency, read.dollar.price, read.dollar.day_change_pct) == (
+        "BRL", Decimal("5.0000"), Decimal("2.04"),
+    )
 
 
 async def test_reading_writes_nothing_to_the_holding(session, test_user, test_workspace):
@@ -150,6 +157,7 @@ async def test_without_a_quote_it_shows_the_saved_price_marked(
     assert position.price == Decimal("40")
     assert position.is_saved_price is True
     assert position.day_change_pct is None
+    assert position.day_change is position.day_change_primary is None
     assert position.value == Decimal("16000.00")
 
 
@@ -161,6 +169,7 @@ async def test_a_missing_or_zero_previous_close_has_no_change(session, test_user
     read = await _read(session, test_workspace, provider)
 
     assert [p.day_change_pct for p in read.positions] == [None, None]
+    assert [p.day_change for p in read.positions] == [None, None]
 
 
 async def test_no_cost_means_no_profit(session, test_user, test_workspace):
@@ -192,6 +201,9 @@ async def test_an_american_holding_converts_to_the_primary_currency(
     assert position.value == position.value_usd == Decimal("2000.00")
     assert position.value_primary == Decimal("10000.00")
     assert position.invested_primary == Decimal("7500.00")
+    # Today's move in dollars, converted at today's rate.
+    assert position.day_change == Decimal("100.00")
+    assert position.day_change_primary == Decimal("500.00")
 
 
 async def test_a_missing_rate_quote_falls_back_to_the_instances_rate(
@@ -208,15 +220,25 @@ async def test_a_missing_rate_quote_falls_back_to_the_instances_rate(
     assert position.value_usd == Decimal("5000.00")
 
 
+async def test_a_workspace_in_dollars_has_no_dollar_quote(session, test_user, test_workspace):
+    await _holding(session, test_user, test_workspace, "AAPL", currency="USD")
+
+    read = await _read(session, test_workspace, FakeQuotes({"AAPL": ("200", "190")}), currency="USD")
+
+    assert read.dollar is None
+
+
 async def test_without_any_rate_conversions_stay_empty(session, test_user, test_workspace):
     await _holding(session, test_user, test_workspace, "AAPL", currency="USD")
 
-    [position] = (
-        await _read(session, test_workspace, FakeQuotes({"AAPL": ("200", "190")}))
-    ).positions
+    read = await _read(session, test_workspace, FakeQuotes({"AAPL": ("200", "190")}))
+    [position] = read.positions
 
+    assert read.dollar is None
     assert position.value is not None
     assert position.value_primary is None
+    assert position.day_change == Decimal("4000.00")
+    assert position.day_change_primary is None
 
 
 async def test_a_close_from_before_a_split_is_not_multiplied_by_the_new_units(

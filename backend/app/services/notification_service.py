@@ -60,6 +60,8 @@ QUOTA_EXCESS: NotificationKind = "quota_excess"
 ACCOUNT_CLOSING: NotificationKind = "account_closing"
 AGENT_ROUTINE: NotificationKind = "agent_routine"
 RECURRING_DETECTED: NotificationKind = "recurring_detected"
+# A bill to pay or receive due today (ADR F0019).
+BILL_DUE: NotificationKind = "bill_due"
 
 #: Kinds that only inform: told once, where it happens, and done once read.
 _EVENTS: tuple[NotificationKind, ...] = (
@@ -102,6 +104,8 @@ _KINDS: dict[NotificationKind, _Kind] = {
     # Recurring records created from patterns in new transactions (ADR 0077):
     # whoever can delete one that isn't really recurring.
     RECURRING_DETECTED: _Kind(ModuleId.RECURRING),
+    # A bill due today goes to whoever looks after it, else to the writers.
+    BILL_DUE: _Kind(ModuleId.RECURRING, writers=False),
 }
 
 #: Failures only the person can end; the others may pass on their own, so they
@@ -553,6 +557,49 @@ async def _check_recurring(session: AsyncSession, workspace: Workspace) -> None:
                 for user_id in recipients
             ]
     await _reconcile(session, workspace.id, RECURRING_FAILED, wanted)
+
+
+async def _check_bills(session: AsyncSession, workspace: Workspace) -> None:
+    """Bills to pay or receive due today and not paid yet (ADR F0019)."""
+    from app.services import bill_service
+
+    wanted: list[_Wanted] = []
+    if _has(workspace, BILL_DUE):
+        bills = await bill_service.due_today(session, workspace.id)
+        if bills:
+            members = await _recipients(session, workspace.id, BILL_DUE)
+            writers = set(await _writers(session, workspace.id))
+            for bill in bills:
+                data = {
+                    "key": bill.key,
+                    "name": bill.description,
+                    "direction": bill.direction,
+                    "amount": str(bill.remaining),
+                    "currency": bill.currency,
+                    "date": bill.due_date.isoformat(),
+                }
+                if bill.responsible_user_id in members:
+                    told = [bill.responsible_user_id]
+                else:
+                    told = [user_id for user_id in members if user_id in writers]
+                wanted += [
+                    _Wanted(user_id, f"{BILL_DUE}:{bill.key}", data)
+                    for user_id in told
+                    if user_id is not None
+                ]
+    await _reconcile(session, workspace.id, BILL_DUE, wanted)
+
+
+async def _writers(session: AsyncSession, workspace_id: uuid.UUID) -> list[uuid.UUID]:
+    """Who can act on a bill nobody looks after: owners, editors and the manager."""
+    query = select(WorkspaceMember.user_id).where(
+        WorkspaceMember.workspace_id == workspace_id, WorkspaceMember.role.in_(("owner", "editor"))
+    )
+    ids = set((await session.execute(query)).scalars().all())
+    manager = await session.scalar(select(Workspace.managed_by_user_id).where(Workspace.id == workspace_id))
+    if manager is not None:
+        ids.add(manager)
+    return list(ids)
 
 
 # --- Budgets ----------------------------------------------------------------
@@ -1183,6 +1230,7 @@ async def closing_changed(session: AsyncSession, user_id: uuid.UUID) -> None:
 _CHECKS = (
     _check_connections,
     _check_recurring,
+    _check_bills,
     _check_budgets,
     _check_flags,
     _check_reconciliation,

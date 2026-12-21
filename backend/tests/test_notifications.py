@@ -448,6 +448,7 @@ async def test_each_kind_of_workspace_gets_the_kinds_it_has_something_for():
     everywhere = {
         "connection_error", "budget_threshold", "recurring_failed", "flag_overdue", "reconciliation_pending",
         "group_expense", "group_settlement", "backup_failed", "agent_routine", "category_suggestions", "recurring_detected",
+        "bill_due",
     }
     assert set(notification_service.kinds_for(personal, can_write=True)) == everywhere
     assert set(notification_service.kinds_for(business, can_write=True)) == everywhere | {"invoice_overdue"}
@@ -1129,10 +1130,11 @@ async def test_a_kind_turned_off_is_not_shown_and_back_on_shows_at_once(
     assert await preferences(owner) == {
         "connection_error": True, "budget_threshold": True, "recurring_failed": True, "flag_overdue": True,
         "reconciliation_pending": True, "group_expense": True, "group_settlement": True, "backup_failed": True,
-        "agent_routine": True, "category_suggestions": True, "recurring_detected": True,
+        "agent_routine": True, "category_suggestions": True, "recurring_detected": True, "bill_due": True,
     }
-    # A viewer is offered what reaches a viewer, and may turn it off.
-    for_viewers = {"budget_threshold": True, "group_expense": True, "group_settlement": True}
+    # A viewer is offered what reaches a viewer, and may turn it off. A bill
+    # due today reaches whoever looks after it, a viewer too (ADR F0019).
+    for_viewers = {"budget_threshold": True, "group_expense": True, "group_settlement": True, "bill_due": True}
     assert await preferences(viewer) == for_viewers
     await toggle("budget_threshold", False, viewer)
     assert await preferences(viewer) == {**for_viewers, "budget_threshold": False}

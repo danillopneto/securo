@@ -5837,7 +5837,6 @@
     "deleteText": "{{name}} とその支払い記録が削除されます。取引は変更されません。",
     "empty": "今月の予定はありません",
     "emptyHint": "定期の項目は期日にここに表示されます。それ以外は単発の予定を追加してください。",
-    "mine": "自分の担当のみ",
     "kindPay": "支払い",
     "kindReceive": "受け取り",
     "recurring": "定期",
@@ -5925,12 +5924,12 @@
       "bill_not_an_occurrence": "その日付はこの予定の期日ではありません。",
       "bill_responsible_not_member": "その人はこのワークスペースのメンバーではありません。",
       "bill_named_twice": "同じ予定が2回選ばれました。",
-      "bill_not_found": "この予定はもう存在しません。"
+      "bill_not_found": "この予定はもう存在しません。",
+      "bill_payee_not_found": "その取引相手はこのワークスペースにありません。"
     },
     "filters": {
       "status": "状態",
       "responsible": "担当",
-      "counterparty": "相手",
       "nobody": "なし",
       "search": "予定を検索",
       "count": "{{total}} 件中 {{shown}} 件",

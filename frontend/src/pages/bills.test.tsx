@@ -5,18 +5,22 @@ import userEvent from '@testing-library/user-event'
 import BillsPage from '@/pages/bills'
 import { renderWithProviders, t } from '@/test/utils'
 
-const { client, workspace } = vi.hoisted(() => ({
+const { client, workspace, payees } = vi.hoisted(() => ({
   client: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
-  workspace: { canWrite: true },
+  workspace: { canWrite: true, hasModule: () => true },
+  payees: { list: vi.fn() },
 }))
 
-vi.mock('@/lib/api', () => ({ default: client }))
+vi.mock('@/lib/api', () => ({ default: client, payees }))
 vi.mock('@/hooks/use-display-locale', () => ({ useDisplayLocale: () => 'en-US', useDateLocale: () => 'en-US' }))
 vi.mock('@/hooks/use-privacy-mode', () => ({ usePrivacyMode: () => ({ mask: (value: string) => value }) }))
 vi.mock('@/contexts/auth-context', () => ({
   useAuth: () => ({ user: { id: 'ana', preferences: { currency_display: 'BRL' } } }),
 }))
-vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => workspace }))
+vi.mock('@/contexts/workspace-context', async () => {
+  const { createContext } = await import('react')
+  return { useWorkspace: () => workspace, WorkspaceContext: createContext(null) }
+})
 
 const WATER = {
   key: 'r:rec-1:2026-03-10',
@@ -24,7 +28,8 @@ const WATER = {
   recurring_id: 'rec-1',
   bill_id: null,
   description: 'Water bill',
-  counterparty: 'Saneago',
+  payee_id: 'p-saneago',
+  payee_name: 'Saneago',
   direction: 'pay',
   due_date: '2026-03-10',
   amount: '120.00',
@@ -49,7 +54,8 @@ const RENT = {
   recurring_id: null,
   bill_id: 'bill-2',
   description: 'Rent from Bia',
-  counterparty: 'Bia',
+  payee_id: 'p-bia',
+  payee_name: 'Bia',
   direction: 'receive',
   amount: '900.00',
   paid_amount: '0',
@@ -73,7 +79,11 @@ beforeEach(() => {
   client.get.mockImplementation((url: string) =>
     Promise.resolve({ data: url === '/bills' ? LIST : [] }))
   client.post.mockResolvedValue({ data: {} })
+  client.put.mockResolvedValue({ data: {} })
   client.delete.mockResolvedValue({ data: {} })
+  payees.list.mockResolvedValue([
+    { id: 'p-saneago', name: 'Saneago' }, { id: 'p-bia', name: 'Bia' }, { id: 'p-mom', name: 'Mãe' },
+  ])
 })
 
 describe('BillsPage', () => {
@@ -96,15 +106,18 @@ describe('BillsPage', () => {
     expect(screen.getByText('Rent from Bia')).toBeInTheDocument()
   })
 
-  it('asks the API for only mine when the switch is on', async () => {
+  it('names the other side of a recurring bill with a payee', async () => {
     const user = userEvent.setup()
     renderWithProviders(<BillsPage />)
     await screen.findByText('Water bill')
-    await user.click(screen.getByRole('switch', { name: t('bills.mine') }))
-    await waitFor(() =>
-      expect(client.get).toHaveBeenCalledWith('/bills', expect.objectContaining({
-        params: expect.objectContaining({ mine: true }),
-      })))
+    await user.click(screen.getByRole('button', { name: t('bills.actionsFor', { name: 'Water bill' }) }))
+    await user.click(await screen.findByRole('menuitem', { name: t('bills.detail.title') }))
+    await user.click(await screen.findByRole('button', { name: new RegExp(t('bills.form.toWhom')) }))
+    await user.click(await screen.findByRole('option', { name: 'Mãe' }))
+    await user.click(screen.getByRole('button', { name: t('common.save') }))
+    await waitFor(() => expect(client.put).toHaveBeenCalledWith('/bills/recurring/rec-1', {
+      payee_id: 'p-mom', responsible_user_id: 'ana',
+    }))
   })
 
   it('marks a bill paid by hand for what is still owed', async () => {
@@ -148,7 +161,7 @@ describe('BillsPage filters', () => {
   })
 
   it('reads the filters from the address', async () => {
-    renderWithProviders(<BillsPage />, { route: '/bills?status=open&party=Bia' })
+    renderWithProviders(<BillsPage />, { route: '/bills?status=open&payee=p-bia' })
     expect(await screen.findByText('Rent from Bia')).toBeInTheDocument()
     expect(screen.queryByText('Water bill')).not.toBeInTheDocument()
     // The cards follow the filters: only Bia's rent is left to receive.

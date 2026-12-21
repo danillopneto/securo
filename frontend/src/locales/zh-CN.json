@@ -5837,7 +5837,6 @@
     "deleteText": "{{name}} 及其已付款记录将被移除。不会改动任何交易。",
     "empty": "本月没有账单",
     "emptyHint": "定期项目会在到期日显示在这里；其他情况请添加一次性账单。",
-    "mine": "只看我的",
     "kindPay": "应付",
     "kindReceive": "应收",
     "recurring": "定期",
@@ -5925,12 +5924,12 @@
       "bill_not_an_occurrence": "该日期不是此账单的到期日。",
       "bill_responsible_not_member": "此人不是该工作区的成员。",
       "bill_named_twice": "同一账单被选了两次。",
-      "bill_not_found": "此账单已不存在。"
+      "bill_not_found": "此账单已不存在。",
+      "bill_payee_not_found": "该交易对象不在此工作区中。"
     },
     "filters": {
       "status": "状态",
       "responsible": "负责人",
-      "counterparty": "对方",
       "nobody": "无人",
       "search": "搜索账单",
       "count": "{{shown}} / {{total}} 笔账单",

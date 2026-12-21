@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import {
-  Activity, Building2, CalendarCheck, CalendarX2, Check, Link2, MoreHorizontal, Pencil, Plus, RotateCcw, SkipForward, Trash2, Undo2, UserRound,
+  Activity, CalendarCheck, CalendarX2, Check, Link2, MoreHorizontal, Pencil, Plus, RotateCcw, SkipForward, Trash2, Undo2, UserRound, Users,
 } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -18,9 +18,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Hint } from '@/components/ui/tooltip'
 import { useAuth } from '@/contexts/auth-context'
@@ -28,7 +26,7 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import {
-  BILL_SITUATIONS, NOBODY, billError, billsApi, counterpartiesOf, queryBills, totalsOf,
+  BILL_SITUATIONS, NOBODY, billError, billsApi, payeesOf, queryBills, totalsOf,
   type Bill, type BillFilter, type BillQuery,
 } from '@/lib/bills'
 import { localDateString } from '@/lib/date-utils'
@@ -82,14 +80,13 @@ export default function BillsPage() {
   // Every filter lives in the address, so a reload or a shared link keeps it.
   const [params, setParams] = useSearchParams()
   const month = /^\d{4}-\d{2}$/.test(params.get('month') ?? '') ? params.get('month') as string : localDateString().slice(0, 7)
-  const mine = params.get('mine') === '1'
   const direction = params.get('type')
   const query: BillQuery = {
     direction: direction === 'pay' || direction === 'receive' ? direction : 'all',
     search: params.get('q') ?? '',
     situations: params.getAll('status'),
     people: params.getAll('who'),
-    counterparties: params.getAll('party'),
+    payees: params.getAll('payee'),
   }
   const update = (change: (next: URLSearchParams) => void) => {
     const next = new URLSearchParams(params)
@@ -112,8 +109,8 @@ export default function BillsPage() {
   const [deleting, setDeleting] = useState<Bill | null>(null)
 
   const { data, isLoading } = useQuery({
-    queryKey: ['bills', month, mine],
-    queryFn: () => billsApi.list(month, mine),
+    queryKey: ['bills', month],
+    queryFn: () => billsApi.list(month),
   })
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the query is rebuilt from the address each render
   const items = useMemo(() => queryBills(data?.items ?? [], query), [data, params])
@@ -128,7 +125,7 @@ export default function BillsPage() {
     ?? data?.totals[0]?.currency ?? primary
   const totals = [totalsOf(items, data?.month ?? `${month}-01`, currency)]
   const overdueCount = items.filter((bill) => bill.overdue).length
-  const filtering = !!query.search.trim() || query.situations.length + query.people.length + query.counterparties.length > 0
+  const filtering = !!query.search.trim() || query.situations.length + query.people.length + query.payees.length > 0
 
   const sections: FilterSection[] = [
     {
@@ -151,12 +148,12 @@ export default function BillsPage() {
       onChange: setMany('who'),
     },
     {
-      key: 'party',
-      label: t('bills.filters.counterparty'),
-      Icon: Building2,
-      options: counterpartiesOf(data?.items ?? []).map((name) => ({ value: name, name })),
-      chosen: query.counterparties,
-      onChange: setMany('party'),
+      key: 'payee',
+      label: t('nav.payees'),
+      Icon: Users,
+      options: payeesOf(data?.items ?? []),
+      chosen: query.payees,
+      onChange: setMany('payee'),
     },
   ]
 
@@ -196,12 +193,6 @@ export default function BillsPage() {
             <TabsTrigger value="receive">{t('bills.filter.receive')}</TabsTrigger>
           </TabsList>
         </Tabs>
-        {people.length > 1 && (
-          <div className="flex items-center gap-2">
-            <Switch id="bills-mine" checked={mine} onCheckedChange={(on) => setOne('mine', on ? '1' : null)} />
-            <Label htmlFor="bills-mine">{t('bills.mine')}</Label>
-          </div>
-        )}
       </div>
 
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
@@ -270,7 +261,7 @@ export default function BillsPage() {
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     {[
                       t(bill.direction === 'receive' ? 'bills.kindReceive' : 'bills.kindPay'),
-                      bill.counterparty,
+                      bill.payee_name,
                       t(bill.source === 'recurring' ? 'bills.recurring' : 'bills.oneOff'),
                       responsible && t('bills.lookedAfterBy', { name: responsible }),
                     ].filter(Boolean).join(' · ')}

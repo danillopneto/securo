@@ -6021,7 +6021,6 @@
     "deleteText": "{{name}} i to, co na niego wpłacono, zostaną usunięte. Żadna transakcja nie zostanie zmieniona.",
     "empty": "Brak rachunków w tym miesiącu",
     "emptyHint": "Cykliczne pojawiają się tu w dniu terminu; dla reszty dodaj rachunek jednorazowy.",
-    "mine": "Tylko moje",
     "kindPay": "Do zapłaty",
     "kindReceive": "Do otrzymania",
     "recurring": "Cykliczny",
@@ -6109,12 +6108,12 @@
       "bill_not_an_occurrence": "Ta data nie jest terminem tego rachunku.",
       "bill_responsible_not_member": "Ta osoba nie jest członkiem tej przestrzeni.",
       "bill_named_twice": "Ten sam rachunek wybrano dwa razy.",
-      "bill_not_found": "Ten rachunek już nie istnieje."
+      "bill_not_found": "Ten rachunek już nie istnieje.",
+      "bill_payee_not_found": "Tego odbiorcy nie ma w tej przestrzeni."
     },
     "filters": {
       "status": "Status",
       "responsible": "Pilnuje",
-      "counterparty": "Druga strona",
       "nobody": "Nikt",
       "search": "Szukaj rachunków",
       "count": "{{shown}} z {{total}} rachunków",

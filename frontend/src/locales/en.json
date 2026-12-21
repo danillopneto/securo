@@ -5837,7 +5837,6 @@
     "deleteText": "{{name}} and what was paid toward it will be removed. No transaction is touched.",
     "empty": "No bills this month",
     "emptyHint": "Recurring items show up here on their due dates; add a one-off bill for anything else.",
-    "mine": "Only mine",
     "kindPay": "To pay",
     "kindReceive": "To receive",
     "recurring": "Recurring",
@@ -5925,12 +5924,12 @@
       "bill_not_an_occurrence": "That date is not one of this bill's due dates.",
       "bill_responsible_not_member": "That person is not a member of this workspace.",
       "bill_named_twice": "The same bill was chosen twice.",
-      "bill_not_found": "This bill no longer exists."
+      "bill_not_found": "This bill no longer exists.",
+      "bill_payee_not_found": "That payee is not in this workspace."
     },
     "filters": {
       "status": "Status",
       "responsible": "Looked after by",
-      "counterparty": "Counterparty",
       "nobody": "Nobody",
       "search": "Search bills",
       "count": "{{shown}} of {{total}} bills",

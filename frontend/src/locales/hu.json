@@ -178,7 +178,7 @@
     "mySubscription": "Előfizetésem",
     "collapseSidebar": "Oldalsáv összecsukása",
     "expandSidebar": "Oldalsáv kinyitása",
-    "bills": "Számlák"
+    "bills": "Fizetések"
   },
   "invoices": {
     "title": "Számlázás",
@@ -5837,7 +5837,6 @@
     "deleteText": "{{name}} és a rá fizetett összegek törlődnek. Egyetlen tranzakció sem változik.",
     "empty": "Nincs számla ebben a hónapban",
     "emptyHint": "Az ismétlődők itt jelennek meg az esedékesség napján; minden másra adj hozzá egyszeri számlát.",
-    "mine": "Csak az enyéim",
     "kindPay": "Fizetendő",
     "kindReceive": "Bejövő",
     "recurring": "Ismétlődő",
@@ -5925,12 +5924,12 @@
       "bill_not_an_occurrence": "Ez a dátum nem esedékessége ennek a számlának.",
       "bill_responsible_not_member": "Ez a személy nem tagja ennek a térnek.",
       "bill_named_twice": "Ugyanazt a számlát kétszer választottad.",
-      "bill_not_found": "Ez a számla már nem létezik."
+      "bill_not_found": "Ez a számla már nem létezik.",
+      "bill_payee_not_found": "Ez a partner nincs ebben a munkaterületben."
     },
     "filters": {
       "status": "Állapot",
       "responsible": "Felelős",
-      "counterparty": "Partner",
       "nobody": "Senki",
       "search": "Számlák keresése",
       "count": "{{shown}} / {{total}} számla",

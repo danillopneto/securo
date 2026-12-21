@@ -27,7 +27,9 @@ export interface Bill {
   recurring_id: string | null
   bill_id: string | null
   description: string
-  counterparty: string | null
+  /** The payee on the other side, and its name to show. */
+  payee_id: string | null
+  payee_name: string | null
   direction: BillDirection
   due_date: string
   amount: string
@@ -77,7 +79,7 @@ export interface BillCandidate {
 
 export interface BillInput {
   description: string
-  counterparty: string | null
+  payee_id: string | null
   direction: BillDirection
   amount: string
   currency: string
@@ -104,8 +106,8 @@ export function targetOf(bill: Bill): BillTarget {
 }
 
 export const billsApi = {
-  list: async (month: string, mine: boolean): Promise<Bills> => {
-    const { data } = await api.get('/bills', { params: { month: `${month}-01`, mine } })
+  list: async (month: string): Promise<Bills> => {
+    const { data } = await api.get('/bills', { params: { month: `${month}-01` } })
     return data
   },
   candidates: async (direction: BillDirection, around: string, q?: string): Promise<BillCandidate[]> => {
@@ -123,7 +125,7 @@ export const billsApi = {
   },
   setDetail: async (
     recurringId: string,
-    detail: { counterparty: string | null; responsible_user_id: string | null },
+    detail: { payee_id: string | null; responsible_user_id: string | null },
   ): Promise<void> => {
     await api.put(`/bills/recurring/${recurringId}`, detail)
   },
@@ -151,7 +153,7 @@ export const billsApi = {
 
 const ERROR_CODES = new Set([
   'bill_already_paid', 'bill_over_allocated', 'bill_currency_mismatch', 'bill_not_an_occurrence',
-  'bill_responsible_not_member', 'bill_named_twice', 'bill_not_found',
+  'bill_responsible_not_member', 'bill_named_twice', 'bill_not_found', 'bill_payee_not_found',
 ])
 
 /** The API names what went wrong with a code; the words are ours. */
@@ -210,10 +212,10 @@ export interface BillQuery {
   search: string
   situations: string[]
   people: string[]
-  counterparties: string[]
+  payees: string[]
 }
 
-export const NO_BILL_QUERY: BillQuery = { direction: 'all', search: '', situations: [], people: [], counterparties: [] }
+export const NO_BILL_QUERY: BillQuery = { direction: 'all', search: '', situations: [], people: [], payees: [] }
 
 /** The filters narrow each other; several values of one filter add up. */
 export function queryBills(items: Bill[], query: BillQuery): Bill[] {
@@ -221,17 +223,20 @@ export function queryBills(items: Bill[], query: BillQuery): Bill[] {
   return filterBills(items, query.direction).filter((bill) => {
     if (query.situations.length && !query.situations.includes(situationOf(bill))) return false
     if (query.people.length && !query.people.includes(bill.responsible_user_id ?? NOBODY)) return false
-    if (query.counterparties.length && !query.counterparties.includes(bill.counterparty ?? '')) return false
+    if (query.payees.length && !query.payees.includes(bill.payee_id ?? '')) return false
     if (!words.length) return true
-    const text = normalizeText([bill.description, bill.counterparty, bill.notes].filter(Boolean).join(' '))
+    const text = normalizeText([bill.description, bill.payee_name, bill.notes].filter(Boolean).join(' '))
     return words.every((word) => text.includes(word))
   })
 }
 
-/** The counterparties named on the listed bills, sorted, for the filter's options. */
-export function counterpartiesOf(items: Bill[]): string[] {
-  const names = new Set(items.map((bill) => bill.counterparty).filter((name): name is string => !!name))
-  return [...names].sort((a, b) => a.localeCompare(b))
+/** The payees named on the listed bills, sorted by name, for the filter's options. */
+export function payeesOf(items: Bill[]): { value: string; name: string }[] {
+  const names = new Map<string, string>()
+  for (const bill of items) {
+    if (bill.payee_id) names.set(bill.payee_id, bill.payee_name ?? '')
+  }
+  return [...names].map(([value, name]) => ({ value, name })).sort((a, b) => a.name.localeCompare(b.name))
 }
 
 /**

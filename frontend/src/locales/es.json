@@ -178,7 +178,7 @@
     "mySubscription": "Mi suscripción",
     "collapseSidebar": "Contraer barra lateral",
     "expandSidebar": "Expandir barra lateral",
-    "bills": "Cuentas"
+    "bills": "Por pagar y cobrar"
   },
   "invoices": {
     "title": "Invoices",
@@ -5863,7 +5863,6 @@
     "deleteText": "Se quitarán {{name}} y lo que se pagó en ella. Ninguna transacción se toca.",
     "empty": "No hay cuentas este mes",
     "emptyHint": "Las recurrentes aparecen aquí en su vencimiento; para lo demás, crea una cuenta suelta.",
-    "mine": "Solo las mías",
     "kindPay": "Por pagar",
     "kindReceive": "Por cobrar",
     "recurring": "Recurrente",
@@ -5951,12 +5950,12 @@
       "bill_not_an_occurrence": "Esa fecha no es un vencimiento de esta cuenta.",
       "bill_responsible_not_member": "Esa persona no es miembro de este espacio.",
       "bill_named_twice": "La misma cuenta se eligió dos veces.",
-      "bill_not_found": "Esta cuenta ya no existe."
+      "bill_not_found": "Esta cuenta ya no existe.",
+      "bill_payee_not_found": "Ese beneficiario no está en este espacio."
     },
     "filters": {
       "status": "Estado",
       "responsible": "Responsable",
-      "counterparty": "Contraparte",
       "nobody": "Nadie",
       "search": "Buscar cuentas",
       "count": "{{shown}} de {{total}} cuentas",

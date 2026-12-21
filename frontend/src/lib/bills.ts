@@ -4,6 +4,7 @@
 import type { TFunction } from 'i18next'
 import api from '@/lib/api'
 import { extractApiError } from '@/lib/api-errors'
+import { normalizeText } from '@/lib/utils'
 
 export type BillDirection = 'pay' | 'receive'
 export type BillStatus = 'open' | 'partial' | 'paid' | 'skipped'
@@ -190,4 +191,74 @@ export function shareOut(free: number, bills: Bill[]): Record<string, number> {
     left -= share
   }
   return shares
+}
+
+/** What a row's badge says: late wins over the status it would have. */
+export type BillSituation = 'open' | 'overdue' | 'partial' | 'paid' | 'skipped'
+export const BILL_SITUATIONS: BillSituation[] = ['overdue', 'open', 'partial', 'paid', 'skipped']
+
+export function situationOf(bill: Bill): BillSituation {
+  return bill.overdue ? 'overdue' : bill.status
+}
+
+/** The person filter's choice for a bill nobody looks after. */
+export const NOBODY = '__nobody__'
+
+/** The page's filters; each list empty means any. */
+export interface BillQuery {
+  direction: BillFilter
+  search: string
+  situations: string[]
+  people: string[]
+  counterparties: string[]
+}
+
+export const NO_BILL_QUERY: BillQuery = { direction: 'all', search: '', situations: [], people: [], counterparties: [] }
+
+/** The filters narrow each other; several values of one filter add up. */
+export function queryBills(items: Bill[], query: BillQuery): Bill[] {
+  const words = normalizeText(query.search.trim()).split(/\s+/).filter(Boolean)
+  return filterBills(items, query.direction).filter((bill) => {
+    if (query.situations.length && !query.situations.includes(situationOf(bill))) return false
+    if (query.people.length && !query.people.includes(bill.responsible_user_id ?? NOBODY)) return false
+    if (query.counterparties.length && !query.counterparties.includes(bill.counterparty ?? '')) return false
+    if (!words.length) return true
+    const text = normalizeText([bill.description, bill.counterparty, bill.notes].filter(Boolean).join(' '))
+    return words.every((word) => text.includes(word))
+  })
+}
+
+/** The counterparties named on the listed bills, sorted, for the filter's options. */
+export function counterpartiesOf(items: Bill[]): string[] {
+  const names = new Set(items.map((bill) => bill.counterparty).filter((name): name is string => !!name))
+  return [...names].sort((a, b) => a.localeCompare(b))
+}
+
+/**
+ * The month's totals for one currency over the bills shown, so the cards
+ * follow the filters. As on the server: only bills due in the month itself,
+ * skipped ones left out, a paid bill counted whole.
+ */
+export function totalsOf(items: Bill[], monthStart: string, currency: string): BillTotals {
+  const cents = { to_pay: 0, paid: 0, to_receive: 0, received: 0 }
+  for (const bill of items) {
+    if (bill.currency !== currency || bill.due_date < monthStart || bill.status === 'skipped') continue
+    const amount = Math.round(Number(bill.amount) * 100)
+    const settled = bill.status === 'paid' ? amount : Math.round(Number(bill.paid_amount) * 100)
+    if (bill.direction === 'pay') {
+      cents.to_pay += amount
+      cents.paid += settled
+    } else {
+      cents.to_receive += amount
+      cents.received += settled
+    }
+  }
+  const money = (value: number) => (value / 100).toFixed(2)
+  return {
+    currency,
+    to_pay: money(cents.to_pay),
+    paid: money(cents.paid),
+    to_receive: money(cents.to_receive),
+    received: money(cents.received),
+  }
 }

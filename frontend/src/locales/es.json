@@ -5952,6 +5952,15 @@
       "bill_responsible_not_member": "Esa persona no es miembro de este espacio.",
       "bill_named_twice": "La misma cuenta se eligió dos veces.",
       "bill_not_found": "Esta cuenta ya no existe."
+    },
+    "filters": {
+      "status": "Estado",
+      "responsible": "Responsable",
+      "counterparty": "Contraparte",
+      "nobody": "Nadie",
+      "search": "Buscar cuentas",
+      "count": "{{shown}} de {{total}} cuentas",
+      "noMatch": "Ninguna cuenta con estos filtros."
     }
   }
 }

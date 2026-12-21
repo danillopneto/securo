@@ -5927,6 +5927,15 @@
       "bill_responsible_not_member": "Diese Person ist kein Mitglied dieses Bereichs.",
       "bill_named_twice": "Dieselbe Rechnung wurde zweimal gewählt.",
       "bill_not_found": "Diese Rechnung gibt es nicht mehr."
+    },
+    "filters": {
+      "status": "Status",
+      "responsible": "Betreut von",
+      "counterparty": "Gegenpartei",
+      "nobody": "Niemand",
+      "search": "Rechnungen suchen",
+      "count": "{{shown}} von {{total}} Rechnungen",
+      "noMatch": "Keine Rechnung passt zu diesen Filtern."
     }
   }
 }

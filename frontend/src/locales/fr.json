@@ -5952,6 +5952,15 @@
       "bill_responsible_not_member": "Cette personne n'est pas membre de cet espace.",
       "bill_named_twice": "La même facture a été choisie deux fois.",
       "bill_not_found": "Cette facture n'existe plus."
+    },
+    "filters": {
+      "status": "Statut",
+      "responsible": "Suivie par",
+      "counterparty": "Contrepartie",
+      "nobody": "Personne",
+      "search": "Rechercher des factures",
+      "count": "{{shown}} sur {{total}} factures",
+      "noMatch": "Aucune facture ne correspond à ces filtres."
     }
   }
 }

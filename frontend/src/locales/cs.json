@@ -6160,6 +6160,15 @@
       "bill_responsible_not_member": "Tato osoba není členem tohoto prostoru.",
       "bill_named_twice": "Stejná platba byla vybrána dvakrát.",
       "bill_not_found": "Tato platba už neexistuje."
+    },
+    "filters": {
+      "status": "Stav",
+      "responsible": "Stará se",
+      "counterparty": "Protistrana",
+      "nobody": "Nikdo",
+      "search": "Hledat platby",
+      "count": "{{shown}} z {{total}} plateb",
+      "noMatch": "Těmto filtrům neodpovídá žádná platba."
     }
   }
 }

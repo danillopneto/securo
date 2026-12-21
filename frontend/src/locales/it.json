@@ -177,7 +177,8 @@
     "documentation": "Documentazione",
     "mySubscription": "Il mio abbonamento",
     "collapseSidebar": "Riduci barra laterale",
-    "expandSidebar": "Espandi barra laterale"
+    "expandSidebar": "Espandi barra laterale",
+    "bills": "Conti"
   },
   "invoices": {
     "title": "Invoices",
@@ -5503,6 +5504,10 @@
       "category_suggestions": {
         "label": "Categorie suggerite dall'agente",
         "hint": "L'agente ha suggerito categorie per transazioni che nessuna regola ha coperto."
+      },
+      "bill_due": {
+        "label": "Conti in scadenza",
+        "hint": "Oggi scade un conto da pagare o da incassare."
       }
     },
     "group": {
@@ -5523,6 +5528,11 @@
     },
     "routine": {
       "detail": "Routine: {{name}}"
+    },
+    "bill": {
+      "pay": "Scade oggi: {{name}}",
+      "receive": "Da incassare oggi: {{name}}",
+      "detail": "{{amount}}. Segnalo pagato quando è saldato."
     }
   },
   "accessLog": {
@@ -5842,5 +5852,106 @@
     "partialTotal": "Un titolo senza costo, prezzo o cambio manca da alcuni totali.",
     "empty": "Ancora nessuna azione, ETF o fondo quotato con ticker. Aggiungili in Beni e appariranno qui.",
     "loadError": "Impossibile caricare la Borsa."
+  },
+  "bills": {
+    "title": "Conti da pagare e da incassare",
+    "add": "Nuovo conto",
+    "edit": "Modifica conto",
+    "delete": "Elimina",
+    "deleted": "Conto eliminato",
+    "deleteTitle": "Eliminare questo conto?",
+    "deleteText": "{{name}} e quanto pagato verranno rimossi. Nessuna transazione viene toccata.",
+    "empty": "Nessun conto questo mese",
+    "emptyHint": "I ricorrenti compaiono qui alla scadenza; per il resto aggiungi un conto singolo.",
+    "mine": "Solo i miei",
+    "kindPay": "Da pagare",
+    "kindReceive": "Da incassare",
+    "recurring": "Ricorrente",
+    "oneOff": "Singolo",
+    "lookedAfterBy": "Seguito da {{name}}",
+    "paidOn": "{{amount}} il {{date}}",
+    "automatic": "riconosciuto dalla ricorrenza",
+    "undoPayment": "Annulla questo pagamento",
+    "undone": "Pagamento annullato",
+    "left": "mancano {{amount}}",
+    "actions": "Azioni del conto",
+    "actionsFor": "Azioni per {{name}}",
+    "markPaid": "Segna come pagato",
+    "skip": "Salta questa volta",
+    "unskip": "Torna ad addebitare",
+    "skipped": "Conto saltato",
+    "unskipped": "Conto di nuovo in elenco",
+    "overdueNote": "I conti scaduti degli ultimi due mesi compaiono per primi.",
+    "filter": {
+      "all": "Tutti",
+      "pay": "Da pagare",
+      "receive": "Da incassare"
+    },
+    "status": {
+      "open": "Aperto",
+      "partial": "Pagato in parte",
+      "paid": "Pagato",
+      "skipped": "Saltato",
+      "overdue": "Scaduto"
+    },
+    "summary": {
+      "toPay": "Ancora da pagare",
+      "toReceive": "Ancora da incassare",
+      "overdue": "Scaduti",
+      "overdueHint": "Conti scaduti e non ancora pagati.",
+      "paidOf": "{{done}} pagati su {{total}}",
+      "receivedOf": "{{done}} incassati su {{total}}"
+    },
+    "form": {
+      "hint": "Qualcosa da pagare o incassare una volta. Segnarlo pagato non crea transazioni.",
+      "description": "Descrizione",
+      "direction": "Tipo",
+      "toWhom": "A chi",
+      "fromWhom": "Da chi",
+      "amount": "Importo",
+      "currency": "Valuta",
+      "dueDate": "Scadenza",
+      "responsible": "Seguito da",
+      "none": "Nessuno",
+      "notes": "Note",
+      "saved": "Conto salvato"
+    },
+    "detail": {
+      "title": "Chi e controparte",
+      "hint": "Chi segue questo conto ricorrente e chi c'è dall'altra parte."
+    },
+    "pay": {
+      "title": "Segna come pagato",
+      "hint": "Cambia solo lo stato del conto: nessuna transazione viene creata e nessun saldo si muove.",
+      "amount": "Importo pagato",
+      "date": "Data del pagamento",
+      "owed": "Mancano {{amount}}.",
+      "submit": "Segna pagato",
+      "saved": "Pagamento registrato"
+    },
+    "link": {
+      "title": "Collega una transazione",
+      "hint": "Scegli la transazione che ha pagato questo conto. Può pagarne altri, ognuno con la sua parte.",
+      "search": "Cerca transazione",
+      "transactions": "Transazioni",
+      "none": "Nessuna transazione vicino a questa scadenza.",
+      "free": "{{amount}} liberi",
+      "bills": "Conti che paga",
+      "owed": "mancano {{amount}}",
+      "share": "Quota di {{name}}",
+      "total": "{{used}} di {{free}} usati",
+      "over": "{{used}} supera i {{free}} liberi in questa transazione",
+      "submit": "Collega",
+      "saved": "Transazione collegata"
+    },
+    "errors": {
+      "bill_already_paid": "Questo conto è già pagato.",
+      "bill_over_allocated": "Supera quanto resta da ripartire della transazione.",
+      "bill_currency_mismatch": "La transazione e il conto hanno valute diverse.",
+      "bill_not_an_occurrence": "Questa data non è una scadenza di questo conto.",
+      "bill_responsible_not_member": "Questa persona non è membro di questo spazio.",
+      "bill_named_twice": "Lo stesso conto è stato scelto due volte.",
+      "bill_not_found": "Questo conto non esiste più."
+    }
   }
 }

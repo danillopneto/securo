@@ -177,7 +177,8 @@
     "documentation": "Documentatie",
     "mySubscription": "Mijn abonnement",
     "collapseSidebar": "Zijbalk inklappen",
-    "expandSidebar": "Zijbalk uitklappen"
+    "expandSidebar": "Zijbalk uitklappen",
+    "bills": "Rekeningen"
   },
   "invoices": {
     "title": "Invoices",
@@ -5488,6 +5489,10 @@
       "category_suggestions": {
         "label": "Categorieën voorgesteld door de agent",
         "hint": "De agent stelde categorieën voor bij transacties die geen regel ving."
+      },
+      "bill_due": {
+        "label": "Vervallende rekeningen",
+        "hint": "Een rekening te betalen of te ontvangen vervalt vandaag."
       }
     },
     "group": {
@@ -5506,6 +5511,11 @@
     },
     "routine": {
       "detail": "Routine: {{name}}"
+    },
+    "bill": {
+      "pay": "Vandaag te betalen: {{name}}",
+      "receive": "Vandaag te ontvangen: {{name}}",
+      "detail": "{{amount}}. Markeer als betaald zodra het geregeld is."
     }
   },
   "accessLog": {
@@ -5818,5 +5828,106 @@
     "partialTotal": "Een positie zonder kosten, prijs of wisselkoers ontbreekt in sommige totalen.",
     "empty": "Nog geen aandelen, ETF's of beursfondsen met een ticker. Voeg ze toe bij Activa en ze verschijnen hier.",
     "loadError": "De beurs kon niet worden geladen."
+  },
+  "bills": {
+    "title": "Rekeningen te betalen en te ontvangen",
+    "add": "Nieuwe rekening",
+    "edit": "Rekening bewerken",
+    "delete": "Verwijderen",
+    "deleted": "Rekening verwijderd",
+    "deleteTitle": "Deze rekening verwijderen?",
+    "deleteText": "{{name}} en wat erop betaald is worden verwijderd. Geen transactie wordt aangeraakt.",
+    "empty": "Geen rekeningen deze maand",
+    "emptyHint": "Terugkerende verschijnen hier op hun vervaldag; voeg voor de rest een losse rekening toe.",
+    "mine": "Alleen de mijne",
+    "kindPay": "Te betalen",
+    "kindReceive": "Te ontvangen",
+    "recurring": "Terugkerend",
+    "oneOff": "Los",
+    "lookedAfterBy": "Beheerd door {{name}}",
+    "paidOn": "{{amount}} op {{date}}",
+    "automatic": "herkend door de herhaling",
+    "undoPayment": "Deze betaling ongedaan maken",
+    "undone": "Betaling ongedaan gemaakt",
+    "left": "nog {{amount}}",
+    "actions": "Acties van de rekening",
+    "actionsFor": "Acties voor {{name}}",
+    "markPaid": "Als betaald markeren",
+    "skip": "Deze keer overslaan",
+    "unskip": "Weer in rekening brengen",
+    "skipped": "Rekening overgeslagen",
+    "unskipped": "Rekening weer in de lijst",
+    "overdueNote": "Achterstallige rekeningen van de laatste twee maanden staan bovenaan.",
+    "filter": {
+      "all": "Alle",
+      "pay": "Te betalen",
+      "receive": "Te ontvangen"
+    },
+    "status": {
+      "open": "Open",
+      "partial": "Deels betaald",
+      "paid": "Betaald",
+      "skipped": "Overgeslagen",
+      "overdue": "Achterstallig"
+    },
+    "summary": {
+      "toPay": "Nog te betalen",
+      "toReceive": "Nog te ontvangen",
+      "overdue": "Achterstallig",
+      "overdueHint": "Vervallen rekeningen die nog niet betaald zijn.",
+      "paidOf": "{{done}} betaald van {{total}}",
+      "receivedOf": "{{done}} ontvangen van {{total}}"
+    },
+    "form": {
+      "hint": "Iets om één keer te betalen of te ontvangen. Als betaald markeren maakt geen transactie aan.",
+      "description": "Omschrijving",
+      "direction": "Soort",
+      "toWhom": "Aan wie",
+      "fromWhom": "Van wie",
+      "amount": "Bedrag",
+      "currency": "Valuta",
+      "dueDate": "Vervaldag",
+      "responsible": "Beheerd door",
+      "none": "Niemand",
+      "notes": "Notities",
+      "saved": "Rekening opgeslagen"
+    },
+    "detail": {
+      "title": "Wie en tegenpartij",
+      "hint": "Wie deze terugkerende rekening beheert, en wie aan de andere kant staat."
+    },
+    "pay": {
+      "title": "Als betaald markeren",
+      "hint": "Alleen de status verandert: er wordt geen transactie aangemaakt en geen saldo beweegt.",
+      "amount": "Betaald bedrag",
+      "date": "Betaaldatum",
+      "owed": "Nog {{amount}} open.",
+      "submit": "Betaald markeren",
+      "saved": "Betaling vastgelegd"
+    },
+    "link": {
+      "title": "Transactie koppelen",
+      "hint": "Kies de transactie die deze rekening betaalde. Ze kan ook andere betalen, elk met een eigen deel.",
+      "search": "Transacties zoeken",
+      "transactions": "Transacties",
+      "none": "Geen transacties rond deze vervaldag.",
+      "free": "{{amount}} vrij",
+      "bills": "Rekeningen die ze betaalt",
+      "owed": "nog {{amount}}",
+      "share": "Deel voor {{name}}",
+      "total": "{{used}} van {{free}} gebruikt",
+      "over": "{{used}} is meer dan de {{free}} die vrij is in deze transactie",
+      "submit": "Koppelen",
+      "saved": "Transactie gekoppeld"
+    },
+    "errors": {
+      "bill_already_paid": "Deze rekening is al betaald.",
+      "bill_over_allocated": "Dat is meer dan de transactie nog te verdelen heeft.",
+      "bill_currency_mismatch": "De transactie en de rekening hebben verschillende valuta.",
+      "bill_not_an_occurrence": "Die datum is geen vervaldag van deze rekening.",
+      "bill_responsible_not_member": "Die persoon is geen lid van deze ruimte.",
+      "bill_named_twice": "Dezelfde rekening is twee keer gekozen.",
+      "bill_not_found": "Deze rekening bestaat niet meer."
+    }
   }
 }

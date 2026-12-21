@@ -177,7 +177,8 @@
     "documentation": "Dokumentácia",
     "mySubscription": "Moje predplatné",
     "collapseSidebar": "Zbaliť bočný panel",
-    "expandSidebar": "Rozbaliť bočný panel"
+    "expandSidebar": "Rozbaliť bočný panel",
+    "bills": "Platby"
   },
   "invoices": {
     "title": "Faktúry",
@@ -5686,6 +5687,10 @@
       "category_suggestions": {
         "label": "Kategórie navrhnuté agentom",
         "hint": "Agent navrhol kategórie pre transakcie, ktoré nezachytilo žiadne pravidlo."
+      },
+      "bill_due": {
+        "label": "Splatné platby",
+        "hint": "Dnes je splatná platba na úhradu alebo na prijatie."
       }
     },
     "group": {
@@ -5708,6 +5713,11 @@
     },
     "routine": {
       "detail": "Rutina: {{name}}"
+    },
+    "bill": {
+      "pay": "Splatné dnes: {{name}}",
+      "receive": "Na prijatie dnes: {{name}}",
+      "detail": "{{amount}}. Po vyrovnaní ju označte ako zaplatenú."
     }
   },
   "accessLog": {
@@ -6034,5 +6044,106 @@
     "partialTotal": "Položka bez nákladov, ceny alebo výmenného kurzu v niektorých súčtoch chýba.",
     "empty": "Zatiaľ žiadne akcie, ETF ani burzové fondy s tickerom. Pridajte ich v Aktívach a zobrazia sa tu.",
     "loadError": "Burzu sa nepodarilo načítať."
+  },
+  "bills": {
+    "title": "Platby na úhradu a na prijatie",
+    "add": "Nová platba",
+    "edit": "Upraviť platbu",
+    "delete": "Odstrániť",
+    "deleted": "Platba odstránená",
+    "deleteTitle": "Odstrániť túto platbu?",
+    "deleteText": "{{name}} a čo na ňu bolo zaplatené, budú odstránené. Žiadna transakcia sa nezmení.",
+    "empty": "Tento mesiac žiadne platby",
+    "emptyHint": "Opakované sa tu zobrazia v deň splatnosti; pre ostatné pridajte jednorazovú platbu.",
+    "mine": "Len moje",
+    "kindPay": "Na úhradu",
+    "kindReceive": "Na prijatie",
+    "recurring": "Opakovaná",
+    "oneOff": "Jednorazová",
+    "lookedAfterBy": "Stará sa: {{name}}",
+    "paidOn": "{{amount}} dňa {{date}}",
+    "automatic": "rozpoznané opakovaním",
+    "undoPayment": "Vrátiť túto úhradu",
+    "undone": "Úhrada vrátená",
+    "left": "zostáva {{amount}}",
+    "actions": "Akcie platby",
+    "actionsFor": "Akcie pre {{name}}",
+    "markPaid": "Označiť ako zaplatenú",
+    "skip": "Tentoraz preskočiť",
+    "unskip": "Znova účtovať",
+    "skipped": "Platba preskočená",
+    "unskipped": "Platba je späť v zozname",
+    "overdueNote": "Platby po splatnosti z posledných dvoch mesiacov sú hore.",
+    "filter": {
+      "all": "Všetky",
+      "pay": "Na úhradu",
+      "receive": "Na prijatie"
+    },
+    "status": {
+      "open": "Otvorená",
+      "partial": "Čiastočne zaplatená",
+      "paid": "Zaplatená",
+      "skipped": "Preskočená",
+      "overdue": "Po splatnosti"
+    },
+    "summary": {
+      "toPay": "Zostáva uhradiť",
+      "toReceive": "Zostáva prijať",
+      "overdue": "Po splatnosti",
+      "overdueHint": "Platby po splatnosti, ktoré ešte nie sú zaplatené.",
+      "paidOf": "{{done}} zaplatené z {{total}}",
+      "receivedOf": "{{done}} prijaté z {{total}}"
+    },
+    "form": {
+      "hint": "Niečo na úhradu alebo prijatie raz. Označenie ako zaplatené nevytvorí transakciu.",
+      "description": "Popis",
+      "direction": "Druh",
+      "toWhom": "Komu",
+      "fromWhom": "Od koho",
+      "amount": "Suma",
+      "currency": "Mena",
+      "dueDate": "Splatnosť",
+      "responsible": "Stará sa",
+      "none": "Nikto",
+      "notes": "Poznámky",
+      "saved": "Platba uložená"
+    },
+    "detail": {
+      "title": "Kto a protistrana",
+      "hint": "Kto sa stará o túto opakovanú platbu a kto je na druhej strane."
+    },
+    "pay": {
+      "title": "Označiť ako zaplatenú",
+      "hint": "Mení sa len stav: nevznikne žiadna transakcia a žiadny zostatok sa nepohne.",
+      "amount": "Zaplatená suma",
+      "date": "Dátum úhrady",
+      "owed": "Zostáva {{amount}}.",
+      "submit": "Označiť zaplatenú",
+      "saved": "Úhrada zaznamenaná"
+    },
+    "link": {
+      "title": "Prepojiť transakciu",
+      "hint": "Vyberte transakciu, ktorá túto platbu uhradila. Môže uhradiť aj iné, každú svojím dielom.",
+      "search": "Hľadať transakciu",
+      "transactions": "Transakcie",
+      "none": "Okolo tejto splatnosti nie sú žiadne transakcie.",
+      "free": "{{amount}} voľných",
+      "bills": "Platby, ktoré hradí",
+      "owed": "zostáva {{amount}}",
+      "share": "Diel pre {{name}}",
+      "total": "{{used}} z {{free}} použité",
+      "over": "{{used}} je viac ako {{free}} voľných v tejto transakcii",
+      "submit": "Prepojiť",
+      "saved": "Transakcia prepojená"
+    },
+    "errors": {
+      "bill_already_paid": "Táto platba je už zaplatená.",
+      "bill_over_allocated": "To je viac, než transakcii zostáva na rozdelenie.",
+      "bill_currency_mismatch": "Transakcia a platba sú v rôznych menách.",
+      "bill_not_an_occurrence": "Tento dátum nie je splatnosťou tejto platby.",
+      "bill_responsible_not_member": "Táto osoba nie je členom tohto priestoru.",
+      "bill_named_twice": "Rovnaká platba bola vybraná dvakrát.",
+      "bill_not_found": "Táto platba už neexistuje."
+    }
   }
 }

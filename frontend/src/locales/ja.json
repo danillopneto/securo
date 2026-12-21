@@ -177,7 +177,8 @@
     "documentation": "ドキュメント",
     "mySubscription": "サブスクリプション",
     "collapseSidebar": "サイドバーを折りたたむ",
-    "expandSidebar": "サイドバーを展開する"
+    "expandSidebar": "サイドバーを展開する",
+    "bills": "支払い予定"
   },
   "invoices": {
     "title": "請求書",
@@ -5486,6 +5487,10 @@
       "category_suggestions": {
         "label": "エージェントが提案したカテゴリ",
         "hint": "どのルールにも一致しなかった取引に、エージェントがカテゴリを提案しました。"
+      },
+      "bill_due": {
+        "label": "期日の予定",
+        "hint": "支払いまたは受け取りの予定が今日期日です。"
       }
     },
     "group": {
@@ -5504,6 +5509,11 @@
     },
     "routine": {
       "detail": "ルーティン: {{name}}"
+    },
+    "bill": {
+      "pay": "今日が期日：{{name}}",
+      "receive": "今日受け取り：{{name}}",
+      "detail": "{{amount}}。精算したら支払い済みにしてください。"
     }
   },
   "accessLog": {
@@ -5816,5 +5826,106 @@
     "partialTotal": "取得費用、価格、為替レートのない銘柄は一部の合計に含まれていません。",
     "empty": "ティッカーのある株式、ETF、上場投資信託はまだありません。資産で追加すると、ここに表示されます。",
     "loadError": "株式市場を読み込めませんでした。"
+  },
+  "bills": {
+    "title": "支払い・受け取り予定",
+    "add": "新しい予定",
+    "edit": "予定を編集",
+    "delete": "削除",
+    "deleted": "予定を削除しました",
+    "deleteTitle": "この予定を削除しますか？",
+    "deleteText": "{{name}} とその支払い記録が削除されます。取引は変更されません。",
+    "empty": "今月の予定はありません",
+    "emptyHint": "定期の項目は期日にここに表示されます。それ以外は単発の予定を追加してください。",
+    "mine": "自分の担当のみ",
+    "kindPay": "支払い",
+    "kindReceive": "受け取り",
+    "recurring": "定期",
+    "oneOff": "単発",
+    "lookedAfterBy": "担当：{{name}}",
+    "paidOn": "{{date}} に {{amount}}",
+    "automatic": "定期の照合で認識",
+    "undoPayment": "この支払いを取り消す",
+    "undone": "支払いを取り消しました",
+    "left": "残り {{amount}}",
+    "actions": "予定の操作",
+    "actionsFor": "{{name}} の操作",
+    "markPaid": "支払い済みにする",
+    "skip": "今回はスキップ",
+    "unskip": "再び請求する",
+    "skipped": "スキップしました",
+    "unskipped": "リストに戻しました",
+    "overdueNote": "過去2か月の期限切れの予定が先頭に表示されます。",
+    "filter": {
+      "all": "すべて",
+      "pay": "支払い",
+      "receive": "受け取り"
+    },
+    "status": {
+      "open": "未払い",
+      "partial": "一部支払い済み",
+      "paid": "支払い済み",
+      "skipped": "スキップ",
+      "overdue": "期限切れ"
+    },
+    "summary": {
+      "toPay": "未払い残高",
+      "toReceive": "未受領残高",
+      "overdue": "期限切れ",
+      "overdueHint": "期日を過ぎてまだ支払われていない予定。",
+      "paidOf": "{{total}} のうち {{done}} 支払い済み",
+      "receivedOf": "{{total}} のうち {{done}} 受領済み"
+    },
+    "form": {
+      "hint": "一度だけ支払う、または受け取るもの。支払い済みにしても取引は作成されません。",
+      "description": "説明",
+      "direction": "種類",
+      "toWhom": "支払先",
+      "fromWhom": "受取元",
+      "amount": "金額",
+      "currency": "通貨",
+      "dueDate": "期日",
+      "responsible": "担当",
+      "none": "なし",
+      "notes": "メモ",
+      "saved": "保存しました"
+    },
+    "detail": {
+      "title": "担当と相手",
+      "hint": "この定期の予定の担当者と相手方。"
+    },
+    "pay": {
+      "title": "支払い済みにする",
+      "hint": "状態だけが変わります。取引は作成されず、残高も動きません。",
+      "amount": "支払額",
+      "date": "支払日",
+      "owed": "残り {{amount}}。",
+      "submit": "支払い済みにする",
+      "saved": "支払いを記録しました"
+    },
+    "link": {
+      "title": "取引を紐づける",
+      "hint": "この予定を支払った取引を選んでください。ほかの予定も、それぞれの分で支払えます。",
+      "search": "取引を検索",
+      "transactions": "取引",
+      "none": "この期日の前後に取引はありません。",
+      "free": "{{amount}} 未割当",
+      "bills": "支払う予定",
+      "owed": "残り {{amount}}",
+      "share": "{{name}} の割当",
+      "total": "{{free}} のうち {{used}} 使用",
+      "over": "{{used}} はこの取引の未割当 {{free}} を超えています",
+      "submit": "紐づける",
+      "saved": "取引を紐づけました"
+    },
+    "errors": {
+      "bill_already_paid": "この予定はすでに支払い済みです。",
+      "bill_over_allocated": "取引に残っている割当可能額を超えています。",
+      "bill_currency_mismatch": "取引と予定の通貨が異なります。",
+      "bill_not_an_occurrence": "その日付はこの予定の期日ではありません。",
+      "bill_responsible_not_member": "その人はこのワークスペースのメンバーではありません。",
+      "bill_named_twice": "同じ予定が2回選ばれました。",
+      "bill_not_found": "この予定はもう存在しません。"
+    }
   }
 }

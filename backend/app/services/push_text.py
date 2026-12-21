@@ -36,6 +36,9 @@ _TEXTS: dict[str, dict[str, str]] = {
         "categorySuggestion.detail": "The agent suggested categories for transactions no rule matched.",
         "invoice.title": "{name}: invoice overdue",
         "invoice.detail": "{amount}, due on {date}.",
+        "bill.pay": "Due today: {name}",
+        "bill.receive": "To receive today: {name}",
+        "bill.detail": "{amount}. Mark it paid once it is settled.",
         "group.added": "{actor} added {name}",
         "group.changed": "{actor} changed {name}",
         "group.batch": "{actor} added shared expenses: {number}",
@@ -73,6 +76,9 @@ _TEXTS: dict[str, dict[str, str]] = {
         "categorySuggestion.detail": "O agente sugeriu categorias para transações que nenhuma regra pegou.",
         "invoice.title": "{name}: cobrança vencida",
         "invoice.detail": "{amount}, venceu em {date}.",
+        "bill.pay": "Vence hoje: {name}",
+        "bill.receive": "A receber hoje: {name}",
+        "bill.detail": "{amount}. Marque como paga quando acertar.",
         "group.added": "{actor} adicionou {name}",
         "group.changed": "{actor} alterou {name}",
         "group.batch": "{actor} adicionou despesas compartilhadas: {number}",
@@ -192,6 +198,12 @@ def render(kind: str, data: dict[str, Any], locale: Optional[str], app_name: str
                     date=_date(d["date"], lang),
                 ),
                 f"/invoices/{d['invoice_id']}",
+            )
+        if kind == "bill_due":
+            return PushText(
+                t("bill.receive" if d["direction"] == "receive" else "bill.pay", name=d["name"]),
+                t("bill.detail", amount=_money(d["amount"], d.get("currency"), lang)),
+                "/bills",
             )
         if kind == "group_expense":
             url = f"/groups/{d['group_id']}"

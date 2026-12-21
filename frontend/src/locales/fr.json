@@ -177,7 +177,8 @@
     "documentation": "Documentation",
     "mySubscription": "Mon abonnement",
     "collapseSidebar": "Réduire la barre latérale",
-    "expandSidebar": "Développer la barre latérale"
+    "expandSidebar": "Développer la barre latérale",
+    "bills": "Factures"
   },
   "invoices": {
     "title": "Invoices",
@@ -5503,6 +5504,10 @@
       "category_suggestions": {
         "label": "Catégories suggérées par l'agent",
         "hint": "L'agent a suggéré des catégories pour des transactions qu'aucune règle n'a couvertes."
+      },
+      "bill_due": {
+        "label": "Factures à échéance",
+        "hint": "Une facture à payer ou à recevoir arrive à échéance aujourd'hui."
       }
     },
     "group": {
@@ -5523,6 +5528,11 @@
     },
     "routine": {
       "detail": "Routine : {{name}}"
+    },
+    "bill": {
+      "pay": "À payer aujourd'hui : {{name}}",
+      "receive": "À recevoir aujourd'hui : {{name}}",
+      "detail": "{{amount}}. Marquez-la payée une fois réglée."
     }
   },
   "accessLog": {
@@ -5842,5 +5852,106 @@
     "partialTotal": "Un titre sans coût, prix ou taux de change manque dans certains totaux.",
     "empty": "Aucune action, ETF ou fonds coté avec un symbole pour l’instant. Ajoutez-les dans Actifs et ils apparaîtront ici.",
     "loadError": "Impossible de charger la Bourse."
+  },
+  "bills": {
+    "title": "Factures à payer et à recevoir",
+    "add": "Nouvelle facture",
+    "edit": "Modifier la facture",
+    "delete": "Supprimer",
+    "deleted": "Facture supprimée",
+    "deleteTitle": "Supprimer cette facture ?",
+    "deleteText": "{{name}} et ce qui a été payé dessus seront supprimés. Aucune transaction n'est touchée.",
+    "empty": "Aucune facture ce mois-ci",
+    "emptyHint": "Les récurrences apparaissent ici à leur échéance ; pour le reste, ajoutez une facture ponctuelle.",
+    "mine": "Seulement les miennes",
+    "kindPay": "À payer",
+    "kindReceive": "À recevoir",
+    "recurring": "Récurrente",
+    "oneOff": "Ponctuelle",
+    "lookedAfterBy": "Suivie par {{name}}",
+    "paidOn": "{{amount}} le {{date}}",
+    "automatic": "reconnue par la récurrence",
+    "undoPayment": "Annuler ce paiement",
+    "undone": "Paiement annulé",
+    "left": "reste {{amount}}",
+    "actions": "Actions de la facture",
+    "actionsFor": "Actions pour {{name}}",
+    "markPaid": "Marquer comme payée",
+    "skip": "Sauter cette fois",
+    "unskip": "Facturer à nouveau",
+    "skipped": "Facture sautée",
+    "unskipped": "Facture remise dans la liste",
+    "overdueNote": "Les factures en retard des deux derniers mois apparaissent en premier.",
+    "filter": {
+      "all": "Toutes",
+      "pay": "À payer",
+      "receive": "À recevoir"
+    },
+    "status": {
+      "open": "En attente",
+      "partial": "Payée en partie",
+      "paid": "Payée",
+      "skipped": "Sautée",
+      "overdue": "En retard"
+    },
+    "summary": {
+      "toPay": "Reste à payer",
+      "toReceive": "Reste à recevoir",
+      "overdue": "En retard",
+      "overdueHint": "Factures échues et pas encore payées.",
+      "paidOf": "{{done}} payés sur {{total}}",
+      "receivedOf": "{{done}} reçus sur {{total}}"
+    },
+    "form": {
+      "hint": "Quelque chose à payer ou à recevoir une fois. La marquer payée ne crée aucune transaction.",
+      "description": "Description",
+      "direction": "Type",
+      "toWhom": "À qui",
+      "fromWhom": "De qui",
+      "amount": "Montant",
+      "currency": "Devise",
+      "dueDate": "Échéance",
+      "responsible": "Suivie par",
+      "none": "Aucun",
+      "notes": "Notes",
+      "saved": "Facture enregistrée"
+    },
+    "detail": {
+      "title": "Responsable et contrepartie",
+      "hint": "Qui suit cette facture récurrente, et qui est de l'autre côté."
+    },
+    "pay": {
+      "title": "Marquer comme payée",
+      "hint": "Seul le statut change : aucune transaction n'est créée et aucun solde ne bouge.",
+      "amount": "Montant payé",
+      "date": "Date du paiement",
+      "owed": "Reste {{amount}}.",
+      "submit": "Marquer payée",
+      "saved": "Paiement enregistré"
+    },
+    "link": {
+      "title": "Lier une transaction",
+      "hint": "Choisissez la transaction qui a payé cette facture. Elle peut en payer d'autres, chacune pour sa part.",
+      "search": "Rechercher une transaction",
+      "transactions": "Transactions",
+      "none": "Aucune transaction autour de cette échéance.",
+      "free": "{{amount}} libres",
+      "bills": "Factures qu'elle paie",
+      "owed": "reste {{amount}}",
+      "share": "Part de {{name}}",
+      "total": "{{used}} sur {{free}} utilisés",
+      "over": "{{used}} dépasse les {{free}} libres de cette transaction",
+      "submit": "Lier",
+      "saved": "Transaction liée"
+    },
+    "errors": {
+      "bill_already_paid": "Cette facture est déjà payée.",
+      "bill_over_allocated": "C'est plus que ce que la transaction peut encore répartir.",
+      "bill_currency_mismatch": "La transaction et la facture sont dans des devises différentes.",
+      "bill_not_an_occurrence": "Cette date n'est pas une échéance de cette facture.",
+      "bill_responsible_not_member": "Cette personne n'est pas membre de cet espace.",
+      "bill_named_twice": "La même facture a été choisie deux fois.",
+      "bill_not_found": "Cette facture n'existe plus."
+    }
   }
 }

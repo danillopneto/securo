@@ -36,7 +36,8 @@ _ROUTE_RESOURCES: dict[str, tuple[str, ...]] = {
     "rules": ("/api/rules",),
     "budgets": ("/api/budgets",),
     "goals": ("/api/goals",),
-    "recurring": ("/api/recurring-transactions",),
+    # Bills to pay and receive (ADR F0019) live under the recurring module.
+    "recurring": ("/api/recurring-transactions", "/api/bills"),
     "assets": (
         "/api/assets",
         "/api/asset-groups",

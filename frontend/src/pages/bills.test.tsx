@@ -1,0 +1,138 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+
+import BillsPage from '@/pages/bills'
+import { renderWithProviders, t } from '@/test/utils'
+
+const { client, workspace } = vi.hoisted(() => ({
+  client: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
+  workspace: { canWrite: true },
+}))
+
+vi.mock('@/lib/api', () => ({ default: client }))
+vi.mock('@/hooks/use-display-locale', () => ({ useDisplayLocale: () => 'en-US', useDateLocale: () => 'en-US' }))
+vi.mock('@/hooks/use-privacy-mode', () => ({ usePrivacyMode: () => ({ mask: (value: string) => value }) }))
+vi.mock('@/contexts/auth-context', () => ({
+  useAuth: () => ({ user: { id: 'ana', preferences: { currency_display: 'BRL' } } }),
+}))
+vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => workspace }))
+
+const WATER = {
+  key: 'r:rec-1:2026-03-10',
+  source: 'recurring',
+  recurring_id: 'rec-1',
+  bill_id: null,
+  description: 'Water bill',
+  counterparty: 'Saneago',
+  direction: 'pay',
+  due_date: '2026-03-10',
+  amount: '120.00',
+  currency: 'BRL',
+  paid_amount: '20.00',
+  remaining: '100.00',
+  status: 'partial',
+  overdue: true,
+  responsible_user_id: 'ana',
+  account_id: null,
+  category_id: null,
+  notes: null,
+  payments: [{
+    id: 'pay-1', transaction_id: null, transaction_description: null,
+    amount: '20.00', paid_on: '2026-03-05', automatic: false,
+  }],
+}
+const RENT = {
+  ...WATER,
+  key: 'b:bill-2',
+  source: 'one_off',
+  recurring_id: null,
+  bill_id: 'bill-2',
+  description: 'Rent from Bia',
+  counterparty: 'Bia',
+  direction: 'receive',
+  amount: '900.00',
+  paid_amount: '0',
+  remaining: '900.00',
+  status: 'open',
+  overdue: false,
+  responsible_user_id: null,
+  payments: [],
+}
+const LIST = {
+  month: '2026-03-01',
+  items: [WATER, RENT],
+  totals: [{ currency: 'BRL', to_pay: '120.00', paid: '20.00', to_receive: '900.00', received: '0' }],
+  overdue_count: 1,
+  people: [{ user_id: 'ana', name: 'Ana' }, { user_id: 'bia', name: 'Bia' }],
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  workspace.canWrite = true
+  client.get.mockImplementation((url: string) =>
+    Promise.resolve({ data: url === '/bills' ? LIST : [] }))
+  client.post.mockResolvedValue({ data: {} })
+  client.delete.mockResolvedValue({ data: {} })
+})
+
+describe('BillsPage', () => {
+  it('lists the month with what is left and what is late', async () => {
+    renderWithProviders(<BillsPage />)
+    expect(await screen.findByText('Water bill')).toBeInTheDocument()
+    expect(screen.getByText('Rent from Bia')).toBeInTheDocument()
+    expect(screen.getByText(t('bills.status.overdue'), { selector: 'span' })).toBeInTheDocument()
+    expect(screen.getByText(t('bills.left', { amount: 'R$100.00' }))).toBeInTheDocument()
+    // The card shows what is still to pay this month.
+    expect(screen.getByText(t('bills.summary.paidOf', { done: 'R$20.00', total: 'R$120.00' }))).toBeInTheDocument()
+  })
+
+  it('narrows to bills to receive', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<BillsPage />)
+    await screen.findByText('Water bill')
+    await user.click(screen.getByRole('tab', { name: t('bills.filter.receive') }))
+    expect(screen.queryByText('Water bill')).not.toBeInTheDocument()
+    expect(screen.getByText('Rent from Bia')).toBeInTheDocument()
+  })
+
+  it('asks the API for only mine when the switch is on', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<BillsPage />)
+    await screen.findByText('Water bill')
+    await user.click(screen.getByRole('switch', { name: t('bills.mine') }))
+    await waitFor(() =>
+      expect(client.get).toHaveBeenCalledWith('/bills', expect.objectContaining({
+        params: expect.objectContaining({ mine: true }),
+      })))
+  })
+
+  it('marks a bill paid by hand for what is still owed', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<BillsPage />)
+    await screen.findByText('Water bill')
+    await user.click(screen.getByRole('button', { name: t('bills.actionsFor', { name: 'Water bill' }) }))
+    await user.click(await screen.findByRole('menuitem', { name: t('bills.markPaid') }))
+    await user.click(await screen.findByRole('button', { name: t('bills.pay.submit') }))
+    await waitFor(() => expect(client.post).toHaveBeenCalledWith('/bills/payments', expect.objectContaining({
+      allocations: [{ recurring_id: 'rec-1', due_date: '2026-03-10', amount: '100.00' }],
+    })))
+  })
+
+  it('undoes a payment made by hand', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<BillsPage />)
+    await screen.findByText('Water bill')
+    await user.click(screen.getByRole('button', { name: t('bills.undoPayment') }))
+    await waitFor(() => expect(client.delete).toHaveBeenCalledWith('/bills/payments/pay-1'))
+  })
+
+  it('hides every action from a viewer', async () => {
+    workspace.canWrite = false
+    renderWithProviders(<BillsPage />)
+    await screen.findByText('Water bill')
+    expect(screen.queryByRole('button', { name: t('bills.add') })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: t('bills.undoPayment') })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: t('bills.actionsFor', { name: 'Water bill' }) })).not.toBeInTheDocument()
+  })
+})

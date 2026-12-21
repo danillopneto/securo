@@ -3258,6 +3258,7 @@ export type AppNotificationKind =
   | 'account_closing'
   | 'agent_routine'
   | 'recurring_detected'
+  | 'bill_due'
 
 export type QuotaCounter =
   | 'max_personal_workspaces'
@@ -3344,6 +3345,11 @@ export type AppNotification = {
   | {
       kind: 'recurring_detected'
       data: { count: number; recurring_ids: string[]; trigger: 'sync' | 'first_sync' | 'import'; assistant: boolean }
+    }
+  | {
+      // A bill to pay or receive due today (ADR F0019); `amount` is what is still owed.
+      kind: 'bill_due'
+      data: { key: string; name: string; direction: 'pay' | 'receive'; amount: string; currency: string; date: string }
     }
 )
 

@@ -1,0 +1,193 @@
+// Bills to pay and to receive (ADR F0019). Kept in its own file, types and
+// requests included, so the fork's page stays out of the shared `api.ts` and
+// `types/index.ts`.
+import type { TFunction } from 'i18next'
+import api from '@/lib/api'
+import { extractApiError } from '@/lib/api-errors'
+
+export type BillDirection = 'pay' | 'receive'
+export type BillStatus = 'open' | 'partial' | 'paid' | 'skipped'
+
+/** Decimal amounts arrive as strings. */
+export interface BillPayment {
+  /** Null for a charge the recurring item matched on its own. */
+  id: string | null
+  amount: string
+  paid_on: string
+  transaction_id: string | null
+  transaction_description: string | null
+  automatic: boolean
+}
+
+export interface Bill {
+  /** `r:<recurring id>:<due date>` or `b:<bill id>`. */
+  key: string
+  source: 'recurring' | 'one_off'
+  recurring_id: string | null
+  bill_id: string | null
+  description: string
+  counterparty: string | null
+  direction: BillDirection
+  due_date: string
+  amount: string
+  currency: string
+  paid_amount: string
+  remaining: string
+  status: BillStatus
+  overdue: boolean
+  responsible_user_id: string | null
+  account_id: string | null
+  category_id: string | null
+  notes: string | null
+  payments: BillPayment[]
+}
+
+export interface BillTotals {
+  currency: string
+  to_pay: string
+  paid: string
+  to_receive: string
+  received: string
+}
+
+export interface BillPerson {
+  user_id: string
+  name: string
+}
+
+export interface Bills {
+  month: string
+  items: Bill[]
+  totals: BillTotals[]
+  overdue_count: number
+  people: BillPerson[]
+}
+
+export interface BillCandidate {
+  id: string
+  date: string
+  description: string
+  amount: string
+  currency: string
+  account_id: string
+  /** What is still free to share among bills. */
+  free: string
+}
+
+export interface BillInput {
+  description: string
+  counterparty: string | null
+  direction: BillDirection
+  amount: string
+  currency: string
+  due_date: string
+  account_id: string | null
+  category_id: string | null
+  responsible_user_id: string | null
+  notes: string | null
+}
+
+/** One bill a payment goes to: a one-off by id, or an occurrence by its due date. */
+export type BillTarget = { bill_id: string } | { recurring_id: string; due_date: string }
+
+export interface BillAllocation {
+  target: BillTarget
+  /** Empty for what is still owed. */
+  amount?: string
+}
+
+export function targetOf(bill: Bill): BillTarget {
+  return bill.bill_id
+    ? { bill_id: bill.bill_id }
+    : { recurring_id: bill.recurring_id as string, due_date: bill.due_date }
+}
+
+export const billsApi = {
+  list: async (month: string, mine: boolean): Promise<Bills> => {
+    const { data } = await api.get('/bills', { params: { month: `${month}-01`, mine } })
+    return data
+  },
+  candidates: async (direction: BillDirection, around: string, q?: string): Promise<BillCandidate[]> => {
+    const { data } = await api.get('/bills/candidates', { params: { direction, around, q: q || undefined } })
+    return data
+  },
+  create: async (bill: BillInput): Promise<void> => {
+    await api.post('/bills', bill)
+  },
+  update: async (id: string, bill: BillInput): Promise<void> => {
+    await api.put(`/bills/${id}`, bill)
+  },
+  remove: async (id: string): Promise<void> => {
+    await api.delete(`/bills/${id}`)
+  },
+  setDetail: async (
+    recurringId: string,
+    detail: { counterparty: string | null; responsible_user_id: string | null },
+  ): Promise<void> => {
+    await api.put(`/bills/recurring/${recurringId}`, detail)
+  },
+  pay: async (payment: {
+    transaction_id?: string
+    paid_on?: string
+    allocations: BillAllocation[]
+  }): Promise<void> => {
+    await api.post('/bills/payments', {
+      transaction_id: payment.transaction_id,
+      paid_on: payment.paid_on,
+      allocations: payment.allocations.map(({ target, amount }) => ({ ...target, amount })),
+    })
+  },
+  removePayment: async (id: string): Promise<void> => {
+    await api.delete(`/bills/payments/${id}`)
+  },
+  skip: async (recurringId: string, dueDate: string): Promise<void> => {
+    await api.post('/bills/skips', { recurring_id: recurringId, due_date: dueDate })
+  },
+  unskip: async (recurringId: string, dueDate: string): Promise<void> => {
+    await api.delete(`/bills/skips/${recurringId}/${dueDate}`)
+  },
+}
+
+const ERROR_CODES = new Set([
+  'bill_already_paid', 'bill_over_allocated', 'bill_currency_mismatch', 'bill_not_an_occurrence',
+  'bill_responsible_not_member', 'bill_named_twice', 'bill_not_found',
+])
+
+/** The API names what went wrong with a code; the words are ours. */
+export function billError(error: unknown, t: TFunction): string {
+  const detail = (error as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail
+  if (typeof detail === 'string' && ERROR_CODES.has(detail)) return t(`bills.errors.${detail}`)
+  return extractApiError(error, t('common.error'))
+}
+
+export type BillFilter = 'all' | BillDirection
+
+/** The bills a filter keeps, in the order the server gave. */
+export function filterBills(items: Bill[], filter: BillFilter): Bill[] {
+  return filter === 'all' ? items : items.filter((bill) => bill.direction === filter)
+}
+
+/** Open bills a transaction could pay together: same direction and currency. */
+export function payableTogether(items: Bill[], direction: BillDirection, currency: string): Bill[] {
+  return items.filter(
+    (bill) => bill.direction === direction
+      && bill.currency === currency
+      && (bill.status === 'open' || bill.status === 'partial'),
+  )
+}
+
+/**
+ * Shares a transaction's free amount among the chosen bills, in order, each
+ * taking what it still owes until the money runs out. Cents, to stay exact.
+ */
+export function shareOut(free: number, bills: Bill[]): Record<string, number> {
+  let left = Math.round(free * 100)
+  const shares: Record<string, number> = {}
+  for (const bill of bills) {
+    const owed = Math.round(Number(bill.remaining) * 100)
+    const share = Math.min(owed, left)
+    shares[bill.key] = share / 100
+    left -= share
+  }
+  return shares
+}

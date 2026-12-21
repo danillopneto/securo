@@ -177,7 +177,8 @@
     "mySubscription": "Moja subskrypcja",
     "collapseSidebar": "Zwiń pasek boczny",
     "expandSidebar": "Rozwiń pasek boczny",
-    "collections": "Kolekcje"
+    "collections": "Kolekcje",
+    "bills": "Rachunki"
   },
   "invoices": {
     "title": "Invoices",
@@ -5652,6 +5653,10 @@
       "category_suggestions": {
         "label": "Kategorie sugerowane przez agenta",
         "hint": "Agent zasugerował kategorie dla transakcji, których nie objęła żadna reguła."
+      },
+      "bill_due": {
+        "label": "Rachunki w terminie",
+        "hint": "Dziś mija termin rachunku do zapłaty lub otrzymania."
       }
     },
     "group": {
@@ -5674,6 +5679,11 @@
     },
     "routine": {
       "detail": "Rutyna: {{name}}"
+    },
+    "bill": {
+      "pay": "Termin dziś: {{name}}",
+      "receive": "Do otrzymania dziś: {{name}}",
+      "detail": "{{amount}}. Oznacz jako zapłacony po rozliczeniu."
     }
   },
   "accessLog": {
@@ -6000,5 +6010,106 @@
     "partialTotal": "Pozycji bez kosztu, ceny lub kursu waluty brakuje w niektórych sumach.",
     "empty": "Brak akcji, ETF-ów i funduszy giełdowych z tickerem. Dodaj je w Aktywach, a pojawią się tutaj.",
     "loadError": "Nie udało się wczytać giełdy."
+  },
+  "bills": {
+    "title": "Rachunki do zapłaty i do otrzymania",
+    "add": "Nowy rachunek",
+    "edit": "Edytuj rachunek",
+    "delete": "Usuń",
+    "deleted": "Rachunek usunięty",
+    "deleteTitle": "Usunąć ten rachunek?",
+    "deleteText": "{{name}} i to, co na niego wpłacono, zostaną usunięte. Żadna transakcja nie zostanie zmieniona.",
+    "empty": "Brak rachunków w tym miesiącu",
+    "emptyHint": "Cykliczne pojawiają się tu w dniu terminu; dla reszty dodaj rachunek jednorazowy.",
+    "mine": "Tylko moje",
+    "kindPay": "Do zapłaty",
+    "kindReceive": "Do otrzymania",
+    "recurring": "Cykliczny",
+    "oneOff": "Jednorazowy",
+    "lookedAfterBy": "Pilnuje: {{name}}",
+    "paidOn": "{{amount}} dnia {{date}}",
+    "automatic": "rozpoznany przez cykl",
+    "undoPayment": "Cofnij tę płatność",
+    "undone": "Płatność cofnięta",
+    "left": "zostało {{amount}}",
+    "actions": "Akcje rachunku",
+    "actionsFor": "Akcje dla {{name}}",
+    "markPaid": "Oznacz jako zapłacony",
+    "skip": "Pomiń tym razem",
+    "unskip": "Naliczaj ponownie",
+    "skipped": "Rachunek pominięty",
+    "unskipped": "Rachunek wrócił na listę",
+    "overdueNote": "Zaległe rachunki z ostatnich dwóch miesięcy są na górze.",
+    "filter": {
+      "all": "Wszystkie",
+      "pay": "Do zapłaty",
+      "receive": "Do otrzymania"
+    },
+    "status": {
+      "open": "Otwarty",
+      "partial": "Zapłacony częściowo",
+      "paid": "Zapłacony",
+      "skipped": "Pominięty",
+      "overdue": "Zaległy"
+    },
+    "summary": {
+      "toPay": "Zostało do zapłaty",
+      "toReceive": "Zostało do otrzymania",
+      "overdue": "Zaległe",
+      "overdueHint": "Rachunki po terminie, jeszcze niezapłacone.",
+      "paidOf": "{{done}} zapłacono z {{total}}",
+      "receivedOf": "{{done}} otrzymano z {{total}}"
+    },
+    "form": {
+      "hint": "Coś do zapłaty lub otrzymania jeden raz. Oznaczenie jako zapłacony nie tworzy transakcji.",
+      "description": "Opis",
+      "direction": "Rodzaj",
+      "toWhom": "Komu",
+      "fromWhom": "Od kogo",
+      "amount": "Kwota",
+      "currency": "Waluta",
+      "dueDate": "Termin",
+      "responsible": "Pilnuje",
+      "none": "Nikt",
+      "notes": "Notatki",
+      "saved": "Rachunek zapisany"
+    },
+    "detail": {
+      "title": "Kto i druga strona",
+      "hint": "Kto pilnuje tego cyklicznego rachunku i kto jest po drugiej stronie."
+    },
+    "pay": {
+      "title": "Oznacz jako zapłacony",
+      "hint": "Zmienia się tylko status: nie powstaje żadna transakcja i żadne saldo się nie zmienia.",
+      "amount": "Zapłacona kwota",
+      "date": "Data płatności",
+      "owed": "Zostało {{amount}}.",
+      "submit": "Oznacz zapłacony",
+      "saved": "Płatność zapisana"
+    },
+    "link": {
+      "title": "Powiąż transakcję",
+      "hint": "Wybierz transakcję, która opłaciła ten rachunek. Może opłacić też inne, każdy swoją częścią.",
+      "search": "Szukaj transakcji",
+      "transactions": "Transakcje",
+      "none": "Brak transakcji w pobliżu tego terminu.",
+      "free": "{{amount}} wolne",
+      "bills": "Rachunki, które opłaca",
+      "owed": "zostało {{amount}}",
+      "share": "Część dla {{name}}",
+      "total": "{{used}} z {{free}} użyte",
+      "over": "{{used}} to więcej niż {{free}} wolne w tej transakcji",
+      "submit": "Powiąż",
+      "saved": "Transakcja powiązana"
+    },
+    "errors": {
+      "bill_already_paid": "Ten rachunek jest już zapłacony.",
+      "bill_over_allocated": "To więcej, niż transakcja ma jeszcze do podziału.",
+      "bill_currency_mismatch": "Transakcja i rachunek są w różnych walutach.",
+      "bill_not_an_occurrence": "Ta data nie jest terminem tego rachunku.",
+      "bill_responsible_not_member": "Ta osoba nie jest członkiem tej przestrzeni.",
+      "bill_named_twice": "Ten sam rachunek wybrano dwa razy.",
+      "bill_not_found": "Ten rachunek już nie istnieje."
+    }
   }
 }

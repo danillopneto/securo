@@ -1,0 +1,351 @@
+// Bills to pay and to receive (ADR F0019): the month's recurring occurrences
+// and one-off bills, what was paid toward each, and what is late.
+import { useMemo, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import {
+  CalendarCheck, CalendarX2, Check, Link2, MoreHorizontal, Pencil, Plus, RotateCcw, SkipForward, Trash2, Undo2, UserRound,
+} from 'lucide-react'
+import { toast } from 'sonner'
+
+import { BillDetailDialog, BillFormDialog, BillLinkDialog, BillPayDialog } from '@/components/bill-dialogs'
+import { MonthStepper } from '@/components/month-stepper'
+import { PageHeader } from '@/components/page-header'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Label } from '@/components/ui/label'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Switch } from '@/components/ui/switch'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Hint } from '@/components/ui/tooltip'
+import { useAuth } from '@/contexts/auth-context'
+import { useWorkspace } from '@/contexts/workspace-context'
+import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
+import { usePrivacyMode } from '@/hooks/use-privacy-mode'
+import { billError, billsApi, filterBills, type Bill, type BillFilter, type BillTotals } from '@/lib/bills'
+import { localDateString } from '@/lib/date-utils'
+import { formatCurrency } from '@/lib/format'
+
+const STATUS_LOOK: Record<string, string> = {
+  paid: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300',
+  partial: 'bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-300',
+  open: 'bg-muted text-foreground',
+  skipped: 'bg-muted text-muted-foreground',
+  overdue: 'bg-rose-100 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300',
+}
+
+function SummaryCard({ label, done, total, currency, doneKey }: {
+  label: string
+  done: number
+  total: number
+  currency: string
+  doneKey: string
+}) {
+  const { t } = useTranslation()
+  const locale = useDisplayLocale()
+  const { mask } = usePrivacyMode()
+  const share = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0
+  return (
+    <div className="rounded-xl border bg-card p-4">
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <p className="mt-1 text-xl font-semibold tabular-nums">{mask(formatCurrency(total - done, currency, locale))}</p>
+      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+        <div className="h-full rounded-full bg-primary" style={{ width: `${share}%` }} />
+      </div>
+      <p className="mt-1.5 text-xs text-muted-foreground">
+        {t(doneKey, {
+          done: mask(formatCurrency(done, currency, locale)),
+          total: mask(formatCurrency(total, currency, locale)),
+        })}
+      </p>
+    </div>
+  )
+}
+
+export default function BillsPage() {
+  const { t } = useTranslation()
+  const locale = useDisplayLocale()
+  const dateLocale = useDateLocale()
+  const { mask } = usePrivacyMode()
+  const { user } = useAuth()
+  const { canWrite } = useWorkspace()
+  const queryClient = useQueryClient()
+
+  const [month, setMonth] = useState(() => localDateString().slice(0, 7))
+  const [filter, setFilter] = useState<BillFilter>('all')
+  const [mine, setMine] = useState(false)
+  const [editing, setEditing] = useState<Bill | 'new' | null>(null)
+  const [detail, setDetail] = useState<Bill | null>(null)
+  const [paying, setPaying] = useState<Bill | null>(null)
+  const [linking, setLinking] = useState<Bill | null>(null)
+  const [deleting, setDeleting] = useState<Bill | null>(null)
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['bills', month, mine],
+    queryFn: () => billsApi.list(month, mine),
+  })
+  const items = useMemo(() => filterBills(data?.items ?? [], filter), [data, filter])
+  const people = data?.people ?? []
+  const nameOf = (userId: string | null) => people.find((person) => person.user_id === userId)?.name
+  const money = (value: string | number, currency: string) => mask(formatCurrency(Number(value), currency, locale))
+  const day = (iso: string) =>
+    new Date(`${iso}T12:00:00`).toLocaleDateString(dateLocale, { day: '2-digit', month: 'short' })
+  const primary = user?.preferences?.currency_display ?? 'BRL'
+  // The cards show one currency: the person's own when the month has it.
+  const totals: BillTotals[] = [
+    data?.totals.find((total) => total.currency === primary)
+      ?? data?.totals[0]
+      ?? { currency: primary, to_pay: '0', paid: '0', to_receive: '0', received: '0' },
+  ]
+
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['bills'] })
+  const act = useMutation({
+    mutationFn: async ({ run }: { run: () => Promise<void>; done: string }) => run(),
+    onSuccess: async (_, { done }) => {
+      await refresh()
+      toast.success(done)
+    },
+    onError: (error) => toast.error(billError(error, t)),
+  })
+
+  const statusLabel = (bill: Bill) => {
+    if (bill.overdue) return { look: STATUS_LOOK.overdue, text: t('bills.status.overdue') }
+    return { look: STATUS_LOOK[bill.status], text: t(`bills.status.${bill.status}`) }
+  }
+
+  return (
+    <div>
+      <PageHeader
+        section={t('nav.groupAccounts')}
+        title={t('bills.title')}
+        action={canWrite && (
+          <Button onClick={() => setEditing('new')}>
+            <Plus size={16} aria-hidden="true" />{t('bills.add')}
+          </Button>
+        )}
+      />
+
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <MonthStepper value={month} onChange={setMonth} locale={locale} />
+        <Tabs value={filter} onValueChange={(value) => setFilter(value as BillFilter)}>
+          <TabsList>
+            <TabsTrigger value="all">{t('bills.filter.all')}</TabsTrigger>
+            <TabsTrigger value="pay">{t('bills.filter.pay')}</TabsTrigger>
+            <TabsTrigger value="receive">{t('bills.filter.receive')}</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        {people.length > 1 && (
+          <div className="flex items-center gap-2">
+            <Switch id="bills-mine" checked={mine} onCheckedChange={setMine} />
+            <Label htmlFor="bills-mine">{t('bills.mine')}</Label>
+          </div>
+        )}
+      </div>
+
+      <div className="mb-6 grid gap-3 sm:grid-cols-3">
+        {totals.slice(0, 1).map((total) => (
+          <SummaryCard
+            key={`pay-${total.currency}`}
+            label={t('bills.summary.toPay')}
+            done={Number(total.paid)}
+            total={Number(total.to_pay)}
+            currency={total.currency}
+            doneKey="bills.summary.paidOf"
+          />
+        ))}
+        {totals.slice(0, 1).map((total) => (
+          <SummaryCard
+            key={`receive-${total.currency}`}
+            label={t('bills.summary.toReceive')}
+            done={Number(total.received)}
+            total={Number(total.to_receive)}
+            currency={total.currency}
+            doneKey="bills.summary.receivedOf"
+          />
+        ))}
+        <div className="rounded-xl border bg-card p-4">
+          <p className="text-xs font-medium text-muted-foreground">{t('bills.summary.overdue')}</p>
+          <p className={`mt-1 text-xl font-semibold tabular-nums ${data?.overdue_count ? 'text-rose-700 dark:text-rose-400' : ''}`}>
+            {data?.overdue_count ?? 0}
+          </p>
+          <p className="mt-1.5 text-xs text-muted-foreground">{t('bills.summary.overdueHint')}</p>
+        </div>
+      </div>
+
+      {isLoading ? (
+        <div className="space-y-2">{[0, 1, 2].map((n) => <Skeleton key={n} className="h-16 w-full" />)}</div>
+      ) : items.length === 0 ? (
+        <div className="rounded-xl border border-dashed p-10 text-center">
+          <CalendarCheck className="mx-auto mb-3 text-muted-foreground" size={28} aria-hidden="true" />
+          <p className="font-medium">{t('bills.empty')}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{t('bills.emptyHint')}</p>
+        </div>
+      ) : (
+        <ul className="divide-y rounded-xl border bg-card" aria-label={t('bills.title')}>
+          {items.map((bill) => {
+            const status = statusLabel(bill)
+            const open = bill.status === 'open' || bill.status === 'partial'
+            const responsible = nameOf(bill.responsible_user_id)
+            return (
+              <li key={bill.key} className="flex items-start gap-3 px-4 py-3">
+                <div className="w-14 shrink-0 pt-0.5 text-sm tabular-nums text-muted-foreground">{day(bill.due_date)}</div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="font-medium">{bill.description}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${status.look}`}>{status.text}</span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {[
+                      t(bill.direction === 'receive' ? 'bills.kindReceive' : 'bills.kindPay'),
+                      bill.counterparty,
+                      t(bill.source === 'recurring' ? 'bills.recurring' : 'bills.oneOff'),
+                      responsible && t('bills.lookedAfterBy', { name: responsible }),
+                    ].filter(Boolean).join(' · ')}
+                  </p>
+                  {bill.payments.length > 0 && (
+                    <ul className="mt-1 space-y-0.5">
+                      {bill.payments.map((payment, index) => (
+                        <li key={payment.id ?? `${payment.transaction_id}-${index}`} className="flex items-center gap-1 text-xs text-muted-foreground">
+                          <Check size={12} aria-hidden="true" className="shrink-0 text-emerald-700 dark:text-emerald-400" />
+                          <span className="min-w-0 truncate">
+                            {t('bills.paidOn', { amount: money(payment.amount, bill.currency), date: day(payment.paid_on) })}
+                            {payment.transaction_description && ` · ${payment.transaction_description}`}
+                            {payment.automatic && ` · ${t('bills.automatic')}`}
+                          </span>
+                          {canWrite && payment.id && (
+                            <Hint label={t('bills.undoPayment')}>
+                              <button
+                                type="button"
+                                aria-label={t('bills.undoPayment')}
+                                className="rounded p-0.5 hover:bg-muted hover:text-foreground"
+                                onClick={() => act.mutate({
+                                  run: () => billsApi.removePayment(payment.id as string),
+                                  done: t('bills.undone'),
+                                })}
+                              >
+                                <Undo2 size={12} aria-hidden="true" />
+                              </button>
+                            </Hint>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <div className="shrink-0 text-right">
+                  <p className={`font-medium tabular-nums ${bill.direction === 'receive' ? 'text-emerald-700 dark:text-emerald-400' : ''}`}>
+                    {money(bill.amount, bill.currency)}
+                  </p>
+                  {bill.status === 'partial' && (
+                    <p className="text-xs text-muted-foreground">
+                      {t('bills.left', { amount: money(bill.remaining, bill.currency) })}
+                    </p>
+                  )}
+                </div>
+                {canWrite && (
+                  <DropdownMenu>
+                    <Hint label={t('bills.actions')}>
+                      <DropdownMenuTrigger asChild>
+                        <button
+                          type="button"
+                          aria-label={t('bills.actionsFor', { name: bill.description })}
+                          className="rounded-lg p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        >
+                          <MoreHorizontal size={18} aria-hidden="true" />
+                        </button>
+                      </DropdownMenuTrigger>
+                    </Hint>
+                    <DropdownMenuContent align="end">
+                      {open && (
+                        <DropdownMenuItem onSelect={() => setPaying(bill)}>
+                          <Check size={14} aria-hidden="true" />{t('bills.markPaid')}
+                        </DropdownMenuItem>
+                      )}
+                      {open && (
+                        <DropdownMenuItem onSelect={() => setLinking(bill)}>
+                          <Link2 size={14} aria-hidden="true" />{t('bills.link.title')}
+                        </DropdownMenuItem>
+                      )}
+                      {bill.source === 'recurring' && bill.status === 'open' && (
+                        <DropdownMenuItem
+                          onSelect={() => act.mutate({
+                            run: () => billsApi.skip(bill.recurring_id as string, bill.due_date),
+                            done: t('bills.skipped'),
+                          })}
+                        >
+                          <SkipForward size={14} aria-hidden="true" />{t('bills.skip')}
+                        </DropdownMenuItem>
+                      )}
+                      {bill.status === 'skipped' && (
+                        <DropdownMenuItem
+                          onSelect={() => act.mutate({
+                            run: () => billsApi.unskip(bill.recurring_id as string, bill.due_date),
+                            done: t('bills.unskipped'),
+                          })}
+                        >
+                          <RotateCcw size={14} aria-hidden="true" />{t('bills.unskip')}
+                        </DropdownMenuItem>
+                      )}
+                      <DropdownMenuSeparator />
+                      {bill.source === 'recurring' ? (
+                        <DropdownMenuItem onSelect={() => setDetail(bill)}>
+                          <UserRound size={14} aria-hidden="true" />{t('bills.detail.title')}
+                        </DropdownMenuItem>
+                      ) : (
+                        <>
+                          <DropdownMenuItem onSelect={() => setEditing(bill)}>
+                            <Pencil size={14} aria-hidden="true" />{t('bills.edit')}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => setDeleting(bill)}>
+                            <Trash2 size={14} aria-hidden="true" />{t('bills.delete')}
+                          </DropdownMenuItem>
+                        </>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {data && data.overdue_count > 0 && filter === 'all' && (
+        <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
+          <CalendarX2 size={14} aria-hidden="true" />{t('bills.overdueNote')}
+        </p>
+      )}
+
+      <BillFormDialog bill={editing} people={people} primaryCurrency={primary} onClose={() => setEditing(null)} />
+      <BillDetailDialog bill={detail} people={people} onClose={() => setDetail(null)} />
+      <BillPayDialog bill={paying} onClose={() => setPaying(null)} />
+      <BillLinkDialog bill={linking} bills={data?.items ?? []} onClose={() => setLinking(null)} />
+      <Dialog open={!!deleting} onOpenChange={(open) => !open && setDeleting(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t('bills.deleteTitle')}</DialogTitle>
+            <DialogDescription>{t('bills.deleteText', { name: deleting?.description ?? '' })}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleting(null)}>{t('common.cancel')}</Button>
+            <Button
+              variant="destructive"
+              disabled={act.isPending}
+              onClick={() => {
+                const target = deleting
+                setDeleting(null)
+                if (target?.bill_id) {
+                  act.mutate({ run: () => billsApi.remove(target.bill_id as string), done: t('bills.deleted') })
+                }
+              }}
+            >
+              {t('bills.delete')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}

@@ -177,7 +177,8 @@
     "documentation": "Dokumentáció",
     "mySubscription": "Előfizetésem",
     "collapseSidebar": "Oldalsáv összecsukása",
-    "expandSidebar": "Oldalsáv kinyitása"
+    "expandSidebar": "Oldalsáv kinyitása",
+    "bills": "Számlák"
   },
   "invoices": {
     "title": "Számlázás",
@@ -5486,6 +5487,10 @@
       "category_suggestions": {
         "label": "Az ügynök által javasolt kategóriák",
         "hint": "Az ügynök kategóriát javasolt olyan tranzakciókhoz, amelyekre egyik szabály sem illett."
+      },
+      "bill_due": {
+        "label": "Esedékes számlák",
+        "hint": "Ma esedékes egy fizetendő vagy bejövő számla."
       }
     },
     "group": {
@@ -5504,6 +5509,11 @@
     },
     "routine": {
       "detail": "Rutin: {{name}}"
+    },
+    "bill": {
+      "pay": "Ma esedékes: {{name}}",
+      "receive": "Ma bejövő: {{name}}",
+      "detail": "{{amount}}. Jelöld fizetettnek, ha rendezve van."
     }
   },
   "accessLog": {
@@ -5816,5 +5826,106 @@
     "partialTotal": "Egy költség, ár vagy átváltási árfolyam nélküli tétel hiányzik egyes összegekből.",
     "empty": "Még nincs tickerrel rendelkező részvény, ETF vagy tőzsdei alap. Add hozzá őket az Eszközökben, és itt megjelennek.",
     "loadError": "A tőzsde betöltése nem sikerült."
+  },
+  "bills": {
+    "title": "Fizetendő és bejövő számlák",
+    "add": "Új számla",
+    "edit": "Számla szerkesztése",
+    "delete": "Törlés",
+    "deleted": "Számla törölve",
+    "deleteTitle": "Törlöd ezt a számlát?",
+    "deleteText": "{{name}} és a rá fizetett összegek törlődnek. Egyetlen tranzakció sem változik.",
+    "empty": "Nincs számla ebben a hónapban",
+    "emptyHint": "Az ismétlődők itt jelennek meg az esedékesség napján; minden másra adj hozzá egyszeri számlát.",
+    "mine": "Csak az enyéim",
+    "kindPay": "Fizetendő",
+    "kindReceive": "Bejövő",
+    "recurring": "Ismétlődő",
+    "oneOff": "Egyszeri",
+    "lookedAfterBy": "Felelős: {{name}}",
+    "paidOn": "{{amount}}, {{date}}",
+    "automatic": "az ismétlődés felismerte",
+    "undoPayment": "Fizetés visszavonása",
+    "undone": "Fizetés visszavonva",
+    "left": "hátravan {{amount}}",
+    "actions": "Számla műveletei",
+    "actionsFor": "{{name}} műveletei",
+    "markPaid": "Megjelölés fizetettként",
+    "skip": "Most kihagyás",
+    "unskip": "Újra esedékes",
+    "skipped": "Számla kihagyva",
+    "unskipped": "Számla újra a listán",
+    "overdueNote": "Az elmúlt két hónap lejárt számlái vannak elöl.",
+    "filter": {
+      "all": "Mind",
+      "pay": "Fizetendő",
+      "receive": "Bejövő"
+    },
+    "status": {
+      "open": "Nyitott",
+      "partial": "Részben fizetve",
+      "paid": "Fizetve",
+      "skipped": "Kihagyva",
+      "overdue": "Lejárt"
+    },
+    "summary": {
+      "toPay": "Még fizetendő",
+      "toReceive": "Még bejövő",
+      "overdue": "Lejárt",
+      "overdueHint": "Lejárt és még ki nem fizetett számlák.",
+      "paidOf": "{{done}} fizetve a(z) {{total}} összegből",
+      "receivedOf": "{{done}} beérkezett a(z) {{total}} összegből"
+    },
+    "form": {
+      "hint": "Egyszer fizetendő vagy kapandó tétel. Fizetettnek jelölése nem hoz létre tranzakciót.",
+      "description": "Leírás",
+      "direction": "Típus",
+      "toWhom": "Kinek",
+      "fromWhom": "Kitől",
+      "amount": "Összeg",
+      "currency": "Pénznem",
+      "dueDate": "Esedékesség",
+      "responsible": "Felelős",
+      "none": "Senki",
+      "notes": "Megjegyzés",
+      "saved": "Számla mentve"
+    },
+    "detail": {
+      "title": "Felelős és partner",
+      "hint": "Ki felel ezért az ismétlődő számláért, és ki áll a másik oldalon."
+    },
+    "pay": {
+      "title": "Megjelölés fizetettként",
+      "hint": "Csak az állapot változik: nem jön létre tranzakció, és egyetlen egyenleg sem mozdul.",
+      "amount": "Fizetett összeg",
+      "date": "Fizetés dátuma",
+      "owed": "Még {{amount}} hátravan.",
+      "submit": "Fizetettnek jelöl",
+      "saved": "Fizetés rögzítve"
+    },
+    "link": {
+      "title": "Tranzakció összekapcsolása",
+      "hint": "Válaszd ki a tranzakciót, amely kifizette ezt a számlát. Másokat is fizethet, mindet a maga részével.",
+      "search": "Tranzakció keresése",
+      "transactions": "Tranzakciók",
+      "none": "Nincs tranzakció ezen esedékesség körül.",
+      "free": "{{amount}} szabad",
+      "bills": "Számlák, amelyeket fizet",
+      "owed": "hátravan {{amount}}",
+      "share": "{{name}} része",
+      "total": "{{used}} / {{free}} felhasználva",
+      "over": "{{used}} több, mint a tranzakcióban szabad {{free}}",
+      "submit": "Összekapcsolás",
+      "saved": "Tranzakció összekapcsolva"
+    },
+    "errors": {
+      "bill_already_paid": "Ez a számla már ki van fizetve.",
+      "bill_over_allocated": "Ez több, mint amennyit a tranzakció még szétoszthat.",
+      "bill_currency_mismatch": "A tranzakció és a számla pénzneme eltér.",
+      "bill_not_an_occurrence": "Ez a dátum nem esedékessége ennek a számlának.",
+      "bill_responsible_not_member": "Ez a személy nem tagja ennek a térnek.",
+      "bill_named_twice": "Ugyanazt a számlát kétszer választottad.",
+      "bill_not_found": "Ez a számla már nem létezik."
+    }
   }
 }

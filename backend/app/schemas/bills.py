@@ -1,0 +1,162 @@
+"""Bills to pay and to receive (ADR F0019)."""
+
+import uuid
+from datetime import date
+from decimal import Decimal
+from typing import Literal, Optional
+
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+BillDirection = Literal["pay", "receive"]
+BillSource = Literal["recurring", "one_off"]
+# `open`: nothing paid yet; `partial`: some of it; `paid`: all, or what the
+# bank charged for it; `skipped`: it will not happen this time.
+BillStatus = Literal["open", "partial", "paid", "skipped"]
+
+_Money = Field(gt=0, max_digits=15, decimal_places=2)
+
+
+class BillPaymentRead(BaseModel):
+    # Null for a charge the recurring definition found on its own: it is
+    # undone by unlinking the transaction, not here.
+    id: Optional[uuid.UUID] = None
+    amount: Decimal
+    paid_on: date
+    transaction_id: Optional[uuid.UUID] = None
+    transaction_description: Optional[str] = None
+    # Found by the recurring definition's own matching, not recorded here.
+    automatic: bool = False
+
+
+class BillRead(BaseModel):
+    # "r:<recurring id>:<due date>" or "b:<bill id>": stable across months.
+    key: str
+    source: BillSource
+    recurring_id: Optional[uuid.UUID] = None
+    bill_id: Optional[uuid.UUID] = None
+    description: str
+    counterparty: Optional[str] = None
+    direction: BillDirection
+    due_date: date
+    amount: Decimal
+    currency: str
+    paid_amount: Decimal
+    remaining: Decimal
+    status: BillStatus
+    overdue: bool
+    responsible_user_id: Optional[uuid.UUID] = None
+    account_id: Optional[uuid.UUID] = None
+    category_id: Optional[uuid.UUID] = None
+    notes: Optional[str] = None
+    payments: list[BillPaymentRead]
+
+
+class BillTotals(BaseModel):
+    """The month's bills in one currency; overdue ones from before it left out."""
+
+    currency: str
+    to_pay: Decimal
+    paid: Decimal
+    to_receive: Decimal
+    received: Decimal
+
+
+class BillPerson(BaseModel):
+    user_id: uuid.UUID
+    name: str
+
+
+class BillsRead(BaseModel):
+    month: date
+    items: list[BillRead]
+    totals: list[BillTotals]
+    overdue_count: int
+    people: list[BillPerson]
+
+
+class BillWrite(BaseModel):
+    description: str = Field(min_length=1, max_length=500)
+    counterparty: Optional[str] = Field(default=None, max_length=200)
+    direction: BillDirection
+    amount: Decimal = _Money
+    currency: str = Field(min_length=3, max_length=3)
+    due_date: date
+    account_id: Optional[uuid.UUID] = None
+    category_id: Optional[uuid.UUID] = None
+    responsible_user_id: Optional[uuid.UUID] = None
+    notes: Optional[str] = Field(default=None, max_length=500)
+
+    @field_validator("description", "counterparty", "notes")
+    @classmethod
+    def _strip(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        return value.strip() or None
+
+    @field_validator("currency")
+    @classmethod
+    def _upper(cls, value: str) -> str:
+        return value.upper()
+
+    @model_validator(mode="after")
+    def _named(self) -> "BillWrite":
+        if not self.description:
+            raise ValueError("description is required")
+        return self
+
+
+class BillDetailWrite(BaseModel):
+    counterparty: Optional[str] = Field(default=None, max_length=200)
+    responsible_user_id: Optional[uuid.UUID] = None
+
+    @field_validator("counterparty")
+    @classmethod
+    def _strip(cls, value: Optional[str]) -> Optional[str]:
+        return value.strip() or None if value is not None else None
+
+
+class BillTarget(BaseModel):
+    """One bill: a one-off by id, or a recurring definition's occurrence by its due date."""
+
+    bill_id: Optional[uuid.UUID] = None
+    recurring_id: Optional[uuid.UUID] = None
+    due_date: Optional[date] = None
+
+    @model_validator(mode="after")
+    def _one(self) -> "BillTarget":
+        if (self.bill_id is None) == (self.recurring_id is None):
+            raise ValueError("name either bill_id or recurring_id")
+        if (self.recurring_id is None) != (self.due_date is None):
+            raise ValueError("an occurrence needs its due_date")
+        return self
+
+
+class BillAllocation(BillTarget):
+    # Empty means what is still owed on it.
+    amount: Optional[Decimal] = Field(default=None, gt=0, max_digits=15, decimal_places=2)
+
+
+class BillPaymentWrite(BaseModel):
+    """Pay one or more bills: by hand, or with shares of one transaction."""
+
+    transaction_id: Optional[uuid.UUID] = None
+    # By hand only; a transaction pays on its own date.
+    paid_on: Optional[date] = None
+    allocations: list[BillAllocation] = Field(min_length=1, max_length=50)
+
+
+class BillSkipWrite(BaseModel):
+    recurring_id: uuid.UUID
+    due_date: date
+
+
+class BillCandidate(BaseModel):
+    """A transaction that could pay a bill, and how much of it is still free."""
+
+    id: uuid.UUID
+    date: date
+    description: str
+    amount: Decimal
+    currency: str
+    account_id: uuid.UUID
+    free: Decimal

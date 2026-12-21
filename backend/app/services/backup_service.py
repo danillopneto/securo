@@ -52,7 +52,8 @@ from app.models.invoice import (
 from app.models.invoice_attachment import InvoiceAttachment
 from app.models.invoice_schedule import InvoiceSchedule, InvoiceScheduleTerm
 from app.models.mortgage_payment_allocation import MortgagePaymentAllocation
-from app.models.payout import Payout
+from app.models.payout import Payout
+from app.models.bill import Bill, BillDetail, BillPayment, BillSkip
 from app.models.reimbursement_allocation import ReimbursementAllocation
 from app.models.payee import Payee, PayeeMapping, PayeeTaxId
 from app.models.product import Product, ProductPrice
@@ -193,6 +194,11 @@ RESTORE_ORDER: list[str] = [
     "custom_benchmarks",
     "custom_benchmark_components",
     "goals",
+    # Bills to pay and receive (ADR F0019), after what they point at.
+    "bills",
+    "bill_details",
+    "bill_skips",
+    "bill_payments",
 ]
 
 MODEL_SPECS: dict[str, EntitySpec] = {
@@ -257,6 +263,10 @@ MODEL_SPECS: dict[str, EntitySpec] = {
         "custom_benchmark_components", CustomBenchmarkComponent
     ),
     "goals": EntitySpec("goals", Goal),
+    "bills": EntitySpec("bills", Bill),
+    "bill_details": EntitySpec("bill_details", BillDetail),
+    "bill_skips": EntitySpec("bill_skips", BillSkip),
+    "bill_payments": EntitySpec("bill_payments", BillPayment),
 }
 
 
@@ -362,6 +372,11 @@ DATA_NAMES = [
     "custom_benchmarks",
     "custom_benchmark_components",
     "goals",
+    # Bills to pay and receive (ADR F0019), after what they point at.
+    "bills",
+    "bill_details",
+    "bill_skips",
+    "bill_payments",
 ]
 BOTH_NAMES = list(dict.fromkeys([*DATA_NAMES, *CONFIG_NAMES]))
 
@@ -1817,6 +1832,10 @@ async def _clear_workspace_entities(
         )
 
     delete_order = [
+        "bill_payments",
+        "bill_skips",
+        "bill_details",
+        "bills",
         "reconciliation_events",
         "reconciliation_suggestions",
         "invoice_attachments",

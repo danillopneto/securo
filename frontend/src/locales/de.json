@@ -177,7 +177,8 @@
     "documentation": "Dokumentation",
     "mySubscription": "Mein Abonnement",
     "collapseSidebar": "Seitenleiste einklappen",
-    "expandSidebar": "Seitenleiste ausklappen"
+    "expandSidebar": "Seitenleiste ausklappen",
+    "bills": "Rechnungen"
   },
   "invoices": {
     "title": "Invoices",
@@ -5487,6 +5488,10 @@
       "category_suggestions": {
         "label": "Vom Agenten vorgeschlagene Kategorien",
         "hint": "Der Agent hat Kategorien für Transaktionen vorgeschlagen, die keine Regel erfasst hat."
+      },
+      "bill_due": {
+        "label": "Fällige Rechnungen",
+        "hint": "Eine Rechnung zu zahlen oder zu erhalten ist heute fällig."
       }
     },
     "group": {
@@ -5505,6 +5510,11 @@
     },
     "routine": {
       "detail": "Routine: {{name}}"
+    },
+    "bill": {
+      "pay": "Heute fällig: {{name}}",
+      "receive": "Heute zu erhalten: {{name}}",
+      "detail": "{{amount}}. Markiere sie als bezahlt, sobald sie beglichen ist."
     }
   },
   "accessLog": {
@@ -5817,5 +5827,106 @@
     "partialTotal": "Eine Position ohne Kosten, Kurs oder Wechselkurs fehlt in einigen Summen.",
     "empty": "Noch keine Aktien, ETFs oder börsengehandelten Fonds mit Ticker. Füge sie unter Vermögenswerte hinzu, dann erscheinen sie hier.",
     "loadError": "Die Börse konnte nicht geladen werden."
+  },
+  "bills": {
+    "title": "Rechnungen zu zahlen und zu erhalten",
+    "add": "Neue Rechnung",
+    "edit": "Rechnung bearbeiten",
+    "delete": "Löschen",
+    "deleted": "Rechnung gelöscht",
+    "deleteTitle": "Diese Rechnung löschen?",
+    "deleteText": "{{name}} und was darauf gezahlt wurde, werden entfernt. Keine Buchung wird verändert.",
+    "empty": "Keine Rechnungen in diesem Monat",
+    "emptyHint": "Wiederkehrende erscheinen hier am Fälligkeitstag; für alles andere leg eine einmalige Rechnung an.",
+    "mine": "Nur meine",
+    "kindPay": "Zu zahlen",
+    "kindReceive": "Zu erhalten",
+    "recurring": "Wiederkehrend",
+    "oneOff": "Einmalig",
+    "lookedAfterBy": "Betreut von {{name}}",
+    "paidOn": "{{amount}} am {{date}}",
+    "automatic": "von der Wiederholung erkannt",
+    "undoPayment": "Diese Zahlung zurücknehmen",
+    "undone": "Zahlung zurückgenommen",
+    "left": "noch {{amount}}",
+    "actions": "Aktionen der Rechnung",
+    "actionsFor": "Aktionen für {{name}}",
+    "markPaid": "Als bezahlt markieren",
+    "skip": "Diesmal überspringen",
+    "unskip": "Wieder fällig stellen",
+    "skipped": "Rechnung übersprungen",
+    "unskipped": "Rechnung wieder in der Liste",
+    "overdueNote": "Überfällige Rechnungen der letzten zwei Monate stehen oben.",
+    "filter": {
+      "all": "Alle",
+      "pay": "Zu zahlen",
+      "receive": "Zu erhalten"
+    },
+    "status": {
+      "open": "Offen",
+      "partial": "Teilweise bezahlt",
+      "paid": "Bezahlt",
+      "skipped": "Übersprungen",
+      "overdue": "Überfällig"
+    },
+    "summary": {
+      "toPay": "Noch zu zahlen",
+      "toReceive": "Noch zu erhalten",
+      "overdue": "Überfällig",
+      "overdueHint": "Fällige Rechnungen, die noch nicht bezahlt sind.",
+      "paidOf": "{{done}} von {{total}} bezahlt",
+      "receivedOf": "{{done}} von {{total}} erhalten"
+    },
+    "form": {
+      "hint": "Etwas, das einmal zu zahlen oder zu erhalten ist. Als bezahlt markieren legt keine Buchung an.",
+      "description": "Beschreibung",
+      "direction": "Art",
+      "toWhom": "An wen",
+      "fromWhom": "Von wem",
+      "amount": "Betrag",
+      "currency": "Währung",
+      "dueDate": "Fällig am",
+      "responsible": "Betreut von",
+      "none": "Niemand",
+      "notes": "Notizen",
+      "saved": "Rechnung gespeichert"
+    },
+    "detail": {
+      "title": "Wer und an wen",
+      "hint": "Wer sich um diese wiederkehrende Rechnung kümmert, und wer auf der anderen Seite steht."
+    },
+    "pay": {
+      "title": "Als bezahlt markieren",
+      "hint": "Nur der Status ändert sich: keine Buchung wird angelegt und kein Saldo bewegt sich.",
+      "amount": "Bezahlter Betrag",
+      "date": "Zahlungsdatum",
+      "owed": "Noch {{amount}} offen.",
+      "submit": "Bezahlt markieren",
+      "saved": "Zahlung erfasst"
+    },
+    "link": {
+      "title": "Buchung verknüpfen",
+      "hint": "Wähle die Buchung, die diese Rechnung bezahlt hat. Sie kann auch andere bezahlen, jede mit ihrem Anteil.",
+      "search": "Buchungen suchen",
+      "transactions": "Buchungen",
+      "none": "Keine Buchungen um diesen Fälligkeitstag.",
+      "free": "{{amount}} frei",
+      "bills": "Rechnungen, die sie bezahlt",
+      "owed": "noch {{amount}}",
+      "share": "Anteil für {{name}}",
+      "total": "{{used}} von {{free}} verwendet",
+      "over": "{{used}} ist mehr als die {{free}}, die in dieser Buchung frei sind",
+      "submit": "Verknüpfen",
+      "saved": "Buchung verknüpft"
+    },
+    "errors": {
+      "bill_already_paid": "Diese Rechnung ist schon bezahlt.",
+      "bill_over_allocated": "Das ist mehr, als die Buchung noch zu verteilen hat.",
+      "bill_currency_mismatch": "Buchung und Rechnung haben unterschiedliche Währungen.",
+      "bill_not_an_occurrence": "Dieses Datum ist kein Fälligkeitstag dieser Rechnung.",
+      "bill_responsible_not_member": "Diese Person ist kein Mitglied dieses Bereichs.",
+      "bill_named_twice": "Dieselbe Rechnung wurde zweimal gewählt.",
+      "bill_not_found": "Diese Rechnung gibt es nicht mehr."
+    }
   }
 }

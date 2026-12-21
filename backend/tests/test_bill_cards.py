@@ -6,6 +6,7 @@ what is charged from December 3 on falls due on January 12.
 """
 
 import uuid
+from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
 
@@ -45,10 +46,13 @@ async def card(session, test_user, test_workspace) -> Account:
     return account
 
 
-async def _bill(session, card: Account, total: str, due: date = DUE) -> None:
+async def _bill(session, card: Account, total: str, due: date = DUE, paid: Sequence[tuple[str, str]] = ()) -> None:
     session.add(CreditCardBill(
         user_id=card.user_id, workspace_id=card.workspace_id, account_id=card.id,
         external_id=f"bill-{due}", due_date=due, total_amount=Decimal(total), currency="BRL",
+        payments=[
+            {"external_id": f"p-{on}", "amount": amount, "date": on, "currency": "BRL"} for amount, on in paid
+        ],
     ))
     await session.commit()
 
@@ -182,3 +186,35 @@ async def test_a_card_bill_cannot_be_paid_here(client, auth_headers, session, ca
         headers=auth_headers,
     )
     assert response.status_code == 404
+
+
+async def test_a_bill_paid_on_its_close_day_is_paid_as_the_bank_lists_it(client, auth_headers, session, card):
+    # Closes on the 3rd and is paid that same day: the card's own settlement
+    # gives that payment to the bill before, the bank lists it on this one.
+    await _bill(session, card, "1107.29", due=date(2026, 11, 12), paid=[("1107.29", "2026-11-03")])
+    await _bill(session, card, "2245.07", due=DUE, paid=[("2245.07", "2026-12-03")])
+    await _row(session, card, "1107.29", date(2026, 11, 3), type="credit", card_credit_kind=CARD_PAYMENT)
+    await _row(session, card, "2245.07", date(2026, 12, 3), type="credit", card_credit_kind=CARD_PAYMENT)
+    listing = await _listing(client, auth_headers)
+    assert [(item["due_date"], item["status"], item["overdue"]) for item in _cards(listing)] == [
+        ("2026-12-12", "paid", False)
+    ]
+    [item] = _cards(listing)
+    assert item["payments"] == [{
+        "id": None, "amount": "2245.07", "paid_on": "2026-12-03", "transaction_id": None,
+        "transaction_description": None, "automatic": False, "scheduled": False,
+    }]
+    assert listing["overdue_count"] == 0
+
+
+async def test_a_bill_whose_close_is_unknown_is_paid_by_what_it_lists(client, auth_headers, session, card):
+    card.statement_close_day = None
+    await session.commit()
+    await _bill(session, card, "3838.90", due=date(2026, 12, 8), paid=[("3838.90", "2026-12-05")])
+    [item] = _cards(await _listing(client, auth_headers))
+    assert (item["due_date"], item["status"], item["overdue"]) == ("2026-12-08", "paid", False)
+
+
+async def test_a_bill_with_nothing_to_pay_is_left_out(client, auth_headers, session, card):
+    await _bill(session, card, "0.00")
+    assert _cards(await _listing(client, auth_headers)) == []

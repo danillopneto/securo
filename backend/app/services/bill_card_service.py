@@ -28,6 +28,7 @@ from app.services._query_filters import is_not_ignored, signed_amount_expr
 from app.services.card_bill_status_service import (
     Payment,
     Settlement,
+    _listed_payments,
     _payment_credits,
     _in_account_currency,
     get_bill_settlements,
@@ -64,7 +65,7 @@ def _read(
     paid = settlement.paid_amount if settlement else _ZERO
     payments = []
     if settlement is not None and settlement.paid_amount > 0 and settlement.last_payment_date is not None:
-        payments.append(BillPaymentRead(amount=paid, paid_on=settlement.last_payment_date, automatic=True))
+        payments.append(BillPaymentRead(amount=paid, paid_on=settlement.last_payment_date))
     remaining = settlement.remaining_amount if settlement else total
     return BillRead(
         key=f"c:{card.id}:{due.isoformat()}",
@@ -83,6 +84,26 @@ def _read(
         account_id=card.id,
         payments=payments,
     )
+
+
+def _by_its_own_list(bill: CreditCardBill, total: Decimal) -> Optional[Settlement]:
+    """The bill settled by the payments the bank lists on it, if it lists any.
+
+    The card's settlement places a payment by date: one made on the close day
+    goes to the bill before, as for a card that closes on its due day. A bank
+    that closes a week before the due date and is paid that same day lists the
+    payment on the bill it paid, so that list is taken at its word.
+    """
+    listed = _listed_payments([bill]).get(bill.currency.upper(), [])
+    if not listed:
+        return None
+    return settle(bill.due_date, total, bill.currency, listed, up_to_total=True)
+
+
+def _paid_more(*settlements: Optional[Settlement]) -> Optional[Settlement]:
+    """Of two readings of one bill, the one that finds more of it paid."""
+    known = [s for s in settlements if s is not None]
+    return max(known, key=lambda s: (s.paid_amount, s.pending_amount), default=None)
 
 
 def _cycles(card: Account, start: date, end: date) -> list[tuple[date, date, date, date]]:
@@ -173,12 +194,12 @@ async def card_bills(
         in_range = [bill for bill in published[card.id] if start <= bill.due_date < end]
         settled = await get_bill_settlements(session, card, in_range) if in_range else {}
         for bill in in_range:
-            settlement = settled.get(bill.id)
+            total = Decimal(bill.total_amount)
+            if total <= 0:
+                continue  # Nothing to pay.
+            settlement = _paid_more(settled.get(bill.id), _by_its_own_list(bill, total))
             if settlement is None and bill.due_date < today:
                 continue  # Past due, yet the card cannot tell what paid it.
-            total = Decimal(bill.total_amount)
-            if total <= 0 and settlement is None:
-                continue
             found.append(_read(card, bill.due_date, total, bill.currency, today, responsible, settlement))
 
         payment_ids = [credit.transaction_id for credit in credits.get(card.id, [])]

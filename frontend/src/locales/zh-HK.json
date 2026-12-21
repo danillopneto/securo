@@ -5788,8 +5788,40 @@
   },
   "stockMarket": {
     "views": "檢視",
-    "tableTab": "表格",
+    "tableTab": "持倉",
     "chartsTab": "圖表",
+    "marketTab": "市場",
+    "indices": "指數",
+    "currencies": "貨幣",
+    "colLast": "最新價",
+    "colYtd": "年初至今",
+    "showIntraday": "{{name}} 當日走勢",
+    "noIntraday": "暫無當日價格。",
+    "intradayOf": "{{day}} 交易日",
+    "previousClose": "前收市 {{price}}",
+    "vsIndices": "今日你與指數對比",
+    "aboveIndex": "高於{{index}} {{points}} 個百分點",
+    "belowIndex": "低於{{index}} {{points}} 個百分點",
+    "compare": {
+      "stocks": "股票",
+      "reits": "房地產基金",
+      "us": "美國"
+    },
+    "compareMine": {
+      "stocks": "你的股票",
+      "reits": "你的房地產基金",
+      "us": "你的美國資產"
+    },
+    "market": {
+      "ibovespa": "Ibovespa",
+      "ifix": "IFIX",
+      "sp500": "S&P 500",
+      "nasdaq": "NASDAQ",
+      "usd": "美元",
+      "eur": "歐元",
+      "gbp": "英鎊",
+      "btc": "比特幣"
+    },
     "groupBy": "分組方式",
     "allocation": "資金分佈",
     "shareNow": "目前佔比",

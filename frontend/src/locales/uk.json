@@ -5883,8 +5883,40 @@
   },
   "stockMarket": {
     "views": "Вигляд",
-    "tableTab": "Таблиця",
+    "tableTab": "Портфель",
     "chartsTab": "Графіки",
+    "marketTab": "Ринок",
+    "indices": "Індекси",
+    "currencies": "Валюти",
+    "colLast": "Курс",
+    "colYtd": "З початку року",
+    "showIntraday": "День {{name}}",
+    "noIntraday": "Ще немає цін за день.",
+    "intradayOf": "Торги {{day}}",
+    "previousClose": "попереднє закриття {{price}}",
+    "vsIndices": "Ви та індекси сьогодні",
+    "aboveIndex": "на {{points}} в.п. вище {{index}}",
+    "belowIndex": "на {{points}} в.п. нижче {{index}}",
+    "compare": {
+      "stocks": "Акції",
+      "reits": "Фонди нерухомості",
+      "us": "США"
+    },
+    "compareMine": {
+      "stocks": "Ваші акції",
+      "reits": "Ваші фонди нерухомості",
+      "us": "Ваші активи в США"
+    },
+    "market": {
+      "ibovespa": "Ibovespa",
+      "ifix": "IFIX",
+      "sp500": "S&P 500",
+      "nasdaq": "NASDAQ",
+      "usd": "Долар",
+      "eur": "Євро",
+      "gbp": "Фунт",
+      "btc": "Біткоїн"
+    },
     "groupBy": "Групувати за",
     "allocation": "Де перебувають гроші",
     "shareNow": "% зараз",

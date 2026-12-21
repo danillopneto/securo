@@ -10,6 +10,7 @@ import {
   allocationSlices, dayBars, groupStocks, profitBars, SLICE_COLORS, sliceSlots,
   type ProfitMeasure, type ProfitUnit, type StockChartView, type StockGroupKey,
 } from '@/lib/stock-charts'
+import { compareWithIndices, marketNameKey, type MarketItem } from '@/lib/market-watch'
 import { formatPercent, toneOf, type HoldingLike } from '@/lib/stock-market'
 import { cn } from '@/lib/utils'
 
@@ -45,7 +46,7 @@ export function Choice<T extends string>({ label, value, options, onChange }: {
 }
 
 /** Where the money is and what it earned, over the holdings the filters leave. */
-export default function StockCharts({ positions, shown, primary, view, onViewChange, typeName, nameOfClass, showDay = false }: {
+export default function StockCharts({ positions, shown, primary, view, onViewChange, typeName, nameOfClass, showDay = false, market = [] }: {
   /** The whole portfolio, which fixes the colours. */
   positions: HoldingLike[]
   shown: HoldingLike[]
@@ -57,6 +58,8 @@ export default function StockCharts({ positions, shown, primary, view, onViewCha
   nameOfClass?: (assetClass: string) => string
   /** Draw what each group added to today's result (the stock market page only). */
   showDay?: boolean
+  /** The indices to compare today's parts with (ADR F0021); none without the switch. */
+  market?: MarketItem[]
 }) {
   const { t } = useTranslation()
   const locale = useDisplayLocale()
@@ -64,6 +67,7 @@ export default function StockCharts({ positions, shown, primary, view, onViewCha
   const allocationId = useId()
   const profitId = useId()
   const dayId = useId()
+  const compareId = useId()
   const { currency, groups, partial } = useMemo(
     () => groupStocks(shown, view.group, primary), [shown, view.group, primary])
   const slices = useMemo(() => allocationSlices(groups), [groups])
@@ -72,6 +76,7 @@ export default function StockCharts({ positions, shown, primary, view, onViewCha
     [positions, view.group, primary, slices])
   const { bars, zero } = useMemo(() => profitBars(groups, view.unit, view.measure), [groups, view.unit, view.measure])
   const day = useMemo(() => dayBars(shown, view.group, primary), [shown, view.group, primary])
+  const comparisons = useMemo(() => (showDay ? compareWithIndices(shown, market) : []), [showDay, shown, market])
   // With nothing recorded, both measures would draw the same bars.
   const hasPayouts = groups.some((group) => !!group.payouts)
 
@@ -312,8 +317,72 @@ export default function StockCharts({ positions, shown, primary, view, onViewCha
             )}
           </section>
         )}
+        {comparisons.length > 0 && (
+          <IndexComparison id={compareId} comparisons={comparisons} locale={locale} />
+        )}
       </div>
       {(partial || (showDay && day.partial)) && <p className="mt-2 text-xs text-muted-foreground">{t('stockMarket.partialTotal')}</p>}
     </div>
+  )
+}
+
+/** Each part of the portfolio beside its index today: the same scale for all,
+ * holding zero, the part in the result's colours and the index in grey. */
+function IndexComparison({ id, comparisons, locale }: {
+  id: string
+  comparisons: ReturnType<typeof compareWithIndices>
+  locale: string
+}) {
+  const { t } = useTranslation()
+  const values = comparisons.flatMap((row) => [row.mine, row.theirs])
+  const low = Math.min(0, ...values)
+  const span = Math.max(0, ...values) - low || 1
+  const at = (value: number) => ((value - low) / span) * 100
+  const points = (value: number) => ltrAmount(new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 2, maximumFractionDigits: 2,
+  }).format(value))
+  const bar = (value: number, color: string) => (
+    <span aria-hidden="true" dir="ltr" className="relative h-full min-h-6">
+      <span className="absolute inset-y-0 w-px bg-border" style={{ left: `${at(0)}%` }} />
+      <span
+        className={cn('absolute top-1/2 h-3 -translate-y-1/2', value < 0 ? 'rounded-s-[4px]' : 'rounded-e-[4px]')}
+        style={{
+          left: `${at(Math.min(0, value))}%`,
+          width: `${(Math.abs(value) / span) * 100}%`,
+          minWidth: value === 0 ? 0 : 2,
+          backgroundColor: color,
+        }}
+      />
+    </span>
+  )
+  const row = 'grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_4.5rem] items-center gap-3 px-1 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_5rem]'
+  return (
+    <section aria-labelledby={id} className="min-w-0 rounded-xl border border-border bg-card p-4 shadow-sm lg:col-span-2">
+      <h2 id={id} className="mb-3 text-sm font-semibold">{t('stockMarket.vsIndices')}</h2>
+      <ul aria-labelledby={id} className="space-y-3 text-sm">
+        {comparisons.map((item) => {
+          const index = t(marketNameKey(item.index))
+          const diff = item.mine - item.theirs
+          return (
+            <li key={item.key}>
+              <p className="mb-1 text-xs font-medium">{t(`stockMarket.compare.${item.key}`)}</p>
+              <div className={row}>
+                <span className="truncate text-muted-foreground">{t(`stockMarket.compareMine.${item.key}`)}</span>
+                {bar(item.mine, item.mine < 0 ? 'var(--chart-expense)' : 'var(--chart-income)')}
+                <span className={cn('text-end font-medium tabular-nums', toneOf(item.mine))}>{formatPercent(item.mine, locale)}</span>
+              </div>
+              <div className={row}>
+                <span className="truncate text-muted-foreground">{index}</span>
+                {bar(item.theirs, 'var(--chart-muted)')}
+                <span className={cn('text-end font-medium tabular-nums', toneOf(item.theirs))}>{formatPercent(item.theirs, locale)}</span>
+              </div>
+              <p className="mt-1 px-1 text-xs text-muted-foreground">
+                {t(diff >= 0 ? 'stockMarket.aboveIndex' : 'stockMarket.belowIndex', { index, points: points(Math.abs(diff)) })}
+              </p>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }

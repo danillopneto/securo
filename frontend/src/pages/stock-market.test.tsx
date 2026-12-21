@@ -10,7 +10,7 @@ const { client, api, filter, privacy, phone } = vi.hoisted(() => {
   const client = { get: vi.fn() }
   return {
     client,
-    api: { assets: { transactions: vi.fn() } },
+    api: { assets: { transactions: vi.fn() }, info: { get: vi.fn() } },
     filter: { activeWalletIds: null as string[] | null },
     privacy: { on: false },
     phone: { on: false },
@@ -46,12 +46,37 @@ const AAPL = {
   invested_primary: '8662.65', value_primary: '11550.20', value_usd: '2000.00',
 }
 
-const answer = (positions: unknown[], primary_currency = 'BRL', dollar: unknown = null) =>
-  client.get.mockResolvedValue({ data: { primary_currency, positions, dollar } })
+const NO_DAY = { symbol: '', day: null, previous_close: null, points: [] }
+const answer = (
+  positions: unknown[], primary_currency = 'BRL', dollar: unknown = null,
+  market: unknown[] = [], intraday: unknown = NO_DAY,
+) => client.get.mockImplementation(async (url: string) => ({
+  data: url === '/stock-market/market' ? { items: market }
+    : url === '/stock-market/intraday' ? intraday
+      : { primary_currency, positions, dollar },
+}))
+const item = (
+  key: string, kind: 'index' | 'currency', price: string, day: string,
+  ytd: string | null = null, currency: string | null = null,
+) => ({
+  key, kind, symbol: key.toUpperCase(), currency, price, day_change_pct: day, ytd_pct: ytd,
+  price_date: '2026-12-15', quoted_at: null,
+})
+const MARKET = [
+  item('ibovespa', 'index', '165999.55', '0.57', '2.44'),
+  item('ifix', 'index', '3511.17', '1.22', '-8.12'),
+  item('sp500', 'index', '7343.58', '0.58', '6.66'),
+  item('nasdaq', 'index', '24888.18', '1.92', '7.08'),
+  item('usd', 'currency', '5.6795', '0.28', '3.27', 'BRL'),
+  item('btc', 'currency', '46111.33', '-1.99', '-47.31', 'USD'),
+]
 const rowOf = async (ticker: string) => (await screen.findByText(ticker)).closest('tr') as HTMLElement
 
 beforeEach(() => {
   vi.clearAllMocks()
+  api.info.get.mockResolvedValue({ features: { performance_benchmarks: true } })
+  // Recharts keeps the last text it measured in a span of its own on the body.
+  document.getElementById('recharts_measurement_span')?.remove()
   filter.activeWalletIds = null
   privacy.on = false
   phone.on = false
@@ -95,6 +120,68 @@ describe('Stock market page', () => {
 
     const footer = screen.getByText(t('stockMarket.total')).closest('tr') as HTMLElement
     expect(footer).toHaveTextContent('-R$329.41')
+  })
+
+  it("puts the indices beside the dollar, in the reader's number format", async () => {
+    answer([SUZB3, AAPL], 'BRL', null, MARKET)
+    renderWithProviders(<StockMarketPage />)
+    await rowOf('SUZB3')
+
+    const ibov = await screen.findByRole('region', { name: 'Ibovespa' })
+    expect(ibov).toHaveTextContent('165,999.55')
+    expect(ibov).toHaveTextContent('+0.57%')
+    expect(screen.getByRole('region', { name: 'IFIX' })).toHaveTextContent('+1.22%')
+    expect(screen.getByRole('region', { name: 'S&P 500' })).toBeInTheDocument()
+    // The rest of the list is on the market tab only.
+    expect(screen.queryByRole('region', { name: 'NASDAQ' })).not.toBeInTheDocument()
+  })
+
+  it('lists indices and currencies on the market tab, and opens the day of one', async () => {
+    answer([SUZB3], 'BRL', null, MARKET, {
+      symbol: 'IBOVESPA', day: '2026-12-15', previous_close: '165000.00',
+      points: [{ at: '2026-12-15T13:00:00Z', price: '165100.00' }, { at: '2026-12-15T13:05:00Z', price: '165999.55' }],
+    })
+    const { user } = renderWithProviders(<StockMarketPage />)
+    await user.click(await screen.findByRole('tab', { name: t('stockMarket.marketTab') }))
+
+    const indices = await screen.findByRole('table', { name: t('stockMarket.indices') })
+    const nasdaq = within(indices).getByRole('row', { name: /NASDAQ/ })
+    expect(nasdaq).toHaveTextContent('24,888.18')
+    expect(nasdaq).toHaveTextContent('+7.08%')
+    const currencies = screen.getByRole('table', { name: t('stockMarket.currencies') })
+    expect(within(currencies).getByRole('row', { name: /Dollar/ })).toHaveTextContent('R$5.6795')
+    expect(within(currencies).getByRole('row', { name: /Bitcoin/ })).toHaveTextContent('$46,111.33')
+
+    await user.click(within(indices).getByRole('button', { name: t('stockMarket.showIntraday', { name: 'Ibovespa' }) }))
+    expect(await screen.findByText(t('stockMarket.previousClose', { price: '165,000.00' }))).toBeVisible()
+    expect(client.get).toHaveBeenCalledWith('/stock-market/intraday', { params: { symbol: 'IBOVESPA' } })
+  })
+
+  it('has no indices or market tab when the server turns market indices off', async () => {
+    api.info.get.mockResolvedValue({ features: { performance_benchmarks: false } })
+    answer([SUZB3], 'BRL', null, MARKET)
+    renderWithProviders(<StockMarketPage />)
+    await rowOf('SUZB3')
+    await waitFor(() => expect(api.info.get).toHaveBeenCalled())
+
+    expect(screen.queryByRole('tab', { name: t('stockMarket.marketTab') })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Ibovespa' })).not.toBeInTheDocument()
+    // A server with the switch off is not even asked.
+    expect(client.get).not.toHaveBeenCalledWith('/stock-market/market')
+  })
+
+  it("draws a holding's day when its row opens", async () => {
+    api.assets.transactions.mockResolvedValue([])
+    answer([SUZB3], 'BRL', null, [], {
+      symbol: 'SUZB3.SA', day: '2026-12-15', previous_close: '49.75',
+      points: [{ at: '2026-12-15T13:00:00Z', price: '49.00' }, { at: '2026-12-15T13:05:00Z', price: '48.57' }],
+    })
+    const { user } = renderWithProviders(<StockMarketPage />)
+    const row = await rowOf('SUZB3')
+    await user.click(within(row).getByRole('button', { name: t('stockMarket.showTransactions', { ticker: 'SUZB3' }) }))
+
+    expect(await screen.findByText(t('stockMarket.previousClose', { price: 'R$49.75' }))).toBeVisible()
+    expect(client.get).toHaveBeenCalledWith('/stock-market/intraday', { params: { symbol: 'SUZB3.SA' } })
   })
 
   it('has no dollar card in a workspace kept in dollars', async () => {
@@ -152,6 +239,22 @@ describe('Stock market page', () => {
     const day = screen.getByRole('list', { name: t('stockMarket.dayContribution') })
     expect(within(day).getAllByRole('listitem').map((row) => row.textContent)).toEqual([
       expect.stringContaining('R$142.59'), expect.stringContaining('-R$472.00'),
+    ])
+  })
+
+  it('sets each part of the portfolio beside its index today', async () => {
+    const reit = { ...SUZB3, asset_id: 'hglg', ticker: 'HGLG11.SA', type: 'reit', day_change: '100.00', value: '10100.00' }
+    answer([SUZB3, reit, AAPL], 'BRL', null, MARKET)
+    const { user } = renderWithProviders(<StockMarketPage />)
+    await openCharts(user)
+
+    const compare = await screen.findByRole('list', { name: t('stockMarket.vsIndices') })
+    const rows = within(compare).getAllByRole('listitem')
+    expect(rows.map((row) => row.textContent)).toEqual([
+      // -472 on 19,900 at the previous close, against the Ibovespa's +0.57%.
+      expect.stringMatching(/-2\.37%.*\+0\.57%.*2\.94 p\.p\. below the Ibovespa/),
+      expect.stringMatching(/\+1\.00%.*\+1\.22%.*0\.22 p\.p\. below the IFIX/),
+      expect.stringMatching(/\+1\.25%.*\+0\.58%.*0\.67 p\.p\. above the S&P 500/),
     ])
   })
 

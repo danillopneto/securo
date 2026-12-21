@@ -5788,8 +5788,40 @@
   },
   "stockMarket": {
     "views": "View",
-    "tableTab": "Table",
+    "tableTab": "Portfolio",
     "chartsTab": "Charts",
+    "marketTab": "Market",
+    "indices": "Indices",
+    "currencies": "Currencies",
+    "colLast": "Last",
+    "colYtd": "YTD",
+    "showIntraday": "Day of {{name}}",
+    "noIntraday": "No prices for the day yet.",
+    "intradayOf": "Session of {{day}}",
+    "previousClose": "previous close {{price}}",
+    "vsIndices": "You vs. indices today",
+    "aboveIndex": "{{points}} p.p. above the {{index}}",
+    "belowIndex": "{{points}} p.p. below the {{index}}",
+    "compare": {
+      "stocks": "Stocks",
+      "reits": "REITs",
+      "us": "US"
+    },
+    "compareMine": {
+      "stocks": "Your stocks",
+      "reits": "Your REITs",
+      "us": "Your US holdings"
+    },
+    "market": {
+      "ibovespa": "Ibovespa",
+      "ifix": "IFIX",
+      "sp500": "S&P 500",
+      "nasdaq": "NASDAQ",
+      "usd": "Dollar",
+      "eur": "Euro",
+      "gbp": "Pound",
+      "btc": "Bitcoin"
+    },
     "groupBy": "Group by",
     "allocation": "Where the money is",
     "shareNow": "% now",

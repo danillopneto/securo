@@ -5788,8 +5788,40 @@
   },
   "stockMarket": {
     "views": "Προβολή",
-    "tableTab": "Πίνακας",
+    "tableTab": "Χαρτοφυλάκιο",
     "chartsTab": "Γραφήματα",
+    "marketTab": "Αγορά",
+    "indices": "Δείκτες",
+    "currencies": "Νομίσματα",
+    "colLast": "Τιμή",
+    "colYtd": "Από αρχή έτους",
+    "showIntraday": "Ημέρα του {{name}}",
+    "noIntraday": "Δεν υπάρχουν ακόμη τιμές της ημέρας.",
+    "intradayOf": "Συνεδρίαση {{day}}",
+    "previousClose": "προηγούμενο κλείσιμο {{price}}",
+    "vsIndices": "Εσείς και οι δείκτες σήμερα",
+    "aboveIndex": "{{points}} μ.μ. πάνω από τον {{index}}",
+    "belowIndex": "{{points}} μ.μ. κάτω από τον {{index}}",
+    "compare": {
+      "stocks": "Μετοχές",
+      "reits": "Ακίνητα",
+      "us": "ΗΠΑ"
+    },
+    "compareMine": {
+      "stocks": "Οι μετοχές σας",
+      "reits": "Τα ακίνητά σας",
+      "us": "Τα αμερικανικά σας"
+    },
+    "market": {
+      "ibovespa": "Ibovespa",
+      "ifix": "IFIX",
+      "sp500": "S&P 500",
+      "nasdaq": "NASDAQ",
+      "usd": "Δολάριο",
+      "eur": "Ευρώ",
+      "gbp": "Λίρα",
+      "btc": "Bitcoin"
+    },
     "groupBy": "Ομαδοποίηση κατά",
     "allocation": "Πού βρίσκονται τα χρήματα",
     "shareNow": "% τώρα",

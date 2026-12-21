@@ -5814,8 +5814,40 @@
   },
   "stockMarket": {
     "views": "Vue",
-    "tableTab": "Tableau",
+    "tableTab": "Portefeuille",
     "chartsTab": "Graphiques",
+    "marketTab": "Marché",
+    "indices": "Indices",
+    "currencies": "Devises",
+    "colLast": "Cours",
+    "colYtd": "Depuis janvier",
+    "showIntraday": "Journée de {{name}}",
+    "noIntraday": "Pas encore de cours pour la journée.",
+    "intradayOf": "Séance du {{day}}",
+    "previousClose": "clôture précédente {{price}}",
+    "vsIndices": "Vous face aux indices aujourd'hui",
+    "aboveIndex": "{{points}} pt au-dessus du {{index}}",
+    "belowIndex": "{{points}} pt en dessous du {{index}}",
+    "compare": {
+      "stocks": "Actions",
+      "reits": "Fonds immobiliers",
+      "us": "États-Unis"
+    },
+    "compareMine": {
+      "stocks": "Vos actions",
+      "reits": "Vos fonds immobiliers",
+      "us": "Vos titres américains"
+    },
+    "market": {
+      "ibovespa": "Ibovespa",
+      "ifix": "IFIX",
+      "sp500": "S&P 500",
+      "nasdaq": "NASDAQ",
+      "usd": "Dollar",
+      "eur": "Euro",
+      "gbp": "Livre",
+      "btc": "Bitcoin"
+    },
     "groupBy": "Regrouper par",
     "allocation": "Où est l’argent",
     "shareNow": "% actuel",

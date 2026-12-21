@@ -5790,8 +5790,40 @@
   },
   "stockMarket": {
     "views": "Weergave",
-    "tableTab": "Tabel",
+    "tableTab": "Portefeuille",
     "chartsTab": "Grafieken",
+    "marketTab": "Markt",
+    "indices": "Indices",
+    "currencies": "Valuta",
+    "colLast": "Koers",
+    "colYtd": "Dit jaar",
+    "showIntraday": "Dagverloop van {{name}}",
+    "noIntraday": "Nog geen koersen voor vandaag.",
+    "intradayOf": "Handelsdag {{day}}",
+    "previousClose": "vorige slotkoers {{price}}",
+    "vsIndices": "U en de indices vandaag",
+    "aboveIndex": "{{points}} p.p. boven de {{index}}",
+    "belowIndex": "{{points}} p.p. onder de {{index}}",
+    "compare": {
+      "stocks": "Aandelen",
+      "reits": "Vastgoedfondsen",
+      "us": "VS"
+    },
+    "compareMine": {
+      "stocks": "Uw aandelen",
+      "reits": "Uw vastgoedfondsen",
+      "us": "Uw Amerikaanse posities"
+    },
+    "market": {
+      "ibovespa": "Ibovespa",
+      "ifix": "IFIX",
+      "sp500": "S&P 500",
+      "nasdaq": "NASDAQ",
+      "usd": "Dollar",
+      "eur": "Euro",
+      "gbp": "Pond",
+      "btc": "Bitcoin"
+    },
     "groupBy": "Groeperen op",
     "allocation": "Waar het geld zit",
     "shareNow": "% nu",

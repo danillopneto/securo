@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  changeSincePurchase, currentStockFilter, displayTicker, filterStocks, nextStockSort,
+  changeSincePurchase, currentStockFilter, dayTotals, displayTicker, filterStocks, nextStockSort,
   NO_STOCK_FILTER, oldestQuote, profitInPrimary, sortStocks, stockTotals, investedInUsd,
   profitInUsd, upsideToCost,
   type StockPosition,
@@ -173,5 +173,30 @@ describe('profitInPrimary', () => {
     expect(profitInPrimary(position('a', { invested_primary: '8662.65', value_primary: '7784.19' }))).toBeCloseTo(-878.46)
     expect(profitInPrimary(position('b', { invested_primary: null }))).toBeNull()
     expect(profitInPrimary(position('c', { value_primary: null }))).toBeNull()
+  })
+})
+
+describe('dayTotals', () => {
+  it("adds up today's result in the primary currency against the previous close", () => {
+    const totals = dayTotals([
+      position('a', { day_change_primary: '20.00', value_primary: '120.00', price_date: '2026-12-14' }),
+      position('b', { day_change_primary: '-10.00', value_primary: '80.00', price_date: '2026-12-15' }),
+      position('c', { day_change_primary: '0.00', value_primary: '50.00' }),
+    ])
+    // 10 on what was worth 100 + 90 + 50 at the previous close.
+    expect(totals.amount).toBe(10)
+    expect(totals.pct).toBeCloseTo((10 / 240) * 100)
+    expect([totals.up, totals.down, totals.date, totals.partial, totals.empty])
+      .toEqual([1, 1, '2026-12-15', false, false])
+  })
+
+  it('leaves a holding with no quote or rate out and says so', () => {
+    const totals = dayTotals([
+      position('a', { day_change_primary: '20.00' }),
+      position('b', { day_change_primary: null }),
+    ])
+    expect(totals.amount).toBe(20)
+    expect(totals.partial).toBe(true)
+    expect(dayTotals([position('b')]).empty).toBe(true)
   })
 })

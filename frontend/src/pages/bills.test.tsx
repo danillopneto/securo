@@ -162,6 +162,19 @@ describe('BillsPage', () => {
     await waitFor(() => expect(listed()).toBe(2))
   })
 
+  it('signs and colours what goes out and what comes in', async () => {
+    renderWithProviders(<BillsPage />)
+    await screen.findByText('Water bill')
+    const amount = (text: string) => screen.getAllByText((_, el) => el?.tagName === 'SPAN' && el.textContent === text)
+    // The rows: the water bill goes out, the rent comes in.
+    expect(amount('−R$120.00')[0].className).toContain('text-rose-700')
+    // The rent's row and the card still to receive.
+    expect(amount('+R$900.00')).toHaveLength(2)
+    amount('+R$900.00').forEach((el) => expect(el.className).toContain('text-emerald-700'))
+    // The card still to pay.
+    expect(amount('−R$100.00')[0].className).toContain('text-rose-700')
+  })
+
   it('undoes a payment made by hand', async () => {
     const user = userEvent.setup()
     renderWithProviders(<BillsPage />)

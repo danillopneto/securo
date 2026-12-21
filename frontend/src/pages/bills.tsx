@@ -26,11 +26,11 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import {
-  BILL_SITUATIONS, NOBODY, billError, billsApi, moneyContext, payeesOf, queryBills, totalsOf,
-  type Bill, type BillFilter, type BillQuery,
+  BILL_SITUATIONS, DIRECTION_LOOK, NOBODY, billError, billsApi, moneyContext, payeesOf, queryBills, totalsOf,
+  type Bill, type BillDirection, type BillFilter, type BillQuery,
 } from '@/lib/bills'
 import { localDateString } from '@/lib/date-utils'
-import { formatCurrency } from '@/lib/format'
+import { formatCurrency, ltrAmount } from '@/lib/format'
 
 const STATUS_LOOK: Record<string, string> = {
   paid: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300',
@@ -40,12 +40,31 @@ const STATUS_LOOK: Record<string, string> = {
   overdue: 'bg-rose-100 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300',
 }
 
-function SummaryCard({ label, done, total, currency, doneKey }: {
+/** An amount with its sign and colour: minus and red going out, plus and green coming in; zero plain. */
+function Signed({ value, currency, direction, className = '' }: {
+  value: number
+  currency: string
+  direction: BillDirection
+  className?: string
+}) {
+  const locale = useDisplayLocale()
+  const { mask } = usePrivacyMode()
+  const look = DIRECTION_LOOK[direction]
+  const shown = Math.abs(value) >= 0.005
+  return (
+    <span className={`tabular-nums ${shown ? look.text : ''} ${className}`}>
+      {mask(ltrAmount(`${shown ? look.sign : ''}${formatCurrency(Math.abs(value), currency, locale)}`))}
+    </span>
+  )
+}
+
+function SummaryCard({ label, done, total, currency, doneKey, direction }: {
   label: string
   done: number
   total: number
   currency: string
   doneKey: string
+  direction: BillDirection
 }) {
   const { t } = useTranslation()
   const locale = useDisplayLocale()
@@ -54,9 +73,11 @@ function SummaryCard({ label, done, total, currency, doneKey }: {
   return (
     <div className="rounded-xl border bg-card p-4">
       <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <p className="mt-1 text-xl font-semibold tabular-nums">{mask(formatCurrency(total - done, currency, locale))}</p>
+      <p className="mt-1 text-xl font-semibold">
+        <Signed value={Math.max(total - done, 0)} currency={currency} direction={direction} />
+      </p>
       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-        <div className="h-full rounded-full bg-primary" style={{ width: `${share}%` }} />
+        <div className={`h-full rounded-full ${DIRECTION_LOOK[direction].bar}`} style={{ width: `${share}%` }} />
       </div>
       <p className="mt-1.5 text-xs text-muted-foreground">
         {t(doneKey, {
@@ -211,6 +232,7 @@ export default function BillsPage() {
             total={Number(total.to_pay)}
             currency={total.currency}
             doneKey="bills.summary.paidOf"
+            direction="pay"
           />
         ))}
         {totals.slice(0, 1).map((total) => (
@@ -221,6 +243,7 @@ export default function BillsPage() {
             total={Number(total.to_receive)}
             currency={total.currency}
             doneKey="bills.summary.receivedOf"
+            direction="receive"
           />
         ))}
         <div className="rounded-xl border bg-card p-4">
@@ -239,7 +262,7 @@ export default function BillsPage() {
           searchPlaceholder={t('bills.filters.search')}
           sections={sections}
           count={t('bills.filters.count', { shown: items.length, total: data?.items.length ?? 0 })}
-          onClear={() => update((next) => ['q', 'status', 'who', 'party'].forEach((key) => next.delete(key)))}
+          onClear={() => update((next) => ['q', 'status', 'who', 'payee'].forEach((key) => next.delete(key)))}
         />
       </div>
 
@@ -304,8 +327,8 @@ export default function BillsPage() {
                   )}
                 </div>
                 <div className="shrink-0 text-right">
-                  <p className={`font-medium tabular-nums ${bill.direction === 'receive' ? 'text-emerald-700 dark:text-emerald-400' : ''}`}>
-                    {money(bill.amount, bill.currency)}
+                  <p className="font-medium">
+                    <Signed value={Number(bill.amount)} currency={bill.currency} direction={bill.direction} />
                   </p>
                   {bill.status === 'partial' && (
                     <p className="text-xs text-muted-foreground">

@@ -15,7 +15,11 @@ const { client, workspace, collection } = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/api', () => ({ default: client, assets: { list: vi.fn().mockResolvedValue([]) } }))
-vi.mock('@/hooks/use-display-locale', () => ({ useDisplayLocale: () => 'en-US', useDateLocale: () => 'en-US' }))
+vi.mock('@/hooks/use-display-locale', () => ({
+  useDisplayLocale: () => 'en-US',
+  useDateLocale: () => 'en-US',
+  useDisplayLocaleSettled: () => true,
+}))
 vi.mock('@/hooks/use-privacy-mode', () => ({ usePrivacyMode: () => ({ mask: (value: string) => value }) }))
 vi.mock('@/contexts/auth-context', () => ({ useAuth: () => ({ user: { id: 'ana' } }) }))
 vi.mock('@/contexts/collection-filter-context', () => ({ useCollectionFilter: () => collection }))

@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { WhenLocaleSettled } from '@/components/when-locale-settled'
 import { useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { assets } from '@/lib/api'
@@ -16,8 +17,12 @@ import { extractApiError } from '@/lib/api-errors'
 import { getAssetLabel } from '@/lib/asset-label'
 import { assetTypeKey, canEnterAveragePrice, syncedTypeOptions } from '@/lib/asset-types'
 import { canHaveMaturity, isCreditBond } from '@/lib/fixed-income'
-import { formatAmountInput, formatCurrency, parseAmountInput } from '@/lib/format'
+import { readAmount, unreadableAmount } from '@/lib/amount-bounds'
+import { formatAmountInput, formatCurrency } from '@/lib/format'
 import type { Asset } from '@/types'
+
+// An average price keeps up to six decimals, as the holding's price does, and is above zero.
+const PRICE = { places: 6, above: 0 }
 
 /**
  * What the person can correct on a holding a bank connection keeps
@@ -29,7 +34,11 @@ export function SyncedHoldingDialog({ asset, onClose }: { asset: Asset | null; o
   return (
     <Dialog open={!!asset} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md">
-        {asset && <SyncedHoldingForm key={asset.id} asset={asset} onClose={onClose} />}
+        {asset && (
+          <WhenLocaleSettled>
+            <SyncedHoldingForm key={asset.id} asset={asset} onClose={onClose} />
+          </WhenLocaleSettled>
+        )}
       </DialogContent>
     </Dialog>
   )
@@ -47,8 +56,8 @@ function SyncedHoldingForm({ asset, onClose }: { asset: Asset; onClose: () => vo
   const [maturity, setMaturity] = useState(asset.maturity_date ?? '')
   const [debtor, setDebtor] = useState(asset.entered_debtor ?? '')
 
-  const price = parseAmountInput(priceText, locale)
-  const invalid = priceEditable && priceText.trim() !== '' && (price == null || price <= 0)
+  const price = readAmount(priceText, locale, PRICE)
+  const invalid = priceEditable && unreadableAmount(priceText, locale, PRICE)
   const typeChanged = type !== asset.type
   const priceChanged = priceEditable && priceText.trim() !== initialPrice
   // Picked from the type on screen: switching to fixed income offers it at once.

@@ -165,6 +165,12 @@ export function billError(error: unknown, t: TFunction): string {
 
 export type BillFilter = 'all' | BillDirection
 
+/** Money going out reads red and minus, money coming in green and plus, as on Transactions. */
+export const DIRECTION_LOOK: Record<BillDirection, { sign: string; text: string; bar: string }> = {
+  pay: { sign: '\u2212', text: 'text-rose-700 dark:text-rose-400', bar: 'bg-rose-600 dark:bg-rose-400' },
+  receive: { sign: '+', text: 'text-emerald-700 dark:text-emerald-400', bar: 'bg-emerald-600 dark:bg-emerald-400' },
+}
+
 /**
  * The words for a bill's money follow its direction: "paid" for what is
  * paid, "received" for what comes in. Passed as i18next's `context`, which

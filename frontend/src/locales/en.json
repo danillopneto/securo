@@ -177,7 +177,8 @@
     "documentation": "Documentation",
     "mySubscription": "My subscription",
     "collapseSidebar": "Collapse sidebar",
-    "expandSidebar": "Expand sidebar"
+    "expandSidebar": "Expand sidebar",
+    "bills": "Bills"
   },
   "invoices": {
     "title": "Invoices",
@@ -5486,6 +5487,10 @@
       "category_suggestions": {
         "label": "Categories suggested by the agent",
         "hint": "The agent suggested categories for transactions no rule matched."
+      },
+      "bill_due": {
+        "label": "Bills due",
+        "hint": "A bill to pay or receive is due today."
       }
     },
     "group": {
@@ -5504,6 +5509,11 @@
     },
     "routine": {
       "detail": "Routine: {{name}}"
+    },
+    "bill": {
+      "pay": "Due today: {{name}}",
+      "receive": "To receive today: {{name}}",
+      "detail": "{{amount}}. Mark it paid once it is settled."
     }
   },
   "accessLog": {
@@ -5816,5 +5826,106 @@
     "partialTotal": "A holding with no cost, price or exchange rate is missing from some totals.",
     "empty": "No stocks, ETFs or exchange-traded funds with a ticker yet. Add them in Assets and they show up here.",
     "loadError": "The stock market could not be loaded."
+  },
+  "bills": {
+    "title": "Bills to pay and receive",
+    "add": "New bill",
+    "edit": "Edit bill",
+    "delete": "Delete",
+    "deleted": "Bill deleted",
+    "deleteTitle": "Delete this bill?",
+    "deleteText": "{{name}} and what was paid toward it will be removed. No transaction is touched.",
+    "empty": "No bills this month",
+    "emptyHint": "Recurring items show up here on their due dates; add a one-off bill for anything else.",
+    "mine": "Only mine",
+    "kindPay": "To pay",
+    "kindReceive": "To receive",
+    "recurring": "Recurring",
+    "oneOff": "One-off",
+    "lookedAfterBy": "Looked after by {{name}}",
+    "paidOn": "{{amount}} on {{date}}",
+    "automatic": "matched by the recurring item",
+    "undoPayment": "Undo this payment",
+    "undone": "Payment undone",
+    "left": "{{amount}} left",
+    "actions": "Bill actions",
+    "actionsFor": "Actions for {{name}}",
+    "markPaid": "Mark as paid",
+    "skip": "Skip this time",
+    "unskip": "Charge it again",
+    "skipped": "Bill skipped",
+    "unskipped": "Bill back on the list",
+    "overdueNote": "Overdue bills from the last two months are listed first.",
+    "filter": {
+      "all": "All",
+      "pay": "To pay",
+      "receive": "To receive"
+    },
+    "status": {
+      "open": "Open",
+      "partial": "Partly paid",
+      "paid": "Paid",
+      "skipped": "Skipped",
+      "overdue": "Overdue"
+    },
+    "summary": {
+      "toPay": "Still to pay",
+      "toReceive": "Still to receive",
+      "overdue": "Overdue",
+      "overdueHint": "Bills past their due date and not paid yet.",
+      "paidOf": "{{done}} paid of {{total}}",
+      "receivedOf": "{{done}} received of {{total}}"
+    },
+    "form": {
+      "hint": "Something to pay or receive once. Marking it paid records no transaction.",
+      "description": "Description",
+      "direction": "Type",
+      "toWhom": "To whom",
+      "fromWhom": "From whom",
+      "amount": "Amount",
+      "currency": "Currency",
+      "dueDate": "Due date",
+      "responsible": "Looked after by",
+      "none": "None",
+      "notes": "Notes",
+      "saved": "Bill saved"
+    },
+    "detail": {
+      "title": "Who and whom",
+      "hint": "Who looks after this recurring bill, and who is on the other side."
+    },
+    "pay": {
+      "title": "Mark as paid",
+      "hint": "Only the bill's status changes: no transaction is created and no balance moves.",
+      "amount": "Amount paid",
+      "date": "Payment date",
+      "owed": "{{amount}} still owed.",
+      "submit": "Mark paid",
+      "saved": "Payment recorded"
+    },
+    "link": {
+      "title": "Link a transaction",
+      "hint": "Pick the transaction that paid this bill. It can pay others too, each with its share.",
+      "search": "Search transactions",
+      "transactions": "Transactions",
+      "none": "No transactions around this due date.",
+      "free": "{{amount}} free",
+      "bills": "Bills it pays",
+      "owed": "{{amount}} owed",
+      "share": "Share for {{name}}",
+      "total": "{{used}} of {{free}} used",
+      "over": "{{used}} is more than the {{free}} free in this transaction",
+      "submit": "Link",
+      "saved": "Transaction linked"
+    },
+    "errors": {
+      "bill_already_paid": "This bill is already paid.",
+      "bill_over_allocated": "That is more than the transaction has left to share.",
+      "bill_currency_mismatch": "The transaction and the bill are in different currencies.",
+      "bill_not_an_occurrence": "That date is not one of this bill's due dates.",
+      "bill_responsible_not_member": "That person is not a member of this workspace.",
+      "bill_named_twice": "The same bill was chosen twice.",
+      "bill_not_found": "This bill no longer exists."
+    }
   }
 }

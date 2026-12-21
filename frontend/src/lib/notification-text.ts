@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { ArchiveX, CalendarClock, CalendarX, CalendarX2, Flag, Gauge, HandCoins, Link2, PiggyBank, ReceiptText, Repeat, Sparkles, Unplug, Users, type LucideIcon } from 'lucide-react'
+import { ArchiveX, CalendarCheck, CalendarClock, CalendarX, CalendarX2, Flag, Gauge, HandCoins, Link2, PiggyBank, ReceiptText, Repeat, Sparkles, Unplug, Users, type LucideIcon } from 'lucide-react'
 import { forwardArrow } from '@/lib/format'
 import type { AppNotification, AppNotificationKind, QuotaCounterExcess } from '@/types'
 
@@ -18,6 +18,7 @@ export const NOTIFICATION_ICONS: Record<AppNotificationKind, LucideIcon> = {
   account_closing: CalendarX,
   agent_routine: CalendarClock,
   recurring_detected: Repeat,
+  bill_due: CalendarCheck,
 }
 
 /** One line per limit the account is above: where it stands and how many to remove to fit. */
@@ -150,6 +151,13 @@ export function describeNotification(
         }),
         detail: t('notifications.detected.detail'),
       }
+    case 'bill_due':
+      return {
+        title: t(item.data.direction === 'receive' ? 'notifications.bill.receive' : 'notifications.bill.pay', {
+          name: item.data.name,
+        }),
+        detail: t('notifications.bill.detail', { amount: money(item.data.amount, item.data.currency) }),
+      }
     // A kind newer than this bundle: said without its words, so the rest still shows.
     default:
       return { title: t('notifications.title'), detail: '' }
@@ -189,6 +197,8 @@ export function notificationTarget(item: AppNotification): string {
       return `/agents/${item.data.agent_id}?tab=routines&run=${item.data.run_id}`
     case 'recurring_detected':
       return '/recurring?source=detected'
+    case 'bill_due':
+      return '/bills'
     // A kind newer than this bundle.
     default:
       return '/notifications'

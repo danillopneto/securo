@@ -177,7 +177,8 @@
     "documentation": "文件",
     "mySubscription": "我的訂閱",
     "collapseSidebar": "收起側邊欄",
-    "expandSidebar": "展開側邊欄"
+    "expandSidebar": "展開側邊欄",
+    "bills": "賬單"
   },
   "invoices": {
     "title": "發票",
@@ -5486,6 +5487,10 @@
       "category_suggestions": {
         "label": "智能體建議的分類",
         "hint": "智能體為沒有規則匹配的交易建議了分類。"
+      },
+      "bill_due": {
+        "label": "到期賬單",
+        "hint": "今日有一筆應付或應收賬單到期。"
       }
     },
     "group": {
@@ -5504,6 +5509,11 @@
     },
     "routine": {
       "detail": "例行任務：{{name}}"
+    },
+    "bill": {
+      "pay": "今日到期：{{name}}",
+      "receive": "今日應收：{{name}}",
+      "detail": "{{amount}}。結清後請標記為已付。"
     }
   },
   "accessLog": {
@@ -5816,5 +5826,106 @@
     "partialTotal": "缺少成本、價格或匯率的持倉未計入部分合計。",
     "empty": "尚未有附代號的股票、ETF 或場內基金。在資產中新增後會顯示在這裡。",
     "loadError": "無法載入股市。"
+  },
+  "bills": {
+    "title": "應付與應收賬單",
+    "add": "新增賬單",
+    "edit": "編輯賬單",
+    "delete": "刪除",
+    "deleted": "賬單已刪除",
+    "deleteTitle": "刪除此賬單？",
+    "deleteText": "{{name}} 及其已付款記錄將被移除。不會改動任何交易。",
+    "empty": "本月沒有賬單",
+    "emptyHint": "定期項目會在到期日顯示在這裏；其他情況請新增一次性賬單。",
+    "mine": "只看我的",
+    "kindPay": "應付",
+    "kindReceive": "應收",
+    "recurring": "定期",
+    "oneOff": "一次性",
+    "lookedAfterBy": "負責人：{{name}}",
+    "paidOn": "{{date}} 付 {{amount}}",
+    "automatic": "由定期配對識別",
+    "undoPayment": "撤銷此付款",
+    "undone": "付款已撤銷",
+    "left": "尚餘 {{amount}}",
+    "actions": "賬單操作",
+    "actionsFor": "{{name}} 的操作",
+    "markPaid": "標記為已付",
+    "skip": "今次略過",
+    "unskip": "重新收費",
+    "skipped": "賬單已略過",
+    "unskipped": "賬單已回到列表",
+    "overdueNote": "最近兩個月的逾期賬單排在最前。",
+    "filter": {
+      "all": "全部",
+      "pay": "應付",
+      "receive": "應收"
+    },
+    "status": {
+      "open": "未付",
+      "partial": "部分已付",
+      "paid": "已付",
+      "skipped": "已略過",
+      "overdue": "逾期"
+    },
+    "summary": {
+      "toPay": "仍需支付",
+      "toReceive": "仍需收取",
+      "overdue": "逾期",
+      "overdueHint": "已過到期日但仍未支付的賬單。",
+      "paidOf": "已付 {{done}}，共 {{total}}",
+      "receivedOf": "已收 {{done}}，共 {{total}}"
+    },
+    "form": {
+      "hint": "一次性要支付或收取的款項。標記為已付不會建立交易。",
+      "description": "描述",
+      "direction": "類型",
+      "toWhom": "付給誰",
+      "fromWhom": "來自誰",
+      "amount": "金額",
+      "currency": "貨幣",
+      "dueDate": "到期日",
+      "responsible": "負責人",
+      "none": "無",
+      "notes": "備註",
+      "saved": "賬單已儲存"
+    },
+    "detail": {
+      "title": "負責人與對方",
+      "hint": "誰負責這筆定期賬單，對方是誰。"
+    },
+    "pay": {
+      "title": "標記為已付",
+      "hint": "只改變狀態：不會建立交易，亦不會改變任何結餘。",
+      "amount": "已付金額",
+      "date": "付款日期",
+      "owed": "尚餘 {{amount}}。",
+      "submit": "標記已付",
+      "saved": "付款已記錄"
+    },
+    "link": {
+      "title": "連結交易",
+      "hint": "選擇支付此賬單的交易。它亦可以支付其他賬單，各付各的部分。",
+      "search": "搜尋交易",
+      "transactions": "交易",
+      "none": "此到期日附近沒有交易。",
+      "free": "可用 {{amount}}",
+      "bills": "它支付的賬單",
+      "owed": "尚餘 {{amount}}",
+      "share": "{{name}} 的份額",
+      "total": "已用 {{used}}，共 {{free}}",
+      "over": "{{used}} 超過了此交易可用的 {{free}}",
+      "submit": "連結",
+      "saved": "交易已連結"
+    },
+    "errors": {
+      "bill_already_paid": "此賬單已付清。",
+      "bill_over_allocated": "超過了該交易剩餘可分配的金額。",
+      "bill_currency_mismatch": "交易與賬單的貨幣不同。",
+      "bill_not_an_occurrence": "該日期不是此賬單的到期日。",
+      "bill_responsible_not_member": "此人不是該工作區的成員。",
+      "bill_named_twice": "同一賬單被選了兩次。",
+      "bill_not_found": "此賬單已不存在。"
+    }
   }
 }

@@ -177,7 +177,8 @@
     "documentation": "Documentação",
     "mySubscription": "Minha assinatura",
     "collapseSidebar": "Recolher barra lateral",
-    "expandSidebar": "Expandir barra lateral"
+    "expandSidebar": "Expandir barra lateral",
+    "bills": "Contas"
   },
   "invoices": {
     "title": "Cobranças",
@@ -5503,6 +5504,10 @@
       "category_suggestions": {
         "label": "Categorias sugeridas pelo agente",
         "hint": "O agente sugeriu categorias para transações que nenhuma regra pegou."
+      },
+      "bill_due": {
+        "label": "Contas vencendo",
+        "hint": "Uma conta a pagar ou receber vence hoje."
       }
     },
     "group": {
@@ -5523,6 +5528,11 @@
     },
     "routine": {
       "detail": "Rotina: {{name}}"
+    },
+    "bill": {
+      "pay": "Vence hoje: {{name}}",
+      "receive": "A receber hoje: {{name}}",
+      "detail": "{{amount}}. Marque como paga quando acertar."
     }
   },
   "accessLog": {
@@ -5842,5 +5852,106 @@
     "partialTotal": "Um ativo sem custo, preço ou câmbio ficou fora de alguns totais.",
     "empty": "Nenhuma ação, ETF ou fundo negociado em bolsa com ticker ainda. Adicione em Patrimônio e eles aparecem aqui.",
     "loadError": "Não foi possível carregar a Bolsa."
+  },
+  "bills": {
+    "title": "Contas a pagar e receber",
+    "add": "Nova conta",
+    "edit": "Editar conta",
+    "delete": "Excluir",
+    "deleted": "Conta excluída",
+    "deleteTitle": "Excluir esta conta?",
+    "deleteText": "{{name}} e o que foi pago nela serão removidos. Nenhuma transação é alterada.",
+    "empty": "Nenhuma conta neste mês",
+    "emptyHint": "As recorrentes aparecem aqui no dia do vencimento; para o resto, crie uma conta avulsa.",
+    "mine": "Só as minhas",
+    "kindPay": "A pagar",
+    "kindReceive": "A receber",
+    "recurring": "Recorrente",
+    "oneOff": "Avulsa",
+    "lookedAfterBy": "Responsável: {{name}}",
+    "paidOn": "{{amount}} em {{date}}",
+    "automatic": "reconhecida pela recorrência",
+    "undoPayment": "Desfazer este pagamento",
+    "undone": "Pagamento desfeito",
+    "left": "faltam {{amount}}",
+    "actions": "Ações da conta",
+    "actionsFor": "Ações de {{name}}",
+    "markPaid": "Marcar como paga",
+    "skip": "Pular desta vez",
+    "unskip": "Voltar a cobrar",
+    "skipped": "Conta pulada",
+    "unskipped": "Conta de volta na lista",
+    "overdueNote": "Contas atrasadas dos dois últimos meses aparecem primeiro.",
+    "filter": {
+      "all": "Todas",
+      "pay": "A pagar",
+      "receive": "A receber"
+    },
+    "status": {
+      "open": "Em aberto",
+      "partial": "Paga em parte",
+      "paid": "Paga",
+      "skipped": "Pulada",
+      "overdue": "Atrasada"
+    },
+    "summary": {
+      "toPay": "Falta pagar",
+      "toReceive": "Falta receber",
+      "overdue": "Atrasadas",
+      "overdueHint": "Contas vencidas e ainda não pagas.",
+      "paidOf": "{{done}} pagos de {{total}}",
+      "receivedOf": "{{done}} recebidos de {{total}}"
+    },
+    "form": {
+      "hint": "Algo a pagar ou receber uma vez. Marcar como paga não cria transação.",
+      "description": "Descrição",
+      "direction": "Tipo",
+      "toWhom": "Para quem",
+      "fromWhom": "De quem",
+      "amount": "Valor",
+      "currency": "Moeda",
+      "dueDate": "Vencimento",
+      "responsible": "Responsável",
+      "none": "Nenhum",
+      "notes": "Observações",
+      "saved": "Conta salva"
+    },
+    "detail": {
+      "title": "Responsável e contraparte",
+      "hint": "Quem cuida desta conta recorrente e quem está do outro lado."
+    },
+    "pay": {
+      "title": "Marcar como paga",
+      "hint": "Só muda a situação da conta: nenhuma transação é criada e nenhum saldo se altera.",
+      "amount": "Valor pago",
+      "date": "Data do pagamento",
+      "owed": "Faltam {{amount}}.",
+      "submit": "Marcar paga",
+      "saved": "Pagamento registrado"
+    },
+    "link": {
+      "title": "Vincular transação",
+      "hint": "Escolha a transação que pagou esta conta. Ela pode pagar outras também, cada uma com sua parte.",
+      "search": "Buscar transação",
+      "transactions": "Transações",
+      "none": "Nenhuma transação perto deste vencimento.",
+      "free": "{{amount}} livres",
+      "bills": "Contas que ela paga",
+      "owed": "faltam {{amount}}",
+      "share": "Parte de {{name}}",
+      "total": "{{used}} de {{free}} usados",
+      "over": "{{used}} passa dos {{free}} livres nesta transação",
+      "submit": "Vincular",
+      "saved": "Transação vinculada"
+    },
+    "errors": {
+      "bill_already_paid": "Esta conta já está paga.",
+      "bill_over_allocated": "Passa do que a transação ainda tem para dividir.",
+      "bill_currency_mismatch": "A transação e a conta estão em moedas diferentes.",
+      "bill_not_an_occurrence": "Essa data não é um vencimento desta conta.",
+      "bill_responsible_not_member": "Essa pessoa não é membro deste espaço.",
+      "bill_named_twice": "A mesma conta foi escolhida duas vezes.",
+      "bill_not_found": "Esta conta não existe mais."
+    }
   }
 }

@@ -1,11 +1,11 @@
 // Bills to pay and to receive (ADR F0019): the month's recurring occurrences
 // and one-off bills, what was paid toward each, and what is late.
 import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import {
-  Activity, CalendarCheck, CalendarClock, CalendarX2, Check, Link2, MoreHorizontal, Pencil, Plus, RotateCcw, SkipForward, Trash2, Undo2, UserRound, Users,
+  Activity, CalendarCheck, CalendarClock, CalendarX2, Check, CreditCard, Link2, MoreHorizontal, Pencil, Plus, RotateCcw, SkipForward, Trash2, Undo2, UserRound, Users,
 } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -32,6 +32,12 @@ import {
 } from '@/lib/bills'
 import { localDateString } from '@/lib/date-utils'
 import { formatCurrency, ltrAmount } from '@/lib/format'
+
+const SOURCE_KEY: Record<Bill['source'], string> = {
+  recurring: 'bills.recurring',
+  one_off: 'bills.oneOff',
+  card: 'bills.card.kind',
+}
 
 const STATUS_LOOK: Record<string, string> = {
   paid: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300',
@@ -288,7 +294,17 @@ export default function BillsPage() {
                 <div className="w-14 shrink-0 pt-0.5 text-sm tabular-nums text-muted-foreground">{day(bill.due_date)}</div>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="font-medium">{bill.description}</span>
+                    {bill.source === 'card' && bill.account_id ? (
+                      <Link
+                        to={`/accounts/${bill.account_id}`}
+                        className="inline-flex items-center gap-1 font-medium underline-offset-4 hover:underline"
+                      >
+                        <CreditCard size={14} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+                        {bill.description}
+                      </Link>
+                    ) : (
+                      <span className="font-medium">{bill.description}</span>
+                    )}
                     {installment && (
                       <span className="rounded-full border px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
                         <span className="sr-only">{t('bills.installment.badge')} </span>
@@ -296,12 +312,18 @@ export default function BillsPage() {
                       </span>
                     )}
                     <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${status.look}`}>{status.text}</span>
+                    {bill.card_open && (
+                      <span className="rounded-full border px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                        {t('bills.card.open')}
+                      </span>
+                    )}
                   </div>
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     {[
                       t(bill.direction === 'receive' ? 'bills.kindReceive' : 'bills.kindPay'),
                       bill.payee_name,
-                      t(bill.source === 'recurring' ? 'bills.recurring' : 'bills.oneOff'),
+                      t(SOURCE_KEY[bill.source]),
+                      bill.on_card && t('bills.card.onCard', { name: bill.on_card }),
                       responsible && t('bills.lookedAfterBy', { name: responsible }),
                     ].filter(Boolean).join(' · ')}
                   </p>
@@ -349,7 +371,9 @@ export default function BillsPage() {
                     </p>
                   )}
                 </div>
-                {canWrite && (
+                {/* A card's bill has no actions here; the gap keeps the amounts aligned. */}
+                {canWrite && bill.source === 'card' && <span className="w-[26px] shrink-0" aria-hidden="true" />}
+                {canWrite && bill.source !== 'card' && (
                   <DropdownMenu>
                     <Hint label={t('bills.actions')}>
                       <DropdownMenuTrigger asChild>

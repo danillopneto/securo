@@ -6073,6 +6073,11 @@
       "hint": "O número avança sozinho a cada mês; um mês pulado não conta. Deixe o total vazio se não houver fim.",
       "invalid": "Use números inteiros, com a parcela até o total.",
       "badge": "Parcela"
+    },
+    "card": {
+      "kind": "Fatura do cartão",
+      "open": "Fatura aberta, parcial",
+      "onCard": "no cartão {{name}}"
     }
   }
 }

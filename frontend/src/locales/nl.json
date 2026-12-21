@@ -6047,6 +6047,11 @@
       "hint": "Het nummer telt elke maand vanzelf door; een overgeslagen maand telt niet. Laat het totaal leeg als er geen einde is.",
       "invalid": "Gebruik hele getallen, de termijn niet groter dan het totaal.",
       "badge": "Termijn"
+    },
+    "card": {
+      "kind": "Kaartafschrift",
+      "open": "Open afschrift, voorlopig",
+      "onCard": "op de kaart {{name}}"
     }
   }
 }

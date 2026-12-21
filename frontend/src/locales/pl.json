@@ -6227,6 +6227,11 @@
       "hint": "Numer rośnie sam co miesiąc; pominięty miesiąc się nie liczy. Zostaw sumę pustą, jeśli nie ma końca.",
       "invalid": "Wpisz liczby całkowite, rata nie większa niż suma.",
       "badge": "Rata"
+    },
+    "card": {
+      "kind": "Wyciąg z karty",
+      "open": "Otwarty wyciąg, częściowy",
+      "onCard": "na karcie {{name}}"
     }
   }
 }

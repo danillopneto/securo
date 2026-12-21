@@ -49,6 +49,8 @@ const WATER = {
   notes: null,
   installment_number: null,
   installment_total: null,
+  card_open: false,
+  on_card: null,
   payments: [{
     id: 'pay-1', transaction_id: null, transaction_description: null,
     amount: '20.00', paid_on: '2026-03-05', automatic: false,
@@ -136,6 +138,30 @@ describe('BillsPage', () => {
     renderWithProviders(<BillsPage />)
     expect(await screen.findByText('04/12')).toBeInTheDocument()
     expect(screen.getAllByText(t('bills.installment.badge'))).toHaveLength(1)
+  })
+
+  it('lists a card bill with a way to its card and no actions', async () => {
+    const NUBANK = {
+      ...RENT, key: 'c:card-1:2026-03-12', source: 'card', bill_id: null, description: 'Nubank',
+      payee_id: null, payee_name: null, direction: 'pay', account_id: 'card-1', due_date: '2026-03-12',
+      card_open: true, responsible_user_id: 'ana',
+    }
+    client.get.mockImplementation((url: string) => Promise.resolve({
+      data: url === '/bills' ? { ...LIST, items: [WATER, NUBANK] } : [],
+    }))
+    renderWithProviders(<BillsPage />)
+    expect(await screen.findByRole('link', { name: 'Nubank' })).toHaveAttribute('href', '/accounts/card-1')
+    expect(screen.getByText(t('bills.card.open'))).toBeInTheDocument()
+    expect(screen.getByText(new RegExp(t('bills.card.kind')))).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: t('bills.actionsFor', { name: 'Nubank' }) })).not.toBeInTheDocument()
+  })
+
+  it('names the card a recurring bill is charged on', async () => {
+    client.get.mockImplementation((url: string) => Promise.resolve({
+      data: url === '/bills' ? { ...LIST, items: [{ ...WATER, on_card: 'Nubank' }, RENT] } : [],
+    }))
+    renderWithProviders(<BillsPage />)
+    expect(await screen.findByText(new RegExp(t('bills.card.onCard', { name: 'Nubank' })))).toBeInTheDocument()
   })
 
   it('numbers a recurring bill from the installment shown', async () => {

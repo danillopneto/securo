@@ -54,7 +54,7 @@ from app.schemas.bills import (
     BillTotals,
     BillWrite,
 )
-from app.services import bill_installments, recurring_match_service
+from app.services import bill_card_service, bill_installments, recurring_match_service
 from app.services.recurring_transaction_service import (
     MAX_EFFECTIVE_SHIFT_DAYS,
     _advance_months,
@@ -104,6 +104,7 @@ class _Entry:
     skipped: bool = False
     installment_number: Optional[int] = None
     installment_total: Optional[int] = None
+    on_card: Optional[str] = None
     payments: list[BillPaymentRead] = field(default_factory=list)
 
     def read(self, today: date) -> BillRead:
@@ -136,13 +137,15 @@ class _Entry:
             paid_amount=paid,
             remaining=remaining,
             status=state,
-            overdue=state in ("open", "partial") and self.due_date < today,
+            # Charged on a card, it is paid with the card's bill.
+            overdue=state in ("open", "partial") and self.due_date < today and self.on_card is None,
             responsible_user_id=self.responsible_user_id,
             account_id=self.account_id,
             category_id=self.category_id,
             notes=self.notes,
             installment_number=self.installment_number,
             installment_total=self.installment_total if self.installment_number is not None else None,
+            on_card=self.on_card,
             payments=sorted(self.payments, key=lambda p: (p.paid_on, str(p.id))),
         )
 
@@ -194,9 +197,9 @@ async def _recurring_entries(
     session: AsyncSession, workspace_id: uuid.UUID, start: date, end: date, today: date
 ) -> list[_Entry]:
     """The occurrences due in ``[start, end)`` of the active definitions."""
-    recs = (
+    rows = (
         await session.execute(
-            select(RecurringTransaction)
+            select(RecurringTransaction, Account)
             .outerjoin(Account, RecurringTransaction.account_id == Account.id)
             .where(
                 RecurringTransaction.workspace_id == workspace_id,
@@ -206,7 +209,9 @@ async def _recurring_entries(
                 or_(Account.id.is_(None), Account.is_closed.is_(False)),
             )
         )
-    ).scalars().all()
+    ).tuples().all()
+    recs = [rec for rec, _ in rows]
+    cards = {rec.id: account.shown_name for rec, account in rows if account is not None and account.type == "credit_card"}
     if not recs:
         return []
     ids = [rec.id for rec in recs]
@@ -334,6 +339,7 @@ async def _recurring_entries(
                     skipped=(rec.id, day) in skips,
                     installment_number=numbers.get(day),
                     installment_total=detail.installment_total if detail else None,
+                    on_card=cards.get(rec.id),
                     payments=automatic.get(day, []) + recorded.get((rec.id, day), []),
                 )
             )
@@ -382,6 +388,7 @@ async def bills_between(
     entries = await _recurring_entries(session, workspace_id, start, end, today)
     entries += await _one_off_entries(session, workspace_id, start, end, today)
     items = [entry.read(today) for entry in entries]
+    items += await bill_card_service.card_bills(session, workspace_id, start, end, today)
     payee_ids = {item.payee_id for item in items if item.payee_id is not None}
     if payee_ids:
         names = dict(
@@ -426,7 +433,8 @@ async def list_bills(
 
     totals: dict[str, dict[str, Decimal]] = {}
     for item in items:
-        if item.due_date < month_start or item.status == "skipped":
+        # A bill charged on a card is in the card's bill already.
+        if item.due_date < month_start or item.status == "skipped" or item.on_card is not None:
             continue
         bucket = totals.setdefault(
             item.currency, {"to_pay": _ZERO, "paid": _ZERO, "to_receive": _ZERO, "received": _ZERO}
@@ -452,7 +460,8 @@ async def due_today(session: AsyncSession, workspace_id: uuid.UUID) -> list[Bill
     today = await workspace_today(session, workspace_id)
     return [
         item for item in await bills_between(session, workspace_id, today, today + timedelta(days=1), today)
-        if item.status in ("open", "partial")
+        # A card's bill is not told here yet (ADR F0024).
+        if item.status in ("open", "partial") and item.on_card is None and item.source != "card"
     ]
 
 

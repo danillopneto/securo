@@ -6073,6 +6073,11 @@
       "hint": "El número avanza solo cada mes; un mes omitido no cuenta. Deja el total vacío si no tiene fin.",
       "invalid": "Usa números enteros, con la cuota no mayor que el total.",
       "badge": "Cuota"
+    },
+    "card": {
+      "kind": "Factura de la tarjeta",
+      "open": "Factura abierta, parcial",
+      "onCard": "en la tarjeta {{name}}"
     }
   }
 }

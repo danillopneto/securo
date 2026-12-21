@@ -31,6 +31,8 @@ function bill(over: Partial<Bill>): Bill {
     notes: null,
     installment_number: null,
     installment_total: null,
+    card_open: false,
+    on_card: null,
     payments: [],
     ...over,
   }
@@ -173,5 +175,20 @@ describe('installments', () => {
     for (const [number, total] of [['13', '12'], ['0', ''], ['', '12'], ['2,5', ''], ['3', 'x']]) {
       expect(readInstallment(number, total, '2026-03-10')).toBeNull()
     }
+  })
+})
+
+describe('card bills', () => {
+  it('leaves a bill charged on a card out of the totals, the card bill in', () => {
+    const totals = totalsOf([
+      bill({ key: 'yt', amount: '26.95', on_card: 'Nubank' }),
+      bill({ key: 'nu', source: 'card', amount: '817.49' }),
+    ], '2026-03-01', 'BRL')
+    expect(totals.to_pay).toBe('817.49')
+  })
+
+  it('never offers a card bill to pay with a transaction', () => {
+    const bills = [bill({ key: 'nu', source: 'card' }), bill({ key: 'water' })]
+    expect(payableTogether(bills, 'pay', 'BRL').map((b) => b.key)).toEqual(['water'])
   })
 })

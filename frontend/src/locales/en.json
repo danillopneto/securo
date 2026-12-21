@@ -6045,6 +6045,11 @@
       "hint": "The number counts on by itself each month; a skipped month takes none. Leave the total empty for a series with no end.",
       "invalid": "Type whole numbers, the installment no larger than the total.",
       "badge": "Installment"
+    },
+    "card": {
+      "kind": "Card bill",
+      "open": "Open bill, partial",
+      "onCard": "on the {{name}} card"
     }
   }
 }

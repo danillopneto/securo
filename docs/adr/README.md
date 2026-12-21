@@ -123,3 +123,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [F0019](F0019-bills-to-pay-and-receive.md) | Bills to pay and receive (this fork's own line) |
 | [F0020](F0020-todays-result-and-the-dollar-on-the-stock-market-page.md) | Today's result and the dollar on the stock market page (this fork's own line) |
 | [F0021](F0021-indices-currencies-and-the-day-on-the-stock-market-page.md) | Indices, currencies and the day on the stock market page (this fork's own line) |
+| [F0022](F0022-the-ifix-from-b3.md) | The IFIX from B3 (this fork's own line) |

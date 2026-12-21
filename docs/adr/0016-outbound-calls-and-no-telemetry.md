@@ -40,6 +40,7 @@ Securo's promise is that a person's financial data stays on their own infrastruc
 - Extended by [F0009](F0009-a-stock-market-page-over-the-same-holdings.md), which also asks Yahoo Finance for the quotes of exchange-traded holdings while someone has the stock market page open, at most every 15 minutes per symbol.
 - Extended by [F0013](F0013-what-each-holding-pays.md), which also asks Yahoo Finance for the last year's dividends of exchange-traded holdings when someone opens the payouts page's By asset tab, at most every 6 hours per symbol.
 - Extended by [F0021](F0021-indices-currencies-and-the-day-on-the-stock-market-page.md), which also asks Yahoo Finance for a fixed list of indices and currencies while someone has the stock market page open, behind `PERFORMANCE_BENCHMARKS_ENABLED`, and for one symbol's five-minute prices when its day is drawn, at most every 15 minutes per symbol.
+- Extended by [F0022](F0022-the-ifix-from-b3.md), which reads the IFIX from B3's public quote pages (`cotacao.b3.com.br`, `sistemaswebb3-listados.b3.com.br`) on the same terms: behind `PERFORMANCE_BENCHMARKS_ENABLED`, the quote and the day at most every 15 minutes, a year's closes once a day.
 - The browser makes three requests of its own: the GitHub releases API to show the update banner (every 6 hours, can be turned off per browser), Google Fonts from `frontend/index.html`, and institution favicons from Google (the backend only builds the URL).
 
 ## Consequences

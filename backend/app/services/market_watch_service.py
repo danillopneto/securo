@@ -2,7 +2,7 @@
 
 Only reads public quotes, through the cache every market lookup of the
 instance shares (``market_data_guard``): how many people open the page does
-not change how often Yahoo is asked.
+not change how often Yahoo, or B3 for the IFIX (ADR F0022), is asked.
 """
 
 import logging
@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.app_clock import app_today
 from app.core.config import get_settings
 from app.models.asset import Asset
-from app.providers import market_intraday
+from app.providers import b3_index, market_intraday
 from app.providers.market_price import (
     LatestClose,
     MarketPriceProvider,
@@ -39,9 +39,10 @@ INDICES: tuple[tuple[str, str], ...] = (
 # Rates against the primary currency; bitcoin is quoted in dollars.
 CURRENCIES: tuple[str, ...] = ("USD", "EUR", "GBP")
 BITCOIN = ("btc", "BTC-USD", "USD")
-# Yahoo has the IFIX's level but none of its history, so the day's and the
-# year's change come from the fund that tracks it; the level stays the index's.
-PROXIES: dict[str, str] = {"IFIX.SA": "XFIX11.SA"}
+# Yahoo has the IFIX's level but neither its history nor B3's previous close:
+# the index is read from B3 itself (ADR F0022), Yahoo's level kept only for
+# when B3 does not answer.
+FROM_B3: dict[str, str] = {"IFIX.SA": "IFIX"}
 
 _PCT = Decimal("0.01")
 
@@ -108,21 +109,17 @@ async def get_market(
     provider = market_provider or get_market_price_provider()
     items = _items(primary_currency)
     symbols = [symbol for _, _, symbol, _ in items]
-    closes = await _latest(provider, symbols + [PROXIES[s] for s in symbols if s in PROXIES])
+    closes = await _latest(provider, symbols)
     today = app_today()
     out = []
     for key, kind, symbol, currency in items:
+        if symbol in FROM_B3:
+            out.append(await _from_b3(key, kind, symbol, currency, closes.get(symbol), today))
+            continue
         close = closes.get(symbol)
         if close is None or close.price <= 0:
             out.append(MarketItem(key=key, kind=kind, symbol=symbol, currency=currency))
             continue
-        # The change comes from the tracking fund when there is one.
-        moved = symbol
-        if symbol in PROXIES:
-            moved = PROXIES[symbol]
-        moving = closes.get(moved)
-        if moving is None or moving.price <= 0:
-            moving = None
         out.append(
             MarketItem(
                 key=key,
@@ -130,17 +127,39 @@ async def get_market(
                 symbol=symbol,
                 currency=currency,
                 price=close.price,
-                day_change_pct=_percent(moving.price, moving.previous) if moving else None,
-                ytd_pct=(
-                    _percent(moving.price, await _year_close(provider, moved, today))
-                    if moving
-                    else None
-                ),
+                day_change_pct=_percent(close.price, close.previous),
+                ytd_pct=_percent(close.price, await _year_close(provider, symbol, today)),
                 price_date=close.on,
                 quoted_at=close.fetched_at,
             )
         )
     return MarketRead(items=out)
+
+
+async def _from_b3(
+    key: str, kind: str, symbol: str, currency: Optional[str], fallback: Optional[LatestClose], today: date
+) -> MarketItem:
+    """An index read from B3; without B3's answer, Yahoo's level and no change."""
+    index = FROM_B3[symbol]
+    quote = await b3_index.get_quote(index)
+    if quote is None:
+        if fallback is None or fallback.price <= 0:
+            return MarketItem(key=key, kind=kind, symbol=symbol, currency=currency)
+        return MarketItem(
+            key=key, kind=kind, symbol=symbol, currency=currency,
+            price=fallback.price, price_date=fallback.on, quoted_at=fallback.fetched_at,
+        )
+    return MarketItem(
+        key=key,
+        kind=kind,
+        symbol=symbol,
+        currency=currency,
+        price=quote.price,
+        day_change_pct=_percent(quote.price, quote.previous),
+        ytd_pct=_percent(quote.price, await b3_index.get_year_close(index, today.year - 1)),
+        price_date=quote.on,
+        quoted_at=quote.fetched_at,
+    )
 
 
 async def is_allowed_symbol(
@@ -167,20 +186,19 @@ async def is_allowed_symbol(
 async def get_intraday(
     symbol: str, *, market_provider: Optional[MarketPriceProvider] = None
 ) -> IntradayRead:
+    if symbol in FROM_B3:
+        b3_day = await b3_index.get_day(FROM_B3[symbol])
+        return IntradayRead(
+            symbol=symbol,
+            day=b3_day.day if b3_day else None,
+            previous_close=b3_day.previous if b3_day else None,
+            points=[IntradayPoint(at=at, price=price) for at, price in b3_day.points] if b3_day else [],
+        )
     day = await market_intraday.get_intraday(symbol)
-    proxy = PROXIES.get(symbol)
-    closes = await _latest(
-        market_provider or get_market_price_provider(), [symbol] + ([proxy] if proxy else [])
-    )
+    closes = await _latest(market_provider or get_market_price_provider(), [symbol])
     close = closes.get(symbol)
     previous = None
-    if close is not None and day is not None and proxy is not None:
-        # No history of its own: the close before is the level less the
-        # tracking fund's move since its own close.
-        moving = closes.get(proxy)
-        if moving is not None and moving.previous and moving.previous > 0 and moving.price > 0:
-            previous = (close.price * moving.previous / moving.price).quantize(Decimal("0.01"))
-    elif close is not None and day is not None:
+    if close is not None and day is not None:
         # Before the market opens, the latest close is the bars' own day, and the
         # line to draw them against is the close before it.
         previous = close.previous if close.on is None or close.on == day.day else close.price

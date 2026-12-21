@@ -5889,7 +5889,8 @@
     "openAssets": "Apri in Beni",
     "partialTotal": "Un titolo senza costo, prezzo o cambio manca da alcuni totali.",
     "empty": "Ancora nessuna azione, ETF o fondo quotato con ticker. Aggiungili in Beni e appariranno qui.",
-    "loadError": "Impossibile caricare la Borsa."
+    "loadError": "Impossibile caricare la Borsa.",
+    "loadingQuotes": "Recupero delle quotazioni più recenti… potrebbe richiedere qualche secondo."
   },
   "bills": {
     "title": "Conti da pagare e da incassare",

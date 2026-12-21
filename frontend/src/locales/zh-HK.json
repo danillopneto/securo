@@ -5863,7 +5863,8 @@
     "openAssets": "在資產中開啟",
     "partialTotal": "缺少成本、價格或匯率的持倉未計入部分合計。",
     "empty": "尚未有附代號的股票、ETF 或場內基金。在資產中新增後會顯示在這裡。",
-    "loadError": "無法載入股市。"
+    "loadError": "無法載入股市。",
+    "loadingQuotes": "正在取得最新報價… 可能需要幾秒鐘。"
   },
   "bills": {
     "title": "應付與應收賬單",

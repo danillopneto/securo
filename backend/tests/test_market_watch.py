@@ -257,3 +257,28 @@ async def test_intraday_provider_gives_up_quietly_when_throttled_or_refused(monk
     monkeypatch.setattr(market_intraday, "_download", refused)
     assert await market_intraday.get_intraday("SUZB3.SA") is None
     assert cooled == [True]
+
+
+async def test_the_ifix_moves_with_the_fund_that_tracks_it(benchmarks):
+    today = app_today()
+    provider = FakeMarket(
+        {
+            # Yahoo's IFIX has a level and no usable previous close.
+            "IFIX.SA": ("3526.15", None, today),
+            "XFIX11.SA": ("12.40", "12.25", today),
+        },
+        year_end={"XFIX11.SA": "13.00", "IFIX.SA": "9999"},
+    )
+
+    read = await market_watch_service.get_market("BRL", market_provider=provider)
+
+    ifix = next(item for item in read.items if item.key == "ifix")
+    assert ifix.price == Decimal("3526.15")
+    assert (ifix.day_change_pct, ifix.ytd_pct) == (Decimal("1.22"), Decimal("-4.62"))
+    assert "IFIX.SA" not in provider.histories
+    assert "XFIX11.SA" in provider.asked[0]
+
+    with patch.object(market_intraday, "get_intraday", return_value=_day(today)):
+        day = await market_watch_service.get_intraday("IFIX.SA", market_provider=provider)
+    # 3526.15 x 12.25 / 12.40: the level less the fund's move since its close.
+    assert day.previous_close == Decimal("3483.49")

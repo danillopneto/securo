@@ -5889,7 +5889,8 @@
     "openAssets": "Abrir en Activos",
     "partialTotal": "Un activo sin coste, precio o tipo de cambio no está en algunos totales.",
     "empty": "Aún no hay acciones, ETF ni fondos cotizados con ticker. Añádelos en Activos y aparecerán aquí.",
-    "loadError": "No se pudo cargar la Bolsa."
+    "loadError": "No se pudo cargar la Bolsa.",
+    "loadingQuotes": "Buscando las cotizaciones más recientes… puede tardar unos segundos."
   },
   "bills": {
     "title": "Cuentas por pagar y cobrar",

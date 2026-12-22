@@ -6125,9 +6125,9 @@
       "description": "O que pagar em {{name}} passa a ser uma conta a receber por mês.",
       "enabled": "Gerar a conta a receber",
       "payee": "A receber de",
-      "charge": "Cobrar",
-      "sameMonth": "No mesmo mês",
-      "nextMonth": "No mês seguinte",
+      "charge": "Cobrar no mês",
+      "sameMonth": "Em que paguei",
+      "nextMonth": "Seguinte ao que paguei",
       "due": "Vencimento",
       "dueBill": "No vencimento da fatura do cartão",
       "dueDay": "Num dia fixo do mês",
@@ -6137,7 +6137,9 @@
       "badge": "A receber de {{name}}",
       "saved": "Conta a receber guardada",
       "turnedOff": "Conta a receber desligada",
-      "responsible": "Responsável"
+      "responsible": "Responsável",
+      "sameMonthHint": "Uma compra de 27/11 na fatura que vence a 08/12 é cobrada a 08/12; um débito ou transferência de 27/11, a 30/11.",
+      "nextMonthHint": "Uma compra de 27/11 na fatura que vence a 08/12 é cobrada a 08/01; um débito ou transferência de 27/11, a 31/12."
     }
   }
 }

@@ -6127,9 +6127,9 @@
       "description": "Ce que vous payez dans {{name}} devient une somme à recevoir chaque mois.",
       "enabled": "Créer la somme à recevoir",
       "payee": "À recevoir de",
-      "charge": "Réclamer",
-      "sameMonth": "Le même mois",
-      "nextMonth": "Le mois suivant",
+      "charge": "Réclamer le mois",
+      "sameMonth": "Où je l'ai payé",
+      "nextMonth": "Suivant celui où je l'ai payé",
       "due": "Échéance",
       "dueBill": "À l'échéance du relevé de carte",
       "dueDay": "Un jour fixe du mois",
@@ -6139,7 +6139,9 @@
       "badge": "À recevoir de {{name}}",
       "saved": "Somme à recevoir enregistrée",
       "turnedOff": "Somme à recevoir désactivée",
-      "responsible": "Responsable"
+      "responsible": "Responsable",
+      "sameMonthHint": "Un achat du 27/11 sur le relevé dû le 08/12 est réclamé le 08/12 ; un débit ou virement du 27/11, le 30/11.",
+      "nextMonthHint": "Un achat du 27/11 sur le relevé dû le 08/12 est réclamé le 08/01 ; un débit ou virement du 27/11, le 31/12."
     }
   }
 }

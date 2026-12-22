@@ -6098,9 +6098,9 @@
       "description": "在 {{name}} 中支付的金额每月变成一笔应收。",
       "enabled": "生成应收",
       "payee": "向谁收取",
-      "charge": "收取",
-      "sameMonth": "当月",
-      "nextMonth": "次月",
+      "charge": "收取月份",
+      "sameMonth": "付款当月",
+      "nextMonth": "付款次月",
       "due": "到期",
       "dueBill": "信用卡账单到期日",
       "dueDay": "每月固定日期",
@@ -6110,7 +6110,9 @@
       "badge": "应收自 {{name}}",
       "saved": "应收已保存",
       "turnedOff": "应收已关闭",
-      "responsible": "负责人"
+      "responsible": "负责人",
+      "sameMonthHint": "11/27 的消费在 12/8 到期的信用卡账单中，于 12/8 收取；11/27 的扣款或转账于 11/30 收取。",
+      "nextMonthHint": "11/27 的消费在 12/8 到期的信用卡账单中，于 1/8 收取；11/27 的扣款或转账于 12/31 收取。"
     }
   }
 }

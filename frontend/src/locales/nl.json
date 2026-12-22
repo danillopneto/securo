@@ -6100,9 +6100,9 @@
       "description": "Wat je in {{name}} betaalt, wordt elke maand een bedrag om te ontvangen.",
       "enabled": "Te ontvangen bedrag maken",
       "payee": "Te ontvangen van",
-      "charge": "Vragen",
-      "sameMonth": "In dezelfde maand",
-      "nextMonth": "In de volgende maand",
+      "charge": "Vragen in de maand",
+      "sameMonth": "Waarin ik betaalde",
+      "nextMonth": "Na die waarin ik betaalde",
       "due": "Vervaldag",
       "dueBill": "Op de vervaldag van het kaartoverzicht",
       "dueDay": "Op een vaste dag van de maand",
@@ -6112,7 +6112,9 @@
       "badge": "Te ontvangen van {{name}}",
       "saved": "Te ontvangen bedrag opgeslagen",
       "turnedOff": "Te ontvangen bedrag uitgezet",
-      "responsible": "Verantwoordelijke"
+      "responsible": "Verantwoordelijke",
+      "sameMonthHint": "Een aankoop van 27/11 op het kaartoverzicht dat 08/12 vervalt, wordt 08/12 gevraagd; een afschrijving of overboeking van 27/11 op 30/11.",
+      "nextMonthHint": "Een aankoop van 27/11 op het kaartoverzicht dat 08/12 vervalt, wordt 08/01 gevraagd; een afschrijving of overboeking van 27/11 op 31/12."
     }
   }
 }

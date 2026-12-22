@@ -6098,9 +6098,9 @@
       "description": "{{name}}で支払った分が毎月の受取になります。",
       "enabled": "受取を作成する",
       "payee": "受取先",
-      "charge": "請求",
-      "sameMonth": "同じ月",
-      "nextMonth": "翌月",
+      "charge": "請求する月",
+      "sameMonth": "支払った月",
+      "nextMonth": "支払った翌月",
       "due": "期日",
       "dueBill": "カード請求の期日",
       "dueDay": "毎月決まった日",
@@ -6110,7 +6110,9 @@
       "badge": "{{name}}から受取",
       "saved": "受取を保存しました",
       "turnedOff": "受取をオフにしました",
-      "responsible": "担当者"
+      "responsible": "担当者",
+      "sameMonthHint": "12/8期日のカード請求に入る11/27の購入は12/8に請求、11/27の引き落としや振込は11/30。",
+      "nextMonthHint": "12/8期日のカード請求に入る11/27の購入は1/8に請求、11/27の引き落としや振込は12/31。"
     }
   }
 }

@@ -6126,9 +6126,9 @@
       "description": "Lo que pagues en {{name}} se convierte en una cuenta por cobrar cada mes.",
       "enabled": "Crear la cuenta por cobrar",
       "payee": "Cobrar a",
-      "charge": "Cobrar",
-      "sameMonth": "En el mismo mes",
-      "nextMonth": "En el mes siguiente",
+      "charge": "Cobrar en el mes",
+      "sameMonth": "En que lo pagué",
+      "nextMonth": "Siguiente al que lo pagué",
       "due": "Vencimiento",
       "dueBill": "Al vencer el resumen de la tarjeta",
       "dueDay": "Un día fijo del mes",
@@ -6138,7 +6138,9 @@
       "badge": "Por cobrar a {{name}}",
       "saved": "Cuenta por cobrar guardada",
       "turnedOff": "Cuenta por cobrar desactivada",
-      "responsible": "Responsable"
+      "responsible": "Responsable",
+      "sameMonthHint": "Una compra del 27/11 en el resumen que vence el 08/12 se cobra el 08/12; un débito o transferencia del 27/11, el 30/11.",
+      "nextMonthHint": "Una compra del 27/11 en el resumen que vence el 08/12 se cobra el 08/01; un débito o transferencia del 27/11, el 31/12."
     }
   }
 }

@@ -416,6 +416,32 @@ export function rememberSources(sources: string[]): void {
   }
 }
 
+const PEOPLE_KEY = 'securo:bills:who'
+
+/** Each workspace keeps its own choice: the people are its members. */
+function peopleKey(workspaceId: string | null | undefined): string {
+  return workspaceId ? `${PEOPLE_KEY}:${workspaceId}` : PEOPLE_KEY
+}
+
+/** The people chosen on the last visit to this workspace's bills. */
+export function rememberedPeople(workspaceId: string | null | undefined): string[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem(peopleKey(workspaceId)) ?? '[]')
+    return Array.isArray(saved) ? saved.filter((value): value is string => typeof value === 'string' && !!value) : []
+  } catch {
+    return []
+  }
+}
+
+export function rememberPeople(workspaceId: string | null | undefined, people: string[]): void {
+  try {
+    if (people.length) localStorage.setItem(peopleKey(workspaceId), JSON.stringify(people))
+    else localStorage.removeItem(peopleKey(workspaceId))
+  } catch {
+    // Storage off (private mode): the choice lasts for the visit only.
+  }
+}
+
 /** The filters narrow each other; several values of one filter add up. */
 export function queryBills(items: Bill[], query: BillQuery): Bill[] {
   const words = normalizeText(query.search.trim()).split(/\s+/).filter(Boolean)

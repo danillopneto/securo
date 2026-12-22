@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient } from '@tanstack/react-query'
 
 import BillsPage from '@/pages/bills'
-import { rememberSources, rememberedSources } from '@/lib/bills'
+import { rememberPeople, rememberSources, rememberedPeople, rememberedSources } from '@/lib/bills'
 import { renderWithProviders, t } from '@/test/utils'
 
 const { client, workspace, payees } = vi.hoisted(() => ({
@@ -428,6 +428,39 @@ describe('BillsPage filters', () => {
     })
   })
 
+  describe('by who looks after a bill', () => {
+    beforeEach(() => localStorage.clear())
+    afterEach(() => localStorage.clear())
+
+    it('remembers the people chosen on the next visit', async () => {
+      const { user, unmount } = renderWithProviders(<BillsPage />)
+      expect(await screen.findByText('Rent from Bia')).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: t('stockMarket.filters') }))
+      await user.click(await screen.findByRole('menuitem', { name: t('bills.filters.responsible') }))
+      await user.click(await screen.findByRole('menuitemcheckbox', { name: 'Ana' }))
+      await waitFor(() => expect(screen.queryByText('Rent from Bia')).not.toBeInTheDocument())
+      unmount()
+
+      renderWithProviders(<BillsPage />)
+      expect(await screen.findByText('Water bill')).toBeInTheDocument()
+      expect(screen.queryByText('Rent from Bia')).not.toBeInTheDocument()
+    })
+
+    it('lets a link that names people win, and forgets the choice once the filters are cleared', async () => {
+      rememberPeople(undefined, ['ana'])
+      const first = renderWithProviders(<BillsPage />, { route: '/bills?who=__nobody__' })
+      expect(await screen.findByText('Rent from Bia')).toBeInTheDocument()
+      expect(screen.queryByText('Water bill')).not.toBeInTheDocument()
+      first.unmount()
+
+      const { user } = renderWithProviders(<BillsPage />)
+      expect(await screen.findByText('Water bill')).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: t('transactions.clearFilters') }))
+      expect(await screen.findByText('Rent from Bia')).toBeInTheDocument()
+      expect(rememberedPeople(undefined)).toEqual([])
+    })
+  })
+
   it('asks the API for the month in the address', async () => {
     renderWithProviders(<BillsPage />, { route: '/bills?month=2026-01' })
     await waitFor(() => expect(client.get).toHaveBeenCalledWith('/bills', expect.objectContaining({
@@ -452,5 +485,19 @@ describe('rememberedSources', () => {
     expect(rememberedSources()).toEqual(['card'])
     localStorage.setItem('securo:bills:sources', 'not json')
     expect(rememberedSources()).toEqual([])
+  })
+})
+
+describe('rememberedPeople', () => {
+  beforeEach(() => localStorage.clear())
+
+  it('keeps each workspace choice apart and drops what it cannot read', () => {
+    rememberPeople('ws-1', ['ana'])
+    expect(rememberedPeople('ws-1')).toEqual(['ana'])
+    expect(rememberedPeople('ws-2')).toEqual([])
+    localStorage.setItem('securo:bills:who:ws-2', 'not json')
+    expect(rememberedPeople('ws-2')).toEqual([])
+    rememberPeople('ws-1', [])
+    expect(rememberedPeople('ws-1')).toEqual([])
   })
 })

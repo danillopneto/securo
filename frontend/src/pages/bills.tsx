@@ -28,7 +28,7 @@ import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import {
   BILL_SITUATIONS, BILL_SOURCES, DIRECTION_LOOK, NOBODY, billError, billsApi, countedParts, installmentLabel, moneyContext, payeesOf,
-  queryBills, rememberSources, rememberedSources, totalsOf,
+  queryBills, rememberPeople, rememberSources, rememberedPeople, rememberedSources, totalsOf,
   type Bill, type BillDirection, type BillFilter, type BillQuery,
 } from '@/lib/bills'
 import { localDateString } from '@/lib/date-utils'
@@ -105,20 +105,23 @@ export default function BillsPage() {
   const dateLocale = useDateLocale()
   const { mask } = usePrivacyMode()
   const { user } = useAuth()
-  const { canWrite } = useWorkspace()
+  const { canWrite, current } = useWorkspace()
+  const workspaceId = current?.id
   const queryClient = useQueryClient()
 
   // Every filter lives in the address, so a reload or a shared link keeps it.
   const [params, setParams] = useSearchParams()
   // The sources chosen on the last visit; a link that names its own wins.
   const [savedSources, setSavedSources] = useState(rememberedSources)
+  // The people chosen on the last visit, kept per workspace.
+  const [savedPeople, setSavedPeople] = useState(() => rememberedPeople(workspaceId))
   const month = /^\d{4}-\d{2}$/.test(params.get('month') ?? '') ? params.get('month') as string : localDateString().slice(0, 7)
   const direction = params.get('type')
   const query: BillQuery = {
     direction: direction === 'pay' || direction === 'receive' ? direction : 'all',
     search: params.get('q') ?? '',
     situations: params.getAll('status'),
-    people: params.getAll('who'),
+    people: params.has('who') ? params.getAll('who').filter(Boolean) : savedPeople,
     payees: params.getAll('payee'),
     // A link that names sources wins; otherwise the last visit's choice.
     sources: params.has('source') ? params.getAll('source').filter(Boolean) : savedSources,
@@ -159,7 +162,7 @@ export default function BillsPage() {
     staleTime: 0,
   })
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the query is rebuilt from the address each render
-  const items = useMemo(() => queryBills(data?.items ?? [], query), [data, params, savedSources])
+  const items = useMemo(() => queryBills(data?.items ?? [], query), [data, params, savedSources, savedPeople])
   const people = data?.people ?? []
   const nameOf = (userId: string | null) => people.find((person) => person.user_id === userId)?.name
   const money = (value: string | number, currency: string) => mask(formatCurrency(Number(value), currency, locale))
@@ -173,6 +176,11 @@ export default function BillsPage() {
   const overdueCount = items.filter((bill) => bill.overdue).length
   const filtering = !!query.search.trim()
     || query.situations.length + query.people.length + query.payees.length + query.sources.length > 0
+  const setPeople = (values: string[]) => {
+    rememberPeople(workspaceId, values)
+    setSavedPeople(values)
+    update((next) => next.delete('who'))
+  }
   const setSources = (values: string[]) => {
     rememberSources(values)
     setSavedSources(values)
@@ -201,7 +209,7 @@ export default function BillsPage() {
         { value: NOBODY, name: t('bills.filters.nobody') },
       ],
       chosen: query.people,
-      onChange: setMany('who'),
+      onChange: setPeople,
     },
     {
       key: 'payee',
@@ -301,6 +309,8 @@ export default function BillsPage() {
           onClear={() => {
             rememberSources([])
             setSavedSources([])
+            rememberPeople(workspaceId, [])
+            setSavedPeople([])
             update((next) => ['q', 'status', 'who', 'payee', 'source'].forEach((key) => next.delete(key)))
           }}
         />

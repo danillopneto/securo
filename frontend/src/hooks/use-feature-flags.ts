@@ -21,6 +21,8 @@ export function useFeatureFlags() {
     agentsEnabled: !!data?.features?.agents,
     // On unless the server says otherwise, matching the backend default.
     benchmarksEnabled: data?.features?.performance_benchmarks !== false,
+    // Brazilian Treasury bonds; on unless the server says otherwise, as above.
+    tesouroEnabled: data?.features?.tesouro_direto !== false,
     pluginsEnabled: !!data?.features?.plugins,
     documentAiEnabled: !!data?.features?.document_ai,
     /** Voice input can be turned on per workspace, in its settings (ADR 0066). */

@@ -3,6 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 
 // The page loads it on demand; loaded here, the first test does not wait for it.
 import '@/components/stock-charts'
+import '@/components/symbol-chart'
 import StockMarketPage from '@/pages/stock-market'
 import { renderWithProviders, t } from '@/test/utils'
 
@@ -50,9 +51,12 @@ const NO_DAY = { symbol: '', day: null, previous_close: null, points: [] }
 const answer = (
   positions: unknown[], primary_currency = 'BRL', dollar: unknown = null,
   market: unknown[] = [], intraday: unknown = NO_DAY,
-) => client.get.mockImplementation(async (url: string) => ({
+  { bonds = [], history = {} }: { bonds?: unknown[]; history?: Record<string, unknown> } = {},
+) => client.get.mockImplementation(async (url: string, config?: { params?: { range?: string } }) => ({
   data: url === '/stock-market/market' ? { items: market }
     : url === '/stock-market/intraday' ? intraday
+      : url === '/stock-market/treasury' ? { bonds }
+        : url === '/stock-market/history' ? history[config?.params?.range ?? ''] ?? { points: [] }
       : { primary_currency, positions, dollar },
 }))
 const item = (
@@ -185,6 +189,108 @@ describe('Stock market page', () => {
     // The price in the colour of its move, and the move in money after the percentage.
     const move = screen.getByText(/R\$48\.57 -2\.37% -R\$1\.18/)
     expect(move).toHaveClass('text-rose-700')
+  })
+
+  it('draws a longer period when it is chosen, measured from its start', async () => {
+    api.assets.transactions.mockResolvedValue([])
+    answer([SUZB3], 'BRL', null, [], NO_DAY, {
+      history: {
+        ytd: {
+          symbol: 'SUZB3.SA', range: 'ytd', step: '1d', baseline: '40.00', baseline_on: '2025-12-30',
+          points: [{ at: '2026-01-02T12:00:00Z', price: '41.00' }, { at: '2026-12-15T12:00:00Z', price: '48.00' }],
+        },
+      },
+    })
+    const { user } = renderWithProviders(<StockMarketPage />)
+    const row = await rowOf('SUZB3')
+    await user.click(within(row).getByRole('button', { name: t('stockMarket.showTransactions', { ticker: 'SUZB3' }) }))
+
+    const periods = await screen.findByRole('group', { name: t('stockMarket.chartPeriod', { name: 'SUZB3.SA' }) })
+    expect(within(periods).getAllByRole('button').map((button) => button.textContent)).toEqual([
+      '1D', '5D', '1M', '6M', 'YTD', '1Y', '5Y', 'Max',
+    ])
+    expect(within(periods).getByRole('button', { name: '1D' })).toHaveAttribute('aria-pressed', 'true')
+    // Nothing longer is asked until it is chosen.
+    expect(client.get).not.toHaveBeenCalledWith('/stock-market/history', expect.anything())
+
+    await user.click(within(periods).getByRole('button', { name: 'YTD' }))
+    expect(within(periods).getByRole('button', { name: 'YTD' })).toHaveAttribute('aria-pressed', 'true')
+    // Against the close of the year before, not the year's first one.
+    expect(await screen.findByText(t('stockMarket.since', { date: 'Dec 30, 2025' }))).toBeVisible()
+    expect(screen.getByText(/R\$48\.00 \+20\.00% \+R\$8\.00/)).toHaveClass('text-emerald-700')
+    expect(client.get).toHaveBeenCalledWith('/stock-market/history', { params: { symbol: 'SUZB3.SA', range: 'ytd' } })
+
+    await user.click(within(periods).getByRole('button', { name: '5Y' }))
+    expect(await screen.findByText(t('stockMarket.noHistory'))).toBeVisible()
+  })
+
+  const BONDS = [
+    {
+      symbol: 'TD:SELIC:2031-03-01', name: 'Tesouro Selic 2031', maturity: '2031-03-01', indexer: 'SELIC',
+      rate: '0.107', day_change: '0.00', price: '20482.63', priced_at: '2026-12-22T12:19:43Z',
+    },
+    {
+      symbol: 'TD:PRE:2029-01-01', name: 'Tesouro Prefixado 2029', maturity: '2029-01-01', indexer: null,
+      rate: '13.55', day_change: '-0.04', price: '775.18', priced_at: '2026-12-22T12:19:43Z',
+    },
+    {
+      symbol: 'TD:IPCA:2040-08-15', name: 'Tesouro IPCA+ 2040', maturity: '2040-08-15', indexer: 'IPCA',
+      rate: '7.22', day_change: null, price: '1864.04', priced_at: '2026-12-22T12:19:43Z',
+    },
+  ]
+  const openMarket = async () => {
+    const { user } = renderWithProviders(<StockMarketPage />)
+    await user.click(await screen.findByRole('tab', { name: t('stockMarket.marketTab') }))
+    await screen.findByRole('table', { name: t('stockMarket.indices') })
+    return user
+  }
+
+  it('lists the Treasury bonds on sale, and opens the rate of one over a period', async () => {
+    answer([SUZB3], 'BRL', null, MARKET, NO_DAY, {
+      bonds: BONDS,
+      history: {
+        '1m': {
+          symbol: 'TD:PRE:2029-01-01', range: '1m', step: '1d', baseline: '15.37', baseline_on: '2026-11-23',
+          points: [{ at: '2026-11-23T12:00:00Z', price: '15.37' }, { at: '2026-12-22T12:00:00Z', price: '13.55' }],
+        },
+      },
+    })
+    const user = await openMarket()
+
+    const table = await screen.findByRole('table', { name: t('stockMarket.treasury') })
+    expect(within(table).getByRole('row', { name: /Selic 2031/ })).toHaveTextContent('SELIC + 0.107%')
+    expect(within(table).getByRole('row', { name: /IPCA\+ 2040/ })).toHaveTextContent('IPCA + 7.22%—')
+    const fixed = within(table).getByRole('row', { name: /Prefixado 2029/ })
+    expect(fixed).toHaveTextContent('13.55%-0.04 p.p.R$775.181/1/2029')
+
+    await user.click(within(fixed).getByRole('button', { name: t('stockMarket.showRates', { name: 'Tesouro Prefixado 2029' }) }))
+    // One rate a day: there is no day to draw.
+    const periods = await screen.findByRole('group', { name: t('stockMarket.chartPeriod', { name: 'Tesouro Prefixado 2029' }) })
+    expect(within(periods).queryByRole('button', { name: '1D' })).not.toBeInTheDocument()
+    // In points, and with no colour of gain or loss.
+    const move = await screen.findByText('13.55% -1.82 p.p.')
+    expect(move).toHaveClass('text-foreground')
+  })
+
+  it('says so when the bonds could not be read', async () => {
+    answer([SUZB3], 'BRL', null, MARKET)
+    await openMarket()
+    expect(await screen.findByText(t('stockMarket.treasuryUnavailable'))).toBeVisible()
+  })
+
+  it('has no Treasury bonds when the server has them off', async () => {
+    api.info.get.mockResolvedValue({ features: { performance_benchmarks: true, tesouro_direto: false } })
+    answer([SUZB3], 'BRL', null, MARKET, NO_DAY, { bonds: BONDS })
+    await openMarket()
+    expect(screen.queryByRole('table', { name: t('stockMarket.treasury') })).not.toBeInTheDocument()
+    // A server with the switch off is not even asked.
+    expect(client.get).not.toHaveBeenCalledWith('/stock-market/treasury')
+  })
+
+  it('asks no Treasury bond for who does not keep their money in reais', async () => {
+    answer([AAPL], 'USD', null, MARKET, NO_DAY, { bonds: BONDS })
+    await openMarket()
+    expect(client.get).not.toHaveBeenCalledWith('/stock-market/treasury')
   })
 
   it('says the quotes are being fetched while the page loads', async () => {

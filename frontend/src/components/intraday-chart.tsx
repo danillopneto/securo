@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Area, AreaChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
+import { PricePlot } from '@/components/price-plot'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { fetchIntraday } from '@/lib/market-watch'
@@ -42,10 +42,6 @@ export default function IntradayChart({ symbol, format, height = 160 }: {
   const change = previous ? ((last - previous) / previous) * 100 : null
   const rising = previous == null ? last >= points[0].price : last >= previous
   const color = rising ? 'var(--chart-income)' : 'var(--chart-expense)'
-  const prices = points.map((point) => point.price)
-  const low = Math.min(...prices, previous ?? Infinity)
-  const high = Math.max(...prices, previous ?? -Infinity)
-  const pad = (high - low) * 0.08 || high * 0.001
   const time = (at: number) => new Date(at).toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' })
   const day = data?.day
     ? new Date(`${data.day}T12:00:00`).toLocaleDateString(dateLocale, { weekday: 'short', day: '2-digit', month: '2-digit' })
@@ -64,41 +60,11 @@ export default function IntradayChart({ symbol, format, height = 160 }: {
           <span className="tabular-nums">{t('stockMarket.previousClose', { price: format(previous) })}</span>
         )}
       </figcaption>
-      {/* The caption says the same in text. */}
-      <div aria-hidden="true" dir="ltr" style={{ height }}>
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={points} margin={{ top: 4, right: 8, bottom: 0, left: 0 }} accessibilityLayer={false}>
-            <XAxis
-              dataKey="at" type="number" scale="time" domain={['dataMin', 'dataMax']}
-              tickFormatter={time} tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
-              tickLine={false} axisLine={false} minTickGap={40}
-            />
-            <YAxis
-              domain={[low - pad, high + pad]} width={72} tickFormatter={(value: number) => format(value)}
-              tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} tickLine={false} axisLine={false} tickCount={4}
-            />
-            {previous != null && (
-              <ReferenceLine y={previous} stroke="var(--muted-foreground)" strokeDasharray="3 3" />
-            )}
-            <Tooltip
-              cursor={{ stroke: 'var(--border)' }}
-              content={({ active, payload }) => {
-                const point = payload?.[0]?.payload as { at: number; price: number } | undefined
-                if (!active || !point) return null
-                return (
-                  <div className="rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs tabular-nums shadow-md">
-                    {time(point.at)} · {format(point.price)}
-                  </div>
-                )
-              }}
-            />
-            <Area
-              type="monotone" dataKey="price" stroke={color} strokeWidth={1.5}
-              fill={color} fillOpacity={0.12} isAnimationActive={false}
-            />
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
+      <PricePlot
+        points={points.map(({ at, price }) => ({ x: at, value: price }))}
+        baseline={previous} color={color} height={height}
+        formatX={time} formatTip={time} formatValue={format}
+      />
     </figure>
   )
 }

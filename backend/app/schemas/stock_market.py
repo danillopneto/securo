@@ -3,7 +3,7 @@
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel
 
@@ -104,3 +104,39 @@ class IntradayRead(BaseModel):
     # The line the day is drawn against.
     previous_close: Optional[Decimal] = None
     points: list[IntradayPoint]
+
+
+HistoryRange = Literal["5d", "1m", "6m", "ytd", "1y", "5y", "max"]
+
+
+class HistoryRead(BaseModel):
+    """A symbol over a period (ADR F0028): prices, or a Treasury bond's rate."""
+
+    symbol: str
+    range: HistoryRange
+    # "30m", "1d", "1w" or "1mo". From a day up, a point is at noon UTC of its date.
+    step: Optional[str] = None
+    # What the period's change is measured against, and its day.
+    baseline: Optional[Decimal] = None
+    baseline_on: Optional[date] = None
+    points: list[IntradayPoint]
+
+
+class TreasuryBond(BaseModel):
+    """A Treasury bond on sale now (ADR F0028)."""
+
+    symbol: str
+    name: str
+    maturity: date
+    # Paid on top of the rate: "SELIC", "IPCA", or none for a fixed rate.
+    indexer: Optional[str] = None
+    # Percent a year, for who buys now.
+    rate: Decimal
+    # In percentage points, against the business day before.
+    day_change: Optional[Decimal] = None
+    price: Decimal
+    priced_at: datetime
+
+
+class TreasuryRead(BaseModel):
+    bonds: list[TreasuryBond]

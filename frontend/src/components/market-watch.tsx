@@ -10,7 +10,7 @@ import { formatPercent, toneOf, toNumber } from '@/lib/stock-market'
 import { cn } from '@/lib/utils'
 
 // The chart library only loads with the first day opened.
-const IntradayChart = lazy(() => import('@/components/intraday-chart'))
+const SymbolChart = lazy(() => import('@/components/symbol-chart'))
 
 /** Indices and currencies with the day's and the year's change (ADR F0021). */
 export function MarketWatch({ items }: { items: MarketItem[] }) {
@@ -87,8 +87,8 @@ function MarketRow({ item, open, onToggle }: { item: MarketItem; open: boolean; 
         <TableRow id={detailId} className="hover:bg-transparent">
           <TableCell colSpan={4} className="bg-muted/20 p-0">
             <div className="sticky start-0 w-[100cqw] max-w-full p-4">
-              <Suspense fallback={<Skeleton className="h-40 w-full rounded-lg" />}>
-                <IntradayChart symbol={item.symbol} format={format} />
+              <Suspense fallback={<Skeleton className="h-52 w-full rounded-lg" />}>
+                <SymbolChart symbol={item.symbol} name={name} format={format} />
               </Suspense>
             </div>
           </TableCell>

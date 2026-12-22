@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUp, ChartCandlestick, ChevronDown, ChevronRight, Loader
 
 import { PageHeader } from '@/components/page-header'
 import { MarketWatch } from '@/components/market-watch'
+import { TreasuryTable } from '@/components/treasury-table'
 import { StockFilterBar } from '@/components/stock-filter-bar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -35,7 +36,7 @@ import { cn } from '@/lib/utils'
 
 // The chart library only loads with the tab that draws with it.
 const StockCharts = lazy(() => import('@/components/stock-charts'))
-const IntradayChart = lazy(() => import('@/components/intraday-chart'))
+const SymbolChart = lazy(() => import('@/components/symbol-chart'))
 
 // The server keeps each quote for 15 minutes, so most of these reads never
 // reach Yahoo; asking more often only shows a new quote sooner.
@@ -300,10 +301,12 @@ export default function StockMarketPage() {
               )}
             </TabsContent>
             {benchmarksEnabled && (
-              <TabsContent value="market" className="min-w-0">
+              <TabsContent value="market" className="min-w-0 space-y-4">
                 {market
                   ? <MarketWatch items={marketItems} />
                   : <Skeleton className="h-64 w-full rounded-xl" />}
+                {/* Brazilian bonds, for who keeps their money in reais (ADR F0028). */}
+                {flags.tesouroEnabled && primary === 'BRL' && <TreasuryTable />}
               </TabsContent>
             )}
           </Tabs>
@@ -520,8 +523,8 @@ function StockRow({
           <TableCell colSpan={columnCount} className="bg-muted/20 p-0">
             {/* Pinned to the visible part of the card while the table scrolls sideways. */}
             <div className="sticky start-0 w-[100cqw] max-w-full space-y-4 p-4">
-              <Suspense fallback={<Skeleton className="h-40 w-full rounded-lg" />}>
-                <IntradayChart symbol={position.ticker} format={(value) => money(value, position.currency)} />
+              <Suspense fallback={<Skeleton className="h-52 w-full rounded-lg" />}>
+                <SymbolChart symbol={position.ticker} name={position.ticker} format={(value) => money(value, position.currency)} />
               </Suspense>
               <StockLedger position={position} locale={locale} dateLocale={dateLocale} money={money} mask={mask} />
             </div>

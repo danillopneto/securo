@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { PricePlot } from '@/components/price-plot'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
-import { fetchHistory, formatPoints, type ChartRange } from '@/lib/market-watch'
+import { fetchHistory, formatPoints, rateToneOf, type ChartRange } from '@/lib/market-watch'
 import { formatPercent, toneOf } from '@/lib/stock-market'
 import { cn } from '@/lib/utils'
 
@@ -15,8 +15,8 @@ const LONG_SPAN_DAYS = 200
 
 /**
  * A symbol over a period, against where the period started (ADR F0028). A rate
- * moves in percentage points and takes no colour of gain or loss: a bond's
- * rate going up is good for who buys and bad for who holds.
+ * moves in percentage points, in blue and orange instead of the colours of gain
+ * and loss: a bond's rate going up is good for who buys and bad for who holds.
  */
 export function HistoryChart({ symbol, range, format, isRate = false, height }: {
   symbol: string
@@ -63,7 +63,7 @@ export function HistoryChart({ symbol, range, format, isRate = false, height }: 
     <figure className="m-0">
       <figcaption className="mb-1 flex flex-wrap items-baseline gap-x-3 text-xs text-muted-foreground">
         <span>{t('stockMarket.since', { date: fullDate(data?.baseline_on ? Date.parse(`${data.baseline_on}T12:00:00Z`) : first.at) })}</span>
-        <span className={cn('font-medium tabular-nums', isRate ? 'text-foreground' : toneOf(percent))}>
+        <span className={cn('font-medium tabular-nums', isRate ? rateToneOf(move) : toneOf(percent))}>
           {format(last.value)}{' '}
           {isRate
             ? t('stockMarket.ratePoints', { points: formatPoints(move, locale) })

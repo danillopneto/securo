@@ -1,25 +1,28 @@
 import type { ReactNode } from 'react'
 import { ArrowDown, ArrowUp, Building2, ChartCandlestick, Cpu, Landmark, Lock, Percent, ShoppingCart, type LucideIcon } from 'lucide-react'
 
+import { rateToneOf } from '@/lib/market-watch'
 import { toneOf } from '@/lib/stock-market'
 import { cn } from '@/lib/utils'
 
 /** A change with its direction as an arrow. Green and red say gain and loss;
- * `neutral` keeps the arrow alone, for a move that is neither. */
-export function ChangeBadge({ value, neutral = false, children }: {
+ * `isRate` turns them into blue and orange, for a move that is neither. */
+export function ChangeBadge({ value, isRate = false, children }: {
   value: number | null
-  neutral?: boolean
+  isRate?: boolean
   children: ReactNode
 }) {
   if (value == null) return <span className="text-muted-foreground">—</span>
-  const Arrow = value > 0 ? ArrowUp : ArrowDown
+  const up = value > 0
+  const tint = isRate
+    ? cn(rateToneOf(value), up ? 'bg-blue-500/10' : 'bg-orange-500/10')
+    : cn(toneOf(value), up ? 'bg-emerald-500/10' : 'bg-rose-500/10')
+  const Arrow = up ? ArrowUp : ArrowDown
   return (
     <span
       className={cn(
         'inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 font-medium @max-md:px-1 @max-md:text-xs',
-        neutral || !value
-          ? 'bg-muted text-foreground'
-          : cn(toneOf(value), value > 0 ? 'bg-emerald-500/10' : 'bg-rose-500/10'),
+        value === 0 ? 'bg-muted text-foreground' : tint,
       )}
     >
       {/* The sign is in the text, so the arrow says nothing new to a reader. */}

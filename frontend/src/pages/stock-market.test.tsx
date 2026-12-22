@@ -267,12 +267,12 @@ describe('Stock market page', () => {
     // One rate a day: there is no day to draw.
     const periods = await screen.findByRole('group', { name: t('stockMarket.chartPeriod', { name: 'Tesouro Prefixado 2029' }) })
     expect(within(periods).queryByRole('button', { name: '1D' })).not.toBeInTheDocument()
-    // In points, and with no colour of gain or loss.
+    // In points, and not in the colours of gain and loss.
     const move = await screen.findByText('13.55% -1.82 p.p.')
-    expect(move).toHaveClass('text-foreground')
+    expect(move).toHaveClass('text-orange-700')
   })
 
-  it('shows where each change is heading, and a rate with no colour of gain or loss', async () => {
+  it('shows where each change is heading, and a rate in blue and orange', async () => {
     answer([SUZB3], 'BRL', null, MARKET, NO_DAY, { bonds: BONDS })
     await openMarket()
 
@@ -287,7 +287,14 @@ describe('Stock market page', () => {
 
     const move = await screen.findByText('-0.04 p.p.')
     expect(move.querySelector('.lucide-arrow-down')).toBeInTheDocument()
-    expect(move).toHaveClass('text-foreground')
+    expect(move).toHaveClass('text-orange-700')
+    const year = screen.getByText('+0.75 p.p.')
+    expect(year.querySelector('.lucide-arrow-up')).toBeInTheDocument()
+    expect(year).toHaveClass('text-blue-700')
+    // Nothing moved: no arrow and no colour.
+    const still = screen.getByText('0.00 p.p.')
+    expect(still.querySelector('svg')).not.toBeInTheDocument()
+    expect(still).toHaveClass('text-foreground')
   })
 
   it('says so when the bonds could not be read', async () => {

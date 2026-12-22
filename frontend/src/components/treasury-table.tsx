@@ -105,10 +105,10 @@ function BondRow({ bond, open, onToggle }: { bond: TreasuryBond; open: boolean; 
           </div>
         </TableCell>
         <TableCell className="whitespace-nowrap text-end font-semibold">{formatBondRate(bond, locale)}</TableCell>
-        {/* No colour: a rate going up is good for who buys and bad for who holds. */}
+        {/* Not green and red: a rate going up is good for who buys and bad for who holds. */}
         {[toNumber(bond.day_change), toNumber(bond.ytd_change)].map((change, index) => (
           <TableCell key={index} className="text-end">
-            <ChangeBadge value={change} neutral>
+            <ChangeBadge value={change} isRate>
               {t('stockMarket.ratePoints', { points: formatPoints(change ?? 0, locale) })}
             </ChangeBadge>
           </TableCell>

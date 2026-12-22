@@ -6127,9 +6127,9 @@
       "description": "Quello che paghi in {{name}} diventa un importo da ricevere ogni mese.",
       "enabled": "Crea l'importo da ricevere",
       "payee": "Da ricevere da",
-      "charge": "Richiedi",
-      "sameMonth": "Nello stesso mese",
-      "nextMonth": "Nel mese successivo",
+      "charge": "Richiedi nel mese",
+      "sameMonth": "In cui l'ho pagato",
+      "nextMonth": "Successivo a quello in cui l'ho pagato",
       "due": "Scadenza",
       "dueBill": "Alla scadenza dell'estratto carta",
       "dueDay": "In un giorno fisso del mese",
@@ -6139,7 +6139,9 @@
       "badge": "Da ricevere da {{name}}",
       "saved": "Importo da ricevere salvato",
       "turnedOff": "Importo da ricevere disattivato",
-      "responsible": "Responsabile"
+      "responsible": "Responsabile",
+      "sameMonthHint": "Un acquisto del 27/11 sull'estratto in scadenza l'08/12 si richiede l'08/12; un addebito o bonifico del 27/11, il 30/11.",
+      "nextMonthHint": "Un acquisto del 27/11 sull'estratto in scadenza l'08/12 si richiede l'08/01; un addebito o bonifico del 27/11, il 31/12."
     }
   }
 }

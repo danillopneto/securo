@@ -6099,9 +6099,9 @@
       "description": "Was du in {{name}} bezahlst, wird jeden Monat zu einer Forderung.",
       "enabled": "Forderung anlegen",
       "payee": "Zu erhalten von",
-      "charge": "Fordern",
-      "sameMonth": "Im selben Monat",
-      "nextMonth": "Im Folgemonat",
+      "charge": "Fordern im Monat",
+      "sameMonth": "In dem ich bezahlt habe",
+      "nextMonth": "Nach dem, in dem ich bezahlt habe",
       "due": "Fällig",
       "dueBill": "Mit der Kartenabrechnung",
       "dueDay": "An einem festen Tag im Monat",
@@ -6111,7 +6111,9 @@
       "badge": "Zu erhalten von {{name}}",
       "saved": "Forderung gespeichert",
       "turnedOff": "Forderung ausgeschaltet",
-      "responsible": "Zuständig"
+      "responsible": "Zuständig",
+      "sameMonthHint": "Ein Kauf vom 27.11. auf der Kartenabrechnung fällig am 08.12. wird am 08.12. gefordert; eine Lastschrift oder Überweisung vom 27.11. am 30.11.",
+      "nextMonthHint": "Ein Kauf vom 27.11. auf der Kartenabrechnung fällig am 08.12. wird am 08.01. gefordert; eine Lastschrift oder Überweisung vom 27.11. am 31.12."
     }
   }
 }

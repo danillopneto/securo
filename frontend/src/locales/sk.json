@@ -6314,9 +6314,9 @@
       "description": "Čo zaplatíte v {{name}}, sa každý mesiac stane pohľadávkou.",
       "enabled": "Vytvárať pohľadávku",
       "payee": "Prijať od",
-      "charge": "Účtovať",
-      "sameMonth": "V tom istom mesiaci",
-      "nextMonth": "V nasledujúcom mesiaci",
+      "charge": "Účtovať v mesiaci",
+      "sameMonth": "Keď som zaplatil(a)",
+      "nextMonth": "Po mesiaci, keď som zaplatil(a)",
       "due": "Splatnosť",
       "dueBill": "So splatnosťou výpisu karty",
       "dueDay": "V pevný deň v mesiaci",
@@ -6326,7 +6326,9 @@
       "badge": "Na prijatie od {{name}}",
       "saved": "Pohľadávka uložená",
       "turnedOff": "Pohľadávka vypnutá",
-      "responsible": "Zodpovedná osoba"
+      "responsible": "Zodpovedná osoba",
+      "sameMonthHint": "Nákup z 27. 11. na výpise splatnom 8. 12. sa účtuje 8. 12.; inkaso alebo prevod z 27. 11. dňa 30. 11.",
+      "nextMonthHint": "Nákup z 27. 11. na výpise splatnom 8. 12. sa účtuje 8. 1.; inkaso alebo prevod z 27. 11. dňa 31. 12."
     }
   }
 }

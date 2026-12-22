@@ -6282,9 +6282,9 @@
       "description": "To, co zapłacisz w {{name}}, co miesiąc staje się należnością.",
       "enabled": "Twórz należność",
       "payee": "Do otrzymania od",
-      "charge": "Naliczaj",
-      "sameMonth": "W tym samym miesiącu",
-      "nextMonth": "W następnym miesiącu",
+      "charge": "Naliczaj w miesiącu",
+      "sameMonth": "W którym zapłaciłem(-am)",
+      "nextMonth": "Po tym, w którym zapłaciłem(-am)",
       "due": "Termin",
       "dueBill": "W terminie wyciągu karty",
       "dueDay": "W stały dzień miesiąca",
@@ -6294,7 +6294,9 @@
       "badge": "Do otrzymania od {{name}}",
       "saved": "Należność zapisana",
       "turnedOff": "Należność wyłączona",
-      "responsible": "Osoba odpowiedzialna"
+      "responsible": "Osoba odpowiedzialna",
+      "sameMonthHint": "Zakup z 27.11 na wyciągu płatnym 08.12 jest naliczany 08.12; obciążenie lub przelew z 27.11 – 30.11.",
+      "nextMonthHint": "Zakup z 27.11 na wyciągu płatnym 08.12 jest naliczany 08.01; obciążenie lub przelew z 27.11 – 31.12."
     }
   }
 }

@@ -203,12 +203,15 @@ function ReceivableForm({ category, setting, onClose }: {
           <div className="space-y-2">
             <Label htmlFor="receivable-month">{t('bills.receivable.charge')}</Label>
             <Select value={nextMonth ? 'next' : 'same'} onValueChange={(value) => setNextMonth(value === 'next')} disabled={!enabled}>
-              <SelectTrigger id="receivable-month" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectTrigger id="receivable-month" aria-describedby="receivable-month-hint" className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="same">{t('bills.receivable.sameMonth')}</SelectItem>
                 <SelectItem value="next">{t('bills.receivable.nextMonth')}</SelectItem>
               </SelectContent>
             </Select>
+            <p id="receivable-month-hint" className="text-xs text-muted-foreground">
+              {t(nextMonth ? 'bills.receivable.nextMonthHint' : 'bills.receivable.sameMonthHint')}
+            </p>
           </div>
           <div className="space-y-2">
             <Label htmlFor="receivable-due">{t('bills.receivable.due')}</Label>

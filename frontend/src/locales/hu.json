@@ -6098,9 +6098,9 @@
       "description": "Amit a(z) {{name}} kategóriában fizetsz, havonta követeléssé válik.",
       "enabled": "Követelés létrehozása",
       "payee": "Kitől",
-      "charge": "Kérés",
-      "sameMonth": "Ugyanabban a hónapban",
-      "nextMonth": "A következő hónapban",
+      "charge": "Kérés hónapja",
+      "sameMonth": "Amikor fizettem",
+      "nextMonth": "Az azt követő, amikor fizettem",
       "due": "Esedékesség",
       "dueBill": "A kártyaszámla esedékességekor",
       "dueDay": "A hónap egy adott napján",
@@ -6110,7 +6110,9 @@
       "badge": "Követelés: {{name}}",
       "saved": "Követelés mentve",
       "turnedOff": "Követelés kikapcsolva",
-      "responsible": "Felelős"
+      "responsible": "Felelős",
+      "sameMonthHint": "A 27.11-i vásárlás a 12.08-án esedékes kártyaszámlán 12.08-án kérhető; a 27.11-i terhelés vagy utalás 11.30-án.",
+      "nextMonthHint": "A 27.11-i vásárlás a 12.08-án esedékes kártyaszámlán 01.08-án kérhető; a 27.11-i terhelés vagy utalás 12.31-én."
     }
   }
 }

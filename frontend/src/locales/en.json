@@ -6098,9 +6098,9 @@
       "description": "What you pay in {{name}} becomes a bill to receive each month.",
       "enabled": "Create the receivable",
       "payee": "To receive from",
-      "charge": "Charge",
-      "sameMonth": "In the same month",
-      "nextMonth": "In the next month",
+      "charge": "Charge in the month",
+      "sameMonth": "When I paid it",
+      "nextMonth": "The month after I paid it",
       "due": "Due",
       "dueBill": "On the card bill's due date",
       "dueDay": "On a fixed day of the month",
@@ -6110,7 +6110,9 @@
       "badge": "To receive from {{name}}",
       "saved": "Receivable saved",
       "turnedOff": "Receivable turned off",
-      "responsible": "Who charges it"
+      "responsible": "Who charges it",
+      "sameMonthHint": "A purchase on 27/11 in the card bill due 08/12 is charged on 08/12; a debit or pix of 27/11, on 30/11.",
+      "nextMonthHint": "A purchase on 27/11 in the card bill due 08/12 is charged on 08/01; a debit or pix of 27/11, on 31/12."
     }
   }
 }

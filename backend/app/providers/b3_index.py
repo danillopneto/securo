@@ -32,6 +32,11 @@ YEAR_URL = "https://sistemaswebb3-listados.b3.com.br/indexStatisticsProxy/IndexC
 _CACHE_KIND = "b3"
 _PRICE_TTL = market_data_guard.PRICE_TTL_SECONDS
 _YEAR_TTL = market_data_guard.INFO_TTL_SECONDS
+# A year that ended does not change; the current one gains a close a day.
+_PAST_YEAR_TTL = 30 * 24 * 60 * 60
+_THIS_YEAR_TTL = 60 * 60
+# The first year B3 has closes of, by index.
+FIRST_YEAR = {"IFIX": 2010}
 # How long a failed lookup is not tried again.
 _MISS_TTL = 5 * 60
 _MISS = {"miss": True}
@@ -209,16 +214,65 @@ def _parse_year_close(body: Any) -> Optional[str]:
     return None
 
 
+def _year_url(index: str, year: int) -> str:
+    query = json.dumps({"index": index, "language": "pt-br", "year": str(year)}, separators=(",", ":"))
+    return YEAR_URL.format(query=base64.b64encode(query.encode()).decode())
+
+
 async def get_year_close(index: str, year: int) -> Optional[Decimal]:
     """The index's last close of ``year``, or None."""
 
     async def fetch():
-        query = json.dumps({"index": index, "language": "pt-br", "year": str(year)}, separators=(",", ":"))
-        encoded = base64.b64encode(query.encode()).decode()
-        return _parse_year_close(await _get_json(YEAR_URL.format(query=encoded)))
+        return _parse_year_close(await _get_json(_year_url(index, year)))
 
     raw = await _remembered(f"year:{index}:{year}", _YEAR_TTL, fetch)
     try:
         return Decimal(raw) if raw else None
     except (TypeError, ArithmeticError):
         return None
+
+
+def _parse_year(body: Any, year: int) -> Optional[list[list[str]]]:
+    """Every close of a year's table, ascending."""
+    closes: dict[date, Decimal] = {}
+    for row in (body or {}).get("results") or []:
+        for month in range(1, 13):
+            close = _number(row.get(f"rateValue{month}"))
+            if close is None or close <= 0:
+                continue
+            try:
+                closes[date(year, month, int(row["day"]))] = close
+            except (KeyError, TypeError, ValueError):
+                continue
+    return [[day.isoformat(), str(close)] for day, close in sorted(closes.items())] or None
+
+
+async def get_closes(index: str, start: date, today: date) -> Optional[list[tuple[date, Decimal]]]:
+    """The index's daily closes from ``start`` on, or None.
+
+    One request per year. A past year that cannot be read leaves no answer at
+    all: a series that starts late would give a change that is not the period's.
+    """
+    answers: list[Any] = []
+    years = range(max(start.year, FIRST_YEAR.get(index, start.year)), today.year + 1)
+    # One at a time: asked together, B3 answers some of the years empty.
+    for year in years:
+
+        async def fetch(year: int = year):
+            # Now and then a year comes empty and is there when asked again.
+            for _ in range(2):
+                closes = _parse_year(await _get_json(_year_url(index, year)), year)
+                if closes or year == today.year:
+                    return closes
+            return None
+
+        ttl = _PAST_YEAR_TTL if year < today.year else _THIS_YEAR_TTL
+        answers.append(await _remembered(f"closes:{index}:{year}", ttl, fetch))
+    # The first days of January have no close yet.
+    if any(raw is None and year != today.year for year, raw in zip(years, answers, strict=True)):
+        return None
+    try:
+        closes = [(date.fromisoformat(day), Decimal(close)) for raw in answers for day, close in raw or []]
+    except (TypeError, ValueError, ArithmeticError):
+        return None
+    return [(day, close) for day, close in closes if day >= start] or None

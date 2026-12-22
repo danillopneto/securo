@@ -105,3 +105,75 @@ export function compareWithIndices(positions: HoldingLike[], items: MarketItem[]
     return [{ key, index, mine: (sum.change / sum.before) * 100, theirs }]
   })
 }
+
+/** How far back a symbol's chart goes (ADR F0028). `1d` is its last trading day. */
+export const CHART_RANGES = ['1d', '5d', '1m', '6m', 'ytd', '1y', '5y', 'max'] as const
+export type ChartRange = (typeof CHART_RANGES)[number]
+/** A Treasury bond has one rate a day: no day to draw. */
+export const RATE_RANGES = CHART_RANGES.filter((range) => range !== '1d')
+
+export const RANGE_LABEL_KEYS: Record<ChartRange, string> = {
+  '1d': 'stockMarket.range1d',
+  '5d': 'stockMarket.range5d',
+  '1m': 'stockMarket.range1m',
+  '6m': 'reports.range6m',
+  ytd: 'reports.rangeYtd',
+  '1y': 'reports.range1y',
+  '5y': 'reports.range5y',
+  max: 'stockMarket.rangeMax',
+}
+
+export interface HistoryRead {
+  symbol: string
+  range: ChartRange
+  /** From a day up, a point is at noon UTC of its date. */
+  step: '30m' | '1d' | '1w' | '1mo' | null
+  baseline: string | null
+  baseline_on: string | null
+  points: { at: string; price: string }[]
+}
+
+export async function fetchHistory(symbol: string, range: ChartRange): Promise<HistoryRead> {
+  const { data } = await api.get('/stock-market/history', { params: { symbol, range } })
+  return data
+}
+
+/** A Treasury bond on sale now. */
+export interface TreasuryBond {
+  symbol: string
+  /** The Treasury's own name of it, the same in every language. */
+  name: string
+  maturity: string
+  /** Paid on top of the rate; none for a fixed rate. */
+  indexer: string | null
+  rate: string
+  /** In percentage points. */
+  day_change: string | null
+  price: string
+  priced_at: string
+}
+
+export async function fetchTreasury(): Promise<{ bonds: TreasuryBond[] }> {
+  const { data } = await api.get('/stock-market/treasury')
+  return data
+}
+
+/** A yearly rate in percent. A Selic bond's is read to three places in the
+ * list; the daily history has two. */
+export function formatRate(value: number, locale: string, maximumFractionDigits = 2): string {
+  return ltrAmount(`${new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits }).format(value)}%`)
+}
+
+/** What a bond pays: "IPCA + 7.32%", or the rate alone when it is fixed. */
+export function formatBondRate(bond: Pick<TreasuryBond, 'indexer' | 'rate'>, locale: string): string {
+  const rate = Number(bond.rate)
+  if (!bond.indexer) return formatRate(rate, locale, 3)
+  return ltrAmount(`${bond.indexer} ${rate < 0 ? '-' : '+'} ${formatRate(Math.abs(rate), locale, 3)}`)
+}
+
+/** A rate's move, signed, for the "p.p." text around it. */
+export function formatPoints(value: number, locale: string): string {
+  return ltrAmount(new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero',
+  }).format(value))
+}

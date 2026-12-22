@@ -7805,6 +7805,16 @@ async def _find_synced_duplicate(
                 continue
             if candidate.external_id and candidate.external_id.startswith("bill_charge:"):
                 continue
+            # Fork (ADR F0027): two rows the bank lists apart in one fetch,
+            # with one status, are two equal purchases, not a re-emitted one.
+            if (
+                candidate.status == txn_data.status
+                and candidate.external_id in incoming_external_ids
+                and _tx_matches_feed(
+                    candidate, source_connection_id, allow_untagged=allow_untagged
+                )
+            ):
+                continue
             return _non_4b_match(candidate)
 
     # After a failover on a non-EB provider every stored row comes back under

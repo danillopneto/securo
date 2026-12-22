@@ -214,6 +214,8 @@ export function targetOf(bill: Bill): BillTarget {
 export interface CategoryReceivable {
   category_id: string
   payee_id: string | null
+  /** The member who charges the payee. */
+  responsible_user_id: string | null
   /** Owed the month after the one it was paid in. */
   next_month: boolean
   /** Every month one line due on this day; null follows each card's bill. */

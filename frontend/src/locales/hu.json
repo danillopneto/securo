@@ -6109,7 +6109,8 @@
       "help": "Amit ebben a kategóriában fizetsz, havonta követeléssé válik. A kártyaszámla nélküli terhelések és utalások a hónap utolsó napján esedékesek.",
       "badge": "Követelés: {{name}}",
       "saved": "Követelés mentve",
-      "turnedOff": "Követelés kikapcsolva"
+      "turnedOff": "Követelés kikapcsolva",
+      "responsible": "Felelős"
     }
   }
 }

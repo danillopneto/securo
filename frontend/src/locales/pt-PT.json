@@ -6136,7 +6136,8 @@
       "help": "O que pagar nesta categoria passa a ser uma conta a receber por mês. Débitos e transferências, que não têm fatura, vencem no último dia do mês.",
       "badge": "A receber de {{name}}",
       "saved": "Conta a receber guardada",
-      "turnedOff": "Conta a receber desligada"
+      "turnedOff": "Conta a receber desligada",
+      "responsible": "Responsável"
     }
   }
 }

@@ -6137,7 +6137,8 @@
       "help": "Lo que pagues en esta categoría se convierte en una cuenta por cobrar cada mes. Débitos y transferencias, que no tienen resumen, vencen el último día del mes.",
       "badge": "Por cobrar a {{name}}",
       "saved": "Cuenta por cobrar guardada",
-      "turnedOff": "Cuenta por cobrar desactivada"
+      "turnedOff": "Cuenta por cobrar desactivada",
+      "responsible": "Responsable"
     }
   }
 }

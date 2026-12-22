@@ -6138,7 +6138,8 @@
       "help": "Quello che paghi in questa categoria diventa un importo da ricevere ogni mese. Addebiti e bonifici, senza estratto carta, scadono l'ultimo giorno del mese.",
       "badge": "Da ricevere da {{name}}",
       "saved": "Importo da ricevere salvato",
-      "turnedOff": "Importo da ricevere disattivato"
+      "turnedOff": "Importo da ricevere disattivato",
+      "responsible": "Responsabile"
     }
   }
 }

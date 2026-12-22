@@ -6110,7 +6110,8 @@
       "help": "Was du in dieser Kategorie bezahlst, wird jeden Monat zu einer Forderung. Lastschriften und Überweisungen ohne Kartenabrechnung sind am letzten Tag des Monats fällig.",
       "badge": "Zu erhalten von {{name}}",
       "saved": "Forderung gespeichert",
-      "turnedOff": "Forderung ausgeschaltet"
+      "turnedOff": "Forderung ausgeschaltet",
+      "responsible": "Zuständig"
     }
   }
 }

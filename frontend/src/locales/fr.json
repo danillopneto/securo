@@ -6138,7 +6138,8 @@
       "help": "Ce que vous payez dans cette catégorie devient une somme à recevoir chaque mois. Les débits et virements, sans relevé de carte, arrivent à échéance le dernier jour du mois.",
       "badge": "À recevoir de {{name}}",
       "saved": "Somme à recevoir enregistrée",
-      "turnedOff": "Somme à recevoir désactivée"
+      "turnedOff": "Somme à recevoir désactivée",
+      "responsible": "Responsable"
     }
   }
 }

@@ -6109,7 +6109,8 @@
       "help": "What you pay in this category becomes a bill to receive each month. Debit and pix, which have no card bill, fall due on the month's last day.",
       "badge": "To receive from {{name}}",
       "saved": "Receivable saved",
-      "turnedOff": "Receivable turned off"
+      "turnedOff": "Receivable turned off",
+      "responsible": "Who charges it"
     }
   }
 }

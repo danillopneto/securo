@@ -6325,7 +6325,8 @@
       "help": "Čo zaplatíte v tejto kategórii, sa každý mesiac stane pohľadávkou. Inkasá a prevody bez výpisu karty sú splatné posledný deň mesiaca.",
       "badge": "Na prijatie od {{name}}",
       "saved": "Pohľadávka uložená",
-      "turnedOff": "Pohľadávka vypnutá"
+      "turnedOff": "Pohľadávka vypnutá",
+      "responsible": "Zodpovedná osoba"
     }
   }
 }

@@ -208,6 +208,8 @@ class CategoryReceivableWrite(BaseModel):
     """A category's spending owed back each month by a payee (ADR F0030)."""
 
     payee_id: Optional[uuid.UUID] = None
+    # The member who charges the payee.
+    responsible_user_id: Optional[uuid.UUID] = None
     # Owed the month after the one it was paid in.
     next_month: bool = False
     # Every month one line due on this day; empty follows each card's bill.

@@ -244,6 +244,7 @@ async def bills(session: AsyncSession, workspace_id: uuid.UUID, start: date, end
             amount=line.amount,
             currency=line.currency,
             payee_id=line.receivable.payee_id,
+            responsible_user_id=line.receivable.responsible_user_id,
             account_id=line.account_id,
             category_id=line.receivable.category_id,
             payments=recorded.get((line.receivable.id, line.due_date, line.account_id), []),
@@ -296,6 +297,7 @@ def _read(receivable: CategoryReceivable) -> CategoryReceivableRead:
     return CategoryReceivableRead(
         category_id=receivable.category_id,
         payee_id=receivable.payee_id,
+        responsible_user_id=receivable.responsible_user_id,
         next_month=receivable.next_month,
         due_day=receivable.due_day,
         is_active=receivable.is_active,
@@ -323,6 +325,9 @@ async def set_setting(
         )
         if payee is None:
             raise _error(status.HTTP_422_UNPROCESSABLE_CONTENT, "bill_payee_not_found")
+    from app.services.bill_service import _check_member
+
+    await _check_member(session, ctx.id, data.responsible_user_id)
     if data.is_active and data.payee_id is None:
         raise _error(status.HTTP_422_UNPROCESSABLE_CONTENT, "bill_receivable_needs_payee")
     receivable = await session.scalar(
@@ -334,6 +339,7 @@ async def set_setting(
         receivable = CategoryReceivable(workspace_id=ctx.id, category_id=category_id)
         session.add(receivable)
     receivable.payee_id = data.payee_id
+    receivable.responsible_user_id = data.responsible_user_id
     receivable.next_month = data.next_month
     receivable.due_day = data.due_day
     receivable.is_active = data.is_active

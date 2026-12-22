@@ -334,6 +334,14 @@ async def test_units_bought_since_count_from_what_was_paid(session, test_user, t
     assert await _results(session, test_workspace) == (Decimal("200.00"), Decimal("280.00"), Decimal("400.00"))
 
 
+async def test_the_purchase_fee_is_part_of_what_was_paid(session, test_user, test_workspace, tuesday):
+    asset = await _holding(session, test_user, test_workspace, "SUZB3.SA", units=Decimal("100"))
+    await _bought(session, asset, date(2026, 1, 20), "100", "11", fee=Decimal("3.38"))
+
+    # Bought this year and before this month, so the fee is in the year's only.
+    assert await _results(session, test_workspace) == (Decimal("200.00"), Decimal("400.00"), Decimal("96.62"))
+
+
 async def test_a_holding_bought_in_the_period_needs_no_close_before_it(
     session, test_user, test_workspace, tuesday
 ):

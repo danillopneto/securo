@@ -13,7 +13,7 @@ The top of the stock market page had today's result, the dollar and three indice
 ## Decision
 
 - **Four cards**: today, this week, this month and this year, each with the amount in the primary currency, its percentage and how many holdings rose and fell. They add up what the filters leave on screen. The dollar and index cards are gone from the top; the market tab and the charts' comparison with the indices stay.
-- **What a period counts from**: the last close before this week (Monday), this month or this year. Units bought since then count from the price paid, brought to today's units when a split came after. A sale takes the older units first.
+- **What a period counts from**: the last close before this week (Monday), this month or this year. Units bought since then count from the price paid with its fee, brought to today's units when a split came after. A sale takes the older units first.
 - **The percentage** is against what the holdings were worth at the start, or cost when bought since.
 - **The closes come with the quote**: the batch download that reads the latest close now starts in December of last year instead of 5 days ago. It is the same one request per ticker, in the same cache. The daily prices already stored were not used: they start when a holding was added, and a day's row can hold a price from before the market closed.
 - **What cannot be counted** is left out, and the card says how many holdings that is. A card with nothing to add up is not shown. A close that did not change in the 10 trading days up to the start counts as none: Yahoo Finance kept one ETF at the same price for 24 trading days with no volume, far from where it traded.

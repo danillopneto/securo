@@ -125,6 +125,10 @@ async def _recent_buys(
         if buy.kind != "buy":
             continue
         units, price = Decimal(str(buy.quantity)), Decimal(str(buy.price))
+        if units <= 0:
+            continue
+        # With the fee, as the cost behind the holding's profit has it.
+        price += Decimal(str(buy.fee or 0)) / units
         for split in entries:
             # A split comes ahead of the trades of its own day.
             if split.asset_id != buy.asset_id or split.date <= buy.date:

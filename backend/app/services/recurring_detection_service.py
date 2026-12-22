@@ -36,7 +36,7 @@ from app.models.recurring_transaction import RecurringTransaction
 from app.models.transaction import Transaction
 from app.models.workspace import Workspace
 from app.schemas.forecast import CadenceEnum, DetectedRecurringItem, FlowDirectionEnum
-from app.services import notification_service, recurring_detector_service
+from app.services import notification_service, recurring_detector_service, recurring_payee_match
 from app.services.fx_rate_service import convert_or_none, stamp_primary_amount
 from app.services.module_service import ModuleId, resolve_modules
 from app.services.workspace_status_service import hold_active, is_suspended
@@ -452,6 +452,15 @@ async def _create_from_patterns(
         if any(
             matches_record(record, key, record_type, frequency, amount, currency)
             for record in existing
+        ):
+            continue
+        # Fork (ADR F0031): a record renamed, or made by hand, still stands for its payee's pattern.
+        if recurring_payee_match.covered(
+            existing, await recurring_payee_match.record_payees(session, [r.id for r in existing]),
+            await recurring_payee_match.pattern_payee(session, item.sample_transaction_ids),
+            lambda record: matches_record(
+                record, pattern_key(record.description), record_type, frequency, amount, currency
+            ),
         ):
             continue
         record = await _insert(

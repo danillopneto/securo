@@ -6111,7 +6111,8 @@
       "help": "Wat je in deze categorie betaalt, wordt elke maand een bedrag om te ontvangen. Afschrijvingen en overboekingen zonder kaartoverzicht vervallen op de laatste dag van de maand.",
       "badge": "Te ontvangen van {{name}}",
       "saved": "Te ontvangen bedrag opgeslagen",
-      "turnedOff": "Te ontvangen bedrag uitgezet"
+      "turnedOff": "Te ontvangen bedrag uitgezet",
+      "responsible": "Verantwoordelijke"
     }
   }
 }

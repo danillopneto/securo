@@ -6137,7 +6137,8 @@
       "help": "O que você pagar nesta categoria vira uma conta a receber por mês. Débito e pix, que não têm fatura, vencem no último dia do mês.",
       "badge": "A receber de {{name}}",
       "saved": "Conta a receber salva",
-      "turnedOff": "Conta a receber desligada"
+      "turnedOff": "Conta a receber desligada",
+      "responsible": "Responsável"
     }
   }
 }

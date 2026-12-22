@@ -6,13 +6,14 @@ import { CategoryReceivableBadge, CategoryReceivableButton } from '@/components/
 import { renderWithProviders, t } from '@/test/utils'
 import type { Category } from '@/types'
 
-const { client, workspace, payees } = vi.hoisted(() => ({
+const { client, workspace, payees, members } = vi.hoisted(() => ({
   client: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
-  workspace: { canWrite: true, hasModule: (() => true) as (id: string) => boolean },
+  workspace: { canWrite: true, current: { id: 'ws' }, hasModule: (() => true) as (id: string) => boolean },
   payees: { list: vi.fn() },
+  members: { listMembers: vi.fn() },
 }))
 
-vi.mock('@/lib/api', () => ({ default: client, payees }))
+vi.mock('@/lib/api', () => ({ default: client, payees, workspaces: members }))
 vi.mock('@/contexts/workspace-context', async () => {
   const { createContext } = await import('react')
   return { useWorkspace: () => workspace, WorkspaceContext: createContext(null) }
@@ -26,6 +27,10 @@ beforeEach(() => {
   client.get.mockResolvedValue({ data: [] })
   client.put.mockResolvedValue({ data: {} })
   payees.list.mockResolvedValue([{ id: 'p-pai', name: 'Pai' }, { id: 'p-mae', name: 'Mãe' }])
+  members.listMembers.mockResolvedValue([
+    { user_id: 'u-dani', email: 'dani@example.com', display_name: 'Danillo' },
+    { user_id: 'u-day', email: 'dayanne@example.com', display_name: null },
+  ])
 })
 
 function owed(over: object = {}) {
@@ -47,6 +52,8 @@ describe('CategoryReceivableButton', () => {
 
     await user.click(screen.getByRole('button', { name: new RegExp(t('bills.receivable.payee')) }))
     await user.click(await screen.findByRole('option', { name: 'Pai' }))
+    await user.click(screen.getByRole('combobox', { name: t('bills.receivable.responsible') }))
+    await user.click(await screen.findByRole('option', { name: 'dayanne' }))
     await user.click(screen.getByRole('combobox', { name: t('bills.receivable.charge') }))
     await user.click(await screen.findByRole('option', { name: t('bills.receivable.nextMonth') }))
     await user.click(screen.getByRole('combobox', { name: t('bills.receivable.due') }))
@@ -59,12 +66,12 @@ describe('CategoryReceivableButton', () => {
     await user.type(day, '31')
     await user.click(screen.getByRole('button', { name: t('common.save') }))
     await waitFor(() => expect(client.put).toHaveBeenCalledWith('/bills/category-receivables/cat-papai', {
-      payee_id: 'p-pai', next_month: true, due_day: 31, is_active: true,
+      payee_id: 'p-pai', responsible_user_id: 'u-day', next_month: true, due_day: 31, is_active: true,
     }))
   })
 
   it('turns one off without losing what it was set to', async () => {
-    owed({ next_month: true })
+    owed({ next_month: true, responsible_user_id: 'u-day' })
     const user = userEvent.setup()
     renderWithProviders(<CategoryReceivableButton category={PAPAI} />)
     const button = screen.getByRole('button', { name: t('bills.receivable.actionFor', { name: 'Papai (Nelson)' }) })
@@ -73,7 +80,7 @@ describe('CategoryReceivableButton', () => {
     await user.click(screen.getByRole('checkbox', { name: t('bills.receivable.enabled') }))
     await user.click(screen.getByRole('button', { name: t('common.save') }))
     await waitFor(() => expect(client.put).toHaveBeenCalledWith('/bills/category-receivables/cat-papai', {
-      payee_id: 'p-pai', next_month: true, due_day: null, is_active: false,
+      payee_id: 'p-pai', responsible_user_id: 'u-day', next_month: true, due_day: null, is_active: false,
     }))
   })
 

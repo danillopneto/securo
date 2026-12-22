@@ -6293,7 +6293,8 @@
       "help": "To, co zapłacisz w tej kategorii, co miesiąc staje się należnością. Obciążenia i przelewy bez wyciągu karty są wymagalne ostatniego dnia miesiąca.",
       "badge": "Do otrzymania od {{name}}",
       "saved": "Należność zapisana",
-      "turnedOff": "Należność wyłączona"
+      "turnedOff": "Należność wyłączona",
+      "responsible": "Osoba odpowiedzialna"
     }
   }
 }

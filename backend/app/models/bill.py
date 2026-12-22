@@ -123,6 +123,10 @@ class CategoryReceivable(Base):
     payee_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True), ForeignKey("payees.id", ondelete="SET NULL"), nullable=True
     )
+    # The member who charges the payee, as a bill's responsible person.
+    responsible_user_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
     next_month: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     due_day: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")

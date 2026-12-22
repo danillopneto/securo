@@ -15,11 +15,23 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Hint } from '@/components/ui/tooltip'
 import { useWorkspace } from '@/contexts/workspace-context'
-import { payees as payeesApi } from '@/lib/api'
+import { payees as payeesApi, workspaces as workspacesApi } from '@/lib/api'
 import { billError, billsApi, type CategoryReceivable } from '@/lib/bills'
 import type { Category } from '@/types'
 
 const QUERY_KEY = ['bills', 'category-receivables']
+const NOBODY = '__nobody__'
+
+/** The workspace's members by the name the bills page gives them. */
+function useMembers(enabled: boolean) {
+  const { current } = useWorkspace()
+  const { data = [] } = useQuery({
+    queryKey: ['workspace-members', current?.id],
+    queryFn: () => workspacesApi.listMembers(current?.id as string),
+    enabled: enabled && !!current,
+  })
+  return data.map((member) => ({ id: member.user_id, name: member.display_name || member.email.split('@')[0] }))
+}
 
 /** The workspace's settings by category, once; empty while the bills' module is off. */
 function useReceivables() {
@@ -101,8 +113,10 @@ function ReceivableForm({ category, setting, onClose }: {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const { payees } = useReceivables()
+  const members = useMembers(true)
   const [enabled, setEnabled] = useState(setting ? setting.is_active : true)
   const [payeeId, setPayeeId] = useState(setting?.payee_id ?? '')
+  const [responsible, setResponsible] = useState(setting?.responsible_user_id ?? '')
   const [nextMonth, setNextMonth] = useState(setting?.next_month ?? false)
   const [due, setDue] = useState<DueRule>(setting?.due_day ? 'day' : 'bill')
   const [day, setDay] = useState(setting?.due_day ? String(setting.due_day) : '10')
@@ -113,6 +127,7 @@ function ReceivableForm({ category, setting, onClose }: {
   const save = useMutation({
     mutationFn: () => billsApi.setCategoryReceivable(category.id, {
       payee_id: payeeId || null,
+      responsible_user_id: responsible || null,
       next_month: nextMonth,
       due_day: due === 'day' ? dayNumber : null,
       is_active: enabled,
@@ -164,6 +179,26 @@ function ReceivableForm({ category, setting, onClose }: {
             {payeeMissing && (
               <p className="text-xs text-rose-700 dark:text-rose-400">{t('bills.errors.bill_receivable_needs_payee')}</p>
             )}
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="receivable-responsible">{t('bills.receivable.responsible')}</Label>
+            <Select
+              value={responsible || NOBODY}
+              onValueChange={(value) => setResponsible(value === NOBODY ? '' : value)}
+              disabled={!enabled}
+            >
+              <SelectTrigger id="receivable-responsible" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NOBODY}>{t('bills.form.none')}</SelectItem>
+                {members.map((member) => (
+                  <SelectItem key={member.id} value={member.id}>{member.name}</SelectItem>
+                ))}
+                {/* Kept while the member it names is not listed (left, or still loading). */}
+                {responsible && !members.some((member) => member.id === responsible) && (
+                  <SelectItem value={responsible}>{t('bills.form.none')}</SelectItem>
+                )}
+              </SelectContent>
+            </Select>
           </div>
           <div className="space-y-2">
             <Label htmlFor="receivable-month">{t('bills.receivable.charge')}</Label>

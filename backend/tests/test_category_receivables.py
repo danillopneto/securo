@@ -233,6 +233,23 @@ async def test_turning_it_off_takes_the_lines_away(client, auth_headers, session
     assert (await _receivable_id(client, auth_headers))["category_id"] == str(setup["category"].id)
 
 
+async def test_the_member_who_charges_it_looks_after_the_line(client, auth_headers, session, setup, test_user):
+    setting = await _owe(client, auth_headers, setup, responsible_user_id=str(test_user.id))
+    assert setting["responsible_user_id"] == str(test_user.id)
+    await _row(session, setup["card"], "40.00", date(2026, 11, 25), category=setup["category"])
+    [line] = await _lines(client, auth_headers)
+    assert line["responsible_user_id"] == str(test_user.id)
+    response = await client.get("/api/bills", params={"month": "2026-12-01", "mine": "true"}, headers=auth_headers)
+    assert "category" in [item["source"] for item in response.json()["items"]]
+
+    response = await client.put(
+        f"/api/bills/category-receivables/{setup['category'].id}",
+        json={"payee_id": str(setup["payee"].id), "responsible_user_id": str(uuid.uuid4())},
+        headers=auth_headers,
+    )
+    assert (response.status_code, response.json()["detail"]) == (422, "bill_responsible_not_member")
+
+
 async def test_the_setting_is_checked(client, auth_headers, viewer_auth_headers, session, setup):
     url = f"/api/bills/category-receivables/{setup['category'].id}"
     response = await client.put(url, json={"payee_id": None}, headers=auth_headers)

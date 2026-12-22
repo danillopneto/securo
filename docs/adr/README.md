@@ -129,4 +129,5 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [F0024](F0024-card-bills-on-the-bills-page.md) | Credit-card bills on the bills page (this fork's own line) |
 | [F0025](F0025-pending-card-rows-take-the-forecast-bill.md) | A pending card row takes the bill the bank forecasts (this fork's own line) |
 | [F0026](F0026-an-open-card-bill-counts-what-the-bank-will-charge.md) | An open card bill counts what the bank will charge (this fork's own line) |
+| [F0027](F0027-two-equal-installment-purchases-are-both-kept.md) | Two equal installment purchases are both kept (this fork's own line) |
 | [0096](0096-closes-trusted-from-the-trades-that-agree.md) | A fill trusts a source's closes back to the trades that agree with them, in date order |

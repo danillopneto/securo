@@ -1,4 +1,5 @@
 from celery import Celery
+from celery.schedules import crontab
 
 from app.core.config import get_settings
 from app.core.feature_flags import feature_flag
@@ -51,7 +52,9 @@ celery_app.conf.beat_schedule = {
         # well under Yahoo's unofficial per-IP caps and avoids the bot
         # heuristics that trip on a chatty schedule. Task upserts today's
         # AssetValue so history stays at one row per day per asset.
-        "schedule": 60 * 60 * 24,
+        # 22:30 UTC, after B3 and the New York exchanges close all year round:
+        # the row it leaves for the day is the day's close.
+        "schedule": crontab(hour=22, minute=30),
     },
     "sync-fx-rates-daily": {
         "task": "app.tasks.fx_rate_tasks.sync_fx_rates",

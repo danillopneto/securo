@@ -6044,7 +6044,9 @@
       "bill_named_twice": "Ugyanazt a számlát kétszer választottad.",
       "bill_not_found": "Ez a számla már nem létezik.",
       "bill_payee_not_found": "Ez a partner nincs ebben a munkaterületben.",
-      "bill_installment_skipped": "Ezt az alkalmat kihagyták: számozzon meg egy másikat."
+      "bill_installment_skipped": "Ezt az alkalmat kihagyták: számozzon meg egy másikat.",
+      "bill_receivable_needs_payee": "Válaszd ki, kitől kapod.",
+      "bill_category_not_found": "A kategória nem található."
     },
     "filters": {
       "status": "Állapot",
@@ -6076,6 +6078,38 @@
       "title": "Egyszeri számla a tranzakcióból",
       "paidByIt": "Ezzel a tranzakcióval fizetve",
       "paidByIt_receive": "Ezzel a tranzakcióval beérkezett"
+    },
+    "category": {
+      "kind": "Kategória szerint",
+      "open": "Beérkező, részleges",
+      "expand": "{{name}} vásárlásainak mutatása",
+      "collapse": "{{name}} vásárlásainak elrejtése",
+      "partsOf": "{{name}} vásárlásai",
+      "pending": "függőben",
+      "leftOut": "Nincs az összegben: már a(z) {{name}} ismétlődő tételben van",
+      "leftOutUnnamed": "Nincs az összegben: már egy ismétlődő tételben van",
+      "settings": "Beállítás a Kategóriáknál",
+      "purchases_one": "{{count}} vásárlás",
+      "purchases_other": "{{count}} vásárlás"
+    },
+    "receivable": {
+      "title": "Havi követelés",
+      "actionFor": "Havi követelés: {{name}}",
+      "description": "Amit a(z) {{name}} kategóriában fizetsz, havonta követeléssé válik.",
+      "enabled": "Követelés létrehozása",
+      "payee": "Kitől",
+      "charge": "Kérés",
+      "sameMonth": "Ugyanabban a hónapban",
+      "nextMonth": "A következő hónapban",
+      "due": "Esedékesség",
+      "dueBill": "A kártyaszámla esedékességekor",
+      "dueDay": "A hónap egy adott napján",
+      "day": "A hónap napja",
+      "dayInvalid": "Adj meg egy napot 1 és 31 között.",
+      "help": "Amit ebben a kategóriában fizetsz, havonta követeléssé válik. A kártyaszámla nélküli terhelések és utalások a hónap utolsó napján esedékesek.",
+      "badge": "Követelés: {{name}}",
+      "saved": "Követelés mentve",
+      "turnedOff": "Követelés kikapcsolva"
     }
   }
 }

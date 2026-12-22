@@ -24,8 +24,10 @@ from app.schemas.bills import (
     BillSkipWrite,
     BillsRead,
     BillWrite,
+    CategoryReceivableRead,
+    CategoryReceivableWrite,
 )
-from app.services import bill_service
+from app.services import bill_service, category_receivable_service
 from app.services.module_service import ModuleId
 
 router = APIRouter(
@@ -43,6 +45,26 @@ async def list_bills(
     session: AsyncSession = Depends(get_async_session),
 ) -> BillsRead:
     return await bill_service.list_bills(session, ctx, month, mine)
+
+
+@router.get("/category-receivables", response_model=list[CategoryReceivableRead])
+async def list_category_receivables(
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+) -> list[CategoryReceivableRead]:
+    """The categories whose spending a payee owes back each month (ADR F0030)."""
+    return await category_receivable_service.list_settings(session, ctx)
+
+
+@router.put("/category-receivables/{category_id}", response_model=CategoryReceivableRead)
+async def set_category_receivable(
+    category_id: uuid.UUID,
+    data: CategoryReceivableWrite,
+    ctx: WorkspaceContext = Depends(current_writable_workspace),
+    session: AsyncSession = Depends(get_async_session),
+) -> CategoryReceivableRead:
+    """Set, change or turn off what a category's payee owes back."""
+    return await category_receivable_service.set_setting(session, ctx, category_id, data)
 
 
 @router.get("/candidates", response_model=list[BillCandidate])

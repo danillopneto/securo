@@ -30,6 +30,7 @@ import { ColorField } from '@/components/color-field'
 import { parseColor } from '@/lib/color'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useCollapsedState } from '@/contexts/collapsed-state'
+import { CategoryReceivableBadge, CategoryReceivableButton } from '@/components/category-receivable'
 
 function SectionCard({ children }: { children: React.ReactNode }) {
   return (
@@ -333,6 +334,7 @@ export default function CategoriesPage() {
             {t('categories.ignoreTransferBadge')}
           </span>
         )}
+        <CategoryReceivableBadge category={cat} />
       </div>
       <div className="hidden sm:flex items-center gap-2 shrink-0">
         <span className="inline-block w-3.5 h-3.5 rounded-full border border-black/10" style={{ backgroundColor: cat.color }} />
@@ -340,6 +342,7 @@ export default function CategoriesPage() {
       </div>
       {canWrite && (
         <div className="flex items-center gap-1 shrink-0 ms-2">
+          <CategoryReceivableButton category={cat} />
           <button
             className="p-1.5 rounded-md text-muted-foreground hover:text-primary hover:bg-primary/5 transition-colors"
             onClick={() => openCatDialog(cat)}
@@ -533,7 +536,7 @@ export default function CategoriesPage() {
             }}
             className="flex min-h-0 flex-1 flex-col"
           >
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pe-3">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto ps-1 pe-3">
               <div className="space-y-2">
                 <Label htmlFor="category-name">{t('groups.name')}</Label>
                 <Input

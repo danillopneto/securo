@@ -41,7 +41,7 @@ from app.models.workspace_provider_credential import WorkspaceProviderCredential
 from app.models.user_provider_credential import UserProviderCredential
 from app.models.push_subscription import PushSubscription
 from app.models.payout import Payout
-from app.models.bill import Bill, BillDetail, BillPayment, BillSkip
+from app.models.bill import Bill, BillDetail, BillPayment, BillSkip, CategoryReceivable
 from app.models.goal import Goal
 from app.models.credit_card_bill import CreditCardBill
 from app.models.group import Group, GroupMember
@@ -134,6 +134,7 @@ __all__ = [
     "BillDetail",
     "BillPayment",
     "BillSkip",
+    "CategoryReceivable",
     "Goal",
     "CreditCardBill",
     "Group",

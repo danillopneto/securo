@@ -9,7 +9,8 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 BillDirection = Literal["pay", "receive"]
 # `card`: a credit card's bill, read from the card (ADR F0024).
-BillSource = Literal["recurring", "one_off", "card"]
+# `category`: a category's month owed back by a payee (ADR F0030).
+BillSource = Literal["recurring", "one_off", "card", "category"]
 # `open`: nothing paid yet; `partial`: some of it; `paid`: all, or what the
 # bank charged for it; `skipped`: it will not happen this time.
 BillStatus = Literal["open", "partial", "scheduled", "paid", "skipped"]
@@ -30,6 +31,23 @@ class BillPaymentRead(BaseModel):
     # The bank reported the transaction as still to happen (pending, dated
     # after today): the bill is scheduled, not yet paid.
     scheduled: bool = False
+
+
+class BillPartRead(BaseModel):
+    """A transaction a category's month sums, or lists and leaves out (ADR F0030)."""
+
+    transaction_id: uuid.UUID
+    date: date
+    description: str
+    # A refund is negative.
+    amount: Decimal
+    account_id: uuid.UUID
+    pending: bool = False
+    installment_number: Optional[int] = None
+    installment_total: Optional[int] = None
+    # `recurring`: linked to a recurring item, which is its own bill.
+    left_out: Optional[Literal["recurring"]] = None
+    left_out_name: Optional[str] = None
 
 
 class BillRead(BaseModel):
@@ -63,6 +81,13 @@ class BillRead(BaseModel):
     # A recurring bill charged on a credit card: the card's name. Its money
     # leaves with the card's bill, so it is left out of the totals.
     on_card: Optional[str] = None
+    # A category's month owed back (ADR F0030): its setting, whether the month
+    # (or the card's bill) still takes rows, and the rows it sums.
+    receivable_id: Optional[uuid.UUID] = None
+    # The card whose bill the month follows, by the name it is shown with.
+    card_name: Optional[str] = None
+    period_open: bool = False
+    parts: list[BillPartRead] = []
     payments: list[BillPaymentRead]
 
 
@@ -143,18 +168,25 @@ class BillDetailWrite(BaseModel):
 
 
 class BillTarget(BaseModel):
-    """One bill: a one-off by id, or a recurring definition's occurrence by its due date."""
+    """One bill: a one-off by id, a recurring definition's occurrence by its due date,
+    or a category's month by its setting, due date and card (ADR F0030)."""
 
     bill_id: Optional[uuid.UUID] = None
     recurring_id: Optional[uuid.UUID] = None
+    receivable_id: Optional[uuid.UUID] = None
     due_date: Optional[date] = None
+    # A category's month that follows a card's bill: the card.
+    account_id: Optional[uuid.UUID] = None
 
     @model_validator(mode="after")
     def _one(self) -> "BillTarget":
-        if (self.bill_id is None) == (self.recurring_id is None):
-            raise ValueError("name either bill_id or recurring_id")
-        if (self.recurring_id is None) != (self.due_date is None):
-            raise ValueError("an occurrence needs its due_date")
+        named = [value for value in (self.bill_id, self.recurring_id, self.receivable_id) if value is not None]
+        if len(named) != 1:
+            raise ValueError("name one of bill_id, recurring_id or receivable_id")
+        if (self.bill_id is None) == (self.due_date is None):
+            raise ValueError("an occurrence or a month needs its due_date, a bill none")
+        if self.account_id is not None and self.receivable_id is None:
+            raise ValueError("account_id names a category's month only")
         return self
 
 
@@ -170,6 +202,21 @@ class BillPaymentWrite(BaseModel):
     # By hand only; a transaction pays on its own date.
     paid_on: Optional[date] = None
     allocations: list[BillAllocation] = Field(min_length=1, max_length=50)
+
+
+class CategoryReceivableWrite(BaseModel):
+    """A category's spending owed back each month by a payee (ADR F0030)."""
+
+    payee_id: Optional[uuid.UUID] = None
+    # Owed the month after the one it was paid in.
+    next_month: bool = False
+    # Every month one line due on this day; empty follows each card's bill.
+    due_day: Optional[int] = Field(default=None, ge=1, le=31)
+    is_active: bool = True
+
+
+class CategoryReceivableRead(CategoryReceivableWrite):
+    category_id: uuid.UUID
 
 
 class BillSkipWrite(BaseModel):

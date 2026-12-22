@@ -6044,7 +6044,9 @@
       "bill_named_twice": "The same bill was chosen twice.",
       "bill_not_found": "This bill no longer exists.",
       "bill_payee_not_found": "That payee is not in this workspace.",
-      "bill_installment_skipped": "That occurrence was skipped: number another one."
+      "bill_installment_skipped": "That occurrence was skipped: number another one.",
+      "bill_receivable_needs_payee": "Choose who it is received from.",
+      "bill_category_not_found": "That category was not found."
     },
     "filters": {
       "status": "Status",
@@ -6076,6 +6078,38 @@
       "title": "One-off bill from a transaction",
       "paidByIt": "Paid by this transaction",
       "paidByIt_receive": "Received by this transaction"
+    },
+    "category": {
+      "kind": "By category",
+      "open": "To receive, partial",
+      "expand": "Show the purchases in {{name}}",
+      "collapse": "Hide the purchases in {{name}}",
+      "partsOf": "Purchases in {{name}}",
+      "pending": "pending",
+      "leftOut": "Not summed: already in the recurring item {{name}}",
+      "leftOutUnnamed": "Not summed: already in a recurring item",
+      "settings": "Set up in Categories",
+      "purchases_one": "{{count}} purchase",
+      "purchases_other": "{{count}} purchases"
+    },
+    "receivable": {
+      "title": "Receivable per month",
+      "actionFor": "Receivable per month for {{name}}",
+      "description": "What you pay in {{name}} becomes a bill to receive each month.",
+      "enabled": "Create the receivable",
+      "payee": "To receive from",
+      "charge": "Charge",
+      "sameMonth": "In the same month",
+      "nextMonth": "In the next month",
+      "due": "Due",
+      "dueBill": "On the card bill's due date",
+      "dueDay": "On a fixed day of the month",
+      "day": "Day of the month",
+      "dayInvalid": "Type a day from 1 to 31.",
+      "help": "What you pay in this category becomes a bill to receive each month. Debit and pix, which have no card bill, fall due on the month's last day.",
+      "badge": "To receive from {{name}}",
+      "saved": "Receivable saved",
+      "turnedOff": "Receivable turned off"
     }
   }
 }

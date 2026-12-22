@@ -6258,7 +6258,9 @@
       "bill_named_twice": "Rovnaká platba bola vybraná dvakrát.",
       "bill_not_found": "Táto platba už neexistuje.",
       "bill_payee_not_found": "Tento príjemca nie je v tomto priestore.",
-      "bill_installment_skipped": "Tento výskyt bol preskočený: očíslujte iný."
+      "bill_installment_skipped": "Tento výskyt bol preskočený: očíslujte iný.",
+      "bill_receivable_needs_payee": "Vyberte, od koho ju prijmete.",
+      "bill_category_not_found": "Kategória sa nenašla."
     },
     "filters": {
       "status": "Stav",
@@ -6290,6 +6292,40 @@
       "title": "Jednorazový účet z transakcie",
       "paidByIt": "Zaplatené touto transakciou",
       "paidByIt_receive": "Prijaté touto transakciou"
+    },
+    "category": {
+      "kind": "Podľa kategórie",
+      "open": "Na prijatie, priebežne",
+      "expand": "Zobraziť nákupy v {{name}}",
+      "collapse": "Skryť nákupy v {{name}}",
+      "partsOf": "Nákupy v {{name}}",
+      "pending": "čaká",
+      "leftOut": "Mimo súčtu: už je v opakovanej platbe {{name}}",
+      "leftOutUnnamed": "Mimo súčtu: už je v opakovanej platbe",
+      "settings": "Nastaviť v Kategóriách",
+      "purchases_one": "{{count}} nákup",
+      "purchases_few": "{{count}} nákupy",
+      "purchases_many": "{{count}} nákupu",
+      "purchases_other": "{{count}} nákupov"
+    },
+    "receivable": {
+      "title": "Mesačná pohľadávka",
+      "actionFor": "Mesačná pohľadávka pre {{name}}",
+      "description": "Čo zaplatíte v {{name}}, sa každý mesiac stane pohľadávkou.",
+      "enabled": "Vytvárať pohľadávku",
+      "payee": "Prijať od",
+      "charge": "Účtovať",
+      "sameMonth": "V tom istom mesiaci",
+      "nextMonth": "V nasledujúcom mesiaci",
+      "due": "Splatnosť",
+      "dueBill": "So splatnosťou výpisu karty",
+      "dueDay": "V pevný deň v mesiaci",
+      "day": "Deň v mesiaci",
+      "dayInvalid": "Zadajte deň od 1 do 31.",
+      "help": "Čo zaplatíte v tejto kategórii, sa každý mesiac stane pohľadávkou. Inkasá a prevody bez výpisu karty sú splatné posledný deň mesiaca.",
+      "badge": "Na prijatie od {{name}}",
+      "saved": "Pohľadávka uložená",
+      "turnedOff": "Pohľadávka vypnutá"
     }
   }
 }

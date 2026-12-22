@@ -6046,7 +6046,9 @@
       "bill_named_twice": "Dezelfde rekening is twee keer gekozen.",
       "bill_not_found": "Deze rekening bestaat niet meer.",
       "bill_payee_not_found": "Die begunstigde staat niet in deze werkruimte.",
-      "bill_installment_skipped": "Die keer is overgeslagen: nummer een andere."
+      "bill_installment_skipped": "Die keer is overgeslagen: nummer een andere.",
+      "bill_receivable_needs_payee": "Kies van wie je het ontvangt.",
+      "bill_category_not_found": "Categorie niet gevonden."
     },
     "filters": {
       "status": "Status",
@@ -6078,6 +6080,38 @@
       "title": "Eenmalige rekening uit de transactie",
       "paidByIt": "Betaald met deze transactie",
       "paidByIt_receive": "Ontvangen met deze transactie"
+    },
+    "category": {
+      "kind": "Per categorie",
+      "open": "Te ontvangen, voorlopig",
+      "expand": "Aankopen in {{name}} tonen",
+      "collapse": "Aankopen in {{name}} verbergen",
+      "partsOf": "Aankopen in {{name}}",
+      "pending": "in behandeling",
+      "leftOut": "Niet meegeteld: al in de terugkerende post {{name}}",
+      "leftOutUnnamed": "Niet meegeteld: al in een terugkerende post",
+      "settings": "Instellen bij Categorieën",
+      "purchases_one": "{{count}} aankoop",
+      "purchases_other": "{{count}} aankopen"
+    },
+    "receivable": {
+      "title": "Maandelijks te ontvangen",
+      "actionFor": "Maandelijks te ontvangen voor {{name}}",
+      "description": "Wat je in {{name}} betaalt, wordt elke maand een bedrag om te ontvangen.",
+      "enabled": "Te ontvangen bedrag maken",
+      "payee": "Te ontvangen van",
+      "charge": "Vragen",
+      "sameMonth": "In dezelfde maand",
+      "nextMonth": "In de volgende maand",
+      "due": "Vervaldag",
+      "dueBill": "Op de vervaldag van het kaartoverzicht",
+      "dueDay": "Op een vaste dag van de maand",
+      "day": "Dag van de maand",
+      "dayInvalid": "Typ een dag van 1 tot 31.",
+      "help": "Wat je in deze categorie betaalt, wordt elke maand een bedrag om te ontvangen. Afschrijvingen en overboekingen zonder kaartoverzicht vervallen op de laatste dag van de maand.",
+      "badge": "Te ontvangen van {{name}}",
+      "saved": "Te ontvangen bedrag opgeslagen",
+      "turnedOff": "Te ontvangen bedrag uitgezet"
     }
   }
 }

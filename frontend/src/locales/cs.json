@@ -6274,7 +6274,9 @@
       "bill_named_twice": "Stejná platba byla vybrána dvakrát.",
       "bill_not_found": "Tato platba už neexistuje.",
       "bill_payee_not_found": "Tento příjemce není v tomto prostoru.",
-      "bill_installment_skipped": "Tento výskyt byl přeskočen: očíslujte jiný."
+      "bill_installment_skipped": "Tento výskyt byl přeskočen: očíslujte jiný.",
+      "bill_receivable_needs_payee": "Vyberte, od koho ji přijmete.",
+      "bill_category_not_found": "Kategorie nebyla nalezena."
     },
     "filters": {
       "status": "Stav",
@@ -6306,6 +6308,40 @@
       "title": "Jednorázový účet z transakce",
       "paidByIt": "Zaplaceno touto transakcí",
       "paidByIt_receive": "Přijato touto transakcí"
+    },
+    "category": {
+      "kind": "Podle kategorie",
+      "open": "K přijetí, průběžně",
+      "expand": "Zobrazit nákupy v {{name}}",
+      "collapse": "Skrýt nákupy v {{name}}",
+      "partsOf": "Nákupy v {{name}}",
+      "pending": "čeká",
+      "leftOut": "Mimo součet: už je v opakované platbě {{name}}",
+      "leftOutUnnamed": "Mimo součet: už je v opakované platbě",
+      "settings": "Nastavit v Kategoriích",
+      "purchases_one": "{{count}} nákup",
+      "purchases_few": "{{count}} nákupy",
+      "purchases_many": "{{count}} nákupu",
+      "purchases_other": "{{count}} nákupů"
+    },
+    "receivable": {
+      "title": "Měsíční pohledávka",
+      "actionFor": "Měsíční pohledávka pro {{name}}",
+      "description": "Co zaplatíte v {{name}}, se každý měsíc stane pohledávkou.",
+      "enabled": "Vytvářet pohledávku",
+      "payee": "Přijmout od",
+      "charge": "Účtovat",
+      "sameMonth": "Ve stejném měsíci",
+      "nextMonth": "V následujícím měsíci",
+      "due": "Splatnost",
+      "dueBill": "Se splatností výpisu karty",
+      "dueDay": "V pevný den v měsíci",
+      "day": "Den v měsíci",
+      "dayInvalid": "Zadejte den od 1 do 31.",
+      "help": "Co zaplatíte v této kategorii, se každý měsíc stane pohledávkou. Inkasa a převody bez výpisu karty jsou splatné poslední den měsíce.",
+      "badge": "K přijetí od {{name}}",
+      "saved": "Pohledávka uložena",
+      "turnedOff": "Pohledávka vypnuta"
     }
   }
 }

@@ -4,7 +4,7 @@ vi.mock('@/lib/api', () => ({ default: {} }))
 
 import {
   NO_BILL_QUERY, NOBODY, filterBills, installmentLabel, payeesOf, payableTogether, queryBills, readInstallment,
-  shareOut, targetOf, totalsOf,
+  partInstallment, shareOut, targetOf, totalsOf, transactionLink,
   type Bill,
 } from './bills'
 
@@ -202,5 +202,44 @@ describe('card bills', () => {
   it('never offers a card bill to pay with a transaction', () => {
     const bills = [bill({ key: 'nu', source: 'card' }), bill({ key: 'water' })]
     expect(payableTogether(bills, 'pay', 'BRL').map((b) => b.key)).toEqual(['water'])
+  })
+})
+
+describe('a category owed back (ADR F0030)', () => {
+  const month = bill({
+    key: 'c:rcv:2027-01-08:card', source: 'category', bill_id: null, receivable_id: 'rcv',
+    due_date: '2027-01-08', account_id: 'card', description: 'Papai', direction: 'receive',
+    parts: [{
+      transaction_id: 'tx', date: '2026-12-02', description: 'iFood Gabrielle', amount: '40.00', account_id: 'card',
+      pending: false, installment_number: null, installment_total: null, left_out: null, left_out_name: null,
+    }],
+  })
+
+  it('is paid by its setting, due date and card', () => {
+    expect(targetOf(month)).toEqual({ receivable_id: 'rcv', due_date: '2027-01-08', account_id: 'card' })
+    expect(targetOf({ ...month, account_id: null })).toEqual({ receivable_id: 'rcv', due_date: '2027-01-08', account_id: null })
+  })
+
+  it('can be paid with other bills to receive', () => {
+    expect(payableTogether([month], 'receive', 'BRL')).toEqual([month])
+  })
+
+  it('is found by the purchases it sums', () => {
+    expect(queryBills([month], { ...NO_BILL_QUERY, search: 'gabrielle' })).toEqual([month])
+    expect(queryBills([month], { ...NO_BILL_QUERY, sources: ['category'] })).toEqual([month])
+  })
+
+  it('counts in the month to receive', () => {
+    expect(totalsOf([{ ...month, amount: '40.00' }], '2027-01-01', 'BRL').to_receive).toBe('40.00')
+  })
+
+  it('names an installment only when both numbers are known', () => {
+    expect(partInstallment({ installment_number: 3, installment_total: 10 })).toBe('3/10')
+    expect(partInstallment({ installment_number: 3, installment_total: null })).toBeNull()
+  })
+
+  it('links a purchase to its day and account on Transactions', () => {
+    expect(transactionLink({ transaction_id: 'tx', date: '2026-12-02', account_id: 'card' }))
+      .toBe('/transactions?account_id=card&from=2026-12-02&to=2026-12-02&highlight=tx')
   })
 })

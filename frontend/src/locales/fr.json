@@ -6072,7 +6072,9 @@
       "bill_named_twice": "La même facture a été choisie deux fois.",
       "bill_not_found": "Cette facture n'existe plus.",
       "bill_payee_not_found": "Ce bénéficiaire n’est pas dans cet espace.",
-      "bill_installment_skipped": "Cette occurrence a été sautée : numérotez-en une autre."
+      "bill_installment_skipped": "Cette occurrence a été sautée : numérotez-en une autre.",
+      "bill_receivable_needs_payee": "Choisissez de qui la recevoir.",
+      "bill_category_not_found": "Catégorie introuvable."
     },
     "filters": {
       "status": "Statut",
@@ -6104,6 +6106,39 @@
       "title": "Facture ponctuelle depuis la transaction",
       "paidByIt": "Payée par cette transaction",
       "paidByIt_receive": "Reçue par cette transaction"
+    },
+    "category": {
+      "kind": "Par catégorie",
+      "open": "À recevoir, partiel",
+      "expand": "Afficher les achats de {{name}}",
+      "collapse": "Masquer les achats de {{name}}",
+      "partsOf": "Achats de {{name}}",
+      "pending": "en attente",
+      "leftOut": "Hors total : déjà dans l'opération récurrente {{name}}",
+      "leftOutUnnamed": "Hors total : déjà dans une opération récurrente",
+      "settings": "Régler dans Catégories",
+      "purchases_one": "{{count}} achat",
+      "purchases_many": "{{count}} achats",
+      "purchases_other": "{{count}} achats"
+    },
+    "receivable": {
+      "title": "À recevoir chaque mois",
+      "actionFor": "À recevoir chaque mois pour {{name}}",
+      "description": "Ce que vous payez dans {{name}} devient une somme à recevoir chaque mois.",
+      "enabled": "Créer la somme à recevoir",
+      "payee": "À recevoir de",
+      "charge": "Réclamer",
+      "sameMonth": "Le même mois",
+      "nextMonth": "Le mois suivant",
+      "due": "Échéance",
+      "dueBill": "À l'échéance du relevé de carte",
+      "dueDay": "Un jour fixe du mois",
+      "day": "Jour du mois",
+      "dayInvalid": "Saisissez un jour de 1 à 31.",
+      "help": "Ce que vous payez dans cette catégorie devient une somme à recevoir chaque mois. Les débits et virements, sans relevé de carte, arrivent à échéance le dernier jour du mois.",
+      "badge": "À recevoir de {{name}}",
+      "saved": "Somme à recevoir enregistrée",
+      "turnedOff": "Somme à recevoir désactivée"
     }
   }
 }

@@ -6044,7 +6044,9 @@
       "bill_named_twice": "同じ予定が2回選ばれました。",
       "bill_not_found": "この予定はもう存在しません。",
       "bill_payee_not_found": "その取引相手はこのワークスペースにありません。",
-      "bill_installment_skipped": "この回はスキップされています。別の回に番号を付けてください。"
+      "bill_installment_skipped": "この回はスキップされています。別の回に番号を付けてください。",
+      "bill_receivable_needs_payee": "受取先を選んでください。",
+      "bill_category_not_found": "カテゴリが見つかりません。"
     },
     "filters": {
       "status": "状態",
@@ -6076,6 +6078,38 @@
       "title": "取引から単発の請求",
       "paidByIt": "この取引で支払い済み",
       "paidByIt_receive": "この取引で受け取り済み"
+    },
+    "category": {
+      "kind": "カテゴリ別",
+      "open": "受取予定、集計中",
+      "expand": "{{name}}の購入を表示",
+      "collapse": "{{name}}の購入を隠す",
+      "partsOf": "{{name}}の購入",
+      "pending": "保留中",
+      "leftOut": "合計外：定期項目 {{name}} に含まれています",
+      "leftOutUnnamed": "合計外：定期項目に含まれています",
+      "settings": "カテゴリで設定",
+      "purchases_one": "{{count}}件の購入",
+      "purchases_other": "{{count}}件の購入"
+    },
+    "receivable": {
+      "title": "毎月の受取",
+      "actionFor": "{{name}}の毎月の受取",
+      "description": "{{name}}で支払った分が毎月の受取になります。",
+      "enabled": "受取を作成する",
+      "payee": "受取先",
+      "charge": "請求",
+      "sameMonth": "同じ月",
+      "nextMonth": "翌月",
+      "due": "期日",
+      "dueBill": "カード請求の期日",
+      "dueDay": "毎月決まった日",
+      "day": "日",
+      "dayInvalid": "1〜31の日を入力してください。",
+      "help": "このカテゴリで支払った分が毎月の受取になります。カード請求のない引き落としや振込は月末が期日です。",
+      "badge": "{{name}}から受取",
+      "saved": "受取を保存しました",
+      "turnedOff": "受取をオフにしました"
     }
   }
 }

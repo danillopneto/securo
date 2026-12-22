@@ -6226,7 +6226,9 @@
       "bill_named_twice": "Ten sam rachunek wybrano dwa razy.",
       "bill_not_found": "Ten rachunek już nie istnieje.",
       "bill_payee_not_found": "Tego odbiorcy nie ma w tej przestrzeni.",
-      "bill_installment_skipped": "To wystąpienie pominięto: ponumeruj inne."
+      "bill_installment_skipped": "To wystąpienie pominięto: ponumeruj inne.",
+      "bill_receivable_needs_payee": "Wybierz, od kogo ją otrzymasz.",
+      "bill_category_not_found": "Nie znaleziono kategorii."
     },
     "filters": {
       "status": "Status",
@@ -6258,6 +6260,40 @@
       "title": "Jednorazowy rachunek z transakcji",
       "paidByIt": "Opłacony tą transakcją",
       "paidByIt_receive": "Otrzymany tą transakcją"
+    },
+    "category": {
+      "kind": "Według kategorii",
+      "open": "Do otrzymania, częściowo",
+      "expand": "Pokaż zakupy w {{name}}",
+      "collapse": "Ukryj zakupy w {{name}}",
+      "partsOf": "Zakupy w {{name}}",
+      "pending": "oczekuje",
+      "leftOut": "Poza sumą: już w płatności cyklicznej {{name}}",
+      "leftOutUnnamed": "Poza sumą: już w płatności cyklicznej",
+      "settings": "Ustaw w Kategoriach",
+      "purchases_one": "{{count}} zakup",
+      "purchases_few": "{{count}} zakupy",
+      "purchases_many": "{{count}} zakupów",
+      "purchases_other": "{{count}} zakupu"
+    },
+    "receivable": {
+      "title": "Należność co miesiąc",
+      "actionFor": "Należność co miesiąc dla {{name}}",
+      "description": "To, co zapłacisz w {{name}}, co miesiąc staje się należnością.",
+      "enabled": "Twórz należność",
+      "payee": "Do otrzymania od",
+      "charge": "Naliczaj",
+      "sameMonth": "W tym samym miesiącu",
+      "nextMonth": "W następnym miesiącu",
+      "due": "Termin",
+      "dueBill": "W terminie wyciągu karty",
+      "dueDay": "W stały dzień miesiąca",
+      "day": "Dzień miesiąca",
+      "dayInvalid": "Wpisz dzień od 1 do 31.",
+      "help": "To, co zapłacisz w tej kategorii, co miesiąc staje się należnością. Obciążenia i przelewy bez wyciągu karty są wymagalne ostatniego dnia miesiąca.",
+      "badge": "Do otrzymania od {{name}}",
+      "saved": "Należność zapisana",
+      "turnedOff": "Należność wyłączona"
     }
   }
 }

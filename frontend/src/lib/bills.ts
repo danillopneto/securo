@@ -24,11 +24,30 @@ export interface BillPayment {
   scheduled: boolean
 }
 
+/** A transaction a category's month sums, or lists and leaves out (ADR F0030). */
+export interface BillPart {
+  transaction_id: string
+  date: string
+  description: string
+  /** A refund is negative. */
+  amount: string
+  account_id: string
+  pending: boolean
+  installment_number: number | null
+  installment_total: number | null
+  /** `recurring`: linked to a recurring item, which is its own bill. */
+  left_out: 'recurring' | null
+  left_out_name: string | null
+}
+
 export interface Bill {
-  /** `r:<recurring id>:<due date>` or `b:<bill id>`. */
+  /** `r:<recurring id>:<due date>`, `b:<bill id>` or `c:<setting>:<due date>:<card>`. */
   key: string
-  /** `card`: a credit card's bill, read from the card and never paid here. */
-  source: 'recurring' | 'one_off' | 'card'
+  /**
+   * `card`: a credit card's bill, read from the card and never paid here.
+   * `category`: what a category's payee owes back for the month (ADR F0030).
+   */
+  source: 'recurring' | 'one_off' | 'card' | 'category'
   recurring_id: string | null
   bill_id: string | null
   description: string
@@ -54,6 +73,11 @@ export interface Bill {
   card_open: boolean
   /** A recurring bill charged on this card: it leaves with the card's bill. */
   on_card: string | null
+  /** A category's month: its setting, the card whose bill it follows, whether it still takes rows, and its rows. */
+  receivable_id?: string | null
+  card_name?: string | null
+  period_open?: boolean
+  parts?: BillPart[]
   payments: BillPayment[]
 }
 
@@ -166,8 +190,11 @@ export function readInstallment(
   return { installment: { due_date: dueDate, number: n, total: t } }
 }
 
-/** One bill a payment goes to: a one-off by id, or an occurrence by its due date. */
-export type BillTarget = { bill_id: string } | { recurring_id: string; due_date: string }
+/** One bill a payment goes to: a one-off by id, an occurrence by its due date, or a category's month. */
+export type BillTarget =
+  | { bill_id: string }
+  | { recurring_id: string; due_date: string }
+  | { receivable_id: string; due_date: string; account_id: string | null }
 
 export interface BillAllocation {
   target: BillTarget
@@ -176,9 +203,43 @@ export interface BillAllocation {
 }
 
 export function targetOf(bill: Bill): BillTarget {
-  return bill.bill_id
-    ? { bill_id: bill.bill_id }
-    : { recurring_id: bill.recurring_id as string, due_date: bill.due_date }
+  if (bill.bill_id) return { bill_id: bill.bill_id }
+  if (bill.receivable_id) {
+    return { receivable_id: bill.receivable_id, due_date: bill.due_date, account_id: bill.account_id }
+  }
+  return { recurring_id: bill.recurring_id as string, due_date: bill.due_date }
+}
+
+/** A category whose spending a payee owes back each month (ADR F0030). */
+export interface CategoryReceivable {
+  category_id: string
+  payee_id: string | null
+  /** Owed the month after the one it was paid in. */
+  next_month: boolean
+  /** Every month one line due on this day; null follows each card's bill. */
+  due_day: number | null
+  is_active: boolean
+}
+
+export type CategoryReceivableInput = Omit<CategoryReceivable, 'category_id'>
+
+/** "3/10" for a part that names its installment, else null. */
+export function partInstallment(part: Pick<BillPart, 'installment_number' | 'installment_total'>): string | null {
+  if (part.installment_number == null || part.installment_total == null) return null
+  return `${part.installment_number}/${part.installment_total}`
+}
+
+/** The parts a category's month sums, then those it lists and leaves out. */
+export function countedParts(bill: Bill): BillPart[] {
+  return (bill.parts ?? []).filter((part) => !part.left_out)
+}
+
+/** Opens the Transactions page on one transaction's day and account, the row flashed. */
+export function transactionLink(part: Pick<BillPart, 'transaction_id' | 'date' | 'account_id'>): string {
+  const params = new URLSearchParams({
+    account_id: part.account_id, from: part.date, to: part.date, highlight: part.transaction_id,
+  })
+  return `/transactions?${params}`
 }
 
 export const billsApi = {
@@ -232,12 +293,20 @@ export const billsApi = {
   unskip: async (recurringId: string, dueDate: string): Promise<void> => {
     await api.delete(`/bills/skips/${recurringId}/${dueDate}`)
   },
+  categoryReceivables: async (): Promise<CategoryReceivable[]> => {
+    const { data } = await api.get('/bills/category-receivables')
+    return data
+  },
+  setCategoryReceivable: async (categoryId: string, setting: CategoryReceivableInput): Promise<CategoryReceivable> => {
+    const { data } = await api.put(`/bills/category-receivables/${categoryId}`, setting)
+    return data
+  },
 }
 
 const ERROR_CODES = new Set([
   'bill_already_paid', 'bill_over_allocated', 'bill_currency_mismatch', 'bill_not_an_occurrence',
   'bill_responsible_not_member', 'bill_named_twice', 'bill_not_found', 'bill_payee_not_found',
-  'bill_installment_skipped',
+  'bill_installment_skipped', 'bill_receivable_needs_payee', 'bill_category_not_found',
 ])
 
 /** The API names what went wrong with a code; the words are ours. */
@@ -322,7 +391,7 @@ export const NO_BILL_QUERY: BillQuery = {
 }
 
 /** Every place a bill comes from, in the order the filter lists them. */
-export const BILL_SOURCES: Bill['source'][] = ['recurring', 'one_off', 'card']
+export const BILL_SOURCES: Bill['source'][] = ['recurring', 'one_off', 'card', 'category']
 
 const SOURCES_KEY = 'securo:bills:sources'
 
@@ -354,7 +423,8 @@ export function queryBills(items: Bill[], query: BillQuery): Bill[] {
     if (query.payees.length && !query.payees.includes(bill.payee_id ?? '')) return false
     if (query.sources.length && !query.sources.includes(bill.source)) return false
     if (!words.length) return true
-    const text = normalizeText([bill.description, bill.payee_name, bill.notes].filter(Boolean).join(' '))
+    const parts = (bill.parts ?? []).map((part) => part.description)
+    const text = normalizeText([bill.description, bill.payee_name, bill.notes, bill.card_name, ...parts].filter(Boolean).join(' '))
     return words.every((word) => text.includes(word))
   })
 }

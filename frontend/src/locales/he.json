@@ -6097,7 +6097,9 @@
       "bill_named_twice": "אותו חשבון נבחר פעמיים.",
       "bill_not_found": "החשבון הזה כבר לא קיים.",
       "bill_payee_not_found": "המוטב הזה לא נמצא בסביבה הזו.",
-      "bill_installment_skipped": "המופע הזה דולג: מספרו מופע אחר."
+      "bill_installment_skipped": "המופע הזה דולג: מספרו מופע אחר.",
+      "bill_receivable_needs_payee": "בחרו ממי לגבות.",
+      "bill_category_not_found": "הקטגוריה לא נמצאה."
     },
     "filters": {
       "status": "מצב",
@@ -6129,6 +6131,39 @@
       "title": "חשבון חד־פעמי מתוך העסקה",
       "paidByIt": "שולם בעסקה זו",
       "paidByIt_receive": "התקבל בעסקה זו"
+    },
+    "category": {
+      "kind": "לפי קטגוריה",
+      "open": "לגבייה, חלקי",
+      "expand": "הצגת הרכישות ב-{{name}}",
+      "collapse": "הסתרת הרכישות ב-{{name}}",
+      "partsOf": "רכישות ב-{{name}}",
+      "pending": "ממתין",
+      "leftOut": "מחוץ לסכום: כבר בתנועה החוזרת {{name}}",
+      "leftOutUnnamed": "מחוץ לסכום: כבר בתנועה חוזרת",
+      "settings": "הגדרה בקטגוריות",
+      "purchases_one": "רכישה {{count}}",
+      "purchases_two": "{{count}} רכישות",
+      "purchases_other": "{{count}} רכישות"
+    },
+    "receivable": {
+      "title": "לגבייה בכל חודש",
+      "actionFor": "לגבייה בכל חודש עבור {{name}}",
+      "description": "מה שתשלמו ב-{{name}} הופך לחשבון לגבייה בכל חודש.",
+      "enabled": "יצירת החשבון לגבייה",
+      "payee": "לגבות מ-",
+      "charge": "גבייה",
+      "sameMonth": "באותו חודש",
+      "nextMonth": "בחודש הבא",
+      "due": "מועד",
+      "dueBill": "במועד חיוב הכרטיס",
+      "dueDay": "ביום קבוע בחודש",
+      "day": "יום בחודש",
+      "dayInvalid": "הקלידו יום בין 1 ל-31.",
+      "help": "מה שתשלמו בקטגוריה זו הופך לחשבון לגבייה בכל חודש. חיובים והעברות ללא חיוב כרטיס חלים ביום האחרון בחודש.",
+      "badge": "לגבייה מ-{{name}}",
+      "saved": "החשבון לגבייה נשמר",
+      "turnedOff": "החשבון לגבייה כובה"
     }
   }
 }

@@ -6045,7 +6045,9 @@
       "bill_named_twice": "Dieselbe Rechnung wurde zweimal gewählt.",
       "bill_not_found": "Diese Rechnung gibt es nicht mehr.",
       "bill_payee_not_found": "Dieser Zahlungsempfänger ist nicht in diesem Arbeitsbereich.",
-      "bill_installment_skipped": "Dieser Termin wurde übersprungen: nummerieren Sie einen anderen."
+      "bill_installment_skipped": "Dieser Termin wurde übersprungen: nummerieren Sie einen anderen.",
+      "bill_receivable_needs_payee": "Wähle, von wem du es erhältst.",
+      "bill_category_not_found": "Kategorie nicht gefunden."
     },
     "filters": {
       "status": "Status",
@@ -6077,6 +6079,38 @@
       "title": "Einmalige Rechnung aus der Buchung",
       "paidByIt": "Mit dieser Buchung bezahlt",
       "paidByIt_receive": "Mit dieser Buchung erhalten"
+    },
+    "category": {
+      "kind": "Nach Kategorie",
+      "open": "Zu erhalten, vorläufig",
+      "expand": "Käufe in {{name}} anzeigen",
+      "collapse": "Käufe in {{name}} ausblenden",
+      "partsOf": "Käufe in {{name}}",
+      "pending": "ausstehend",
+      "leftOut": "Nicht mitgezählt: schon in der wiederkehrenden Buchung {{name}}",
+      "leftOutUnnamed": "Nicht mitgezählt: schon in einer wiederkehrenden Buchung",
+      "settings": "In Kategorien einstellen",
+      "purchases_one": "{{count}} Kauf",
+      "purchases_other": "{{count}} Käufe"
+    },
+    "receivable": {
+      "title": "Monatliche Forderung",
+      "actionFor": "Monatliche Forderung für {{name}}",
+      "description": "Was du in {{name}} bezahlst, wird jeden Monat zu einer Forderung.",
+      "enabled": "Forderung anlegen",
+      "payee": "Zu erhalten von",
+      "charge": "Fordern",
+      "sameMonth": "Im selben Monat",
+      "nextMonth": "Im Folgemonat",
+      "due": "Fällig",
+      "dueBill": "Mit der Kartenabrechnung",
+      "dueDay": "An einem festen Tag im Monat",
+      "day": "Tag im Monat",
+      "dayInvalid": "Gib einen Tag von 1 bis 31 ein.",
+      "help": "Was du in dieser Kategorie bezahlst, wird jeden Monat zu einer Forderung. Lastschriften und Überweisungen ohne Kartenabrechnung sind am letzten Tag des Monats fällig.",
+      "badge": "Zu erhalten von {{name}}",
+      "saved": "Forderung gespeichert",
+      "turnedOff": "Forderung ausgeschaltet"
     }
   }
 }

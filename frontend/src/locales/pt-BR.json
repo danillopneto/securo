@@ -6072,7 +6072,9 @@
       "bill_named_twice": "A mesma conta foi escolhida duas vezes.",
       "bill_not_found": "Esta conta não existe mais.",
       "bill_payee_not_found": "Essa pessoa não está neste espaço.",
-      "bill_installment_skipped": "Essa ocorrência foi pulada: numere outra."
+      "bill_installment_skipped": "Essa ocorrência foi pulada: numere outra.",
+      "bill_receivable_needs_payee": "Escolha de quem vai receber.",
+      "bill_category_not_found": "Categoria não encontrada."
     },
     "filters": {
       "status": "Situação",
@@ -6104,6 +6106,38 @@
       "title": "Conta avulsa a partir da transação",
       "paidByIt": "Paga por esta transação",
       "paidByIt_receive": "Recebida por esta transação"
+    },
+    "category": {
+      "kind": "Por categoria",
+      "open": "A receber, parcial",
+      "expand": "Mostrar as compras de {{name}}",
+      "collapse": "Ocultar as compras de {{name}}",
+      "partsOf": "Compras de {{name}}",
+      "pending": "pendente",
+      "leftOut": "Fora da soma: já está na recorrência {{name}}",
+      "leftOutUnnamed": "Fora da soma: já está numa recorrência",
+      "settings": "Configurar em Categorias",
+      "purchases_one": "{{count}} compra",
+      "purchases_other": "{{count}} compras"
+    },
+    "receivable": {
+      "title": "Conta a receber por mês",
+      "actionFor": "Conta a receber por mês de {{name}}",
+      "description": "O que você pagar em {{name}} vira uma conta a receber por mês.",
+      "enabled": "Gerar a conta a receber",
+      "payee": "A receber de",
+      "charge": "Cobrar",
+      "sameMonth": "No mesmo mês",
+      "nextMonth": "No mês seguinte",
+      "due": "Vencimento",
+      "dueBill": "No vencimento da fatura",
+      "dueDay": "Num dia fixo do mês",
+      "day": "Dia do mês",
+      "dayInvalid": "Digite um dia de 1 a 31.",
+      "help": "O que você pagar nesta categoria vira uma conta a receber por mês. Débito e pix, que não têm fatura, vencem no último dia do mês.",
+      "badge": "A receber de {{name}}",
+      "saved": "Conta a receber salva",
+      "turnedOff": "Conta a receber desligada"
     }
   }
 }

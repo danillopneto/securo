@@ -5,11 +5,12 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import {
-  Activity, CalendarCheck, Layers, CalendarClock, CalendarX2, Check, CreditCard, Link2, MoreHorizontal, Pencil, Plus, RotateCcw, SkipForward, Trash2, Undo2, UserRound, Users,
+  Activity, CalendarCheck, ChevronDown, ChevronRight, Layers, CalendarClock, CalendarX2, Check, CreditCard, Link2, MoreHorizontal, Pencil, Plus, RotateCcw, SkipForward, Trash2, Undo2, UserRound, Users,
 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { FilterBar, type FilterSection } from '@/components/filter-bar'
+import { BillCategoryParts } from '@/components/bill-category-parts'
 import { BillDetailDialog, BillFormDialog, BillLinkDialog, BillPayDialog } from '@/components/bill-dialogs'
 import { MonthStepper } from '@/components/month-stepper'
 import { PageHeader } from '@/components/page-header'
@@ -26,7 +27,7 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import {
-  BILL_SITUATIONS, BILL_SOURCES, DIRECTION_LOOK, NOBODY, billError, billsApi, installmentLabel, moneyContext, payeesOf,
+  BILL_SITUATIONS, BILL_SOURCES, DIRECTION_LOOK, NOBODY, billError, billsApi, countedParts, installmentLabel, moneyContext, payeesOf,
   queryBills, rememberSources, rememberedSources, totalsOf,
   type Bill, type BillDirection, type BillFilter, type BillQuery,
 } from '@/lib/bills'
@@ -37,6 +38,7 @@ const SOURCE_KEY: Record<Bill['source'], string> = {
   recurring: 'bills.recurring',
   one_off: 'bills.oneOff',
   card: 'bills.card.kind',
+  category: 'bills.category.kind',
 }
 
 const STATUS_LOOK: Record<string, string> = {
@@ -140,6 +142,14 @@ export default function BillsPage() {
   const [paying, setPaying] = useState<Bill | null>(null)
   const [linking, setLinking] = useState<Bill | null>(null)
   const [deleting, setDeleting] = useState<Bill | null>(null)
+  // The category lines opened to show their purchases (ADR F0030).
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
+  const toggle = (key: string) => setExpanded((current) => {
+    const next = new Set(current)
+    if (next.has(key)) next.delete(key)
+    else next.add(key)
+    return next
+  })
 
   const { data, isLoading } = useQuery({
     queryKey: ['bills', month],
@@ -311,6 +321,10 @@ export default function BillsPage() {
             const open = bill.status === 'open' || bill.status === 'partial'
             const responsible = nameOf(bill.responsible_user_id)
             const installment = installmentLabel(bill)
+            const byCategory = bill.source === 'category'
+            const isOpen = byCategory && expanded.has(bill.key)
+            const partsId = `bill-parts-${bill.key.replace(/[^a-zA-Z0-9-]/g, '-')}`
+            const title = byCategory && bill.payee_name ? `${bill.payee_name} · ${bill.description}` : bill.description
             return (
               <li key={bill.key} className="flex items-start gap-3 px-4 py-3">
                 <div className="w-14 shrink-0 pt-0.5 text-sm tabular-nums text-muted-foreground">{day(bill.due_date)}</div>
@@ -324,6 +338,20 @@ export default function BillsPage() {
                         <CreditCard size={14} aria-hidden="true" className="shrink-0 text-muted-foreground" />
                         {bill.description}
                       </Link>
+                    ) : byCategory ? (
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        aria-controls={partsId}
+                        aria-label={t(isOpen ? 'bills.category.collapse' : 'bills.category.expand', { name: title })}
+                        className="inline-flex items-center gap-1 rounded text-start font-medium hover:underline underline-offset-4"
+                        onClick={() => toggle(bill.key)}
+                      >
+                        {isOpen
+                          ? <ChevronDown size={14} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+                          : <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-muted-foreground" />}
+                        {title}
+                      </button>
                     ) : (
                       <span className="font-medium">{bill.description}</span>
                     )}
@@ -334,6 +362,11 @@ export default function BillsPage() {
                       </span>
                     )}
                     <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${status.look}`}>{status.text}</span>
+                    {bill.period_open && (bill.status === 'open' || bill.status === 'partial') && (
+                      <span className="rounded-full border px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                        {t('bills.category.open')}
+                      </span>
+                    )}
                     {bill.card_open && (
                       <span className="rounded-full border px-2 py-0.5 text-xs font-medium text-muted-foreground">
                         {t('bills.card.open')}
@@ -343,9 +376,11 @@ export default function BillsPage() {
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     {[
                       t(bill.direction === 'receive' ? 'bills.kindReceive' : 'bills.kindPay'),
-                      bill.payee_name,
+                      !byCategory && bill.payee_name,
                       t(SOURCE_KEY[bill.source]),
                       bill.on_card && t('bills.card.onCard', { name: bill.on_card }),
+                      byCategory && bill.card_name && t('bills.card.onCard', { name: bill.card_name }),
+                      byCategory && t('bills.category.purchases', { count: countedParts(bill).length }),
                       responsible && t('bills.lookedAfterBy', { name: responsible }),
                     ].filter(Boolean).join(' · ')}
                   </p>
@@ -381,6 +416,13 @@ export default function BillsPage() {
                         </li>
                       ))}
                     </ul>
+                  )}
+                  {isOpen && (
+                    <BillCategoryParts
+                      bill={bill}
+                      id={partsId}
+                      onReceive={canWrite && open ? () => setPaying(bill) : undefined}
+                    />
                   )}
                 </div>
                 <div className="shrink-0 text-right">
@@ -440,7 +482,13 @@ export default function BillsPage() {
                         </DropdownMenuItem>
                       )}
                       <DropdownMenuSeparator />
-                      {bill.source === 'recurring' ? (
+                      {byCategory ? (
+                        <DropdownMenuItem asChild>
+                          <Link to="/categories">
+                            <Pencil size={14} aria-hidden="true" />{t('bills.category.settings')}
+                          </Link>
+                        </DropdownMenuItem>
+                      ) : bill.source === 'recurring' ? (
                         <DropdownMenuItem onSelect={() => setDetail(bill)}>
                           <UserRound size={14} aria-hidden="true" />{t('bills.detail.title')}
                         </DropdownMenuItem>

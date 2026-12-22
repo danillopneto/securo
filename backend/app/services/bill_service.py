@@ -41,6 +41,7 @@ from app.models.transaction import Transaction
 from app.schemas.bills import (
     BillCandidate,
     BillDetailWrite,
+    BillPartRead,
     BillDirection,
     BillPaymentRead,
     BillPaymentWrite,
@@ -54,7 +55,7 @@ from app.schemas.bills import (
     BillTotals,
     BillWrite,
 )
-from app.services import bill_card_service, bill_installments, recurring_match_service
+from app.services import bill_card_service, bill_installments, category_receivable_service, recurring_match_service
 from app.services.recurring_transaction_service import (
     MAX_EFFECTIVE_SHIFT_DAYS,
     _advance_months,
@@ -106,6 +107,10 @@ class _Entry:
     installment_total: Optional[int] = None
     on_card: Optional[str] = None
     payments: list[BillPaymentRead] = field(default_factory=list)
+    receivable_id: Optional[uuid.UUID] = None
+    card_name: Optional[str] = None
+    period_open: bool = False
+    parts: list[BillPartRead] = field(default_factory=list)
 
     def read(self, today: date) -> BillRead:
         done = [p for p in self.payments if not p.scheduled]
@@ -146,6 +151,10 @@ class _Entry:
             installment_number=self.installment_number,
             installment_total=self.installment_total if self.installment_number is not None else None,
             on_card=self.on_card,
+            receivable_id=self.receivable_id,
+            card_name=self.card_name,
+            period_open=self.period_open,
+            parts=self.parts,
             payments=sorted(self.payments, key=lambda p: (p.paid_on, str(p.id))),
         )
 
@@ -387,6 +396,7 @@ async def bills_between(
 ) -> list[BillRead]:
     entries = await _recurring_entries(session, workspace_id, start, end, today)
     entries += await _one_off_entries(session, workspace_id, start, end, today)
+    entries += await category_receivable_service.bills(session, workspace_id, start, end, today)
     items = [entry.read(today) for entry in entries]
     items += await bill_card_service.card_bills(session, workspace_id, start, end, today)
     payee_ids = {item.payee_id for item in items if item.payee_id is not None}
@@ -651,6 +661,30 @@ async def _owed(session: AsyncSession, workspace_id: uuid.UUID, target: BillTarg
             select(func.coalesce(func.sum(BillPayment.amount), 0)).where(BillPayment.bill_id == bill.id)
         )
         return bill.amount - Decimal(paid or 0), bill.currency, {"bill_id": bill.id}
+    if target.receivable_id is not None:
+        assert target.due_date is not None
+        amount, currency = await category_receivable_service.owed(
+            session, workspace_id, target.receivable_id, target.due_date, target.account_id,
+            await workspace_today(session, workspace_id),
+        )
+        account = (
+            BillPayment.receivable_account_id.is_(None)
+            if target.account_id is None
+            else BillPayment.receivable_account_id == target.account_id
+        )
+        paid = await session.scalar(
+            select(func.coalesce(func.sum(BillPayment.amount), 0)).where(
+                BillPayment.category_receivable_id == target.receivable_id,
+                BillPayment.due_date == target.due_date,
+                account,
+            )
+        )
+        columns = {
+            "category_receivable_id": target.receivable_id,
+            "due_date": target.due_date,
+            "receivable_account_id": target.account_id,
+        }
+        return amount - Decimal(paid or 0), currency, columns
     assert target.recurring_id is not None and target.due_date is not None
     rec = await _recurring(session, workspace_id, target.recurring_id)
     _check_occurrence(rec, target.due_date)
@@ -684,7 +718,7 @@ async def pay(session: AsyncSession, ctx: WorkspaceContext, data: BillPaymentWri
     rows: list[BillPayment] = []
     seen: set[tuple] = set()
     for allocation in data.allocations:
-        name = (allocation.bill_id, allocation.recurring_id, allocation.due_date)
+        name = (allocation.bill_id, allocation.recurring_id, allocation.receivable_id, allocation.due_date, allocation.account_id)
         if name in seen:
             raise _error(status.HTTP_422_UNPROCESSABLE_CONTENT, "bill_named_twice")
         seen.add(name)

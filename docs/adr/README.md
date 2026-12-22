@@ -132,4 +132,5 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [F0027](F0027-two-equal-installment-purchases-are-both-kept.md) | Two equal installment purchases are both kept (this fork's own line) |
 | [F0028](F0028-periods-and-treasury-bonds-on-the-stock-market-page.md) | Periods and Treasury bonds on the stock market page (this fork's own line) |
 | [F0029](F0029-the-weeks-months-and-years-result-on-the-stock-market-page.md) | The week's, month's and year's result on the stock market page (this fork's own line) |
+| [F0030](F0030-a-categorys-spending-owed-back-each-month.md) | A category's spending owed back each month (this fork's own line) |
 | [0096](0096-closes-trusted-from-the-trades-that-agree.md) | A fill trusts a source's closes back to the trades that agree with them, in date order |

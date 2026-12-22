@@ -273,6 +273,89 @@ describe('BillsPage', () => {
   })
 })
 
+const PAPAI = {
+  ...RENT,
+  key: 'c:rcv-1:2027-01-08:card-uv',
+  source: 'category',
+  bill_id: null,
+  receivable_id: 'rcv-1',
+  description: 'Papai (Nelson)',
+  payee_id: 'p-pai',
+  payee_name: 'Pai',
+  due_date: '2026-03-08',
+  amount: '140.00',
+  remaining: '140.00',
+  account_id: 'card-uv',
+  card_name: 'Ultravioleta',
+  period_open: true,
+  parts: [
+    {
+      transaction_id: 'tx-jim', date: '2026-02-21', description: 'Jim.Com* Pauliana 3/10', amount: '100.00',
+      account_id: 'card-uv', pending: false, installment_number: 3, installment_total: 10, left_out: null, left_out_name: null,
+    },
+    {
+      transaction_id: 'tx-gab', date: '2026-02-23', description: 'Gabrielle', amount: '40.00',
+      account_id: 'card-uv', pending: true, installment_number: null, installment_total: null, left_out: null, left_out_name: null,
+    },
+    {
+      transaction_id: 'tx-amz', date: '2026-02-24', description: 'Amazon 2/2', amount: '39.45',
+      account_id: 'card-uv', pending: false, installment_number: 2, installment_total: 2,
+      left_out: 'recurring', left_out_name: 'Amazon (Pai)',
+    },
+  ],
+}
+
+describe('BillsPage, a category owed back', () => {
+  beforeEach(() => {
+    client.get.mockImplementation((url: string) =>
+      Promise.resolve({ data: url === '/bills' ? { ...LIST, items: [WATER, PAPAI] } : [] }))
+  })
+
+  it('names who owes it, the card and how many purchases it sums', async () => {
+    renderWithProviders(<BillsPage />)
+    const toggle = await screen.findByRole('button', {
+      name: t('bills.category.expand', { name: 'Pai · Papai (Nelson)' }),
+    })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByText(new RegExp(t('bills.category.purchases', { count: 2 })))).toBeInTheDocument()
+    expect(screen.getByText(new RegExp(t('bills.card.onCard', { name: 'Ultravioleta' })))).toBeInTheDocument()
+    expect(screen.getByText(t('bills.category.open'))).toBeInTheDocument()
+  })
+
+  it('opens to its purchases, each a way to its transaction, the recurring one set apart', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<BillsPage />)
+    await user.click(await screen.findByRole('button', { name: t('bills.category.expand', { name: 'Pai · Papai (Nelson)' }) }))
+    expect(screen.getByRole('button', { name: t('bills.category.collapse', { name: 'Pai · Papai (Nelson)' }) }))
+      .toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('link', { name: 'Jim.Com* Pauliana 3/10' })).toHaveAttribute(
+      'href', '/transactions?account_id=card-uv&from=2026-02-21&to=2026-02-21&highlight=tx-jim',
+    )
+    expect(screen.getByText('3/10')).toBeInTheDocument()
+    expect(screen.getByText(t('bills.category.leftOut', { name: 'Amazon (Pai)' }))).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Amazon 2/2' })).toHaveClass('line-through')
+  })
+
+  it('marks the month received from inside the line', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<BillsPage />)
+    await user.click(await screen.findByRole('button', { name: t('bills.category.expand', { name: 'Pai · Papai (Nelson)' }) }))
+    await user.click(screen.getByRole('button', { name: t('bills.markPaid', { context: 'receive' }) }))
+    await user.click(await screen.findByRole('button', { name: t('bills.pay.submit', { context: 'receive' }) }))
+    await waitFor(() => expect(client.post).toHaveBeenCalledWith('/bills/payments', expect.objectContaining({
+      allocations: [{ receivable_id: 'rcv-1', due_date: '2026-03-08', account_id: 'card-uv', amount: '140.00' }],
+    })))
+  })
+
+  it('sends to Categories instead of editing or deleting it', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<BillsPage />)
+    await user.click(await screen.findByRole('button', { name: t('bills.actionsFor', { name: 'Papai (Nelson)' }) }))
+    expect(await screen.findByRole('menuitem', { name: t('bills.category.settings') })).toHaveAttribute('href', '/categories')
+    expect(screen.queryByRole('menuitem', { name: t('bills.delete') })).not.toBeInTheDocument()
+  })
+})
+
 describe('BillsPage filters', () => {
   it('searches and keeps the search in the address', async () => {
     const user = userEvent.setup()

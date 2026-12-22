@@ -6072,7 +6072,9 @@
       "bill_named_twice": "La misma cuenta se eligió dos veces.",
       "bill_not_found": "Esta cuenta ya no existe.",
       "bill_payee_not_found": "Ese beneficiario no está en este espacio.",
-      "bill_installment_skipped": "Esa ocurrencia se omitió: numera otra."
+      "bill_installment_skipped": "Esa ocurrencia se omitió: numera otra.",
+      "bill_receivable_needs_payee": "Elige a quién se cobra.",
+      "bill_category_not_found": "No se encontró la categoría."
     },
     "filters": {
       "status": "Estado",
@@ -6104,6 +6106,38 @@
       "title": "Cuenta puntual a partir de la transacción",
       "paidByIt": "Pagada con esta transacción",
       "paidByIt_receive": "Recibida con esta transacción"
+    },
+    "category": {
+      "kind": "Por categoría",
+      "open": "Por cobrar, parcial",
+      "expand": "Mostrar las compras de {{name}}",
+      "collapse": "Ocultar las compras de {{name}}",
+      "partsOf": "Compras de {{name}}",
+      "pending": "pendiente",
+      "leftOut": "Fuera de la suma: ya está en el recurrente {{name}}",
+      "leftOutUnnamed": "Fuera de la suma: ya está en un recurrente",
+      "settings": "Configurar en Categorías",
+      "purchases_one": "{{count}} compra",
+      "purchases_other": "{{count}} compras"
+    },
+    "receivable": {
+      "title": "Cuenta por cobrar mensual",
+      "actionFor": "Cuenta por cobrar mensual de {{name}}",
+      "description": "Lo que pagues en {{name}} se convierte en una cuenta por cobrar cada mes.",
+      "enabled": "Crear la cuenta por cobrar",
+      "payee": "Cobrar a",
+      "charge": "Cobrar",
+      "sameMonth": "En el mismo mes",
+      "nextMonth": "En el mes siguiente",
+      "due": "Vencimiento",
+      "dueBill": "Al vencer el resumen de la tarjeta",
+      "dueDay": "Un día fijo del mes",
+      "day": "Día del mes",
+      "dayInvalid": "Escribe un día del 1 al 31.",
+      "help": "Lo que pagues en esta categoría se convierte en una cuenta por cobrar cada mes. Débitos y transferencias, que no tienen resumen, vencen el último día del mes.",
+      "badge": "Por cobrar a {{name}}",
+      "saved": "Cuenta por cobrar guardada",
+      "turnedOff": "Cuenta por cobrar desactivada"
     }
   }
 }

@@ -6044,7 +6044,9 @@
       "bill_named_twice": "同一賬單被選了兩次。",
       "bill_not_found": "此賬單已不存在。",
       "bill_payee_not_found": "該交易對象不在此工作區中。",
-      "bill_installment_skipped": "該期已跳過：請為其他期編號。"
+      "bill_installment_skipped": "該期已跳過：請為其他期編號。",
+      "bill_receivable_needs_payee": "請選擇向誰收取。",
+      "bill_category_not_found": "找不到該類別。"
     },
     "filters": {
       "status": "狀態",
@@ -6076,6 +6078,38 @@
       "title": "從交易新增單次帳單",
       "paidByIt": "已由此交易支付",
       "paidByIt_receive": "已由此交易收到"
+    },
+    "category": {
+      "kind": "按類別",
+      "open": "待收，統計中",
+      "expand": "顯示 {{name}} 的消費",
+      "collapse": "隱藏 {{name}} 的消費",
+      "partsOf": "{{name}} 的消費",
+      "pending": "待處理",
+      "leftOut": "不計入合計：已在週期項目 {{name}} 中",
+      "leftOutUnnamed": "不計入合計：已在某個週期項目中",
+      "settings": "在類別中設定",
+      "purchases_one": "{{count}} 筆消費",
+      "purchases_other": "{{count}} 筆消費"
+    },
+    "receivable": {
+      "title": "每月應收",
+      "actionFor": "{{name}} 的每月應收",
+      "description": "在 {{name}} 中支付的金額每月變成一筆應收。",
+      "enabled": "產生應收",
+      "payee": "向誰收取",
+      "charge": "收取",
+      "sameMonth": "當月",
+      "nextMonth": "下月",
+      "due": "到期",
+      "dueBill": "信用卡月結單到期日",
+      "dueDay": "每月固定日期",
+      "day": "日期",
+      "dayInvalid": "請輸入 1 至 31 的日期。",
+      "help": "在此類別中支付的金額每月變成一筆應收。沒有信用卡月結單的扣款和轉賬在月底到期。",
+      "badge": "應收自 {{name}}",
+      "saved": "應收已儲存",
+      "turnedOff": "應收已關閉"
     }
   }
 }

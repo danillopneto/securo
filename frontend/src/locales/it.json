@@ -6072,7 +6072,9 @@
       "bill_named_twice": "Lo stesso conto è stato scelto due volte.",
       "bill_not_found": "Questo conto non esiste più.",
       "bill_payee_not_found": "Quel beneficiario non è in questo spazio.",
-      "bill_installment_skipped": "Quella scadenza è stata saltata: numerane un'altra."
+      "bill_installment_skipped": "Quella scadenza è stata saltata: numerane un'altra.",
+      "bill_receivable_needs_payee": "Scegli da chi riceverlo.",
+      "bill_category_not_found": "Categoria non trovata."
     },
     "filters": {
       "status": "Stato",
@@ -6104,6 +6106,39 @@
       "title": "Conto una tantum dalla transazione",
       "paidByIt": "Pagato con questa transazione",
       "paidByIt_receive": "Ricevuto con questa transazione"
+    },
+    "category": {
+      "kind": "Per categoria",
+      "open": "Da ricevere, parziale",
+      "expand": "Mostra gli acquisti di {{name}}",
+      "collapse": "Nascondi gli acquisti di {{name}}",
+      "partsOf": "Acquisti di {{name}}",
+      "pending": "in sospeso",
+      "leftOut": "Escluso dal totale: già nella ricorrenza {{name}}",
+      "leftOutUnnamed": "Escluso dal totale: già in una ricorrenza",
+      "settings": "Imposta in Categorie",
+      "purchases_one": "{{count}} acquisto",
+      "purchases_many": "{{count}} acquisti",
+      "purchases_other": "{{count}} acquisti"
+    },
+    "receivable": {
+      "title": "Da ricevere ogni mese",
+      "actionFor": "Da ricevere ogni mese per {{name}}",
+      "description": "Quello che paghi in {{name}} diventa un importo da ricevere ogni mese.",
+      "enabled": "Crea l'importo da ricevere",
+      "payee": "Da ricevere da",
+      "charge": "Richiedi",
+      "sameMonth": "Nello stesso mese",
+      "nextMonth": "Nel mese successivo",
+      "due": "Scadenza",
+      "dueBill": "Alla scadenza dell'estratto carta",
+      "dueDay": "In un giorno fisso del mese",
+      "day": "Giorno del mese",
+      "dayInvalid": "Inserisci un giorno da 1 a 31.",
+      "help": "Quello che paghi in questa categoria diventa un importo da ricevere ogni mese. Addebiti e bonifici, senza estratto carta, scadono l'ultimo giorno del mese.",
+      "badge": "Da ricevere da {{name}}",
+      "saved": "Importo da ricevere salvato",
+      "turnedOff": "Importo da ricevere disattivato"
     }
   }
 }

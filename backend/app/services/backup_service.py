@@ -55,7 +55,7 @@ from app.models.invoice_attachment import InvoiceAttachment
 from app.models.invoice_schedule import InvoiceSchedule, InvoiceScheduleTerm
 from app.models.mortgage_payment_allocation import MortgagePaymentAllocation
 from app.models.payout import Payout
-from app.models.bill import Bill, BillDetail, BillPayment, BillSkip
+from app.models.bill import Bill, BillDetail, BillPayment, BillSkip, CategoryReceivable
 from app.models.reimbursement_allocation import ReimbursementAllocation
 from app.models.payee import Payee, PayeeMapping, PayeeTaxId
 from app.models.product import Product, ProductPrice
@@ -200,6 +200,8 @@ RESTORE_ORDER: list[str] = [
     "bills",
     "bill_details",
     "bill_skips",
+    # A category owed back each month (ADR F0030), before the payments that name it.
+    "category_receivables",
     "bill_payments",
 ]
 
@@ -268,6 +270,7 @@ MODEL_SPECS: dict[str, EntitySpec] = {
     "bills": EntitySpec("bills", Bill),
     "bill_details": EntitySpec("bill_details", BillDetail),
     "bill_skips": EntitySpec("bill_skips", BillSkip),
+    "category_receivables": EntitySpec("category_receivables", CategoryReceivable),
     "bill_payments": EntitySpec("bill_payments", BillPayment),
 }
 
@@ -378,6 +381,8 @@ DATA_NAMES = [
     "bills",
     "bill_details",
     "bill_skips",
+    # A category owed back each month (ADR F0030), before the payments that name it.
+    "category_receivables",
     "bill_payments",
 ]
 BOTH_NAMES = list(dict.fromkeys([*DATA_NAMES, *CONFIG_NAMES]))
@@ -1883,6 +1888,7 @@ async def _clear_workspace_entities(
 
     delete_order = [
         "bill_payments",
+        "category_receivables",
         "bill_skips",
         "bill_details",
         "bills",

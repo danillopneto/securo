@@ -143,13 +143,18 @@ async def get_history(symbol: str, range_: HistoryRange) -> HistoryRead:
 
 
 async def get_treasury() -> TreasuryRead:
-    """The bonds on sale, each with its rate's move since the business day before."""
+    """The bonds on sale, each with its rate's move since the business day before
+    and since the year before's last rate, as the year's chart is measured."""
     offers = await treasury_offers.get_offers()
     histories = await treasury_offers.get_histories(offers)
     bonds = []
     for offer in offers:
         on = treasury_offers.priced_on(offer)
-        before = next((rate for day, rate in reversed(histories.get(offer.symbol, [])) if day < on), None)
+        rates = histories.get(offer.symbol, [])
+        rate = treasury_offers.rounded_rate(offer)
+        before = next((value for day, value in reversed(rates) if day < on), None)
+        year_start, oldest = date(on.year, 1, 1), _start_of("ytd", on)
+        year_end = next((value for day, value in reversed(rates) if oldest <= day < year_start), None)
         bonds.append(
             TreasuryBond(
                 symbol=offer.symbol,
@@ -157,7 +162,8 @@ async def get_treasury() -> TreasuryRead:
                 maturity=offer.maturity,
                 indexer=offer.indexer,
                 rate=offer.rate,
-                day_change=treasury_offers.rounded_rate(offer) - before if before is not None else None,
+                day_change=rate - before if before is not None else None,
+                ytd_change=rate - year_end if year_end is not None else None,
                 price=offer.price,
                 priced_at=offer.priced_at,
             )

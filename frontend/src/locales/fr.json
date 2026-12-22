@@ -5888,7 +5888,7 @@
     "colMaturity": "Échéance",
     "showRates": "Historique du taux de {{name}}",
     "treasuryUnavailable": "Impossible de consulter les obligations en vente pour le moment.",
-    "treasuryNote": "Obligations en vente actuellement, aux taux fixés le {{time}}. La variation du jour est en points de pourcentage, par rapport au jour ouvré précédent.",
+    "treasuryNote": "Obligations en vente actuellement, aux taux fixés le {{time}}. Les variations sont en points de pourcentage : celle du jour par rapport au jour ouvré précédent, celle de l'année par rapport au dernier taux de l'année précédente.",
     "vsIndices": "Vous face aux indices aujourd'hui",
     "aboveIndex": "{{points}} pt au-dessus du {{index}}",
     "belowIndex": "{{points}} pt en dessous du {{index}}",

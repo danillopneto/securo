@@ -6090,7 +6090,7 @@
     "colMaturity": "Splatnost",
     "showRates": "Vývoj sazby: {{name}}",
     "treasuryUnavailable": "Dluhopisy v prodeji se teď nepodařilo načíst.",
-    "treasuryNote": "Dluhopisy, které jsou teď v prodeji, se sazbami stanovenými {{time}}. Dnešní změna je v procentních bodech oproti předchozímu pracovnímu dni.",
+    "treasuryNote": "Dluhopisy, které jsou teď v prodeji, se sazbami stanovenými {{time}}. Změny jsou v procentních bodech: dnešní oproti předchozímu pracovnímu dni, letošní oproti poslední sazbě předchozího roku.",
     "vsIndices": "Vy a indexy dnes",
     "aboveIndex": "{{points}} p. b. nad {{index}}",
     "belowIndex": "{{points}} p. b. pod {{index}}",

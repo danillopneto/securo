@@ -5888,7 +5888,7 @@
     "colMaturity": "Scadenza",
     "showRates": "Storico del tasso di {{name}}",
     "treasuryUnavailable": "Al momento non è possibile consultare i titoli in vendita.",
-    "treasuryNote": "Titoli in vendita ora, ai tassi fissati il {{time}}. La variazione di oggi è in punti percentuali, rispetto al giorno lavorativo precedente.",
+    "treasuryNote": "Titoli in vendita ora, ai tassi fissati il {{time}}. Le variazioni sono in punti percentuali: quella di oggi rispetto al giorno lavorativo precedente, quella dell'anno rispetto all'ultimo tasso dell'anno precedente.",
     "vsIndices": "Tu e gli indici oggi",
     "aboveIndex": "{{points}} p.p. sopra il {{index}}",
     "belowIndex": "{{points}} p.p. sotto il {{index}}",

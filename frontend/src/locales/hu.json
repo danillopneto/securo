@@ -5860,7 +5860,7 @@
     "colMaturity": "Lejárat",
     "showRates": "A(z) {{name}} kamatának alakulása",
     "treasuryUnavailable": "Az eladó kötvényeket most nem sikerült lekérni.",
-    "treasuryNote": "A most eladó kötvények, a megállapított kamatokkal: {{time}}. A mai változás százalékpontban értendő, az előző munkanaphoz képest.",
+    "treasuryNote": "A most eladó kötvények, a megállapított kamatokkal: {{time}}. A változások százalékpontban értendők: a mai az előző munkanaphoz, az idei az előző év utolsó kamatához képest.",
     "vsIndices": "Ön és az indexek ma",
     "aboveIndex": "{{points}} százalékponttal a(z) {{index}} felett",
     "belowIndex": "{{points}} százalékponttal a(z) {{index}} alatt",

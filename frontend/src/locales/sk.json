@@ -6074,7 +6074,7 @@
     "colMaturity": "Splatnosť",
     "showRates": "Vývoj sadzby: {{name}}",
     "treasuryUnavailable": "Dlhopisy v predaji sa teraz nepodarilo načítať.",
-    "treasuryNote": "Dlhopisy, ktoré sú teraz v predaji, so sadzbami stanovenými {{time}}. Dnešná zmena je v percentuálnych bodoch oproti predchádzajúcemu pracovnému dňu.",
+    "treasuryNote": "Dlhopisy, ktoré sú teraz v predaji, so sadzbami stanovenými {{time}}. Zmeny sú v percentuálnych bodoch: dnešná oproti predchádzajúcemu pracovnému dňu, tohtoročná oproti poslednej sadzbe predchádzajúceho roka.",
     "vsIndices": "Vy a indexy dnes",
     "aboveIndex": "{{points}} p. b. nad {{index}}",
     "belowIndex": "{{points}} p. b. pod {{index}}",

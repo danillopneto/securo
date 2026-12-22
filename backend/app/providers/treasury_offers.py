@@ -46,6 +46,10 @@ _OFFERS_TTL = market_data_guard.PRICE_TTL_SECONDS
 _KEEP_TTL = 7 * 24 * 60 * 60
 # How long a failed lookup is not tried again.
 _MISS_TTL = 5 * 60
+# The site answers a well-formed but empty list for some seconds now and then,
+# so that answer is asked again at once and then held for much less.
+_EMPTY_TTL = 30
+_EMPTY_RETRY_SECONDS = 1.5
 _HISTORY_TTL = 6 * 60 * 60
 # The file is some 15 MB: past this the list is answered without the day's
 # change, and the read goes on for the next one.
@@ -167,14 +171,26 @@ async def _get_offers_json() -> Any:
         return response.json()
 
 
+def _is_empty(body: Any) -> bool:
+    """The list the site sends while it has nothing to show, unlike an answer
+    in another format, which asking again does not fix."""
+    return isinstance(body, dict) and body.get("TesouroLegado") == []
+
+
 async def get_offers() -> list[TreasuryOffer]:
     """The bonds on sale, or the last ones read when the site does not answer;
     empty when there are none. Never raises."""
     hit = await market_data_guard.read(_CACHE_KIND, "offers")
     if hit is not None:
         return _from_cache(hit)
+    miss_ttl = _MISS_TTL
     try:
-        offers = _parse_offers(await _get_offers_json())
+        body = await _get_offers_json()
+        if _is_empty(body):
+            miss_ttl = _EMPTY_TTL
+            await asyncio.sleep(_EMPTY_RETRY_SECONDS)
+            body = await _get_offers_json()
+        offers = _parse_offers(body)
     except Exception:
         logger.warning("Tesouro Direto offers lookup failed", exc_info=True)
         offers = []
@@ -184,8 +200,8 @@ async def get_offers() -> list[TreasuryOffer]:
         await market_data_guard.write(_CACHE_KIND, "offers:last", kept, _KEEP_TTL)
         return offers
     last = await market_data_guard.read(_CACHE_KIND, "offers:last") or []
-    # Held for a few minutes, so a site that is down is not asked at each open.
-    await market_data_guard.write(_CACHE_KIND, "offers", last, _MISS_TTL)
+    # Held for a while, so a site that is down is not asked at each open.
+    await market_data_guard.write(_CACHE_KIND, "offers", last, miss_ttl)
     return _from_cache(last)
 
 

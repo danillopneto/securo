@@ -5862,7 +5862,7 @@
     "colMaturity": "Looptijd tot",
     "showRates": "Renteverloop van {{name}}",
     "treasuryUnavailable": "De obligaties die te koop zijn konden nu niet worden opgehaald.",
-    "treasuryNote": "Obligaties die nu te koop zijn, tegen de rentes vastgesteld op {{time}}. De wijziging van vandaag is in procentpunten, ten opzichte van de vorige werkdag.",
+    "treasuryNote": "Obligaties die nu te koop zijn, tegen de rentes vastgesteld op {{time}}. De wijzigingen zijn in procentpunten: die van vandaag ten opzichte van de vorige werkdag, die van het jaar ten opzichte van de laatste rente van het jaar ervoor.",
     "vsIndices": "U en de indices vandaag",
     "aboveIndex": "{{points}} p.p. boven de {{index}}",
     "belowIndex": "{{points}} p.p. onder de {{index}}",

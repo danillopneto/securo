@@ -5860,7 +5860,7 @@
     "colMaturity": "到期日",
     "showRates": "{{name}}的利率走勢",
     "treasuryUnavailable": "目前無法取得在售國債。",
-    "treasuryNote": "目前在售的國債，利率釐定於 {{time}}。今日變動以百分點計，與上一個工作日相比。",
+    "treasuryNote": "目前在售的國債，利率釐定於 {{time}}。變動以百分點計：今日與上一個工作日相比，年初至今與上一年最後的利率相比。",
     "vsIndices": "今日你與指數對比",
     "aboveIndex": "高於{{index}} {{points}} 個百分點",
     "belowIndex": "低於{{index}} {{points}} 個百分點",

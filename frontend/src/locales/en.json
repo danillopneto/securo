@@ -5860,7 +5860,7 @@
     "colMaturity": "Maturity",
     "showRates": "Rate history of {{name}}",
     "treasuryUnavailable": "The bonds on sale could not be read right now.",
-    "treasuryNote": "Bonds on sale now, at the rates set on {{time}}. Today's change is in percentage points, against the previous business day.",
+    "treasuryNote": "Bonds on sale now, at the rates set on {{time}}. Changes are in percentage points: today's against the previous business day, the year's against the last rate of the year before.",
     "vsIndices": "You vs. indices today",
     "aboveIndex": "{{points}} p.p. above the {{index}}",
     "belowIndex": "{{points}} p.p. below the {{index}}",

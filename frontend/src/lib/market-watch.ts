@@ -149,6 +149,8 @@ export interface TreasuryBond {
   rate: string
   /** In percentage points. */
   day_change: string | null
+  /** The same, since the last rate of the year before. */
+  ytd_change: string | null
   price: string
   priced_at: string
 }
@@ -169,6 +171,13 @@ export function formatBondRate(bond: Pick<TreasuryBond, 'indexer' | 'rate'>, loc
   const rate = Number(bond.rate)
   if (!bond.indexer) return formatRate(rate, locale, 3)
   return ltrAmount(`${bond.indexer} ${rate < 0 ? '-' : '+'} ${formatRate(Math.abs(rate), locale, 3)}`)
+}
+
+/** A rate's direction, in colours that say neither gain nor loss: a bond's rate
+ * going up is good for who buys and bad for who holds. */
+export function rateToneOf(value: number | null): string | undefined {
+  if (!value) return undefined
+  return value > 0 ? 'text-blue-700 dark:text-blue-400' : 'text-orange-700 dark:text-orange-400'
 }
 
 /** A rate's move, signed, for the "p.p." text around it. */

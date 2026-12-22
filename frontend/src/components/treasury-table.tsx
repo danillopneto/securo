@@ -3,16 +3,20 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 
+import { BondMark, ChangeBadge } from '@/components/market-marks'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { formatCurrency } from '@/lib/format'
 import { fetchTreasury, formatBondRate, formatPoints, formatRate, type TreasuryBond } from '@/lib/market-watch'
+import { toNumber } from '@/lib/stock-market'
 
 // The chart library only loads with the first bond opened.
 const SymbolChart = lazy(() => import('@/components/symbol-chart'))
 
 const REFRESH_MS = 5 * 60 * 1000
+// The Treasury's site is empty for some seconds now and then.
+const EMPTY_REFRESH_MS = 30 * 1000
 
 /** The Brazilian Treasury bonds on sale now and their rates (ADR F0028). The
  * list is the Treasury's: a bond it stops selling leaves on its own. */
@@ -24,7 +28,7 @@ export function TreasuryTable() {
     queryKey: ['stock-market', 'treasury'],
     queryFn: fetchTreasury,
     staleTime: REFRESH_MS,
-    refetchInterval: REFRESH_MS,
+    refetchInterval: ({ state }) => (state.data?.bonds.length ? REFRESH_MS : EMPTY_REFRESH_MS),
   })
 
   if (isPending) return <Skeleton className="h-64 w-full rounded-xl" />
@@ -42,10 +46,11 @@ export function TreasuryTable() {
         <>
           <Table aria-label={title}>
             <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="ps-4 text-xs text-muted-foreground">{title}</TableHead>
+              <TableRow className="bg-muted/40 hover:bg-muted/40">
+                <TableHead className="ps-4 text-sm font-semibold">{title}</TableHead>
                 <TableHead className="text-end text-xs text-muted-foreground">{t('stockMarket.colRate')}</TableHead>
                 <TableHead className="text-end text-xs text-muted-foreground">{t('stockMarket.colDayChange')}</TableHead>
+                <TableHead className="text-end text-xs text-muted-foreground">{t('stockMarket.colYtd')}</TableHead>
                 <TableHead className="text-end text-xs text-muted-foreground">{t('stockMarket.colPrice')}</TableHead>
                 <TableHead className="pe-4 text-end text-xs text-muted-foreground">{t('stockMarket.colMaturity')}</TableHead>
               </TableRow>
@@ -95,20 +100,25 @@ function BondRow({ bond, open, onToggle }: { bond: TreasuryBond; open: boolean; 
             >
               <Chevron size={15} aria-hidden="true" className="rtl:data-[closed=true]:rotate-180" data-closed={!open} />
             </button>
+            <BondMark indexer={bond.indexer} />
             <span className="font-semibold">{bond.name}</span>
           </div>
         </TableCell>
-        <TableCell className="whitespace-nowrap text-end font-medium">{formatBondRate(bond, locale)}</TableCell>
-        {/* No colour: a rate going up is good for who buys and bad for who holds. */}
-        <TableCell className="text-end">
-          {bond.day_change == null ? '—' : t('stockMarket.ratePoints', { points: formatPoints(Number(bond.day_change), locale) })}
-        </TableCell>
+        <TableCell className="whitespace-nowrap text-end font-semibold">{formatBondRate(bond, locale)}</TableCell>
+        {/* Not green and red: a rate going up is good for who buys and bad for who holds. */}
+        {[toNumber(bond.day_change), toNumber(bond.ytd_change)].map((change, index) => (
+          <TableCell key={index} className="text-end">
+            <ChangeBadge value={change} isRate>
+              {t('stockMarket.ratePoints', { points: formatPoints(change ?? 0, locale) })}
+            </ChangeBadge>
+          </TableCell>
+        ))}
         <TableCell className="text-end">{formatCurrency(Number(bond.price), 'BRL', locale)}</TableCell>
         <TableCell className="pe-4 text-end">{new Date(`${bond.maturity}T12:00:00`).toLocaleDateString(dateLocale)}</TableCell>
       </TableRow>
       {open && (
         <TableRow id={detailId} className="hover:bg-transparent">
-          <TableCell colSpan={5} className="bg-muted/20 p-0">
+          <TableCell colSpan={6} className="bg-muted/20 p-0">
             <div className="sticky start-0 w-[100cqw] max-w-full p-4">
               <Suspense fallback={<Skeleton className="h-52 w-full rounded-lg" />}>
                 <SymbolChart symbol={bond.symbol} name={bond.name} isRate format={(value) => formatRate(value, locale)} />

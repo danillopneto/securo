@@ -5887,7 +5887,7 @@
     "colMaturity": "Vencimento",
     "showRates": "Histórico da taxa de {{name}}",
     "treasuryUnavailable": "Não foi possível consultar os títulos à venda agora.",
-    "treasuryNote": "Títulos à venda agora, com as taxas definidas em {{time}}. A variação de hoje é em pontos percentuais, face ao dia útil anterior.",
+    "treasuryNote": "Títulos à venda agora, com as taxas definidas em {{time}}. As variações são em pontos percentuais: a de hoje face ao dia útil anterior, a do ano face à última taxa do ano anterior.",
     "vsIndices": "Você vs. índices hoje",
     "aboveIndex": "{{points}} p.p. acima do {{index}}",
     "belowIndex": "{{points}} p.p. abaixo do {{index}}",

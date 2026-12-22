@@ -6233,6 +6233,12 @@
       "kind": "Wyciąg z karty",
       "open": "Otwarty wyciąg, częściowy",
       "onCard": "na karcie {{name}}"
+    },
+    "fromTransaction": {
+      "action": "Utwórz jednorazowy rachunek",
+      "title": "Jednorazowy rachunek z transakcji",
+      "paidByIt": "Opłacony tą transakcją",
+      "paidByIt_receive": "Otrzymany tą transakcją"
     }
   }
 }

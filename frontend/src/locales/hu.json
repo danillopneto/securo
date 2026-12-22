@@ -6051,6 +6051,12 @@
       "kind": "Kártyaszámla",
       "open": "Nyitott számla, részleges",
       "onCard": "a(z) {{name}} kártyán"
+    },
+    "fromTransaction": {
+      "action": "Egyszeri számla létrehozása",
+      "title": "Egyszeri számla a tranzakcióból",
+      "paidByIt": "Ezzel a tranzakcióval fizetve",
+      "paidByIt_receive": "Ezzel a tranzakcióval beérkezett"
     }
   }
 }

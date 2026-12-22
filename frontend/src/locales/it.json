@@ -6079,6 +6079,12 @@
       "kind": "Estratto della carta",
       "open": "Estratto aperto, parziale",
       "onCard": "sulla carta {{name}}"
+    },
+    "fromTransaction": {
+      "action": "Crea conto una tantum",
+      "title": "Conto una tantum dalla transazione",
+      "paidByIt": "Pagato con questa transazione",
+      "paidByIt_receive": "Ricevuto con questa transazione"
     }
   }
 }

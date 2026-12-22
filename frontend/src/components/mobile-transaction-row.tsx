@@ -3,7 +3,7 @@ import { AccountIcon } from '@/components/account-icon'
 import { CategorySplitBadge, TransactionCategoryIcon } from '@/components/category-lines-display'
 import { isSplitByCategory } from '@/lib/category-lines'
 import type { Transaction, Account, AccountCard } from '@/types'
-import { AlertTriangle, ArrowLeftRight, CalendarClock, ChartNoAxesColumn, CircleDashed, Clock, EyeClosed, Paperclip, Repeat } from 'lucide-react'
+import { AlertTriangle, ArrowLeftRight, CalendarClock, CalendarPlus, ChartNoAxesColumn, CircleDashed, Clock, EyeClosed, Paperclip, Repeat } from 'lucide-react'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { TransactionFlagMarker } from '@/components/transaction-flag-marker'
 import { useTranslation } from 'react-i18next'
@@ -43,6 +43,8 @@ interface MobileTransactionRowProps {
   onClick: (tx: Transaction) => void
   /** Turns the transaction into a bill; the phone list has no context menu. */
   onMakeRecurring?: (tx: Transaction) => void
+  /** Fork (ADR F0019): a one-off bill filled in from the row. */
+  onMakeBill?: (tx: Transaction) => void
   /** Show the payee instead of the account name in an account-scoped view. */
   showPayee?: boolean
   /** Localize synthetic opening-balance descriptions only in account detail. */
@@ -72,6 +74,7 @@ export function MobileTransactionRow({
   onSelect,
   onClick,
   onMakeRecurring,
+  onMakeBill,
   showPayee = false,
   localizeOpeningBalance = false,
   showUnread = false,
@@ -313,6 +316,19 @@ export function MobileTransactionRow({
           className="shrink-0 rounded-md p-2 -me-1 text-muted-foreground hover:bg-muted hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
         >
           <Repeat size={16} />
+        </button>
+      )}
+      {onMakeBill && (
+        <button
+          type="button"
+          aria-label={t('bills.fromTransaction.action')}
+          onClick={(e) => {
+            e.stopPropagation()
+            onMakeBill(tx)
+          }}
+          className="shrink-0 rounded-md p-2 -me-1 text-muted-foreground hover:bg-muted hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+        >
+          <CalendarPlus size={16} />
         </button>
       )}
     </div>

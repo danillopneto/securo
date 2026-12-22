@@ -48,7 +48,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Skeleton } from '@/components/ui/skeleton'
-import { AlertTriangle, ArrowLeftRight, ArrowUp, ArrowDown, Check, CheckCheck, CircleDashed, Clock, HelpCircle, Info, Paperclip, Repeat, TagIcon, Trash2, Users, X, EyeClosed, ChartNoAxesColumn, Flag, SlidersHorizontal, Receipt, Undo2 } from 'lucide-react'
+import { AlertTriangle, ArrowLeftRight, ArrowUp, ArrowDown, Check, CheckCheck, CircleDashed, Clock, HelpCircle, Info, Paperclip, Repeat, CalendarPlus, TagIcon, Trash2, Users, X, EyeClosed, ChartNoAxesColumn, Flag, SlidersHorizontal, Receipt, Undo2 } from 'lucide-react'
 import type { Transaction, Rule, InstallmentSeriesInput, TransactionApplyScope, TransactionEditPayload, ReconciliationSuggestion, ReimbursementFilter } from '@/types'
 import { RuleDialog, type RuleDialogInitialData } from '@/components/rule-dialog'
 import { TransactionFlagMarker } from '@/components/transaction-flag-marker'
@@ -77,6 +77,7 @@ import { ReimbursementDialog, type ReimbursementDialogMode } from '@/components/
 import { ReimbursementAmountNote, ReimbursementBadge } from '@/components/reimbursement-display'
 import { isFullyAllocatedReimbursement, parseReimbursementFilter } from '@/lib/reimbursements'
 import { BulkAddToGroupDialog, type BulkAddToGroupSubmission } from '@/components/bulk-add-to-group-dialog'
+import { BillFromTransactionDialog } from '@/components/bill-from-transaction'
 import { TransactionsFilterBar } from '@/components/transactions-filter-bar'
 import { TransactionCalendarView } from '@/components/transaction-calendar-view'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
@@ -295,6 +296,8 @@ export default function TransactionsPage() {
   const [createRuleInitialData, setCreateRuleInitialData] = useState<RuleDialogInitialData | undefined>(undefined)
   // The row a recurring bill is being created from (issue #429).
   const [recurringSource, setRecurringSource] = useState<Transaction | null>(null)
+  // Fork (ADR F0019): a one-off bill filled in from a row.
+  const [billSource, setBillSource] = useState<Transaction | null>(null)
   const [isBulkBarPulsing, setIsBulkBarPulsing] = useState(false)
   const [menuEpoch, setMenuEpoch] = useState(0)
   const bulkTagInputRef = useRef<HTMLInputElement>(null)
@@ -2019,6 +2022,11 @@ export default function TransactionsPage() {
                         ? setRecurringSource
                         : undefined
                     }
+                    onMakeBill={
+                      canWrite && recurringOn && !tx.is_shared && !tx.virtual && !tx.transfer_pair_id
+                        ? setBillSource
+                        : undefined
+                    }
                     onClick={(t) => {
                       if (t.is_shared) {
                         if (t.group_id) navigate(`/groups/${t.group_id}`)
@@ -2186,6 +2194,14 @@ export default function TransactionsPage() {
                         <ContextMenuItem onSelect={() => setRecurringSource(selectedSingleTx)}>
                           <Repeat className="me-2 h-4 w-4" />
                           {t('transactions.makeRecurring')}
+                        </ContextMenuItem>
+                      )}
+
+                      {selectedSingleTx && recurringOn && !selectedSingleTx.transfer_pair_id
+                        && !selectedSingleTx.is_shared && !selectedSingleTx.virtual && (
+                        <ContextMenuItem onSelect={() => setBillSource(selectedSingleTx)}>
+                          <CalendarPlus className="me-2 h-4 w-4" />
+                          {t('bills.fromTransaction.action')}
                         </ContextMenuItem>
                       )}
 
@@ -2772,6 +2788,8 @@ export default function TransactionsPage() {
         categoryGroups={categoryGroupsList ?? []}
         onClose={() => setRecurringSource(null)}
       />
+
+      <BillFromTransactionDialog transaction={billSource} onClose={() => setBillSource(null)} />
     </div>
   )
 }

@@ -6052,6 +6052,12 @@
       "kind": "Kartenabrechnung",
       "open": "Offene Abrechnung, vorläufig",
       "onCard": "auf der Karte {{name}}"
+    },
+    "fromTransaction": {
+      "action": "Einmalige Rechnung anlegen",
+      "title": "Einmalige Rechnung aus der Buchung",
+      "paidByIt": "Mit dieser Buchung bezahlt",
+      "paidByIt_receive": "Mit dieser Buchung erhalten"
     }
   }
 }

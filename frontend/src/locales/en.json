@@ -6051,6 +6051,12 @@
       "kind": "Card bill",
       "open": "Open bill, partial",
       "onCard": "on the {{name}} card"
+    },
+    "fromTransaction": {
+      "action": "New one-off bill",
+      "title": "One-off bill from a transaction",
+      "paidByIt": "Paid by this transaction",
+      "paidByIt_receive": "Received by this transaction"
     }
   }
 }

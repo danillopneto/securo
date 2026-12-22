@@ -6079,6 +6079,12 @@
       "kind": "Fatura do cartão",
       "open": "Fatura aberta, parcial",
       "onCard": "no cartão {{name}}"
+    },
+    "fromTransaction": {
+      "action": "Criar conta avulsa",
+      "title": "Conta avulsa a partir da transação",
+      "paidByIt": "Paga por esta transação",
+      "paidByIt_receive": "Recebida por esta transação"
     }
   }
 }

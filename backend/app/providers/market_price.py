@@ -953,16 +953,26 @@ def _last_decimal_close(series) -> Optional[LatestClose]:
     )
 
 
+# A close repeated this many trading days in a row is one the source stopped
+# updating, not a price. Traded symbols were seen to repeat one 4 times at most.
+_FROZEN_ROWS = 10
+
+
 def _close_before(closes, start: date) -> Optional[Decimal]:
-    """The last of the ascending ``closes`` from a day before ``start``."""
-    for label, value in zip(reversed(closes.index), reversed(closes.tolist())):
-        day = _trading_day(label)
-        if day is not None and day < start:
-            try:
-                return Decimal(str(float(value)))
-            except (TypeError, ValueError):
-                return None
-    return None
+    """The last of the ascending ``closes`` from a day before ``start``, or
+    ``None`` when the source had stopped updating it by then."""
+    earlier = [
+        value for label, value in zip(closes.index, closes.tolist())
+        if (day := _trading_day(label)) is not None and day < start
+    ]
+    if not earlier:
+        return None
+    if len(earlier) >= _FROZEN_ROWS and len(set(earlier[-_FROZEN_ROWS:])) == 1:
+        return None
+    try:
+        return Decimal(str(float(earlier[-1])))
+    except (TypeError, ValueError):
+        return None
 
 
 def _trading_day(label) -> Optional[date]:

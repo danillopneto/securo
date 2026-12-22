@@ -392,6 +392,20 @@ def test_the_closes_before_the_week_month_and_year_come_with_the_latest():
     assert _close_from_cache(_close_to_cache(latest)) == latest
 
 
+@pytest.mark.parametrize(("repeated", "expected"), [(9, Decimal("71.25")), (10, None)])
+def test_a_close_the_source_stopped_updating_starts_no_period(repeated, expected):
+    """B5P211 stayed at 71.25 for weeks around the new year, while trading near 101."""
+    before = pd.date_range(end="2025-12-31", periods=repeated + 1, freq="B")
+    index = before.append(pd.DatetimeIndex(["2026-01-08", "2026-12-18", "2026-12-22"]))
+    closes = pd.Series([70.0] + [71.25] * repeated + [101.92, 117.0, 117.24], index=index)
+    with patch("app.core.app_clock.app_today", return_value=date(2026, 12, 22)):
+        latest = _last_decimal_close(closes)
+
+    assert latest is not None
+    assert latest.before_year == expected
+    assert (latest.price, latest.before_week) == (Decimal("117.24"), Decimal("117.0"))
+
+
 def test_a_symbol_that_stopped_trading_has_no_latest_close():
     index = pd.date_range("2026-11-02", periods=30, freq="B")
     closes = pd.Series([1.0] * 15 + [float("nan")] * 15, index=index)

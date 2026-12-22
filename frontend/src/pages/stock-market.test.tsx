@@ -227,15 +227,15 @@ describe('Stock market page', () => {
   const BONDS = [
     {
       symbol: 'TD:SELIC:2031-03-01', name: 'Tesouro Selic 2031', maturity: '2031-03-01', indexer: 'SELIC',
-      rate: '0.107', day_change: '0.00', price: '20482.63', priced_at: '2026-12-22T12:19:43Z',
+      rate: '0.107', day_change: '0.00', ytd_change: '0.01', price: '20482.63', priced_at: '2026-12-22T12:19:43Z',
     },
     {
       symbol: 'TD:PRE:2029-01-01', name: 'Tesouro Prefixado 2029', maturity: '2029-01-01', indexer: null,
-      rate: '13.55', day_change: '-0.04', price: '775.18', priced_at: '2026-12-22T12:19:43Z',
+      rate: '13.55', day_change: '-0.04', ytd_change: '0.75', price: '775.18', priced_at: '2026-12-22T12:19:43Z',
     },
     {
       symbol: 'TD:IPCA:2040-08-15', name: 'Tesouro IPCA+ 2040', maturity: '2040-08-15', indexer: 'IPCA',
-      rate: '7.22', day_change: null, price: '1864.04', priced_at: '2026-12-22T12:19:43Z',
+      rate: '7.22', day_change: null, ytd_change: null, price: '1864.04', priced_at: '2026-12-22T12:19:43Z',
     },
   ]
   const openMarket = async () => {
@@ -259,9 +259,9 @@ describe('Stock market page', () => {
 
     const table = await screen.findByRole('table', { name: t('stockMarket.treasury') })
     expect(within(table).getByRole('row', { name: /Selic 2031/ })).toHaveTextContent('SELIC + 0.107%')
-    expect(within(table).getByRole('row', { name: /IPCA\+ 2040/ })).toHaveTextContent('IPCA + 7.22%—')
+    expect(within(table).getByRole('row', { name: /IPCA\+ 2040/ })).toHaveTextContent('IPCA + 7.22%——')
     const fixed = within(table).getByRole('row', { name: /Prefixado 2029/ })
-    expect(fixed).toHaveTextContent('13.55%-0.04 p.p.R$775.181/1/2029')
+    expect(fixed).toHaveTextContent('13.55%-0.04 p.p.+0.75 p.p.R$775.181/1/2029')
 
     await user.click(within(fixed).getByRole('button', { name: t('stockMarket.showRates', { name: 'Tesouro Prefixado 2029' }) }))
     // One rate a day: there is no day to draw.
@@ -269,6 +269,24 @@ describe('Stock market page', () => {
     expect(within(periods).queryByRole('button', { name: '1D' })).not.toBeInTheDocument()
     // In points, and with no colour of gain or loss.
     const move = await screen.findByText('13.55% -1.82 p.p.')
+    expect(move).toHaveClass('text-foreground')
+  })
+
+  it('shows where each change is heading, and a rate with no colour of gain or loss', async () => {
+    answer([SUZB3], 'BRL', null, MARKET, NO_DAY, { bonds: BONDS })
+    await openMarket()
+
+    const rows = within(screen.getByRole('table', { name: t('stockMarket.indices') })).getAllByRole('row').slice(1)
+    const badges = rows.flatMap((row) => within(row).getAllByText(/^[+-]\d.*%$/))
+    expect(badges.length).toBeGreaterThan(0)
+    for (const badge of badges) {
+      const up = badge.textContent?.startsWith('+')
+      expect(badge.querySelector(up ? '.lucide-arrow-up' : '.lucide-arrow-down')).toBeInTheDocument()
+      expect(badge).toHaveClass(up ? 'text-emerald-700' : 'text-rose-700')
+    }
+
+    const move = await screen.findByText('-0.04 p.p.')
+    expect(move.querySelector('.lucide-arrow-down')).toBeInTheDocument()
     expect(move).toHaveClass('text-foreground')
   })
 

@@ -5860,7 +5860,7 @@
     "colMaturity": "満期",
     "showRates": "{{name}}の利率の推移",
     "treasuryUnavailable": "販売中の国債を現在取得できません。",
-    "treasuryNote": "現在販売中の国債と、{{time}}に設定された利率です。本日の変化は前営業日比のパーセントポイントです。",
+    "treasuryNote": "現在販売中の国債と、{{time}}に設定された利率です。変化はパーセントポイントで、本日は前営業日比、年初来は前年最後の利率との比較です。",
     "vsIndices": "本日の指数との比較",
     "aboveIndex": "{{index}}を{{points}}ポイント上回る",
     "belowIndex": "{{index}}を{{points}}ポイント下回る",

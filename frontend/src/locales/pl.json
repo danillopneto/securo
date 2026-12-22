@@ -6042,7 +6042,7 @@
     "colMaturity": "Zapadalność",
     "showRates": "Historia stopy: {{name}}",
     "treasuryUnavailable": "Nie udało się teraz pobrać obligacji w sprzedaży.",
-    "treasuryNote": "Obligacje obecnie w sprzedaży, według stóp ustalonych {{time}}. Dzisiejsza zmiana jest w punktach procentowych względem poprzedniego dnia roboczego.",
+    "treasuryNote": "Obligacje obecnie w sprzedaży, według stóp ustalonych {{time}}. Zmiany są w punktach procentowych: dzisiejsza względem poprzedniego dnia roboczego, tegoroczna względem ostatniej stopy z poprzedniego roku.",
     "vsIndices": "Ty a indeksy dziś",
     "aboveIndex": "{{points}} p.p. powyżej {{index}}",
     "belowIndex": "{{points}} p.p. poniżej {{index}}",

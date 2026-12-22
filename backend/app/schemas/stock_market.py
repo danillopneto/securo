@@ -134,6 +134,9 @@ class TreasuryBond(BaseModel):
     rate: Decimal
     # In percentage points, against the business day before.
     day_change: Optional[Decimal] = None
+    # The same, against the last rate of the year before; none for a bond that
+    # was not on sale then.
+    ytd_change: Optional[Decimal] = None
     price: Decimal
     priced_at: datetime
 

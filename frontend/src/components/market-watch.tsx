@@ -2,12 +2,12 @@ import { Fragment, lazy, Suspense, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 
+import { ChangeBadge, MarketMark } from '@/components/market-marks'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useDisplayLocale } from '@/hooks/use-display-locale'
 import { formatMarketPrice, marketNameKey, type MarketItem } from '@/lib/market-watch'
-import { formatPercent, toneOf, toNumber } from '@/lib/stock-market'
-import { cn } from '@/lib/utils'
+import { formatPercent, toNumber } from '@/lib/stock-market'
 
 // The chart library only loads with the first day opened.
 const SymbolChart = lazy(() => import('@/components/symbol-chart'))
@@ -26,11 +26,11 @@ export function MarketWatch({ items }: { items: MarketItem[] }) {
         <section key={kind} className="@container min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-sm">
           <Table aria-label={title}>
             <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="ps-4 text-xs text-muted-foreground">{title}</TableHead>
-                <TableHead className="text-end text-xs text-muted-foreground">{t('stockMarket.colLast')}</TableHead>
-                <TableHead className="text-end text-xs text-muted-foreground">{t('stockMarket.colDayChange')}</TableHead>
-                <TableHead className="pe-4 text-end text-xs text-muted-foreground">{t('stockMarket.colYtd')}</TableHead>
+              <TableRow className="bg-muted/40 hover:bg-muted/40">
+                <TableHead className="ps-4 text-sm @max-md:ps-3 font-semibold">{title}</TableHead>
+                <TableHead className="text-end text-xs @max-md:px-1 text-muted-foreground">{t('stockMarket.colLast')}</TableHead>
+                <TableHead className="text-end text-xs @max-md:px-1 text-muted-foreground">{t('stockMarket.colDayChange')}</TableHead>
+                <TableHead className="pe-4 text-end text-xs @max-md:ps-1 @max-md:pe-3 text-muted-foreground">{t('stockMarket.colYtd')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -63,8 +63,8 @@ function MarketRow({ item, open, onToggle }: { item: MarketItem; open: boolean; 
   return (
     <Fragment>
       <TableRow className="cursor-pointer tabular-nums" onClick={onToggle}>
-        <TableCell className="ps-4">
-          <div className="flex items-center gap-2">
+        <TableCell className="ps-4 @max-md:ps-3 @max-md:pe-1">
+          <div className="flex items-center gap-2 @max-md:gap-1">
             <button
               type="button"
               aria-expanded={open}
@@ -76,12 +76,13 @@ function MarketRow({ item, open, onToggle }: { item: MarketItem; open: boolean; 
             >
               <Chevron size={15} aria-hidden="true" className="rtl:data-[closed=true]:rotate-180" data-closed={!open} />
             </button>
+            <MarketMark item={item.key} />
             <span className="font-semibold">{name}</span>
           </div>
         </TableCell>
-        <TableCell className="text-end">{price == null ? '—' : format(price)}</TableCell>
-        <TableCell className={cn('text-end font-medium', toneOf(day))}>{formatPercent(day, locale)}</TableCell>
-        <TableCell className={cn('pe-4 text-end font-medium', toneOf(year))}>{formatPercent(year, locale)}</TableCell>
+        <TableCell className="text-end font-medium @max-md:px-1 @max-md:text-[13px]">{price == null ? '—' : format(price)}</TableCell>
+        <TableCell className="text-end @max-md:px-1"><ChangeBadge value={day}>{formatPercent(day, locale)}</ChangeBadge></TableCell>
+        <TableCell className="pe-4 text-end @max-md:ps-1 @max-md:pe-3"><ChangeBadge value={year}>{formatPercent(year, locale)}</ChangeBadge></TableCell>
       </TableRow>
       {open && (
         <TableRow id={detailId} className="hover:bg-transparent">

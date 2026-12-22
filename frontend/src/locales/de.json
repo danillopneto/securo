@@ -5861,7 +5861,7 @@
     "colMaturity": "Fälligkeit",
     "showRates": "Zinsverlauf von {{name}}",
     "treasuryUnavailable": "Die angebotenen Anleihen konnten gerade nicht abgerufen werden.",
-    "treasuryNote": "Derzeit angebotene Anleihen zu den am {{time}} festgelegten Zinsen. Die heutige Änderung ist in Prozentpunkten gegenüber dem vorherigen Geschäftstag.",
+    "treasuryNote": "Derzeit angebotene Anleihen zu den am {{time}} festgelegten Zinsen. Die Änderungen sind in Prozentpunkten: die heutige gegenüber dem vorherigen Geschäftstag, die des Jahres gegenüber dem letzten Zinssatz des Vorjahres.",
     "vsIndices": "Sie und die Indizes heute",
     "aboveIndex": "{{points}} Pp. über dem {{index}}",
     "belowIndex": "{{points}} Pp. unter dem {{index}}",

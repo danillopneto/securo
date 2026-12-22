@@ -149,6 +149,8 @@ export interface TreasuryBond {
   rate: string
   /** In percentage points. */
   day_change: string | null
+  /** The same, since the last rate of the year before. */
+  ytd_change: string | null
   price: string
   priced_at: string
 }

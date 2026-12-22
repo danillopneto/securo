@@ -293,6 +293,26 @@ async def test_lists_what_is_on_sale_with_the_days_move(treasury):
     assert treasury == {"offers": 1, "file": 1}
 
 
+async def test_a_bonds_year_starts_at_the_last_rate_of_the_one_before(treasury, monkeypatch):
+    rows = RATES + [
+        "Tesouro Prefixado;01/01/2029;30/12/2025;12,80;12,92;700,00;690,00;690,00",
+        "Tesouro Prefixado;01/01/2029;29/12/2025;12,70;12,82;700,00;690,00;690,00",
+        # Off sale long before the year ended: not what the year started from.
+        "Tesouro Selic;01/03/2031;03/11/2025;0,05;0,06;19000,00;18990,00;18990,00",
+    ]
+    monkeypatch.setattr(
+        treasury_offers, "_download_history", lambda offered: treasury_offers._parse_history(iter(rows), offered)
+    )
+
+    selic, fixed, ipca = (await market_history_service.get_treasury()).bonds
+
+    assert fixed.ytd_change == Decimal("0.75")
+    assert (selic.ytd_change, ipca.ytd_change) == (None, None)
+    # The year's chart is measured from the same rate.
+    assert (await market_history_service.get_history(PREFIXADO, "ytd")).baseline == Decimal("12.80")
+    assert treasury["offers"] == 1
+
+
 async def test_a_bonds_rate_over_a_period_ends_at_todays(treasury):
     read = await market_history_service.get_history(PREFIXADO, "max")
 
@@ -317,6 +337,69 @@ async def test_the_last_list_is_kept_when_the_site_is_down(treasury, cache, monk
     assert await treasury_offers.get_offers() == before
     # Held for a few minutes: a site that is down is asked once.
     assert calls == [True]
+
+
+EMPTY = {"TesouroLegado": [], "Tesouro24x7": []}
+
+
+@pytest.fixture
+def empty_then(cache, monkeypatch):
+    """The site's answers in order, the last one repeated, and how long each
+    empty hand is held."""
+    held: list[int] = []
+    asked: list[bool] = []
+
+    async def write(kind, key, value, ttl):
+        cache[f"{kind}:{key}"] = value
+        if key == "offers":
+            held.append(ttl)
+
+    monkeypatch.setattr(treasury_offers.market_data_guard, "write", write)
+    monkeypatch.setattr(treasury_offers, "_EMPTY_RETRY_SECONDS", 0)
+
+    def answers(*bodies):
+        async def offers():
+            asked.append(True)
+            return bodies[min(len(asked), len(bodies)) - 1]
+
+        monkeypatch.setattr(treasury_offers, "_get_offers_json", offers)
+        return asked, held
+
+    return answers
+
+
+async def test_an_empty_list_is_asked_again_at_once(empty_then):
+    asked, held = empty_then(EMPTY, OFFERS)
+
+    assert len(await treasury_offers.get_offers()) == 3
+    assert len(asked) == 2
+    assert held == [treasury_offers._OFFERS_TTL]
+
+
+async def test_a_list_that_stays_empty_is_held_for_less(empty_then, cache):
+    asked, held = empty_then(EMPTY)
+
+    assert await treasury_offers.get_offers() == []
+    assert await treasury_offers.get_offers() == []
+    assert len(asked) == 2
+    assert held == [treasury_offers._EMPTY_TTL]
+    assert treasury_offers._EMPTY_TTL < treasury_offers._MISS_TTL
+
+
+async def test_an_empty_list_leaves_the_last_one_on_screen(empty_then, cache):
+    empty_then(OFFERS, EMPTY)
+    before = await treasury_offers.get_offers()
+    del cache["treasury:offers"]
+
+    assert await treasury_offers.get_offers() == before
+
+
+async def test_another_format_is_not_asked_again(empty_then):
+    asked, held = empty_then({"bonds": []})
+
+    assert await treasury_offers.get_offers() == []
+    assert len(asked) == 1
+    assert held == [treasury_offers._MISS_TTL]
 
 
 @pytest.mark.parametrize("body", [None, [], {}, {"TesouroLegado": None}, {"TesouroLegado": ["?", {"treasuryBondName": 1}]}])

@@ -6079,6 +6079,12 @@
       "kind": "Relevé de carte",
       "open": "Relevé ouvert, partiel",
       "onCard": "sur la carte {{name}}"
+    },
+    "fromTransaction": {
+      "action": "Créer une facture ponctuelle",
+      "title": "Facture ponctuelle depuis la transaction",
+      "paidByIt": "Payée par cette transaction",
+      "paidByIt_receive": "Reçue par cette transaction"
     }
   }
 }

@@ -6051,6 +6051,12 @@
       "kind": "信用卡賬單",
       "open": "未出賬單（暫計）",
       "onCard": "在{{name}}卡上"
+    },
+    "fromTransaction": {
+      "action": "新增單次帳單",
+      "title": "從交易新增單次帳單",
+      "paidByIt": "已由此交易支付",
+      "paidByIt_receive": "已由此交易收到"
     }
   }
 }

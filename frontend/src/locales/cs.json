@@ -6281,6 +6281,12 @@
       "kind": "Výpis karty",
       "open": "Otevřený výpis, průběžný",
       "onCard": "na kartě {{name}}"
+    },
+    "fromTransaction": {
+      "action": "Vytvořit jednorázový účet",
+      "title": "Jednorázový účet z transakce",
+      "paidByIt": "Zaplaceno touto transakcí",
+      "paidByIt_receive": "Přijato touto transakcí"
     }
   }
 }

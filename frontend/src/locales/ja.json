@@ -6051,6 +6051,12 @@
       "kind": "カードの請求",
       "open": "締め前の請求（暫定）",
       "onCard": "{{name}}カードで支払い"
+    },
+    "fromTransaction": {
+      "action": "単発の請求を作成",
+      "title": "取引から単発の請求",
+      "paidByIt": "この取引で支払い済み",
+      "paidByIt_receive": "この取引で受け取り済み"
     }
   }
 }

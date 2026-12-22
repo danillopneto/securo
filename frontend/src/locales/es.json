@@ -6079,6 +6079,12 @@
       "kind": "Factura de la tarjeta",
       "open": "Factura abierta, parcial",
       "onCard": "en la tarjeta {{name}}"
+    },
+    "fromTransaction": {
+      "action": "Crear cuenta puntual",
+      "title": "Cuenta puntual a partir de la transacción",
+      "paidByIt": "Pagada con esta transacción",
+      "paidByIt_receive": "Recibida con esta transacción"
     }
   }
 }

@@ -19,7 +19,7 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import {
   billError, billsApi, moneyContext, payableTogether, readInstallment, shareOut, targetOf,
-  type Bill, type BillCandidate, type BillDirection, type BillPerson,
+  type Bill, type BillCandidate, type BillDirection, type BillDraft, type BillPerson,
 } from '@/lib/bills'
 import { payees as payeesApi } from '@/lib/api'
 import { localDateString } from '@/lib/date-utils'
@@ -91,6 +91,8 @@ function PayeeField({ id, direction, value, onChange }: {
 interface BillFormDialogProps {
   /** A one-off bill to change, or 'new'. */
   bill: Bill | 'new' | null
+  /** What a new bill starts from. */
+  draft?: BillDraft | null
   people: BillPerson[]
   primaryCurrency: string
   onClose: () => void
@@ -110,16 +112,19 @@ export function BillFormDialog({ bill, ...props }: BillFormDialogProps) {
   )
 }
 
-function BillForm({ bill, people, primaryCurrency, onClose }: Omit<BillFormDialogProps, 'bill'> & { bill: Bill | null }) {
+function BillForm({ bill, draft, people, primaryCurrency, onClose }: Omit<BillFormDialogProps, 'bill'> & { bill: Bill | null }) {
   const { t } = useTranslation()
   const locale = useDisplayLocale()
   const refresh = useRefresh()
-  const [description, setDescription] = useState(bill?.description ?? '')
-  const [payeeId, setPayeeId] = useState<string | null>(bill?.payee_id ?? null)
-  const [direction, setDirection] = useState<BillDirection>(bill?.direction ?? 'pay')
-  const [amountText, setAmountText] = useState(bill ? formatAmountInput(Number(bill.amount), locale, 2, 2) : '')
-  const [currency, setCurrency] = useState(bill?.currency ?? primaryCurrency)
-  const [dueDate, setDueDate] = useState(bill?.due_date ?? localDateString())
+  const seed = bill ?? draft ?? null
+  const [description, setDescription] = useState(seed?.description ?? '')
+  const [payeeId, setPayeeId] = useState<string | null>(seed?.payee_id ?? null)
+  const [direction, setDirection] = useState<BillDirection>(seed?.direction ?? 'pay')
+  const [amountText, setAmountText] = useState(seed ? formatAmountInput(Number(seed.amount), locale, 2, 2) : '')
+  const [currency, setCurrency] = useState(seed?.currency ?? primaryCurrency)
+  const [dueDate, setDueDate] = useState(seed?.due_date ?? localDateString())
+  const fromTransaction = !bill ? draft?.transaction_id : undefined
+  const [paidByIt, setPaidByIt] = useState(!!fromTransaction)
   const [responsible, setResponsible] = useState<string | null>(bill?.responsible_user_id ?? null)
   const [notes, setNotes] = useState(bill?.notes ?? '')
 
@@ -136,12 +141,21 @@ function BillForm({ bill, people, primaryCurrency, onClose }: Omit<BillFormDialo
         amount: (amount ?? 0).toFixed(2),
         currency,
         due_date: dueDate,
-        account_id: bill?.account_id ?? null,
-        category_id: bill?.category_id ?? null,
+        account_id: seed?.account_id ?? null,
+        category_id: seed?.category_id ?? null,
         responsible_user_id: responsible,
         notes: notes.trim() || null,
       }
-      return bill?.bill_id ? billsApi.update(bill.bill_id, input) : billsApi.create(input)
+      if (bill?.bill_id) return billsApi.update(bill.bill_id, input)
+      return billsApi.create(input).then(async (id) => {
+        if (!fromTransaction || !paidByIt) return
+        try {
+          await billsApi.pay({ transaction_id: fromTransaction, allocations: [{ target: { bill_id: id } }] })
+        } catch (error) {
+          // The bill is saved either way: say what is left to do rather than lose it.
+          toast.error(billError(error, t))
+        }
+      })
     },
     onSuccess: async () => {
       await refresh()
@@ -154,7 +168,7 @@ function BillForm({ bill, people, primaryCurrency, onClose }: Omit<BillFormDialo
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{bill ? t('bills.edit') : t('bills.add')}</DialogTitle>
+        <DialogTitle>{bill ? t('bills.edit') : fromTransaction ? t('bills.fromTransaction.title') : t('bills.add')}</DialogTitle>
         <DialogDescription>{t('bills.form.hint')}</DialogDescription>
       </DialogHeader>
       <form
@@ -218,6 +232,17 @@ function BillForm({ bill, people, primaryCurrency, onClose }: Omit<BillFormDialo
           <Label htmlFor="bill-notes">{t('bills.form.notes')}</Label>
           <Input id="bill-notes" maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>
+        {fromTransaction && (
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="h-4 w-4 rounded border-border accent-primary"
+              checked={paidByIt}
+              onChange={(e) => setPaidByIt(e.target.checked)}
+            />
+            {t('bills.fromTransaction.paidByIt', moneyContext(direction))}
+          </label>
+        )}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
           <Button type="submit" disabled={!ready || mutation.isPending}>

@@ -5,6 +5,7 @@ import type { TFunction } from 'i18next'
 import api from '@/lib/api'
 import { extractApiError } from '@/lib/api-errors'
 import { normalizeText } from '@/lib/utils'
+import type { Transaction } from '@/types'
 
 export type BillDirection = 'pay' | 'receive'
 /** `scheduled`: covered by a debit or credit the bank will only carry out later. */
@@ -88,6 +89,35 @@ export interface BillCandidate {
   free: string
 }
 
+/** A new bill filled in from somewhere else, such as a transaction. */
+export interface BillDraft {
+  description: string
+  payee_id: string | null
+  direction: BillDirection
+  amount: string
+  currency: string
+  due_date: string
+  account_id: string | null
+  category_id: string | null
+  /** The transaction it came from: offered to pay it on saving. */
+  transaction_id?: string
+}
+
+/** A one-off bill filled in from a transaction (ADR F0019). */
+export function billDraftOf(tx: Transaction): BillDraft {
+  return {
+    description: tx.description,
+    payee_id: tx.payee_id,
+    direction: tx.type === 'credit' ? 'receive' : 'pay',
+    amount: Math.abs(Number(tx.amount)).toFixed(2),
+    currency: tx.currency,
+    due_date: tx.date,
+    account_id: tx.account_id,
+    category_id: tx.category_id,
+    transaction_id: tx.id,
+  }
+}
+
 export interface BillInput {
   description: string
   payee_id: string | null
@@ -160,8 +190,10 @@ export const billsApi = {
     const { data } = await api.get('/bills/candidates', { params: { direction, around, q: q || undefined } })
     return data
   },
-  create: async (bill: BillInput): Promise<void> => {
-    await api.post('/bills', bill)
+  /** Saves a one-off bill and answers its id. */
+  create: async (bill: BillInput): Promise<string> => {
+    const { data } = await api.post('/bills', bill)
+    return data?.id
   },
   update: async (id: string, bill: BillInput): Promise<void> => {
     await api.put(`/bills/${id}`, bill)

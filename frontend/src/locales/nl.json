@@ -6053,6 +6053,12 @@
       "kind": "Kaartafschrift",
       "open": "Open afschrift, voorlopig",
       "onCard": "op de kaart {{name}}"
+    },
+    "fromTransaction": {
+      "action": "Eenmalige rekening maken",
+      "title": "Eenmalige rekening uit de transactie",
+      "paidByIt": "Betaald met deze transactie",
+      "paidByIt_receive": "Ontvangen met deze transactie"
     }
   }
 }

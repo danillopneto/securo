@@ -6,18 +6,23 @@ published yet), its charges in the cycle. Whether it was paid is read, never
 recorded here: a published bill takes the card's own settlement (ADR 0085),
 and a cycle read from rows is settled the same way by the payments the card
 received after it closed. A cycle that has not closed yet is shown as open,
-for what it holds so far.
+for what it holds so far, plus the next installment of each purchase the
+bank has not reported for it yet (ADR F0026).
+
+A charge counts whatever its category: the bank bills a purchase in an
+ignored category all the same. Only a row ignored on its own is left out.
 
 The person who looks after the bill is the card's owner (`Account.user_id`)
 while a member of the workspace. Nothing here writes.
 """
 
+import re
 import uuid
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy import and_, func, not_, select, true
+from sqlalchemy import and_, func, not_, or_, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.account import Account
@@ -143,7 +148,9 @@ async def _charges(
             Transaction.effective_date <= until,
             Transaction.source != "opening_balance",
             Transaction.id.not_in(payment_ids) if payment_ids else true(),
-            is_not_ignored(),
+            Transaction.is_ignored.is_(False),
+            # The bank bills a charge in an ignored category all the same.
+            or_(Transaction.type == "debit", is_not_ignored()),
             # A recurring payment the bank has not listed holds only a place.
             not_(and_(
                 Transaction.source == "recurring",
@@ -153,6 +160,98 @@ async def _charges(
         )
     )
     return -Decimal(str(signed)).quantize(Decimal("0.01"))
+
+
+#: An installment suffix ("3/10") some banks write into the description.
+_INSTALLMENT_SUFFIX = re.compile(r"\s*\d{1,3}\s*/\s*\d{1,3}\s*$")
+#: How far apart two installments of one purchase may be priced.
+_INSTALLMENT_TOLERANCE = Decimal("1.00")
+#: The longest installment plan read, in days, to bound the query.
+_INSTALLMENT_HORIZON_DAYS = 800
+#: How far a bank may move a due date (a weekend, a holiday).
+_DUE_DATE_SLACK_DAYS = 10
+
+
+def _months(day: date) -> int:
+    return day.year * 12 + day.month
+
+
+def _purchase(tx: Transaction) -> tuple:
+    """One purchase's installments: its date, its count and its description."""
+    text = (tx.original_description or tx.description or "").lower()
+    return (tx.installment_purchase_date, tx.total_installments, " ".join(_INSTALLMENT_SUFFIX.sub("", text).split()))
+
+
+def _in_card_currency(tx: Transaction, card: Account) -> Optional[Decimal]:
+    if tx.currency.upper() == card.currency.upper():
+        return Decimal(tx.amount)
+    return Decimal(tx.amount_account) if tx.amount_account is not None else None
+
+
+async def _installments_to_come(
+    session: AsyncSession, card: Account, until: date, today: date
+) -> Decimal:
+    """The installments due on ``until`` that the bank has not reported yet.
+
+    Some banks report a purchase's next installment only once the bill that
+    carries it closes, so an open cycle would miss every installment of the
+    purchases made before it. Each purchase in the card's latest closed bill,
+    or after it, whose installments go on past its newest row adds that row's
+    amount for the installment that falls due in the cycle, unless a row for
+    it is already there. A purchase whose newest row the person ignored adds
+    nothing. Nothing is written: this is an estimate, replaced by the bank's
+    rows when they come.
+    """
+    close_day, due_day = card.statement_close_day, card.payment_due_day
+    if not close_day or not due_day:
+        return _ZERO
+    close = _clamp_day(today.year, today.month, close_day)
+    if close > today:
+        previous = today.replace(day=1) - _DAY
+        close = _clamp_day(previous.year, previous.month, close_day)
+    # The latest closed bill, give or take the bank moving its due date.
+    last_closed = compute_effective_date(close - _DAY, close_day, due_day) - timedelta(days=_DUE_DATE_SLACK_DAYS)
+    rows = (
+        await session.scalars(
+            select(Transaction).where(
+                Transaction.account_id == card.id,
+                Transaction.type == "debit",
+                Transaction.total_installments > 1,
+                Transaction.installment_number.is_not(None),
+                Transaction.installment_purchase_date.is_not(None),
+                Transaction.installment_purchase_date >= until - timedelta(days=_INSTALLMENT_HORIZON_DAYS),
+            )
+        )
+    ).all()
+    purchases: dict[tuple, list[Transaction]] = {}
+    for tx in rows:
+        purchases.setdefault(_purchase(tx), []).append(tx)
+
+    def reported(newest: Transaction, number: int, amount: Decimal) -> bool:
+        # Matched without the description, which a bank may write otherwise
+        # once the row posts.
+        return any(
+            tx.installment_purchase_date == newest.installment_purchase_date
+            and tx.total_installments == newest.total_installments
+            and tx.installment_number == number
+            and abs(Decimal(tx.amount) - amount) <= _INSTALLMENT_TOLERANCE
+            for tx in rows
+        )
+
+    total = _ZERO
+    for installments in purchases.values():
+        newest = max(installments, key=lambda tx: (tx.installment_number or 0, tx.effective_date))
+        if newest.installment_number is None or newest.total_installments is None:
+            continue
+        if newest.is_ignored or newest.effective_date < last_closed:
+            continue  # Ignored, or ended or paid off before the latest bill.
+        number = newest.installment_number + _months(until) - _months(newest.effective_date)
+        amount = _in_card_currency(newest, card)
+        if amount is None or number <= newest.installment_number or number > newest.total_installments:
+            continue
+        if not reported(newest, number, Decimal(newest.amount)):
+            total += amount
+    return total.quantize(Decimal("0.01"))
 
 
 async def card_bills(
@@ -213,6 +312,8 @@ async def card_bills(
             if card.id in has_bills and close <= today:
                 continue  # Closed and not published: its total is the bank's to say.
             total = await _charges(session, card, previous_due, due, payment_ids)
+            if close > today:
+                total += await _installments_to_come(session, card, due, today)
             if total <= 0:
                 continue
             settlement: Optional[Settlement] = None

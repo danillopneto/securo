@@ -14,6 +14,7 @@ import pytest
 import pytest_asyncio
 
 from app.models.account import Account
+from app.models.category import Category
 from app.models.credit_card_bill import CreditCardBill
 from app.models.recurring_transaction import RecurringTransaction
 from app.models.transaction import CARD_PAYMENT, Transaction
@@ -60,8 +61,8 @@ async def _bill(session, card: Account, total: str, due: date = DUE, paid: Seque
 async def _row(session, card: Account, amount: str, on: date, type: str = "debit", **fields) -> None:
     session.add(Transaction(
         id=uuid.uuid4(), user_id=card.user_id, workspace_id=card.workspace_id, account_id=card.id,
-        description="ENTRY", amount=Decimal(amount), currency="BRL", date=on, type=type,
-        source="manual", status="posted",
+        description=fields.pop("description", "ENTRY"), amount=Decimal(amount), currency="BRL", date=on,
+        type=type, source="manual", status=fields.pop("status", "posted"),
         effective_date=compute_effective_date(on, card.statement_close_day, card.payment_due_day),
         **fields,
     ))
@@ -229,3 +230,61 @@ async def test_a_tie_keeps_the_date_the_bank_lists(client, auth_headers, session
     await _row(session, card, "2245.07", date(2026, 12, 3), type="credit", card_credit_kind=CARD_PAYMENT)
     [item] = _cards(await _listing(client, auth_headers, "2026-11"))
     assert (item["status"], [p["paid_on"] for p in item["payments"]]) == ("paid", ["2026-11-03"])
+
+
+async def test_an_open_cycle_counts_charges_in_an_ignored_category(client, auth_headers, session, card, test_user):
+    ignored = Category(id=uuid.uuid4(), user_id=test_user.id, workspace_id=card.workspace_id, name="Lent", is_ignored=True)
+    session.add(ignored)
+    await session.commit()
+    await _bill(session, card, "1000.00")
+    await _row(session, card, "200", date(2026, 12, 5))
+    # The bank bills it, whatever the category says.
+    await _row(session, card, "321.10", date(2026, 12, 6), category_id=ignored.id)
+    # A row ignored on its own stays out.
+    await _row(session, card, "437.99", date(2026, 12, 7), is_ignored=True)
+    [item] = _cards(await _listing(client, auth_headers, "2027-01"))
+    assert item["amount"] == "521.10"
+
+
+async def _installment(session, card, amount: str, on: date, number: int, of: int, bought: date, **fields) -> None:
+    await _row(
+        session, card, amount, on, installment_number=number, total_installments=of,
+        installment_purchase_date=bought, **fields,
+    )
+
+
+async def test_an_open_cycle_adds_the_installments_the_bank_has_not_reported(client, auth_headers, session, card):
+    await _bill(session, card, "1000.00")
+    # On the closed bill (due December 12).
+    await _installment(session, card, "100.00", date(2026, 11, 20), 2, 6, date(2026, 10, 20), description="store a")
+    await _installment(session, card, "40.00", date(2026, 11, 21), 6, 6, date(2026, 6, 21), description="store b")
+    await _installment(session, card, "70.00", date(2026, 11, 22), 1, 3, date(2026, 11, 22), description="store c")
+    await _installment(session, card, "55.00", date(2026, 11, 23), 2, 4, date(2026, 10, 23), description="store d")
+    # Store c's next one is already in, written otherwise and a cent apart.
+    await _installment(
+        session, card, "70.01", date(2026, 12, 22), 2, 3, date(2026, 11, 22),
+        description="STORE  C  2/3", status="pending",
+    )
+    # Store d's next ones were ignored.
+    await _installment(
+        session, card, "55.00", date(2026, 12, 23), 3, 4, date(2026, 10, 23), description="store d",
+        status="pending", is_ignored=True,
+    )
+    # A purchase that stopped on an older bill (paid off early) adds nothing.
+    await _installment(session, card, "900.00", date(2026, 10, 20), 2, 10, date(2026, 9, 20), description="store e")
+    await _row(session, card, "30", date(2026, 12, 5))
+
+    [january] = _cards(await _listing(client, auth_headers, "2027-01"))
+    # 30 charged + 70.01 for store c + 100 for store a's 3/6.
+    assert january["amount"] == "200.01"
+    [february] = _cards(await _listing(client, auth_headers, "2027-02"))
+    # Store a's 4/6 and store c's 3/3, priced as its newest row.
+    assert february["amount"] == "170.01"
+
+
+async def test_a_closed_cycle_read_from_rows_adds_no_estimate(client, auth_headers, session, card):
+    # No published bills: the closed cycle due December 12 is read from rows.
+    await _installment(session, card, "100.00", date(2026, 10, 20), 1, 6, date(2026, 10, 20))
+    await _row(session, card, "50", date(2026, 11, 25))
+    [item] = [item for item in _cards(await _listing(client, auth_headers)) if item["due_date"] == "2026-12-12"]
+    assert item["amount"] == "50.00"

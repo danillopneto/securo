@@ -49,7 +49,7 @@ const AAPL = {
 
 const NO_DAY = { symbol: '', day: null, previous_close: null, points: [] }
 const answer = (
-  positions: unknown[], primary_currency = 'BRL', dollar: unknown = null,
+  positions: unknown[], primary_currency = 'BRL',
   market: unknown[] = [], intraday: unknown = NO_DAY,
   { bonds = [], history = {} }: { bonds?: unknown[]; history?: Record<string, unknown> } = {},
 ) => client.get.mockImplementation(async (url: string, config?: { params?: { range?: string } }) => ({
@@ -57,7 +57,7 @@ const answer = (
     : url === '/stock-market/intraday' ? intraday
       : url === '/stock-market/treasury' ? { bonds }
         : url === '/stock-market/history' ? history[config?.params?.range ?? ''] ?? { points: [] }
-      : { primary_currency, positions, dollar },
+      : { primary_currency, positions },
 }))
 const item = (
   key: string, kind: 'index' | 'currency', price: string, day: string,
@@ -103,10 +103,7 @@ describe('Stock market page', () => {
     expect(footer).toHaveTextContent('$5,364.09')
   })
 
-  it("shows today's result under the change, in a card, and the dollar beside it", async () => {
-    answer([SUZB3, AAPL], 'BRL', {
-      currency: 'BRL', price: '5.7751', day_change_pct: '0.42', price_date: '2026-12-15', quoted_at: null,
-    })
+  it("shows today's result under the change and in a card", async () => {
     renderWithProviders(<StockMarketPage />)
 
     const row = await rowOf('SUZB3')
@@ -118,30 +115,41 @@ describe('Stock market page', () => {
     const card = screen.getByRole('region', { name: /^Result of / })
     expect(card).toHaveTextContent('-R$329.41')
     expect(card).toHaveTextContent(t('stockMarket.dayUpDown', { up: 1, down: 1 }))
-    const dollar = screen.getByRole('region', { name: t('stockMarket.dollar') })
-    expect(dollar).toHaveTextContent('R$5.7751')
-    expect(dollar).toHaveTextContent('+0.42%')
 
     const footer = screen.getByText(t('stockMarket.total')).closest('tr') as HTMLElement
     expect(footer).toHaveTextContent('-R$329.41')
   })
 
-  it("puts the indices beside the dollar, in the reader's number format", async () => {
-    answer([SUZB3, AAPL], 'BRL', null, MARKET)
+  it("shows the week's, the month's and the year's result, and what has no starting price", async () => {
+    answer([
+      { ...SUZB3, week_change_primary: '100.00', month_change_primary: '-50.00' },
+      { ...AAPL, week_change_primary: '20.00' },
+    ])
     renderWithProviders(<StockMarketPage />)
     await rowOf('SUZB3')
 
-    const ibov = await screen.findByRole('region', { name: 'Ibovespa' })
-    expect(ibov).toHaveTextContent('165,999.55')
-    expect(ibov).toHaveTextContent('+0.57%')
-    expect(screen.getByRole('region', { name: 'IFIX' })).toHaveTextContent('+1.22%')
-    expect(screen.getByRole('region', { name: 'S&P 500' })).toBeInTheDocument()
-    // The rest of the list is on the market tab only.
-    expect(screen.queryByRole('region', { name: 'NASDAQ' })).not.toBeInTheDocument()
+    const week = screen.getByRole('region', { name: t('stockMarket.weekResult') })
+    expect(week).toHaveTextContent('R$120.00')
+    expect(week).toHaveTextContent(t('stockMarket.dayUpDown', { up: 2, down: 0 }))
+    expect(week).not.toHaveTextContent('No starting price')
+    const month = screen.getByRole('region', { name: t('stockMarket.monthResult') })
+    expect(month).toHaveTextContent('-R$50.00')
+    expect(month).toHaveTextContent(t('stockMarket.missingStartPrice', { n: 1 }))
+    // Nothing to add up for the year, so no card.
+    expect(screen.queryByRole('region', { name: t('stockMarket.yearResult') })).not.toBeInTheDocument()
+  })
+
+  it('leaves the indices to the market tab', async () => {
+    answer([SUZB3, AAPL], 'BRL', MARKET)
+    renderWithProviders(<StockMarketPage />)
+    await rowOf('SUZB3')
+    await waitFor(() => expect(client.get).toHaveBeenCalledWith('/stock-market/market'))
+
+    expect(screen.queryByText('Ibovespa')).not.toBeInTheDocument()
   })
 
   it('lists indices and currencies on the market tab, and opens the day of one', async () => {
-    answer([SUZB3], 'BRL', null, MARKET, {
+    answer([SUZB3], 'BRL', MARKET, {
       symbol: 'IBOVESPA', day: '2026-12-15', previous_close: '165000.00',
       points: [{ at: '2026-12-15T13:00:00Z', price: '165100.00' }, { at: '2026-12-15T13:05:00Z', price: '165999.55' }],
     })
@@ -163,7 +171,7 @@ describe('Stock market page', () => {
 
   it('has no indices or market tab when the server turns market indices off', async () => {
     api.info.get.mockResolvedValue({ features: { performance_benchmarks: false } })
-    answer([SUZB3], 'BRL', null, MARKET)
+    answer([SUZB3], 'BRL', MARKET)
     renderWithProviders(<StockMarketPage />)
     await rowOf('SUZB3')
     await waitFor(() => expect(api.info.get).toHaveBeenCalled())
@@ -176,7 +184,7 @@ describe('Stock market page', () => {
 
   it("draws a holding's day when its row opens", async () => {
     api.assets.transactions.mockResolvedValue([])
-    answer([SUZB3], 'BRL', null, [], {
+    answer([SUZB3], 'BRL', [], {
       symbol: 'SUZB3.SA', day: '2026-12-15', previous_close: '49.75',
       points: [{ at: '2026-12-15T13:00:00Z', price: '49.00' }, { at: '2026-12-15T13:05:00Z', price: '48.57' }],
     })
@@ -193,7 +201,7 @@ describe('Stock market page', () => {
 
   it('draws a longer period when it is chosen, measured from its start', async () => {
     api.assets.transactions.mockResolvedValue([])
-    answer([SUZB3], 'BRL', null, [], NO_DAY, {
+    answer([SUZB3], 'BRL', [], NO_DAY, {
       history: {
         ytd: {
           symbol: 'SUZB3.SA', range: 'ytd', step: '1d', baseline: '40.00', baseline_on: '2025-12-30',
@@ -246,7 +254,7 @@ describe('Stock market page', () => {
   }
 
   it('lists the Treasury bonds on sale, and opens the rate of one over a period', async () => {
-    answer([SUZB3], 'BRL', null, MARKET, NO_DAY, {
+    answer([SUZB3], 'BRL', MARKET, NO_DAY, {
       bonds: BONDS,
       history: {
         '1m': {
@@ -273,7 +281,7 @@ describe('Stock market page', () => {
   })
 
   it('shows where each change is heading, and a rate in blue and orange', async () => {
-    answer([SUZB3], 'BRL', null, MARKET, NO_DAY, { bonds: BONDS })
+    answer([SUZB3], 'BRL', MARKET, NO_DAY, { bonds: BONDS })
     await openMarket()
 
     const rows = within(screen.getByRole('table', { name: t('stockMarket.indices') })).getAllByRole('row').slice(1)
@@ -298,14 +306,14 @@ describe('Stock market page', () => {
   })
 
   it('says so when the bonds could not be read', async () => {
-    answer([SUZB3], 'BRL', null, MARKET)
+    answer([SUZB3], 'BRL', MARKET)
     await openMarket()
     expect(await screen.findByText(t('stockMarket.treasuryUnavailable'))).toBeVisible()
   })
 
   it('has no Treasury bonds when the server has them off', async () => {
     api.info.get.mockResolvedValue({ features: { performance_benchmarks: true, tesouro_direto: false } })
-    answer([SUZB3], 'BRL', null, MARKET, NO_DAY, { bonds: BONDS })
+    answer([SUZB3], 'BRL', MARKET, NO_DAY, { bonds: BONDS })
     await openMarket()
     expect(screen.queryByRole('table', { name: t('stockMarket.treasury') })).not.toBeInTheDocument()
     // A server with the switch off is not even asked.
@@ -313,7 +321,7 @@ describe('Stock market page', () => {
   })
 
   it('asks no Treasury bond for who does not keep their money in reais', async () => {
-    answer([AAPL], 'USD', null, MARKET, NO_DAY, { bonds: BONDS })
+    answer([AAPL], 'USD', MARKET, NO_DAY, { bonds: BONDS })
     await openMarket()
     expect(client.get).not.toHaveBeenCalledWith('/stock-market/treasury')
   })
@@ -323,12 +331,6 @@ describe('Stock market page', () => {
     renderWithProviders(<StockMarketPage />)
 
     expect(await screen.findByText(t('stockMarket.loadingQuotes'))).toBeVisible()
-  })
-
-  it('has no dollar card in a workspace kept in dollars', async () => {
-    renderWithProviders(<StockMarketPage />)
-    await rowOf('SUZB3')
-    expect(screen.queryByRole('region', { name: t('stockMarket.dollar') })).not.toBeInTheDocument()
   })
 
   it('filters by type and broker, and adds up only what is left', async () => {
@@ -385,7 +387,7 @@ describe('Stock market page', () => {
 
   it('sets each part of the portfolio beside its index today', async () => {
     const reit = { ...SUZB3, asset_id: 'hglg', ticker: 'HGLG11.SA', type: 'reit', day_change: '100.00', value: '10100.00' }
-    answer([SUZB3, reit, AAPL], 'BRL', null, MARKET)
+    answer([SUZB3, reit, AAPL], 'BRL', MARKET)
     const { user } = renderWithProviders(<StockMarketPage />)
     await openCharts(user)
 

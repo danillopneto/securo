@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-21
 - Origin: this fork (on the fork's own line, like F0001)
+- Superseded in part by: ADR F0029 (the dollar card is gone)
 - Relates to: ADR F0009 (the stock market page), ADR F0014 (profit with payouts)
 
 ## Context

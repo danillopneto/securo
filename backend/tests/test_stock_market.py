@@ -1,11 +1,12 @@
 """The stock market page's read (ADR F0009)."""
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Optional
 from unittest.mock import patch
 
+import pandas as pd
 import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
@@ -21,6 +22,9 @@ from app.providers.market_price import (
     LatestClose,
     MarketPriceProvider,
     MarketPriceRateLimitedError,
+    _close_from_cache,
+    _close_to_cache,
+    _last_decimal_close,
 )
 from app.services.stock_market_service import get_stock_market
 
@@ -90,11 +94,6 @@ async def test_values_a_holding_at_the_quote_with_todays_change(session, test_us
     assert position.quoted_at == FETCHED
     assert position.is_saved_price is False
     assert provider.asked == [["SUZB3.SA", "USDBRL=X"]]
-    # The dollar's quote rides on the one the conversion read.
-    assert read.dollar is not None
-    assert (read.dollar.currency, read.dollar.price, read.dollar.day_change_pct) == (
-        "BRL", Decimal("5.0000"), Decimal("2.04"),
-    )
 
 
 async def test_reading_writes_nothing_to_the_holding(session, test_user, test_workspace):
@@ -220,21 +219,12 @@ async def test_a_missing_rate_quote_falls_back_to_the_instances_rate(
     assert position.value_usd == Decimal("5000.00")
 
 
-async def test_a_workspace_in_dollars_has_no_dollar_quote(session, test_user, test_workspace):
-    await _holding(session, test_user, test_workspace, "AAPL", currency="USD")
-
-    read = await _read(session, test_workspace, FakeQuotes({"AAPL": ("200", "190")}), currency="USD")
-
-    assert read.dollar is None
-
-
 async def test_without_any_rate_conversions_stay_empty(session, test_user, test_workspace):
     await _holding(session, test_user, test_workspace, "AAPL", currency="USD")
 
     read = await _read(session, test_workspace, FakeQuotes({"AAPL": ("200", "190")}))
     [position] = read.positions
 
-    assert read.dollar is None
     assert position.value is not None
     assert position.value_primary is None
     assert position.day_change == Decimal("4000.00")
@@ -289,3 +279,121 @@ async def test_endpoint_is_open_to_a_viewer_and_closed_without_a_session(
     assert response.status_code == 200, response.text
     assert response.json()["positions"][0]["day_change_pct"] == "-2.37"
     assert anonymous.status_code == 401
+
+
+# --- The week's, the month's and the year's result (ADR F0029) ----------------
+
+
+async def _bought(session, asset, on, quantity, price, kind="buy", **over) -> None:
+    session.add(AssetTransaction(
+        id=uuid.uuid4(), asset_id=asset.id, workspace_id=asset.workspace_id, kind=kind,
+        quantity=Decimal(quantity), price=Decimal(price), date=on, **over,
+    ))
+    await session.flush()
+
+
+@pytest.fixture
+def tuesday():
+    """2026-12-22: the week starts on the 21st and the month on the 1st."""
+    today = date(2026, 12, 22)
+    with (
+        patch("app.services.stock_market_service.app_today", return_value=today),
+        patch("app.services.asset_service.app_today", return_value=today),
+    ):
+        yield today
+
+
+async def _results(session, workspace, *, price="12", week="10", month="8", year="6", currency="BRL"):
+    provider = FakeQuotes({"SUZB3.SA": (price, None), "USDBRL=X": ("5.00", None)})
+    close = provider._closes["SUZB3.SA"]
+    provider._closes["SUZB3.SA"] = close._replace(
+        on=date(2026, 12, 22),
+        before_week=Decimal(week) if week else None, before_month=Decimal(month) if month else None,
+        before_year=Decimal(year) if year else None,
+    )
+    [position] = (await _read(session, workspace, provider, currency)).positions
+    return position.week_change_primary, position.month_change_primary, position.year_change_primary
+
+
+async def test_a_holding_kept_all_along_counts_from_the_closes_before(
+    session, test_user, test_workspace, tuesday
+):
+    asset = await _holding(session, test_user, test_workspace, "SUZB3.SA", units=Decimal("100"))
+    await _bought(session, asset, date(2026, 11, 30), "100", "1")
+
+    # In November: the week and the month count from their closes, the year from what was paid.
+    assert await _results(session, test_workspace) == (Decimal("200.00"), Decimal("400.00"), Decimal("1100.00"))
+
+
+async def test_units_bought_since_count_from_what_was_paid(session, test_user, test_workspace, tuesday):
+    asset = await _holding(session, test_user, test_workspace, "SUZB3.SA", units=Decimal("100"))
+    # After the month began and before the week did.
+    await _bought(session, asset, date(2026, 12, 14), "40", "11")
+
+    # The week: all of them from 10. The month: 60 units from 8, 40 from 11. The year: 60 from 6.
+    assert await _results(session, test_workspace) == (Decimal("200.00"), Decimal("280.00"), Decimal("400.00"))
+
+
+async def test_a_holding_bought_in_the_period_needs_no_close_before_it(
+    session, test_user, test_workspace, tuesday
+):
+    asset = await _holding(session, test_user, test_workspace, "SUZB3.SA", units=Decimal("30"))
+    await _bought(session, asset, date(2026, 12, 21), "20", "11")
+    # Sold units leave from the older ones, so what is held was bought this week.
+    await _bought(session, asset, date(2026, 12, 22), "20", "13")
+    await _bought(session, asset, date(2026, 12, 22), "10", "13", kind="sell")
+
+    assert await _results(session, test_workspace, week=None, month=None, year=None) == (Decimal("0.00"),) * 3
+
+
+async def test_without_a_close_before_there_is_no_result(session, test_user, test_workspace, tuesday):
+    await _holding(session, test_user, test_workspace, "SUZB3.SA", units=Decimal("100"))
+
+    assert await _results(session, test_workspace, month=None) == (Decimal("200.00"), None, Decimal("600.00"))
+
+
+async def test_a_purchase_from_before_a_split_reads_in_todays_units(
+    session, test_user, test_workspace, tuesday
+):
+    asset = await _holding(session, test_user, test_workspace, "SUZB3.SA", units=Decimal("20"))
+    await _bought(session, asset, date(2026, 12, 2), "10", "20")
+    await _bought(session, asset, date(2026, 12, 10), "0", "0", kind="split", old_units=1, new_units=2)
+
+    # 10 at 20 became 20 at 10.
+    assert await _results(session, test_workspace) == (Decimal("40.00"),) * 3
+
+
+async def test_the_results_are_in_the_primary_currency(session, test_user, test_workspace, tuesday):
+    await _holding(session, test_user, test_workspace, "SUZB3.SA", units=Decimal("100"), currency="USD")
+
+    assert await _results(session, test_workspace) == (Decimal("1000.00"), Decimal("2000.00"), Decimal("3000.00"))
+
+
+async def test_a_saved_price_has_no_result(session, test_user, test_workspace, tuesday):
+    await _holding(session, test_user, test_workspace, "SUZB3.SA")
+
+    [position] = (await _read(session, test_workspace, FakeQuotes())).positions
+
+    assert (position.week_change_primary, position.month_change_primary, position.year_change_primary) == (None,) * 3
+
+
+def test_the_closes_before_the_week_month_and_year_come_with_the_latest():
+    days = ["2025-12-30", "2026-11-30", "2026-12-01", "2026-12-18", "2026-12-21", "2026-12-22"]
+    closes = pd.Series([1.0, 2.0, 3.0, 4.0, 5.0, 6.0], index=pd.DatetimeIndex(days))
+    with patch("app.core.app_clock.app_today", return_value=date(2026, 12, 22)):
+        latest = _last_decimal_close(closes)
+        listed_this_week = _last_decimal_close(closes[-2:])
+
+    assert latest is not None and listed_this_week is not None
+    assert (latest.price, latest.previous) == (Decimal("6.0"), Decimal("5.0"))
+    assert (latest.before_week, latest.before_month, latest.before_year) == (Decimal("4.0"), Decimal("2.0"), Decimal("1.0"))
+    assert (listed_this_week.before_week, listed_this_week.before_month, listed_this_week.before_year) == (None,) * 3
+    # Kept through the shared cache.
+    assert _close_from_cache(_close_to_cache(latest)) == latest
+
+
+def test_a_symbol_that_stopped_trading_has_no_latest_close():
+    index = pd.date_range("2026-11-02", periods=30, freq="B")
+    closes = pd.Series([1.0] * 15 + [float("nan")] * 15, index=index)
+
+    assert _last_decimal_close(closes) is None

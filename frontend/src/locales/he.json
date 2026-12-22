@@ -6083,6 +6083,7 @@
     "filters": {
       "status": "מצב",
       "responsible": "באחריות",
+      "source": "מקור",
       "nobody": "אף אחד",
       "search": "חיפוש חשבונות",
       "count": "{{shown}} מתוך {{total}} חשבונות",

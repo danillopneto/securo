@@ -6058,6 +6058,7 @@
     "filters": {
       "status": "Statut",
       "responsible": "Suivie par",
+      "source": "Origine",
       "nobody": "Personne",
       "search": "Rechercher des factures",
       "count": "{{shown}} sur {{total}} factures",

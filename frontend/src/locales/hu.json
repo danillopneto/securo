@@ -6030,6 +6030,7 @@
     "filters": {
       "status": "Állapot",
       "responsible": "Felelős",
+      "source": "Forrás",
       "nobody": "Senki",
       "search": "Számlák keresése",
       "count": "{{shown}} / {{total}} számla",

@@ -5,7 +5,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import {
-  Activity, CalendarCheck, CalendarClock, CalendarX2, Check, CreditCard, Link2, MoreHorizontal, Pencil, Plus, RotateCcw, SkipForward, Trash2, Undo2, UserRound, Users,
+  Activity, CalendarCheck, Layers, CalendarClock, CalendarX2, Check, CreditCard, Link2, MoreHorizontal, Pencil, Plus, RotateCcw, SkipForward, Trash2, Undo2, UserRound, Users,
 } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -26,8 +26,8 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import {
-  BILL_SITUATIONS, DIRECTION_LOOK, NOBODY, billError, billsApi, installmentLabel, moneyContext, payeesOf, queryBills,
-  totalsOf,
+  BILL_SITUATIONS, BILL_SOURCES, DIRECTION_LOOK, NOBODY, billError, billsApi, installmentLabel, moneyContext, payeesOf,
+  queryBills, rememberSources, rememberedSources, totalsOf,
   type Bill, type BillDirection, type BillFilter, type BillQuery,
 } from '@/lib/bills'
 import { localDateString } from '@/lib/date-utils'
@@ -108,6 +108,8 @@ export default function BillsPage() {
 
   // Every filter lives in the address, so a reload or a shared link keeps it.
   const [params, setParams] = useSearchParams()
+  // The sources chosen on the last visit; a link that names its own wins.
+  const [savedSources, setSavedSources] = useState(rememberedSources)
   const month = /^\d{4}-\d{2}$/.test(params.get('month') ?? '') ? params.get('month') as string : localDateString().slice(0, 7)
   const direction = params.get('type')
   const query: BillQuery = {
@@ -116,6 +118,8 @@ export default function BillsPage() {
     situations: params.getAll('status'),
     people: params.getAll('who'),
     payees: params.getAll('payee'),
+    // A link that names sources wins; otherwise the last visit's choice.
+    sources: params.has('source') ? params.getAll('source').filter(Boolean) : savedSources,
   }
   const update = (change: (next: URLSearchParams) => void) => {
     const next = new URLSearchParams(params)
@@ -145,7 +149,7 @@ export default function BillsPage() {
     staleTime: 0,
   })
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the query is rebuilt from the address each render
-  const items = useMemo(() => queryBills(data?.items ?? [], query), [data, params])
+  const items = useMemo(() => queryBills(data?.items ?? [], query), [data, params, savedSources])
   const people = data?.people ?? []
   const nameOf = (userId: string | null) => people.find((person) => person.user_id === userId)?.name
   const money = (value: string | number, currency: string) => mask(formatCurrency(Number(value), currency, locale))
@@ -157,7 +161,13 @@ export default function BillsPage() {
     ?? data?.totals[0]?.currency ?? primary
   const totals = [totalsOf(items, data?.month ?? `${month}-01`, currency)]
   const overdueCount = items.filter((bill) => bill.overdue).length
-  const filtering = !!query.search.trim() || query.situations.length + query.people.length + query.payees.length > 0
+  const filtering = !!query.search.trim()
+    || query.situations.length + query.people.length + query.payees.length + query.sources.length > 0
+  const setSources = (values: string[]) => {
+    rememberSources(values)
+    setSavedSources(values)
+    update((next) => next.delete('source'))
+  }
 
   const sections: FilterSection[] = [
     {
@@ -190,6 +200,14 @@ export default function BillsPage() {
       options: payeesOf(data?.items ?? []),
       chosen: query.payees,
       onChange: setMany('payee'),
+    },
+    {
+      key: 'source',
+      label: t('bills.filters.source'),
+      Icon: Layers,
+      options: BILL_SOURCES.map((value) => ({ value, name: t(SOURCE_KEY[value]) })),
+      chosen: query.sources,
+      onChange: setSources,
     },
   ]
 
@@ -270,7 +288,11 @@ export default function BillsPage() {
           searchPlaceholder={t('bills.filters.search')}
           sections={sections}
           count={t('bills.filters.count', { shown: items.length, total: data?.items.length ?? 0 })}
-          onClear={() => update((next) => ['q', 'status', 'who', 'payee'].forEach((key) => next.delete(key)))}
+          onClear={() => {
+            rememberSources([])
+            setSavedSources([])
+            update((next) => ['q', 'status', 'who', 'payee', 'source'].forEach((key) => next.delete(key)))
+          }}
         />
       </div>
 

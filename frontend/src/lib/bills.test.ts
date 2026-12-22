@@ -119,6 +119,18 @@ describe('queryBills', () => {
     expect(keys({ people: [NOBODY] })).toEqual(['rent'])
   })
 
+  it('filters by where a bill comes from', () => {
+    const mixed = [
+      bill({ key: 'water', source: 'recurring' }),
+      bill({ key: 'rent', source: 'one_off' }),
+      bill({ key: 'nubank', source: 'card' }),
+    ]
+    const of = (sources: string[]) => queryBills(mixed, { ...NO_BILL_QUERY, sources }).map((b) => b.key)
+    expect(of([])).toEqual(['water', 'rent', 'nubank'])
+    expect(of(['recurring', 'one_off'])).toEqual(['water', 'rent'])
+    expect(of(['card'])).toEqual(['nubank'])
+  })
+
   it('narrows with every filter at once', () => {
     expect(keys({ payees: ['p-bia', 'p-saneago'], direction: 'receive' })).toEqual(['rent'])
   })

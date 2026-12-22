@@ -6030,6 +6030,7 @@
     "filters": {
       "status": "状態",
       "responsible": "担当",
+      "source": "種類",
       "nobody": "なし",
       "search": "予定を検索",
       "count": "{{total}} 件中 {{shown}} 件",

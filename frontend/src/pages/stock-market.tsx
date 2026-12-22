@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { ArrowDown, ArrowUp, ChartCandlestick, ChevronDown, ChevronRight, Loader2 } from 'lucide-react'
 
 import { PageHeader } from '@/components/page-header'
+import { ChangeBadge } from '@/components/market-marks'
 import { MarketWatch } from '@/components/market-watch'
 import { TreasuryTable } from '@/components/treasury-table'
 import { StockFilterBar } from '@/components/stock-filter-bar'
@@ -24,13 +25,13 @@ import { assets } from '@/lib/api'
 import { assetTypeKey } from '@/lib/asset-types'
 import { localDateString } from '@/lib/date-utils'
 import { formatCurrency, formatUnits, ltrAmount } from '@/lib/format'
-import { CARD_KEYS, fetchMarket, formatMarketPrice, marketNameKey, type MarketItem } from '@/lib/market-watch'
+import { fetchMarket } from '@/lib/market-watch'
 import type { StockChartView } from '@/lib/stock-charts'
 import {
-  adjustedAveragePrice, changeSincePurchase, currentStockFilter, dayTotals, displayTicker, fetchStockMarket, filterStocks, formatPercent,
-  nextStockSort, NO_STOCK_FILTER, oldestQuote, profitInPrimary, sortStocks, stockTotals, toneOf, toNumber, upsideToCost,
+  adjustedAveragePrice, changeSincePurchase, currentStockFilter, displayTicker, fetchStockMarket, filterStocks, formatPercent,
+  nextStockSort, NO_STOCK_FILTER, oldestQuote, profitInPrimary, resultTotals, sortStocks, stockTotals, toneOf, toNumber, upsideToCost,
   withPayoutsInPrimary, withPayoutsPct,
-  type DollarQuote, type StockFilter, type StockPosition, type StockSort, type StockSortKey,
+  type ResultPeriod, type ResultTotals, type StockFilter, type StockPosition, type StockSort, type StockSortKey,
 } from '@/lib/stock-market'
 import { cn } from '@/lib/utils'
 
@@ -58,6 +59,8 @@ function StockLogo({ url }: { url: string | null }) {
     </span>
   )
 }
+
+const RESULT_PERIODS: ResultPeriod[] = ['day', 'week', 'month', 'year']
 
 export default function StockMarketPage() {
   const { t } = useTranslation()
@@ -89,7 +92,6 @@ export default function StockMarketPage() {
     refetchInterval: REFRESH_MS,
   })
   const marketItems = useMemo(() => (benchmarksEnabled ? market?.items ?? [] : []), [benchmarksEnabled, market])
-  const cardItems = CARD_KEYS.flatMap((key) => marketItems.filter((item) => item.key === key && item.price != null))
 
   // The active collection narrows the page to its wallets, as on the assets page.
   const positions = useMemo(() => {
@@ -103,7 +105,9 @@ export default function StockMarketPage() {
   const rows = useMemo(() => sortStocks(shown, sort, locale, typeName), [shown, sort, locale, typeName])
   // The totals are of what the filters leave on screen.
   const totals = useMemo(() => stockTotals(shown), [shown])
-  const day = useMemo(() => dayTotals(shown), [shown])
+  const results = useMemo(() => RESULT_PERIODS.map((period) => ({ period, totals: resultTotals(shown, period) })), [shown])
+  const day = results[0].totals
+  const resultCards = results.filter(({ totals }) => !totals.empty)
   // With no cost known in the whole selection, "0" would read as free.
   const hasCost = totals.profitPct != null
 
@@ -164,13 +168,13 @@ export default function StockMarketPage() {
             )}
             {t('stockMarket.delayNote')}
           </p>
-          {(!day.empty || data?.dollar || cardItems.length > 0) && (
-            <div className="mb-3 flex flex-wrap gap-2">
-              {!day.empty && (
-                <DayResultCard day={day} primary={primary} locale={locale} dateLocale={dateLocale} money={money} />
-              )}
-              {data?.dollar && <DollarCard dollar={data.dollar} locale={locale} />}
-              {cardItems.map((item) => <MarketCard key={item.key} item={item} locale={locale} />)}
+          {resultCards.length > 0 && (
+            <div className="@container mb-3">
+              <div className="grid gap-2 @xl:grid-cols-2 @6xl:grid-cols-4">
+                {resultCards.map(({ period, totals }) => (
+                  <ResultCard key={period} period={period} totals={totals} primary={primary} locale={locale} dateLocale={dateLocale} money={money} />
+                ))}
+              </div>
             </div>
           )}
           <StockFilterBar
@@ -245,8 +249,8 @@ export default function StockMarketPage() {
                   <TableFooter>
                     <TableRow className="hover:bg-transparent tabular-nums">
                       <TableCell colSpan={5} className="ps-4">{t('stockMarket.total')}</TableCell>
-                      <TableCell className={cn('text-end', toneOf(day.empty ? null : day.amount))}>
-                        {formatPercent(day.empty ? null : day.pct, locale)}
+                      <TableCell className="text-end">
+                        <ChangeBadge value={day.empty ? null : day.pct}>{formatPercent(day.pct, locale)}</ChangeBadge>
                         {!day.empty && <span className="block text-[11px] font-normal text-muted-foreground">{money(day.amount, primary)}</span>}
                       </TableCell>
                       <TableCell className="text-end">
@@ -316,74 +320,46 @@ export default function StockMarketPage() {
   )
 }
 
-/** Today's result of the holdings on screen. Before the market opens the quotes
- * are the last trading day's, and the card says which day it is. */
-function DayResultCard({ day, primary, locale, dateLocale, money }: {
-  day: ReturnType<typeof dayTotals>
+/** A period's result of the holdings on screen. Before the market opens the
+ * day's quotes are the last trading day's, and the card says which day it is. */
+function ResultCard({ period, totals, primary, locale, dateLocale, money }: {
+  period: ResultPeriod
+  totals: ResultTotals
   primary: string
   locale: string
   dateLocale: string
   money: (value: string | number | null, currency: string) => string
 }) {
   const { t } = useTranslation()
-  const earlier = day.date != null && day.date < localDateString()
+  const isDay = period === 'day'
+  const earlier = isDay && totals.date != null && totals.date < localDateString()
   const title = earlier
     ? t('stockMarket.dayResultOn', {
-      date: new Date(`${day.date}T12:00:00`).toLocaleDateString(dateLocale, { weekday: 'short', day: '2-digit', month: '2-digit' }),
+      date: new Date(`${totals.date}T12:00:00`).toLocaleDateString(dateLocale, { weekday: 'short', day: '2-digit', month: '2-digit' }),
     })
-    : t('stockMarket.dayResult')
+    : t(`stockMarket.${period}Result`)
   return (
-    <section aria-label={title} className="flex flex-1 items-center justify-between gap-x-3 whitespace-nowrap rounded-xl border border-border bg-card px-3 py-2 shadow-sm">
-      <Hint label={t('stockMarket.dayResultHint')}>
-        <span tabIndex={0} className="cursor-default rounded-sm text-xs text-muted-foreground underline decoration-dotted underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          {title}
+    <section aria-label={title} className="min-w-0 rounded-xl border border-border bg-card px-3 py-2 shadow-sm">
+      <div className="flex items-baseline justify-between gap-x-3">
+        <Hint label={t(isDay ? 'stockMarket.dayResultHint' : 'stockMarket.periodResultHint')}>
+          <span tabIndex={0} className="cursor-default rounded-sm text-xs text-muted-foreground underline decoration-dotted underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            {title}
+          </span>
+        </Hint>
+        {!isDay && totals.missing > 0 && (
+          <span className="text-end text-[11px] text-muted-foreground">{t('stockMarket.missingStartPrice', { n: totals.missing })}</span>
+        )}
+      </div>
+      <div className="mt-1 flex flex-wrap items-center gap-x-2 whitespace-nowrap tabular-nums">
+        <span className={cn('text-base font-semibold', toneOf(totals.amount))}>{money(totals.amount, primary)}</span>
+        <span className="text-xs"><ChangeBadge value={totals.pct}>{formatPercent(totals.pct, locale)}</ChangeBadge></span>
+        <span className="text-xs text-muted-foreground @max-xl:ms-auto">
+          <span className={toneOf(1)}>▲ {totals.up}</span>
+          <span className="mx-1" aria-hidden="true">·</span>
+          <span className={toneOf(-1)}>▼ {totals.down}</span>
+          <span className="sr-only">{t('stockMarket.dayUpDown', { up: totals.up, down: totals.down })}</span>
         </span>
-      </Hint>
-      <span className={cn('text-base font-semibold tabular-nums', toneOf(day.amount))}>
-        {money(day.amount, primary)}
-        <span className="ms-1.5 text-xs font-medium">{formatPercent(day.pct, locale)}</span>
-      </span>
-      <span className="text-xs text-muted-foreground tabular-nums">
-        <span className={toneOf(1)}>▲ {day.up}</span>
-        <span className="mx-1" aria-hidden="true">·</span>
-        <span className={toneOf(-1)}>▼ {day.down}</span>
-        <span className="sr-only">{t('stockMarket.dayUpDown', { up: day.up, down: day.down })}</span>
-      </span>
-    </section>
-  )
-}
-
-/** The dollar and its move since the previous close. A rate, not a holding, so
- * privacy mode leaves it shown. */
-function DollarCard({ dollar, locale }: { dollar: DollarQuote; locale: string }) {
-  const { t } = useTranslation()
-  const change = toNumber(dollar.day_change_pct)
-  const price = ltrAmount(new Intl.NumberFormat(locale, {
-    style: 'currency', currency: dollar.currency, minimumFractionDigits: 4, maximumFractionDigits: 4,
-  }).format(Number(dollar.price)))
-  return (
-    <section aria-label={t('stockMarket.dollar')} className="flex flex-1 items-center justify-between gap-x-3 whitespace-nowrap rounded-xl border border-border bg-card px-3 py-2 shadow-sm">
-      <span className="text-xs text-muted-foreground">{t('stockMarket.dollar')}</span>
-      <span className={cn('text-base font-semibold tabular-nums', toneOf(change))}>
-        {price}
-        <span className="ms-1.5 text-xs font-medium">{formatPercent(change, locale)}</span>
-      </span>
-    </section>
-  )
-}
-
-/** An index's level and its move since the previous close (ADR F0021). */
-function MarketCard({ item, locale }: { item: MarketItem; locale: string }) {
-  const { t } = useTranslation()
-  const name = t(marketNameKey(item.key))
-  const change = toNumber(item.day_change_pct)
-  return (
-    <section aria-label={name} className="flex flex-1 items-center justify-between gap-x-3 whitespace-nowrap rounded-xl border border-border bg-card px-3 py-2 shadow-sm">
-      <span className="text-xs text-muted-foreground">{name}</span>
-      <span className={cn('text-base font-semibold tabular-nums', toneOf(change))}>
-        {formatMarketPrice(item, Number(item.price), locale)}
-        <span className="ms-1.5 text-xs font-medium">{formatPercent(change, locale)}</span>
-      </span>
+      </div>
     </section>
   )
 }
@@ -489,8 +465,8 @@ function StockRow({
             </span>
           )}
         </TableCell>
-        <TableCell className={cn('text-end font-medium', toneOf(dayChange))}>
-          {formatPercent(dayChange, locale)}
+        <TableCell className="text-end">
+          <ChangeBadge value={dayChange}>{formatPercent(dayChange, locale)}</ChangeBadge>
           {position.day_change != null && (
             <span className="block text-[11px] font-normal text-muted-foreground">{money(position.day_change, position.currency)}</span>
           )}

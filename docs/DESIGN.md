@@ -86,7 +86,7 @@ How Securo's screens behave, for anyone changing the frontend. This is a living 
 
 ## Market figures
 
-- **A change carries its direction three ways: sign, arrow and colour.** On the stock market page's Market tab, `ChangeBadge` in `frontend/src/components/market-marks.tsx` draws it on a light tint of its colour; zero has no arrow. A move that is neither gain nor loss, such as a Treasury rate's, passes `isRate`: blue up and orange down, instead of green and red.
+- **A change carries its direction three ways: sign, arrow and colour.** On the stock market page's result cards, "Today" column and Market tab, `ChangeBadge` in `frontend/src/components/market-marks.tsx` draws it on a light tint of its colour; zero has no arrow. A move that is neither gain nor loss, such as a Treasury rate's, passes `isRate`: blue up and orange down, instead of green and red.
 - **The mark beside a name is decoration.** It is `aria-hidden` and hides when its table is narrower than 28rem, so the figures stay on screen.
 
 ## Dashboard widgets

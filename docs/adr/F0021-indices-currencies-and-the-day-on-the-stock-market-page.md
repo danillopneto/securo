@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-21
 - Origin: this fork (on the fork's own line, like F0001)
+- Superseded in part by: ADR F0029 (the index cards are gone)
 - Extended by: ADR F0028 (periods beyond the day, and Treasury bonds)
 - Relates to: ADR F0009 (the stock market page), ADR F0020 (today's result and the dollar), ADR 0016 (outbound calls), ADR 0025 (market indices for the Performance tab)
 

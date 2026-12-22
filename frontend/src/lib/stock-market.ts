@@ -24,6 +24,10 @@ export interface StockPosition {
   /** What the units held moved by since the previous close, and the same in the primary currency. */
   day_change?: string | null
   day_change_primary?: string | null
+  /** The same since the last close before this week, month and year, units bought since then from the price paid. */
+  week_change_primary?: string | null
+  month_change_primary?: string | null
+  year_change_primary?: string | null
   price_date: string | null
   quoted_at: string | null
   /** No quote could be read: `price` is the one saved on the asset. */
@@ -47,20 +51,10 @@ export type HoldingLike = Pick<StockPosition,
   | 'payouts' | 'payouts_primary'
 > & Partial<Pick<StockPosition, 'day_change' | 'day_change_primary'>> & { ticker: string | null; asset_class?: string }
 
-/** The dollar in the primary currency, from the quote the conversions use. */
-export interface DollarQuote {
-  currency: string
-  price: string
-  day_change_pct: string | null
-  price_date: string | null
-  quoted_at: string | null
-}
-
 export interface StockMarket {
   primary_currency: string
   positions: StockPosition[]
   /** Null in a workspace kept in dollars, or with no quote. */
-  dollar?: DollarQuote | null
 }
 
 export async function fetchStockMarket(): Promise<StockMarket> {
@@ -206,35 +200,38 @@ export function stockTotals(positions: StockPosition[]): StockTotals {
   }
 }
 
-export interface DayTotals {
+/** What a result is counted from: the previous close, or the last one before the week, month or year. */
+export type ResultPeriod = 'day' | 'week' | 'month' | 'year'
+
+export interface ResultTotals {
   /** In the primary currency. */
   amount: number
-  /** Against what the holdings were worth at the previous close. */
+  /** Against what the holdings were worth at the start, or cost since. */
   pct: number | null
   up: number
   down: number
   /** The latest trading day among the quotes: before the market opens, the previous one. */
   date: string | null
-  /** Some holding has no quote or exchange rate and is missing from the sum. */
-  partial: boolean
+  /** Holdings missing from the sum: no quote, no price at the start or no exchange rate. */
+  missing: number
   /** No holding has a result to add up. */
   empty: boolean
 }
 
-/** Today's result of the holdings on screen, in the primary currency. */
-export function dayTotals(positions: StockPosition[]): DayTotals {
+/** The period's result of the holdings on screen, in the primary currency. */
+export function resultTotals(positions: StockPosition[], period: ResultPeriod): ResultTotals {
   let amount = 0
   let before = 0
   let up = 0
   let down = 0
   let counted = 0
-  let partial = false
+  let missing = 0
   let date: string | null = null
   for (const position of positions) {
-    const change = toNumber(position.day_change_primary)
+    const change = toNumber(position[`${period}_change_primary`])
     const value = toNumber(position.value_primary)
     if (change == null || value == null) {
-      partial = true
+      missing += 1
       continue
     }
     counted += 1
@@ -244,7 +241,7 @@ export function dayTotals(positions: StockPosition[]): DayTotals {
     else if (change < 0) down += 1
     if (position.price_date && (date == null || position.price_date > date)) date = position.price_date
   }
-  return { amount, pct: before > 0 ? (amount / before) * 100 : null, up, down, date, partial, empty: counted === 0 }
+  return { amount, pct: before > 0 ? (amount / before) * 100 : null, up, down, date, missing, empty: counted === 0 }
 }
 
 export type StockFilterKey = 'class' | 'type' | 'wallet' | 'currency'

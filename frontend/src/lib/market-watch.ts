@@ -36,9 +36,6 @@ export async function fetchIntraday(symbol: string): Promise<IntradayRead> {
   return data
 }
 
-/** The cards beside today's result, in this order. */
-export const CARD_KEYS = ['ibovespa', 'ifix', 'sp500'] as const
-
 /** The translation key of an item's name. */
 export function marketNameKey(key: string): string {
   return `stockMarket.market.${key}`

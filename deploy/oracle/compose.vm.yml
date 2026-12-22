@@ -26,7 +26,14 @@ services:
       # away. With 1, every visitor would share Caddy's login rate limit.
       TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-2}
   celery-worker: *fork-backend-image
-  celery-beat: *fork-backend-image
+  celery-beat:
+    <<: *fork-backend-image
+    # Beat keeps when each job last ran in this file. Inside the container it
+    # was lost on every update, and the 12 and 24 hour jobs (exchange rates,
+    # the day's prices) started counting again and could go days without running.
+    command: celery -A app.worker beat --loglevel=info --schedule=/var/lib/securo-beat/schedule
+    volumes:
+      - beat_schedule:/var/lib/securo-beat
   mcp-server: *fork-backend-image
   plugins-runner: *fork-backend-image
   plugins-egress: *fork-backend-image
@@ -57,5 +64,6 @@ services:
       - caddy_config:/config
 
 volumes:
+  beat_schedule:
   caddy_data:
   caddy_config:

@@ -6129,6 +6129,7 @@
     "filters": {
       "status": "Статус",
       "responsible": "Отвечает",
+      "source": "Источник",
       "nobody": "Никто",
       "search": "Поиск счетов",
       "count": "{{shown}} из {{total}} счетов",

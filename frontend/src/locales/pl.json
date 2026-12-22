@@ -6212,6 +6212,7 @@
     "filters": {
       "status": "Status",
       "responsible": "Pilnuje",
+      "source": "Źródło",
       "nobody": "Nikt",
       "search": "Szukaj rachunków",
       "count": "{{shown}} z {{total}} rachunków",

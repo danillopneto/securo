@@ -6032,6 +6032,7 @@
     "filters": {
       "status": "Status",
       "responsible": "Beheerd door",
+      "source": "Herkomst",
       "nobody": "Niemand",
       "search": "Rekeningen zoeken",
       "count": "{{shown}} van {{total}} rekeningen",

@@ -6260,6 +6260,7 @@
     "filters": {
       "status": "Stav",
       "responsible": "Stará se",
+      "source": "Původ",
       "nobody": "Nikdo",
       "search": "Hledat platby",
       "count": "{{shown}} z {{total}} plateb",

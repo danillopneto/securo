@@ -281,9 +281,37 @@ export interface BillQuery {
   situations: string[]
   people: string[]
   payees: string[]
+  /** Where a bill comes from: a recurring item, a one-off bill or a card. */
+  sources: string[]
 }
 
-export const NO_BILL_QUERY: BillQuery = { direction: 'all', search: '', situations: [], people: [], payees: [] }
+export const NO_BILL_QUERY: BillQuery = {
+  direction: 'all', search: '', situations: [], people: [], payees: [], sources: [],
+}
+
+/** Every place a bill comes from, in the order the filter lists them. */
+export const BILL_SOURCES: Bill['source'][] = ['recurring', 'one_off', 'card']
+
+const SOURCES_KEY = 'securo:bills:sources'
+
+/** The sources chosen on the last visit, so hiding card bills sticks. */
+export function rememberedSources(): string[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SOURCES_KEY) ?? '[]')
+    return Array.isArray(saved) ? saved.filter((value) => (BILL_SOURCES as string[]).includes(value)) : []
+  } catch {
+    return []
+  }
+}
+
+export function rememberSources(sources: string[]): void {
+  try {
+    if (sources.length) localStorage.setItem(SOURCES_KEY, JSON.stringify(sources))
+    else localStorage.removeItem(SOURCES_KEY)
+  } catch {
+    // Storage off (private mode): the choice lasts for the visit only.
+  }
+}
 
 /** The filters narrow each other; several values of one filter add up. */
 export function queryBills(items: Bill[], query: BillQuery): Bill[] {
@@ -292,6 +320,7 @@ export function queryBills(items: Bill[], query: BillQuery): Bill[] {
     if (query.situations.length && !query.situations.includes(situationOf(bill))) return false
     if (query.people.length && !query.people.includes(bill.responsible_user_id ?? NOBODY)) return false
     if (query.payees.length && !query.payees.includes(bill.payee_id ?? '')) return false
+    if (query.sources.length && !query.sources.includes(bill.source)) return false
     if (!words.length) return true
     const text = normalizeText([bill.description, bill.payee_name, bill.notes].filter(Boolean).join(' '))
     return words.every((word) => text.includes(word))

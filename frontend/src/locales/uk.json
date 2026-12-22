@@ -6129,6 +6129,7 @@
     "filters": {
       "status": "Статус",
       "responsible": "Відповідає",
+      "source": "Джерело",
       "nobody": "Ніхто",
       "search": "Пошук рахунків",
       "count": "{{shown}} з {{total}} рахунків",

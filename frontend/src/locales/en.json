@@ -6030,6 +6030,7 @@
     "filters": {
       "status": "Status",
       "responsible": "Looked after by",
+      "source": "Source",
       "nobody": "Nobody",
       "search": "Search bills",
       "count": "{{shown}} of {{total}} bills",

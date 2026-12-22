@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient } from '@tanstack/react-query'
 
 import BillsPage from '@/pages/bills'
+import { rememberSources, rememberedSources } from '@/lib/bills'
 import { renderWithProviders, t } from '@/test/utils'
 
 const { client, workspace, payees } = vi.hoisted(() => ({
@@ -296,10 +297,77 @@ describe('BillsPage filters', () => {
     expect(await screen.findByText(t('bills.filters.noMatch'))).toBeInTheDocument()
   })
 
+  describe('by where a bill comes from', () => {
+    const NUBANK = {
+      ...RENT, key: 'c:card-1:2026-03-12', source: 'card', bill_id: null, description: 'Nubank',
+      payee_id: null, payee_name: null, direction: 'pay', account_id: 'card-1', due_date: '2026-03-12',
+      amount: '500.00', remaining: '500.00',
+    }
+    beforeEach(() => {
+      localStorage.clear()
+      client.get.mockImplementation((url: string) => Promise.resolve({
+        data: url === '/bills' ? { ...LIST, items: [WATER, RENT, NUBANK] } : [],
+      }))
+    })
+    afterEach(() => localStorage.clear())
+
+    it('hides card bills, out of the totals too, and remembers it on the next visit', async () => {
+      const { user, unmount } = renderWithProviders(<BillsPage />)
+      expect(await screen.findByText('Nubank')).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: t('stockMarket.filters') }))
+      await user.click(await screen.findByRole('menuitem', { name: t('bills.filters.source') }))
+      await user.click(await screen.findByRole('menuitemcheckbox', { name: t('bills.recurring') }))
+      await user.click(screen.getByRole('menuitemcheckbox', { name: t('bills.oneOff') }))
+      await waitFor(() => expect(screen.queryByText('Nubank')).not.toBeInTheDocument())
+      expect(screen.getByText(t('bills.summary.paidOf', { done: 'R$20.00', total: 'R$120.00' }))).toBeInTheDocument()
+      unmount()
+
+      renderWithProviders(<BillsPage />)
+      expect(await screen.findByText('Water bill')).toBeInTheDocument()
+      expect(screen.queryByText('Nubank')).not.toBeInTheDocument()
+    })
+
+    it('lets a link that names its sources win over the last visit', async () => {
+      localStorage.setItem('securo:bills:sources', '["recurring"]')
+      renderWithProviders(<BillsPage />, { route: '/bills?source=card' })
+      expect(await screen.findByText('Nubank')).toBeInTheDocument()
+      expect(screen.queryByText('Water bill')).not.toBeInTheDocument()
+    })
+
+    it('shows every source again once the filters are cleared', async () => {
+      localStorage.setItem('securo:bills:sources', '["recurring"]')
+      const { user } = renderWithProviders(<BillsPage />)
+      expect(await screen.findByText('Water bill')).toBeInTheDocument()
+      expect(screen.queryByText('Nubank')).not.toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: t('transactions.clearFilters') }))
+      expect(await screen.findByText('Nubank')).toBeInTheDocument()
+      expect(localStorage.getItem('securo:bills:sources')).toBeNull()
+    })
+  })
+
   it('asks the API for the month in the address', async () => {
     renderWithProviders(<BillsPage />, { route: '/bills?month=2026-01' })
     await waitFor(() => expect(client.get).toHaveBeenCalledWith('/bills', expect.objectContaining({
       params: expect.objectContaining({ month: '2026-01-01' }),
     })))
+  })
+})
+
+describe('rememberedSources', () => {
+  beforeEach(() => localStorage.clear())
+
+  it('keeps the last choice and forgets an empty one', () => {
+    expect(rememberedSources()).toEqual([])
+    rememberSources(['recurring', 'one_off'])
+    expect(rememberedSources()).toEqual(['recurring', 'one_off'])
+    rememberSources([])
+    expect(rememberedSources()).toEqual([])
+  })
+
+  it('drops what it cannot read', () => {
+    localStorage.setItem('securo:bills:sources', '["card","nonsense"]')
+    expect(rememberedSources()).toEqual(['card'])
+    localStorage.setItem('securo:bills:sources', 'not json')
+    expect(rememberedSources()).toEqual([])
   })
 })

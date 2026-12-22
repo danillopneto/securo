@@ -17,6 +17,7 @@ The spreadsheet the bills page replaces lists the card bill (Nubank, due on the 
 - **The card's owner looks after it**: `Account.user_id`, the member who created or connected the card (the owner the accounts list already names), while a member of the workspace; otherwise nobody. There is no setting for it.
 - **A recurring bill charged on a card is counted once.** It stays listed, marked with the card's name (`on_card`), but leaves the month's totals, is never late and raises no due-day notification: its money leaves with the card's bill.
 - **No due-day notification for a card bill yet.**
+- **A Source filter can leave card bills out**, with recurring and one-off bills as its other choices, among the page's filters. Totals follow it, as they follow every filter. The choice is remembered in the browser (`securo:bills:sources`) and used on the next visit; a link that names its sources wins, and clearing the filters forgets it.
 
 ## Consequences
 

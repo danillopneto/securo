@@ -6058,6 +6058,7 @@
     "filters": {
       "status": "Situação",
       "responsible": "Responsável",
+      "source": "Origem",
       "nobody": "Ninguém",
       "search": "Buscar contas",
       "count": "{{shown}} de {{total}} contas",

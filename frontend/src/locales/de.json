@@ -6031,6 +6031,7 @@
     "filters": {
       "status": "Status",
       "responsible": "Betreut von",
+      "source": "Herkunft",
       "nobody": "Niemand",
       "search": "Rechnungen suchen",
       "count": "{{shown}} von {{total}} Rechnungen",

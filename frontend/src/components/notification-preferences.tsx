@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { PushDeviceCard } from '@/components/push-device-card'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
@@ -10,8 +11,14 @@ import { notifications as notificationsApi } from '@/lib/api'
 import { isKnownKind, NOTIFICATION_ICONS } from '@/lib/notification-text'
 import type { AppNotificationKind, NotificationPreference } from '@/types'
 
-/** The only channel there is so far; another one would be a switch beside it. */
+/** Inside the app, always there; a channel outside it is a switch beside it. */
 const IN_APP = 'in_app'
+/** The phone, once a device has Web Push on (ADR F0018). */
+const WEB_PUSH = 'web_push'
+const CHANNEL_LABELS: Record<string, string> = {
+  [IN_APP]: 'notifications.push.channelApp',
+  [WEB_PUSH]: 'notifications.push.channelPhone',
+}
 
 /** What this person wants to hear of in this workspace, one switch per kind. */
 export function NotificationPreferences() {
@@ -67,6 +74,7 @@ export function NotificationPreferences() {
 
   return (
     <div className="space-y-3">
+      <PushDeviceCard />
       <p className="px-1 text-sm text-muted-foreground">{t('notifications.preferences.hint')}</p>
       <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
         {data.filter(({ kind }) => isKnownKind(kind)).map(({ kind, channels }) => {
@@ -86,11 +94,31 @@ export function NotificationPreferences() {
                 </p>
                 <p className="text-xs text-muted-foreground">{t(`notifications.kind.${kind}.hint`)}</p>
               </div>
-              <Switch
-                checked={channels[IN_APP]}
-                aria-labelledby={labelId}
-                onCheckedChange={(next) => save.mutate({ kind, channel: IN_APP, enabled: next, workspaceId: current?.id })}
-              />
+              {Object.keys(channels).length === 1 ? (
+                <Switch
+                  checked={channels[IN_APP]}
+                  aria-labelledby={labelId}
+                  onCheckedChange={(next) => save.mutate({ kind, channel: IN_APP, enabled: next, workspaceId: current?.id })}
+                />
+              ) : (
+                <div className="flex shrink-0 gap-4">
+                  {[IN_APP, WEB_PUSH].filter((channel) => channel in channels).map((channel) => (
+                    <div key={channel} className="flex flex-col items-center gap-1">
+                      <span aria-hidden className="text-[11px] text-muted-foreground">
+                        {t(CHANNEL_LABELS[channel])}
+                      </span>
+                      <Switch
+                        checked={channels[channel]}
+                        aria-label={t('notifications.push.switchLabel', {
+                          kind: t(`notifications.kind.${kind}.label`),
+                          channel: t(CHANNEL_LABELS[channel]),
+                        })}
+                        onCheckedChange={(next) => save.mutate({ kind, channel, enabled: next, workspaceId: current?.id })}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
             </li>
           )
         })}

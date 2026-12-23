@@ -21,6 +21,13 @@ export interface StockPosition {
   average_price_entered?: boolean
   price: string | null
   day_change_pct: string | null
+  /** What the units held moved by since the previous close, and the same in the primary currency. */
+  day_change?: string | null
+  day_change_primary?: string | null
+  /** The same since the last close before this week, month and year, units bought since then from the price paid. */
+  week_change_primary?: string | null
+  month_change_primary?: string | null
+  year_change_primary?: string | null
   price_date: string | null
   quoted_at: string | null
   /** No quote could be read: `price` is the one saved on the asset. */
@@ -42,11 +49,12 @@ export interface StockPosition {
 export type HoldingLike = Pick<StockPosition,
   'name' | 'type' | 'wallet_name' | 'currency' | 'invested' | 'value' | 'invested_primary' | 'value_primary'
   | 'payouts' | 'payouts_primary'
-> & { ticker: string | null; asset_class?: string }
+> & Partial<Pick<StockPosition, 'day_change' | 'day_change_primary'>> & { ticker: string | null; asset_class?: string }
 
 export interface StockMarket {
   primary_currency: string
   positions: StockPosition[]
+  /** Null in a workspace kept in dollars, or with no quote. */
 }
 
 export async function fetchStockMarket(): Promise<StockMarket> {
@@ -190,6 +198,50 @@ export function stockTotals(positions: StockPosition[]): StockTotals {
     withPayoutsPct: cost > 0 ? (totals.withPayouts / cost) * 100 : null,
     upside: upsideToCost(cost, cost + totals.profit),
   }
+}
+
+/** What a result is counted from: the previous close, or the last one before the week, month or year. */
+export type ResultPeriod = 'day' | 'week' | 'month' | 'year'
+
+export interface ResultTotals {
+  /** In the primary currency. */
+  amount: number
+  /** Against what the holdings were worth at the start, or cost since. */
+  pct: number | null
+  up: number
+  down: number
+  /** The latest trading day among the quotes: before the market opens, the previous one. */
+  date: string | null
+  /** Holdings missing from the sum: no quote, no price at the start or no exchange rate. */
+  missing: number
+  /** No holding has a result to add up. */
+  empty: boolean
+}
+
+/** The period's result of the holdings on screen, in the primary currency. */
+export function resultTotals(positions: StockPosition[], period: ResultPeriod): ResultTotals {
+  let amount = 0
+  let before = 0
+  let up = 0
+  let down = 0
+  let counted = 0
+  let missing = 0
+  let date: string | null = null
+  for (const position of positions) {
+    const change = toNumber(position[`${period}_change_primary`])
+    const value = toNumber(position.value_primary)
+    if (change == null || value == null) {
+      missing += 1
+      continue
+    }
+    counted += 1
+    amount += change
+    before += value - change
+    if (change > 0) up += 1
+    else if (change < 0) down += 1
+    if (position.price_date && (date == null || position.price_date > date)) date = position.price_date
+  }
+  return { amount, pct: before > 0 ? (amount / before) * 100 : null, up, down, date, missing, empty: counted === 0 }
 }
 
 export type StockFilterKey = 'class' | 'type' | 'wallet' | 'currency'

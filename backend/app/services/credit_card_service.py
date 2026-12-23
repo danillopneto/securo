@@ -4,6 +4,7 @@ from decimal import Decimal
 from typing import Optional
 
 from app.core.app_clock import app_today
+from app.services.card_bill_forecast import forecast_due_date
 
 
 def _clamp_day(year: int, month: int, day: int) -> date:
@@ -90,6 +91,9 @@ def apply_effective_date(transaction, account, *, bill_due_date: Optional[date] 
         transaction.effective_date = override
         return
     if account is not None and getattr(account, "type", None) == "credit_card":
+        if bill_due_date is None:
+            # Fork (ADR F0025): a pending row takes the bill the bank forecasts.
+            bill_due_date = forecast_due_date(transaction, account)
         if bill_due_date is not None:
             transaction.effective_date = bill_due_date
         else:

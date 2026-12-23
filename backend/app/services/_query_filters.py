@@ -139,10 +139,10 @@ def account_totals_aggregate_first(
 
     The same total as summing `signed_amount_expr(Account.currency)` (or the
     unsigned amount) over transactions joined to accounts, grouped by account,
-    for the rows that pass ``row_filters`` and that are not ignored, directly
-    or through their category. ``account_filter`` is the part of the filter
-    that reads the account or the row's status, as a function of the grouped
-    rows (``.c.status``) and ``Account``.
+    for the rows that pass ``row_filters`` and that are not ignored themselves
+    (a row in an ignored category counts, ADR F0032). ``account_filter`` is the
+    part of the filter that reads the account or the row's status, as a
+    function of the grouped rows (``.c.status``) and ``Account``.
 
     Used only with row security on (issue #2055). There the planner multiplies
     the policy's workspace clause by the ``account_id IN (...)`` as if they
@@ -170,7 +170,6 @@ def account_totals_aggregate_first(
         .where(
             Transaction.account_id.in_(list(account_ids)),
             Transaction.is_ignored == False,
-            or_(Transaction.category_id.is_(None), Category.is_ignored == False),
             *row_filters,
         )
         .group_by(Transaction.account_id, currency, Transaction.status)
@@ -1377,6 +1376,8 @@ async def forecast_owner_share_fractions(
     session: AsyncSession,
     user_id: uuid.UUID,
     transactions: Iterable[Transaction],
+    *,
+    primary_currency: Optional[str] = None,
 ) -> dict[uuid.UUID, Decimal]:
     """Map split forecast rows to the fraction that is the user's cost.
 
@@ -1392,7 +1393,8 @@ async def forecast_owner_share_fractions(
     already stored on the row and needs no FX lookup.
 
     Reimbursement allocations give their sides a fraction the same way (see
-    `reimbursement_share_fractions`). Rows with nothing to take off are left
+    `reimbursement_share_fractions`, which reads both sides' stamps in
+    `primary_currency`, the viewer's). Rows with nothing to take off are left
     out; callers treat a missing id as 1.
     """
     from app.models.group import Group, GroupMember
@@ -1403,7 +1405,9 @@ async def forecast_owner_share_fractions(
     # A row with a group split never nets an allocation, so the two sets of
     # fractions never meet on the same row. Links belong to the workspace, so
     # every row in the list nets, not just the user's own.
-    reimbursed = await reimbursement_share_fractions(session, rows, clamp=True, in_primary=True)
+    reimbursed = await reimbursement_share_fractions(
+        session, rows, clamp=True, in_primary=True, primary_currency=primary_currency
+    )
 
     own_rows: dict[uuid.UUID, Transaction] = {}
     others_rows: dict[uuid.UUID, Transaction] = {}

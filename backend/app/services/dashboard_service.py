@@ -186,7 +186,7 @@ async def _get_recurring_projections(
     Transfer-like categories are excluded by default because most callers use
     these rows for P&L, budgets, reports, or spending. Balance projections can
     opt in because transfers and investment applications still move cash in
-    the affected account. Ignored categories never participate.
+    the affected account, and so does a rule in an ignored category (ADR F0032).
 
     ``accounting_mode`` is for the P&L callers: in ``"accrual"`` a rule on a
     credit card is reported on its bill's due date, like the real rows those
@@ -198,15 +198,14 @@ async def _get_recurring_projections(
         RecurringTransaction.workspace_id == workspace_id,
         RecurringTransaction.is_active == True,
         RecurringTransaction.start_date < month_end + timedelta(days=MAX_EFFECTIVE_SHIFT_DAYS),
-        or_(
-            RecurringTransaction.category_id.is_(None),
-            Category.is_ignored.is_not(True),
-        ),
     ]
     if not include_transfer_like:
         filters.append(or_(
             RecurringTransaction.category_id.is_(None),
-            Category.treat_as_transfer.is_not(True),
+            and_(
+                Category.is_ignored.is_not(True),
+                Category.treat_as_transfer.is_not(True),
+            ),
         ))
     stmt = (
         select(RecurringTransaction)
@@ -251,8 +250,8 @@ async def _get_recurring_projections(
             [
                 (line.category_id, float(line.amount))
                 for line in rec.category_lines
-                if not (line.category and line.category.is_ignored)
-                and (include_transfer_like or not (line.category and line.category.treat_as_transfer))
+                if include_transfer_like
+                or not (line.category and (line.category.is_ignored or line.category.treat_as_transfer))
             ]
             if rec.has_category_lines and rec.category_lines
             else [(rec.category_id, float(rec.amount))]
@@ -424,6 +423,7 @@ async def get_summary(
     # date (effective_date) instead of the purchase date — gives a true
     # cash-flow view.
     user = await session.get(User, user_id)
+    primary_currency = user.primary_currency if user else get_settings().default_currency
     accounting_mode = await get_credit_card_accounting_mode(session)
     report_date = reporting_date_col(accounting_mode)
 
@@ -498,7 +498,7 @@ async def get_summary(
             session, workspace_id, balance_forecast_start, month_end, account_ids
         )
         for tx in balance_forecast_transactions:
-            if tx.is_ignored or (tx.category and tx.category.is_ignored):
+            if tx.is_ignored:
                 continue
             # A connected provider is authoritative for today's current
             # number. If it exposes a pending row dated today or earlier, do
@@ -613,7 +613,16 @@ async def get_summary(
         range_date_col=report_date,
     )
     # Same share-only rule as the posted totals above, and gated the same way.
+    # The primary totals multiply a share into the row read in the viewer's
+    # currency, so their fractions read the stamps in it. The native loop
+    # below multiplies into the row's own amount and keeps the owner's.
     forecast_fractions = (
+        {} if filtered
+        else await forecast_owner_share_fractions(
+            session, user_id, forecast_transactions, primary_currency=primary_currency
+        )
+    )
+    native_forecast_fractions = (
         {} if filtered
         else await forecast_owner_share_fractions(session, user_id, forecast_transactions)
     )
@@ -632,7 +641,7 @@ async def get_summary(
         if not income_share and not expense_share:
             continue
         income, expense = split_by_direction(
-            tx, tx.amount, forecast_fractions.get(tx.id, Decimal("1"))
+            tx, tx.amount, native_forecast_fractions.get(tx.id, Decimal("1"))
         )
         projected_monthly_income += float(income)
         projected_monthly_expenses += float(expense)
@@ -648,8 +657,6 @@ async def get_summary(
             .where(Account.workspace_id == workspace_id)
         ) or 0
 
-    # Get user's primary currency (user already loaded above for reporting mode)
-    primary_currency = user.primary_currency if user else get_settings().default_currency
     viewer = await viewer_currency(session, primary_currency)
 
     # Pending categorization: uncategorized rows that count toward the
@@ -1144,7 +1151,9 @@ async def get_spending_by_category(
     )
     forecast_fractions = (
         {} if filtered
-        else await forecast_owner_share_fractions(session, user_id, forecast_transactions)
+        else await forecast_owner_share_fractions(
+            session, user_id, forecast_transactions, primary_currency=primary_currency
+        )
     )
     for tx in forecast_transactions:
         parts = [
@@ -1276,7 +1285,9 @@ async def get_monthly_trend(
     )
     forecast_fractions = (
         {} if filtered
-        else await forecast_owner_share_fractions(session, user_id, forecast_transactions)
+        else await forecast_owner_share_fractions(
+            session, user_id, forecast_transactions, primary_currency=primary_currency
+        )
     )
     for tx in forecast_transactions:
         income_share, expense_share = user_pnl_directions(tx)
@@ -1711,8 +1722,8 @@ async def _held_installments(
     without a purchase date counts on its own date, as before (#1554), and a
     series entered by hand is not in the provider's balance. A posted row
     dated on or before ``after`` is already where it belongs in every such
-    snapshot, so it is not read. Ignored rows and rows in an ignored category
-    stay out, as everywhere else in a balance.
+    snapshot, so it is not read. Ignored rows stay out, as everywhere else in
+    a balance; an ignored category does not take a row out (ADR F0032).
     """
     ids = [a.id for a in accounts if _holds_future_installments(a)]
     if not ids:
@@ -1728,16 +1739,11 @@ async def _held_installments(
             signed_amount_expr(Account.currency),
         )
         .join(Account, Transaction.account_id == Account.id)
-        .outerjoin(Category, Transaction.category_id == Category.id)
         .where(
             Transaction.account_id.in_(ids),
             _held_installment_clause(),
             or_(Transaction.date > after, Transaction.status == "pending"),
             Transaction.is_ignored == False,
-            or_(
-                Transaction.category_id.is_(None),
-                Category.is_ignored == False,
-            ),
         )
     )
     held: dict[uuid.UUID, list[tuple[date, date, bool, float]]] = {}
@@ -1803,8 +1809,8 @@ async def _future_installments(
     holds, each as (purchase date, signed amount in the account's currency).
 
     The rows ``_held_by_provider_balance`` names. Status does not matter, since
-    the provider balance holds them pending or posted. Ignored rows and rows
-    in an ignored category stay out, as everywhere else in a balance. The
+    the provider balance holds them pending or posted. Ignored rows stay out,
+    as everywhere else in a balance. The
     purchase date is the one the provider sent unless ``infer_purchase`` asks
     for the series' own (``_installment_purchased_on``), which only a past
     cutoff needs.
@@ -1822,15 +1828,10 @@ async def _future_installments(
             signed_amount_expr(Account.currency),
         )
         .join(Account, Transaction.account_id == Account.id)
-        .outerjoin(Category, Transaction.category_id == Category.id)
         .where(
             Transaction.account_id.in_(ids),
             _held_by_provider_balance_expr(),
             Transaction.is_ignored == False,
-            or_(
-                Transaction.category_id.is_(None),
-                Category.is_ignored == False,
-            ),
         )
     )
     held: dict[uuid.UUID, list[tuple[date, float]]] = {}
@@ -1907,17 +1908,12 @@ async def _account_balance_at(
         # Exclude ignored transactions from balance calculation
         delta_after = await session.scalar(
             select(func.coalesce(func.sum(signed_amount_expr(account.currency)), 0))
-            .outerjoin(Category, Transaction.category_id == Category.id)
             .where(
                 Transaction.account_id == account.id,
                 Transaction.date > cutoff,
                 Transaction.date <= today,
                 Transaction.is_ignored == False,
                 *status_filter,
-                or_(
-                    Transaction.category_id.is_(None),
-                    Category.is_ignored == False,
-                ),
             )
         )
         historical = current_bal - float(delta_after or 0)
@@ -1927,16 +1923,11 @@ async def _account_balance_at(
             # intentionally left untouched to preserve provider parity.
             pending_delta = await session.scalar(
                 select(func.coalesce(func.sum(signed_amount_expr(account.currency)), 0))
-                .outerjoin(Category, Transaction.category_id == Category.id)
                 .where(
                     Transaction.account_id == account.id,
                     Transaction.date <= today,
                     Transaction.status == "pending",
                     Transaction.is_ignored == False,
-                    or_(
-                        Transaction.category_id.is_(None),
-                        Category.is_ignored == False,
-                    ),
                 )
             )
             historical -= float(pending_delta or 0)
@@ -1953,16 +1944,11 @@ async def _account_balance_at(
         status_filter = [] if include_pending else [Transaction.status == "posted"]
         result = await session.scalar(
             select(func.coalesce(func.sum(signed_amount_expr(account.currency)), 0))
-            .outerjoin(Category, Transaction.category_id == Category.id)
             .where(
                 Transaction.account_id == account.id,
                 Transaction.date <= balance_cutoff,
                 Transaction.is_ignored == False,
                 *status_filter,
-                or_(
-                    Transaction.category_id.is_(None),
-                    Category.is_ignored == False,
-                ),
             )
         )
         return float(result or 0)
@@ -1976,20 +1962,15 @@ async def _daily_sums(
 ) -> dict[uuid.UUID, list[tuple[date, Decimal]]]:
     """Per account, the signed total of each day's rows, oldest day first.
 
-    The same rows ``_account_balance_at`` counts: ignored transactions and rows
-    in an ignored category stay out, whichever workspace wrote them.
+    The same rows ``_account_balance_at`` counts: ignored transactions
+    stay out, whichever workspace wrote them.
     """
     signed = signed_amount_expr(currency)
     rows = await session.execute(
         select(Transaction.account_id, Transaction.date, func.sum(signed))
-        .outerjoin(Category, Transaction.category_id == Category.id)
         .where(
             Transaction.account_id.in_(account_ids),
             Transaction.is_ignored == False,
-            or_(
-                Transaction.category_id.is_(None),
-                Category.is_ignored == False,
-            ),
             *filters,
         )
         .group_by(Transaction.account_id, Transaction.date)
@@ -2085,14 +2066,9 @@ async def _account_balances_at(
                     Transaction.account_id,
                     func.coalesce(func.sum(signed), 0),
                 )
-                .outerjoin(Category, Transaction.category_id == Category.id)
                 .where(
                     Transaction.account_id.in_(ids),
                     Transaction.is_ignored == False,
-                    or_(
-                        Transaction.category_id.is_(None),
-                        Category.is_ignored == False,
-                    ),
                     Transaction.date <= today,
                     Transaction.status == "pending",
                 )
@@ -2135,8 +2111,7 @@ _INVESTMENT_ACCOUNT_TYPES = frozenset({"investment"})
 
 def _account_totals_query(account_ids: list[uuid.UUID], *filters):
     """Per account, the signed total of its rows that pass ``filters``, leaving
-    out ignored rows and rows in an ignored category, whichever workspace
-    wrote them. With row security on, summed before the join to accounts
+    out ignored rows, whichever workspace wrote them. With row security on, summed before the join to accounts
     (issue #2055); off, the joined form keeps its parallel plan."""
     if row_security.enabled():
         return account_totals_aggregate_first(account_ids, *filters, label="total")
@@ -2144,15 +2119,10 @@ def _account_totals_query(account_ids: list[uuid.UUID], *filters):
     return (
         select(Transaction.account_id, func.coalesce(func.sum(signed), 0))
         .join(Account, Transaction.account_id == Account.id)
-        .outerjoin(Category, Transaction.category_id == Category.id)
         .where(
             Transaction.account_id.in_(account_ids),
             Transaction.is_ignored == False,
             *filters,
-            or_(
-                Transaction.category_id.is_(None),
-                Category.is_ignored == False,
-            ),
         )
         .group_by(Transaction.account_id)
     )
@@ -2418,10 +2388,6 @@ async def _accrual_straddle_adjustment(
         Account.type != "loan",
         Transaction.is_ignored == False,
         Transaction.source != "opening_balance",
-        or_(
-            Transaction.category_id.is_(None),
-            Category.is_ignored == False,
-        ),
         # An installment a provider balance holds moves the balance on the
         # day of its purchase, in either mode (#2280).
         ~_held_installment_clause(),
@@ -2533,16 +2499,12 @@ def _balance_eligibility_filters(
     account_ids: Optional[list[uuid.UUID]] = None,
 ) -> list:
     """Which rows can be in the balance curve at all, whatever their date or
-    status: an open account the chart covers, and neither the row nor its
-    category ignored. Same joins as `_balance_row_filters`."""
+    status: an open account the chart covers, and a row not ignored
+    itself. Same joins as `_balance_row_filters`."""
     return [
         Transaction.workspace_id == workspace_id,
         Account.is_closed == False,
         Transaction.is_ignored == False,
-        or_(
-            Transaction.category_id.is_(None),
-            Category.is_ignored == False,
-        ),
         *([Transaction.account_id.in_(account_ids)] if account_ids is not None else []),
     ]
 
@@ -2971,10 +2933,6 @@ async def get_balance_history_months(
             Transaction.status == "posted",
             Transaction.is_ignored == False,
             Transaction.source != "opening_balance",
-            or_(
-                Transaction.category_id.is_(None),
-                Category.is_ignored == False,
-            ),
             *([Transaction.account_id.in_(account_ids)] if account_ids is not None else []),
         )
         .group_by(tx_year, tx_month)
@@ -3226,7 +3184,7 @@ async def get_balance_history(
             )
             carried_shares = await forecast_netting_shares(carried_forecasts) if netted else {}
             for tx in carried_forecasts:
-                if tx.is_ignored or (tx.category and tx.category.is_ignored):
+                if tx.is_ignored:
                     continue
                 if _is_held_installment(tx):
                     # The starting balance holds it since its purchase, and
@@ -3264,7 +3222,7 @@ async def get_balance_history(
         )
         forecast_shares = await forecast_netting_shares(forecast_transactions) if netted else {}
         for tx in forecast_transactions:
-            if tx.is_ignored or (tx.category and tx.category.is_ignored):
+            if tx.is_ignored:
                 continue
             if _is_held_installment(tx):
                 # Counted from its purchase by the start or the purchase

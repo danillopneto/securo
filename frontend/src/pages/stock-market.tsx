@@ -2,9 +2,12 @@ import { Fragment, lazy, Suspense, useCallback, useId, useMemo, useState } from 
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { ArrowDown, ArrowUp, ChartCandlestick, ChevronDown, ChevronRight } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChartCandlestick, ChevronDown, ChevronRight, Loader2 } from 'lucide-react'
 
 import { PageHeader } from '@/components/page-header'
+import { ChangeBadge } from '@/components/market-marks'
+import { MarketWatch } from '@/components/market-watch'
+import { TreasuryTable } from '@/components/treasury-table'
 import { StockFilterBar } from '@/components/stock-filter-bar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -16,21 +19,25 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Hint } from '@/components/ui/tooltip'
 import { useCollectionFilter } from '@/contexts/collection-filter-context'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
+import { useFeatureFlags } from '@/hooks/use-feature-flags'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { assets } from '@/lib/api'
 import { assetTypeKey } from '@/lib/asset-types'
+import { localDateString } from '@/lib/date-utils'
 import { formatCurrency, formatUnits, ltrAmount } from '@/lib/format'
+import { fetchMarket } from '@/lib/market-watch'
 import type { StockChartView } from '@/lib/stock-charts'
 import {
   adjustedAveragePrice, changeSincePurchase, currentStockFilter, displayTicker, fetchStockMarket, filterStocks, formatPercent,
-  nextStockSort, NO_STOCK_FILTER, oldestQuote, profitInPrimary, sortStocks, stockTotals, toneOf, toNumber, upsideToCost,
+  nextStockSort, NO_STOCK_FILTER, oldestQuote, profitInPrimary, resultTotals, sortStocks, stockTotals, toneOf, toNumber, upsideToCost,
   withPayoutsInPrimary, withPayoutsPct,
-  type StockFilter, type StockPosition, type StockSort, type StockSortKey,
+  type ResultPeriod, type ResultTotals, type StockFilter, type StockPosition, type StockSort, type StockSortKey,
 } from '@/lib/stock-market'
 import { cn } from '@/lib/utils'
 
 // The chart library only loads with the tab that draws with it.
 const StockCharts = lazy(() => import('@/components/stock-charts'))
+const SymbolChart = lazy(() => import('@/components/symbol-chart'))
 
 // The server keeps each quote for 15 minutes, so most of these reads never
 // reach Yahoo; asking more often only shows a new quote sooner.
@@ -53,6 +60,8 @@ function StockLogo({ url }: { url: string | null }) {
   )
 }
 
+const RESULT_PERIODS: ResultPeriod[] = ['day', 'week', 'month', 'year']
+
 export default function StockMarketPage() {
   const { t } = useTranslation()
   const locale = useDisplayLocale()
@@ -70,6 +79,19 @@ export default function StockMarketPage() {
     staleTime: 0,
     refetchInterval: REFRESH_MS,
   })
+  // Indices are behind the server's market indices switch (ADR F0021).
+  // Asked only once the server's flags are read, so a server with the
+  // switch off is never asked.
+  const flags = useFeatureFlags()
+  const benchmarksEnabled = flags.isKnown && flags.benchmarksEnabled
+  const { data: market } = useQuery({
+    queryKey: ['stock-market', 'market'],
+    queryFn: fetchMarket,
+    enabled: benchmarksEnabled,
+    staleTime: 0,
+    refetchInterval: REFRESH_MS,
+  })
+  const marketItems = useMemo(() => (benchmarksEnabled ? market?.items ?? [] : []), [benchmarksEnabled, market])
 
   // The active collection narrows the page to its wallets, as on the assets page.
   const positions = useMemo(() => {
@@ -83,6 +105,9 @@ export default function StockMarketPage() {
   const rows = useMemo(() => sortStocks(shown, sort, locale, typeName), [shown, sort, locale, typeName])
   // The totals are of what the filters leave on screen.
   const totals = useMemo(() => stockTotals(shown), [shown])
+  const results = useMemo(() => RESULT_PERIODS.map((period) => ({ period, totals: resultTotals(shown, period) })), [shown])
+  const day = results[0].totals
+  const resultCards = results.filter(({ totals }) => !totals.empty)
   // With no cost known in the whole selection, "0" would read as free.
   const hasCost = totals.profitPct != null
 
@@ -97,7 +122,7 @@ export default function StockMarketPage() {
     { key: 'wallet', label: t('assets.wallet'), text: true },
     { key: 'units', label: t('assets.colQuantity') },
     { key: 'price', label: t('stockMarket.colPrice'), hint: t('stockMarket.adjustedPriceHint') },
-    { key: 'dayChange', label: t('stockMarket.colDayChange') },
+    { key: 'dayChange', label: t('stockMarket.colDayChange'), hint: t('stockMarket.dayResultHint') },
     { key: 'invested', label: t('assets.colInvested') },
     { key: 'value', label: t('stockMarket.colValue') },
     { key: 'profit', label: t('stockMarket.colProfit') },
@@ -114,6 +139,11 @@ export default function StockMarketPage() {
 
       {isPending ? (
         <div className="space-y-2" role="status" aria-label={t('common.loading')}>
+          {/* Quotes the instance has not read in 15 minutes are asked of Yahoo first. */}
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+            {t('stockMarket.loadingQuotes')}
+          </p>
           {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-12 w-full rounded-lg" />)}
         </div>
       ) : isError && !data ? (
@@ -138,6 +168,15 @@ export default function StockMarketPage() {
             )}
             {t('stockMarket.delayNote')}
           </p>
+          {resultCards.length > 0 && (
+            <div className="@container mb-3">
+              <div className="grid gap-2 @xl:grid-cols-2 @6xl:grid-cols-4">
+                {resultCards.map(({ period, totals }) => (
+                  <ResultCard key={period} period={period} totals={totals} primary={primary} locale={locale} dateLocale={dateLocale} money={money} />
+                ))}
+              </div>
+            </div>
+          )}
           <StockFilterBar
             positions={positions}
             shownCount={shown.length}
@@ -149,6 +188,9 @@ export default function StockMarketPage() {
             <TabsList variant="line" aria-label={t('stockMarket.views')}>
               <TabsTrigger value="table" className="flex-none cursor-pointer px-3 after:bg-primary">{t('stockMarket.tableTab')}</TabsTrigger>
               <TabsTrigger value="charts" className="flex-none cursor-pointer px-3 after:bg-primary">{t('stockMarket.chartsTab')}</TabsTrigger>
+              {benchmarksEnabled && (
+                <TabsTrigger value="market" className="flex-none cursor-pointer px-3 after:bg-primary">{t('stockMarket.marketTab')}</TabsTrigger>
+              )}
             </TabsList>
             <TabsContent value="table" className="min-w-0">
               <div className="@container overflow-hidden rounded-xl border border-border bg-card shadow-sm">
@@ -206,7 +248,11 @@ export default function StockMarketPage() {
                   </TableBody>
                   <TableFooter>
                     <TableRow className="hover:bg-transparent tabular-nums">
-                      <TableCell colSpan={6} className="ps-4">{t('stockMarket.total')}</TableCell>
+                      <TableCell colSpan={5} className="ps-4">{t('stockMarket.total')}</TableCell>
+                      <TableCell className="text-end">
+                        <ChangeBadge value={day.empty ? null : day.pct}>{formatPercent(day.pct, locale)}</ChangeBadge>
+                        {!day.empty && <span className="block text-[11px] font-normal text-muted-foreground">{money(day.amount, primary)}</span>}
+                      </TableCell>
                       <TableCell className="text-end">
                         <Amounts
                           first={money(hasCost ? totals.invested : null, primary)}
@@ -252,14 +298,69 @@ export default function StockMarketPage() {
                     view={chartView}
                     onViewChange={setChartView}
                     typeName={typeName}
+                    showDay
+                    market={marketItems}
                   />
                 </Suspense>
               )}
             </TabsContent>
+            {benchmarksEnabled && (
+              <TabsContent value="market" className="min-w-0 space-y-4">
+                {market
+                  ? <MarketWatch items={marketItems} />
+                  : <Skeleton className="h-64 w-full rounded-xl" />}
+                {/* Brazilian bonds, for who keeps their money in reais (ADR F0028). */}
+                {flags.tesouroEnabled && primary === 'BRL' && <TreasuryTable />}
+              </TabsContent>
+            )}
           </Tabs>
         </>
       )}
     </div>
+  )
+}
+
+/** A period's result of the holdings on screen. Before the market opens the
+ * day's quotes are the last trading day's, and the card says which day it is. */
+function ResultCard({ period, totals, primary, locale, dateLocale, money }: {
+  period: ResultPeriod
+  totals: ResultTotals
+  primary: string
+  locale: string
+  dateLocale: string
+  money: (value: string | number | null, currency: string) => string
+}) {
+  const { t } = useTranslation()
+  const isDay = period === 'day'
+  const earlier = isDay && totals.date != null && totals.date < localDateString()
+  const title = earlier
+    ? t('stockMarket.dayResultOn', {
+      date: new Date(`${totals.date}T12:00:00`).toLocaleDateString(dateLocale, { weekday: 'short', day: '2-digit', month: '2-digit' }),
+    })
+    : t(`stockMarket.${period}Result`)
+  return (
+    <section aria-label={title} className="min-w-0 rounded-xl border border-border bg-card px-3 py-2 shadow-sm">
+      <div className="flex items-baseline justify-between gap-x-3">
+        <Hint label={t(isDay ? 'stockMarket.dayResultHint' : 'stockMarket.periodResultHint')}>
+          <span tabIndex={0} className="cursor-default rounded-sm text-xs text-muted-foreground underline decoration-dotted underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            {title}
+          </span>
+        </Hint>
+        {!isDay && totals.missing > 0 && (
+          <span className="text-end text-[11px] text-muted-foreground">{t('stockMarket.missingStartPrice', { n: totals.missing })}</span>
+        )}
+      </div>
+      <div className="mt-1 flex flex-wrap items-center gap-x-2 whitespace-nowrap tabular-nums">
+        <span className={cn('text-base font-semibold', toneOf(totals.amount))}>{money(totals.amount, primary)}</span>
+        <span className="text-xs"><ChangeBadge value={totals.pct}>{formatPercent(totals.pct, locale)}</ChangeBadge></span>
+        <span className="text-xs text-muted-foreground @max-xl:ms-auto">
+          <span className={toneOf(1)}>▲ {totals.up}</span>
+          <span className="mx-1" aria-hidden="true">·</span>
+          <span className={toneOf(-1)}>▼ {totals.down}</span>
+          <span className="sr-only">{t('stockMarket.dayUpDown', { up: totals.up, down: totals.down })}</span>
+        </span>
+      </div>
+    </section>
   )
 }
 
@@ -364,7 +465,12 @@ function StockRow({
             </span>
           )}
         </TableCell>
-        <TableCell className={cn('text-end font-medium', toneOf(dayChange))}>{formatPercent(dayChange, locale)}</TableCell>
+        <TableCell className="text-end">
+          <ChangeBadge value={dayChange}>{formatPercent(dayChange, locale)}</ChangeBadge>
+          {position.day_change != null && (
+            <span className="block text-[11px] font-normal text-muted-foreground">{money(position.day_change, position.currency)}</span>
+          )}
+        </TableCell>
         <TableCell className="text-end">
           <Amounts {...amounts(position.invested, position.invested_primary)} />
         </TableCell>
@@ -392,7 +498,10 @@ function StockRow({
         <TableRow id={detailId} className="hover:bg-transparent">
           <TableCell colSpan={columnCount} className="bg-muted/20 p-0">
             {/* Pinned to the visible part of the card while the table scrolls sideways. */}
-            <div className="sticky start-0 w-[100cqw] max-w-full p-4">
+            <div className="sticky start-0 w-[100cqw] max-w-full space-y-4 p-4">
+              <Suspense fallback={<Skeleton className="h-52 w-full rounded-lg" />}>
+                <SymbolChart symbol={position.ticker} name={position.ticker} format={(value) => money(value, position.currency)} />
+              </Suspense>
               <StockLedger position={position} locale={locale} dateLocale={dateLocale} money={money} mask={mask} />
             </div>
           </TableCell>

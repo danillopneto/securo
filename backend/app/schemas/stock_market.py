@@ -3,7 +3,7 @@
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel
 
@@ -31,6 +31,15 @@ class StockPosition(BaseModel):
     price: Optional[Decimal] = None
     # Percent against the previous trading day's close.
     day_change_pct: Optional[Decimal] = None
+    # What the units held moved by since that close, in the holding's currency
+    # and converted at today's rate: today's result of the holding.
+    day_change: Optional[Decimal] = None
+    day_change_primary: Optional[Decimal] = None
+    # The same since the last close before this week, month and year, with units
+    # bought since then counted from the price paid (ADR F0029).
+    week_change_primary: Optional[Decimal] = None
+    month_change_primary: Optional[Decimal] = None
+    year_change_primary: Optional[Decimal] = None
     # The trading day of `price`, and when the source was asked for it.
     price_date: Optional[date] = None
     quoted_at: Optional[datetime] = None
@@ -51,3 +60,79 @@ class StockPosition(BaseModel):
 class StockMarketRead(BaseModel):
     primary_currency: str
     positions: list[StockPosition]
+
+
+class MarketItem(BaseModel):
+    """An index or a currency on the stock market page's market tab (ADR F0021)."""
+
+    # A fixed name the page translates: "ibovespa", "usd", "btc"...
+    key: str
+    kind: str  # "index" or "currency"
+    symbol: str
+    # What the price is in: the primary currency for a rate, the dollar for
+    # bitcoin, and none for an index, which is in points.
+    currency: Optional[str] = None
+    price: Optional[Decimal] = None
+    day_change_pct: Optional[Decimal] = None
+    # Against the last close of the year before.
+    ytd_pct: Optional[Decimal] = None
+    price_date: Optional[date] = None
+    quoted_at: Optional[datetime] = None
+
+
+class MarketRead(BaseModel):
+    items: list[MarketItem]
+
+
+class IntradayPoint(BaseModel):
+    at: datetime
+    price: Decimal
+
+
+class IntradayRead(BaseModel):
+    """A symbol's five-minute prices through its last trading day."""
+
+    symbol: str
+    day: Optional[date] = None
+    # The line the day is drawn against.
+    previous_close: Optional[Decimal] = None
+    points: list[IntradayPoint]
+
+
+HistoryRange = Literal["5d", "1m", "6m", "ytd", "1y", "5y", "max"]
+
+
+class HistoryRead(BaseModel):
+    """A symbol over a period (ADR F0028): prices, or a Treasury bond's rate."""
+
+    symbol: str
+    range: HistoryRange
+    # "30m", "1d", "1w" or "1mo". From a day up, a point is at noon UTC of its date.
+    step: Optional[str] = None
+    # What the period's change is measured against, and its day.
+    baseline: Optional[Decimal] = None
+    baseline_on: Optional[date] = None
+    points: list[IntradayPoint]
+
+
+class TreasuryBond(BaseModel):
+    """A Treasury bond on sale now (ADR F0028)."""
+
+    symbol: str
+    name: str
+    maturity: date
+    # Paid on top of the rate: "SELIC", "IPCA", or none for a fixed rate.
+    indexer: Optional[str] = None
+    # Percent a year, for who buys now.
+    rate: Decimal
+    # In percentage points, against the business day before.
+    day_change: Optional[Decimal] = None
+    # The same, against the last rate of the year before; none for a bond that
+    # was not on sale then.
+    ytd_change: Optional[Decimal] = None
+    price: Decimal
+    priced_at: datetime
+
+
+class TreasuryRead(BaseModel):
+    bonds: list[TreasuryBond]

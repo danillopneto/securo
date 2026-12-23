@@ -17,7 +17,6 @@ from sqlalchemy import select
 
 from app.models.account import Account
 from app.models.bank_connection import BankConnection
-from app.models.category import Category
 from app.models.transaction import Transaction
 from app.services.dashboard_service import (
     _account_balance_at,
@@ -77,8 +76,8 @@ async def _charge(
 async def _card_with_two_purchases(session, user, workspace, *, credit_limit="5000"):
     """A card owing 650: 100 billed five days ago, 200 left of a purchase made
     40 days ago, 300 left of one made 20 days ago, and a 50 future charge that
-    names no purchase. Future installments ignored, or in an ignored category,
-    are in no balance."""
+    names no purchase. A future installment ignored on its own is in no
+    balance."""
     today = date.today()
     card = await _card(session, user, workspace, balance="650", credit_limit=credit_limit)
     await _charge(session, card, 100, today - timedelta(days=5), status="posted")
@@ -96,16 +95,6 @@ async def _card_with_two_purchases(session, user, workspace, *, credit_limit="50
     await _charge(
         session, card, 999, today + timedelta(days=15),
         purchased=today - timedelta(days=20), number=2, ignored=True,
-    )
-    hidden = Category(
-        id=uuid.uuid4(), user_id=user.id, workspace_id=workspace.id,
-        name="Ignored", is_ignored=True,
-    )
-    session.add(hidden)
-    await session.commit()
-    await _charge(
-        session, card, 888, today + timedelta(days=15),
-        purchased=today - timedelta(days=20), number=2, category_id=hidden.id,
     )
     return card
 

@@ -38,6 +38,8 @@ PERSONAL_TABLES = (
     "agent_routines",
     "notification_preferences",
     "notifications",
+    # The person's own devices for Web Push (ADR F0018).
+    "push_subscriptions",
     "ui_layouts",
     "user_module_limits",
     "user_passkeys",

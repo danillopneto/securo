@@ -311,3 +311,24 @@ async def test_month_detail_endpoint_requires_a_valid_month(client: AsyncClient,
     )
     assert missing.status_code == 422
     assert invalid.status_code == 422
+
+
+async def test_detail_names_each_account_as_the_person_named_it(session: AsyncSession, test_user, test_workspace):
+    # The name given in the app, not the bank's; an empty one counts as none.
+    renamed = await _account(session, test_user, "NU PAGAMENTOS SA")
+    renamed.display_name = "Nubank"
+    blank = await _account(session, test_user, "ITAU UNIBANCO 1234")
+    blank.display_name = ""
+    dividends = await _category(session, test_user, "Dividendos")
+    month = _this_month()
+    session.add_all([
+        _txn(test_user, renamed, "10.00", month, "credit", dividends),
+        _txn(test_user, blank, "20.00", month, "credit", dividends),
+    ])
+    await session.commit()
+
+    detail = await get_category_month_transactions(
+        session, test_workspace.id, month, [dividends.id], "BRL",
+    )
+
+    assert {item.account_name for item in detail.items} == {"Nubank", "ITAU UNIBANCO 1234"}

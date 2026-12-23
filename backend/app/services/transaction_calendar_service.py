@@ -133,7 +133,7 @@ async def get_transaction_calendar(
             requested_account_ids,
         )
         for tx in before_grid_rows:
-            if tx.is_ignored or (tx.category and tx.category.is_ignored):
+            if tx.is_ignored:
                 continue
             if _is_held_installment(tx):
                 # Today's provider balance already holds it.
@@ -248,7 +248,10 @@ async def get_transaction_calendar(
     from app.services.reimbursement_netting import reimbursement_share_fractions
 
     reimbursed = (
-        await reimbursement_share_fractions(session, forecast_rows, clamp=True, in_primary=True)
+        await reimbursement_share_fractions(
+            session, forecast_rows, clamp=True, in_primary=True,
+            primary_currency=primary_currency,
+        )
         if nets_reimbursements
         else {}
     )
@@ -266,7 +269,7 @@ async def get_transaction_calendar(
         ignored = bool(tx.is_ignored or (tx.category and tx.category.is_ignored))
         if keep_ids is not None and tx.id not in keep_ids:
             # Hidden by a filter, but still moving the projected balance.
-            if not ignored and not _is_held_installment(tx):
+            if not tx.is_ignored and not _is_held_installment(tx):
                 forecast_deltas[tx.date] = forecast_deltas.get(tx.date, 0.0) + await _signed_balance_delta_primary(
                     session, tx, primary_currency
                 )
@@ -319,10 +322,9 @@ async def get_transaction_calendar(
         if keep_projected is not None and not keep_projected(item):
             continue
         day = days[item.date]
-        # Ignored projections stay out of every aggregate, exactly like ignored
-        # actuals: out of the activity buckets here, and out of the balance deltas
-        # built in _project_recurring_items. A recurring the user chose to ignore
-        # must not move a projected balance that will not move once it posts.
+        # A projection in an ignored category stays out of the activity
+        # buckets, exactly like an actual one. It still moves the balance,
+        # through the deltas built in _project_recurring_items (ADR F0032).
         if not item.is_ignored:
             # A split template lands part by part, like a split actual.
             for category, part_delta in parts:
@@ -828,8 +830,7 @@ async def _project_recurring_items(
             ]
         else:
             parts = [(category, signed_delta)]
-        if not is_ignored:
-            carried_delta += _count_occurrences_before(rec, start) * signed_delta
+        carried_delta += _count_occurrences_before(rec, start) * signed_delta
         for occ_date in occurrences:
             item = TransactionCalendarItem(
                 kind="projected",
@@ -852,10 +853,8 @@ async def _project_recurring_items(
                 has_category_lines=bool(rec.has_category_lines),
             )
             items.append((item, signed_delta, parts))
-            # The row is still listed, but an ignored occurrence never moves the
-            # projected balance: _daily_balance_deltas_by_date already leaves the
-            # posted version out, so counting the projection here would promise a
-            # balance that reverts the day the recurring actually posts.
-            if not is_ignored:
-                deltas[occ_date] = deltas.get(occ_date, 0.0) + signed_delta
+            # An ignored category keeps the occurrence out of the day's totals,
+            # never out of the balance: the posted version moves it too
+            # (ADR F0032).
+            deltas[occ_date] = deltas.get(occ_date, 0.0) + signed_delta
     return items, deltas, carried_delta

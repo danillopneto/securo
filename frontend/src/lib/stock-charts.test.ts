@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { allocationSlices, groupStocks, profitBars, SLICE_COLORS, sliceSlots } from '@/lib/stock-charts'
+import { allocationSlices, dayBars, groupStocks, profitBars, SLICE_COLORS, sliceSlots } from '@/lib/stock-charts'
 import type { StockPosition } from '@/lib/stock-market'
 
 function position(ticker: string, over: Partial<StockPosition> = {}): StockPosition {
@@ -121,5 +121,31 @@ describe('profitBars', () => {
 
   it('draws nothing long when nothing moved', () => {
     expect(profitBars(groupStocks([worth('A', 100)], 'asset', 'BRL').groups, 'amount').bars[0].size).toBe(0)
+  })
+})
+
+describe('dayBars', () => {
+  it('adds up each group in its own currency, biggest gain first, on a scale holding zero', () => {
+    const { currency, bars, zero, partial } = dayBars([
+      position('A', { type: 'stock', day_change: '30.00', value: '130.00' }),
+      position('B', { type: 'stock', day_change: '-10.00', value: '90.00' }),
+      position('C', { type: 'etf', day_change: '-20.00', value: '80.00' }),
+      position('D', { type: 'fii', day_change: null }),
+    ], 'type', 'BRL')
+    expect(currency).toBe('BRL')
+    expect(partial).toBe(true)
+    expect(bars.map((bar) => [bar.key, bar.amount])).toEqual([['stock', 20], ['etf', -20]])
+    expect(bars[0].pct).toBeCloseTo(10)
+    expect(bars[1].pct).toBeCloseTo(-20)
+    expect(zero).toBe(50)
+  })
+
+  it('takes the converted result for holdings in another currency', () => {
+    const { currency, bars } = dayBars([
+      position('A', { day_change: '10.00', day_change_primary: '10.00' }),
+      { ...usd, day_change: '5.00', day_change_primary: '25.00' },
+    ], 'asset', 'BRL')
+    expect(currency).toBe('BRL')
+    expect(bars.map((bar) => [bar.key, bar.amount])).toEqual([['VOO', 25], ['A', 10]])
   })
 })

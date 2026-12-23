@@ -70,10 +70,10 @@ def _transfer(counterparty: str, description: str, *, name=None, document=None) 
 @pytest.mark.parametrize(
     ("txn_type", "counterparty", "description", "expected_name"),
     [
-        ("credit", "payer", "Transferência Recebida|PESSOA TESTE UM", "PESSOA TESTE UM"),
-        ("debit", "receiver", "Transferência enviada|PESSOA TESTE DOIS", "PESSOA TESTE DOIS"),
+        ("credit", "payer", "Transferência Recebida|PESSOA TESTE UM", "Pessoa Teste Um"),
+        ("debit", "receiver", "Transferência enviada|PESSOA TESTE DOIS", "Pessoa Teste Dois"),
         # Unaccented, upper case, spaced and with doubled inner spaces.
-        ("credit", "payer", "TRANSFERENCIA  RECEBIDA | PESSOA   TRES ", "PESSOA TRES"),
+        ("credit", "payer", "TRANSFERENCIA  RECEBIDA | PESSOA   TRES ", "Pessoa Tres"),
     ],
 )
 def test_pluggy_reads_transfer_counterparty_from_description(
@@ -132,7 +132,7 @@ def test_pluggy_prefers_counterparty_name_and_ignores_unrelated_pipe_description
 
     choice = PluggyProvider._choose_payee(txn, "credit")
 
-    assert choice.name == "Bank provided name"
+    assert choice.name == "Bank Provided Name"
     assert choice.tax_id_value == "12345678909"
     # The untrimmed name an older parser stored is still recognised.
     assert choice.legacy_aliases == ("  Bank provided name ",)
@@ -141,11 +141,11 @@ def test_pluggy_prefers_counterparty_name_and_ignores_unrelated_pipe_description
 @pytest.mark.parametrize(
     ("info", "expected_name"),
     [
-        ("                06/12 10:08 PESSOA TESTE UM", "PESSOA TESTE UM"),
+        ("                06/12 10:08 PESSOA TESTE UM", "Pessoa Teste Um"),
         # A scheduled transfer: no time, and the installment after the name.
         ("                05/12 Pessoa Teste Dois  003/003", "Pessoa Teste Dois"),
         # The bare document before the name is not part of it.
-        ("                06/12 11:02 12345678909 PESSOA TESTE TRES", "PESSOA TESTE TRES"),
+        ("                06/12 11:02 12345678909 PESSOA TESTE TRES", "Pessoa Teste Tres"),
     ],
 )
 def test_pluggy_reads_pix_counterparty_from_operation_info(info, expected_name):
@@ -375,7 +375,7 @@ def test_pluggy_raw_snapshot_matches_what_the_listing_sent():
     assert previous == provider._parse_transaction(raw, "auto")
     assert previous is not None
     assert (previous.amount, previous.type) == (Decimal("12.34"), "credit")
-    assert previous.payee == "PESSOA TESTE UM"
+    assert previous.payee == "Pessoa Teste Um"
     assert (previous.payee_tax_id_kind, previous.payee_tax_id_value) == ("cpf", "12345678909")
     assert previous.previous_payee_aliases == ("12345678909",)
 
@@ -862,6 +862,44 @@ async def test_get_transactions_by_date_filters_on_transaction_date():
     assert first == {"accountId": "acc", "dateFrom": "2026-03-05"}
     second = client.get.await_args_list[1].kwargs["params"]
     assert second == {"accountId": "acc", "dateFrom": "2026-03-05", "after": "CUR2"}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("second_page", [
+    # The same cursor again: the listing would loop or stop early.
+    {"results": [_txn("t2")],
+     "next": "https://api.pluggy.ai/v2/transactions?accountId=a&after=CUR2"},
+    # An empty page that still names a next one.
+    {"results": [],
+     "next": "https://api.pluggy.ai/v2/transactions?accountId=a&after=CUR3"},
+    # A next page named without a cursor to reach it.
+    {"results": [_txn("t2")],
+     "next": "https://api.pluggy.ai/v2/transactions?accountId=a"},
+])
+async def test_get_transactions_by_date_raises_on_a_short_read(second_page):
+    """A row missing from the re-read is taken as gone (#1735), so a read
+    that stops before its last page fails instead of looking complete."""
+    page1 = MagicMock(raise_for_status=MagicMock())
+    page1.json = MagicMock(return_value={
+        "results": [_txn("t1")],
+        "next": "https://api.pluggy.ai/v2/transactions?accountId=a&after=CUR2",
+    })
+    page2 = MagicMock(raise_for_status=MagicMock())
+    page2.json = MagicMock(return_value=second_page)
+
+    client = MagicMock()
+    client.get = AsyncMock(side_effect=[page1, page2])
+    client.__aenter__ = AsyncMock(return_value=client)
+    client.__aexit__ = AsyncMock(return_value=None)
+
+    provider = PluggyProvider()
+    with patch.object(
+        PluggyProvider, "_ensure_api_key", new=AsyncMock(return_value="k")
+    ), patch("app.providers.pluggy.httpx.AsyncClient", return_value=client):
+        with pytest.raises(RuntimeError):
+            await provider.get_transactions_by_date(
+                {"item_id": "i"}, "acc", date(2026, 3, 5)
+            )
 
 
 # ----- masked account number (issue #408) -----

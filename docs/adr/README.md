@@ -101,6 +101,7 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0085](0085-card-bill-settlement.md) | A card bill is settled by the payments made after it closes |
 | [0086](0086-the-category-decides-what-a-credit-means.md) | The category decides whether a credit is income or money back |
 | [0087](0087-plugin-pie-and-donut-drawn-as-bars.md) | A plugin's pie or donut is drawn as ranked bars; both stay in the contract |
+| [0088](0088-a-removed-payee-is-recorded-on-the-synced-row.md) | A removed payee is recorded on the synced row, so a newer parser links only rows nobody emptied |
 | [0089](0089-plugin-catalog-offers-the-newest-release-that-runs.md) | The plugin catalog offers the newest release this Securo can run |
 | [0093](0093-reserved-balances-as-assets.md) | A connection can count its reserved balances as assets |
 | [F0001](F0001-a-member-can-only-track-an-account.md) | A member can only track an account, without it counting in their totals (this fork's own line; superseded by F0006) |
@@ -119,3 +120,21 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [F0015](F0015-a-fixed-income-holdings-rate-and-maturity.md) | A fixed-income holding shows its rate and maturity (this fork's own line) |
 | [F0016](F0016-who-owes-a-credit-bond.md) | A CRI, CRA or debenture shows who owes it (this fork's own line) |
 | [F0017](F0017-a-rule-can-match-the-card-that-made-a-charge.md) | A rule can match the card that made a charge (this fork's own line) |
+| [F0018](F0018-notifications-reach-the-phone-by-web-push.md) | Notifications reach the phone by Web Push (this fork's own line) |
+| [F0019](F0019-bills-to-pay-and-receive.md) | Bills to pay and receive (this fork's own line) |
+| [F0020](F0020-todays-result-and-the-dollar-on-the-stock-market-page.md) | Today's result and the dollar on the stock market page (this fork's own line) |
+| [F0021](F0021-indices-currencies-and-the-day-on-the-stock-market-page.md) | Indices, currencies and the day on the stock market page (this fork's own line) |
+| [F0022](F0022-the-ifix-from-b3.md) | The IFIX from B3 (this fork's own line) |
+| [F0023](F0023-installments-of-a-recurring-bill.md) | Installments of a recurring bill (this fork's own line) |
+| [F0024](F0024-card-bills-on-the-bills-page.md) | Credit-card bills on the bills page (this fork's own line) |
+| [F0025](F0025-pending-card-rows-take-the-forecast-bill.md) | A pending card row takes the bill the bank forecasts (this fork's own line) |
+| [F0026](F0026-an-open-card-bill-counts-what-the-bank-will-charge.md) | An open card bill counts what the bank will charge (this fork's own line) |
+| [F0027](F0027-two-equal-installment-purchases-are-both-kept.md) | Two equal installment purchases are both kept (this fork's own line) |
+| [F0028](F0028-periods-and-treasury-bonds-on-the-stock-market-page.md) | Periods and Treasury bonds on the stock market page (this fork's own line) |
+| [F0029](F0029-the-weeks-months-and-years-result-on-the-stock-market-page.md) | The week's, month's and year's result on the stock market page (this fork's own line) |
+| [F0030](F0030-a-categorys-spending-owed-back-each-month.md) | A category's spending owed back each month (this fork's own line) |
+| [F0031](F0031-a-detected-pattern-is-known-by-its-payee.md) | A detected pattern is known by its payee (this fork's own line) |
+| [F0032](F0032-an-ignored-category-leaves-reports-not-balances.md) | An ignored category leaves the reports, not the balances (this fork's own line) |
+| [F0033](F0033-the-second-line-of-a-savings-box-movement-is-ignored.md) | The second line of a savings box movement is ignored (this fork's own line) |
+| [F0034](F0034-closes-missing-from-yahoos-daily-bars.md) | Closes missing from Yahoo's daily bars come from its quote (this fork's own line) |
+| [0096](0096-closes-trusted-from-the-trades-that-agree.md) | A fill trusts a source's closes back to the trades that agree with them, in date order |

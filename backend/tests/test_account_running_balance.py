@@ -247,8 +247,8 @@ async def test_running_balance_breaks_same_date_ties_like_the_list(
 async def test_running_balance_counts_rows_like_the_account_page(
     client: AsyncClient, auth_headers, session: AsyncSession, test_user,
 ):
-    """Ignored rows stay listed but move nothing; pending, future-dated and
-    the opening row inside the range all move the balance."""
+    """Ignored rows stay listed but move nothing; pending, future-dated, the
+    opening row inside the range and rows in an ignored category all move it."""
     account = await _make_account(session, test_user.id)
     ignored_category = Category(
         id=uuid.uuid4(), user_id=test_user.id, name="Ignored", is_ignored=True,
@@ -278,9 +278,9 @@ async def test_running_balance_counts_rows_like_the_account_page(
     }
     items = await _list(client, auth_headers, account_id=str(account.id), **range_params)
 
-    assert [tx["running_balance"] for tx in items] == [1250, 950, 1000, 1000, 1000]
+    assert [tx["running_balance"] for tx in items] == [1050, 750, 800, 1000, 1000]
     series = await _series(client, auth_headers, account.id, **range_params)
-    assert series.json()[-1]["balance"] == 1250
+    assert series.json()[-1]["balance"] == 1050
 
 
 @pytest.mark.asyncio

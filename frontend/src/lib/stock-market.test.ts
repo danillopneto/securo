@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   changeSincePurchase, currentStockFilter, displayTicker, filterStocks, nextStockSort,
-  NO_STOCK_FILTER, oldestQuote, profitInPrimary, sortStocks, stockTotals, investedInUsd,
+  NO_STOCK_FILTER, oldestQuote, profitInPrimary, resultTotals, sortStocks, stockTotals, investedInUsd,
   profitInUsd, upsideToCost,
   type StockPosition,
 } from '@/lib/stock-market'
@@ -173,5 +173,38 @@ describe('profitInPrimary', () => {
     expect(profitInPrimary(position('a', { invested_primary: '8662.65', value_primary: '7784.19' }))).toBeCloseTo(-878.46)
     expect(profitInPrimary(position('b', { invested_primary: null }))).toBeNull()
     expect(profitInPrimary(position('c', { value_primary: null }))).toBeNull()
+  })
+})
+
+describe('resultTotals', () => {
+  it("adds up today's result in the primary currency against the previous close", () => {
+    const totals = resultTotals([
+      position('a', { day_change_primary: '20.00', value_primary: '120.00', price_date: '2026-12-14' }),
+      position('b', { day_change_primary: '-10.00', value_primary: '80.00', price_date: '2026-12-15' }),
+      position('c', { day_change_primary: '0.00', value_primary: '50.00' }),
+    ], 'day')
+    // 10 on what was worth 100 + 90 + 50 at the previous close.
+    expect(totals.amount).toBe(10)
+    expect(totals.pct).toBeCloseTo((10 / 240) * 100)
+    expect([totals.up, totals.down, totals.date, totals.missing, totals.empty])
+      .toEqual([1, 1, '2026-12-15', 0, false])
+  })
+
+  it('leaves a holding with no quote or rate out and says so', () => {
+    const totals = resultTotals([
+      position('a', { day_change_primary: '20.00' }),
+      position('b', { day_change_primary: null }),
+    ], 'day')
+    expect(totals.amount).toBe(20)
+    expect(totals.missing).toBe(1)
+    expect(resultTotals([position('b')], 'day').empty).toBe(true)
+  })
+  it('reads each period from its own change', () => {
+    const held = [position('a', {
+      week_change_primary: '20.00', month_change_primary: '-20.00', year_change_primary: null, value_primary: '120.00',
+    })]
+    expect(resultTotals(held, 'week')).toMatchObject({ amount: 20, pct: 20, up: 1, down: 0, missing: 0 })
+    expect(resultTotals(held, 'month')).toMatchObject({ amount: -20, up: 0, down: 1 })
+    expect(resultTotals(held, 'year')).toMatchObject({ missing: 1, empty: true })
   })
 })

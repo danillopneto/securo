@@ -53,13 +53,20 @@ class LatestClose(NamedTuple):
     ``on`` is None when the provider can't say which day the price is from.
     ``previous`` is the close of the trading day before it, on the same scale
     (Yahoo adjusts both for a split), and ``fetched_at`` when the source was
-    asked; either is None when unknown.
+    asked; either is None when unknown. ``before_week``, ``before_month``
+    and ``before_year`` are the last closes before this week, month and year, on
+    that same scale.
     """
 
     price: Decimal
     on: Optional[date]
     previous: Optional[Decimal] = None
     fetched_at: Optional[datetime] = None
+    before_week: Optional[Decimal] = None
+    before_month: Optional[Decimal] = None
+    before_year: Optional[Decimal] = None
+    # The trading day of ``previous``.
+    previous_on: Optional[date] = None
 
 
 # Yahoo Finance occasionally reports prices in minor units (pence, cents).
@@ -140,6 +147,10 @@ def _close_to_cache(close: LatestClose) -> dict:
         "on": close.on.isoformat() if close.on else None,
         "previous": str(close.previous) if close.previous is not None else None,
         "fetched_at": close.fetched_at.isoformat() if close.fetched_at else None,
+        "before_week": str(close.before_week) if close.before_week is not None else None,
+        "before_month": str(close.before_month) if close.before_month is not None else None,
+        "before_year": str(close.before_year) if close.before_year is not None else None,
+        "previous_on": close.previous_on.isoformat() if close.previous_on else None,
     }
 
 
@@ -153,11 +164,16 @@ def _close_from_cache(raw: object) -> Optional[LatestClose]:
         # Absent in an entry written before these fields existed.
         previous = Decimal(raw["previous"]) if raw.get("previous") else None
         fetched_at = datetime.fromisoformat(raw["fetched_at"]) if raw.get("fetched_at") else None
+        before_week = Decimal(raw["before_week"]) if raw.get("before_week") else None
+        before_month = Decimal(raw["before_month"]) if raw.get("before_month") else None
+        before_year = Decimal(raw["before_year"]) if raw.get("before_year") else None
+        previous_on = date.fromisoformat(raw["previous_on"]) if raw.get("previous_on") else None
     except (KeyError, TypeError, ValueError, ArithmeticError):
         return None
-    if not price.is_finite() or (previous is not None and not previous.is_finite()):
+    closes = (price, previous, before_week, before_month, before_year)
+    if not all(p is None or p.is_finite() for p in closes):
         return None
-    return LatestClose(price, on, previous, fetched_at)
+    return LatestClose(price, on, previous, fetched_at, before_week, before_month, before_year, previous_on)
 
 
 def _normalize_currency_and_price(currency: str, price: float) -> tuple[str, float]:
@@ -383,6 +399,12 @@ class YFinanceProvider(MarketPriceProvider):
                 refused = True
                 break
 
+            if not chunk_refused:
+                # Days Yahoo left out of the daily bars (ADR F0034).
+                from app.providers import market_gaps
+
+                chunk_prices, chunk_refused = await market_gaps.fill(chunk_prices)
+
             # Tickers `yf.download` could not price at all. A symbol dropped
             # further down for an unknown minor unit is not one of these: it
             # did answer, so it says nothing about Yahoo refusing.
@@ -432,6 +454,9 @@ class YFinanceProvider(MarketPriceProvider):
                         chunk_prices[sym] = close._replace(
                             price=close.price * scale,
                             previous=close.previous * scale if close.previous is not None else None,
+                            before_week=close.before_week * scale if close.before_week is not None else None,
+                            before_month=close.before_month * scale if close.before_month is not None else None,
+                            before_year=close.before_year * scale if close.before_year is not None else None,
                         )
 
             # The closes that did come back are part of the answer as soon as
@@ -645,10 +670,10 @@ class YFinanceProvider(MarketPriceProvider):
         """Run ``yf.download`` and extract the last close per symbol, with its day.
 
         ``yf.download`` returns a pandas DataFrame with (symbol, field)
-        MultiIndex columns, one symbol or many. Period is
-        ``"5d"`` so we span weekends and market holidays while still
-        getting today's close once the market has ticked. Before the market
-        opens, the last row is the previous trading day.
+        MultiIndex columns, one symbol or many. It starts in
+        December of last year, so the last close before this year is always
+        in it; that is the same one request per ticker as a few days would
+        be. Before the market opens, the last row is the previous trading day.
 
         The boolean says whether the batch recorded a Yahoo rate limit for
         any of its tickers. It is a return value and not an exception
@@ -657,6 +682,8 @@ class YFinanceProvider(MarketPriceProvider):
         """
         import pandas as pd
         import yfinance as yf
+
+        from app.core.app_clock import app_today
 
         out: dict[str, Optional[LatestClose]] = {s: None for s in symbols}
         if not symbols:
@@ -668,7 +695,7 @@ class YFinanceProvider(MarketPriceProvider):
         try:
             df = yf.download(
                 tickers=symbols,
-                period="5d",
+                start=date(app_today().year - 1, 12, 1).isoformat(),
                 interval="1d",
                 progress=False,
                 # We're already inside asyncio.to_thread; disable yfinance's
@@ -885,6 +912,11 @@ class YFinanceProvider(MarketPriceProvider):
 _logo_url_for = favicon_url_for
 
 
+# How many of the frame's last days may hold the latest close: enough for a
+# long holiday in a batch where another symbol trades every day.
+_LATEST_ROWS = 10
+
+
 def _last_decimal_close(series) -> Optional[LatestClose]:
     """Return the most recent non-NaN Close price from a pandas Series.
 
@@ -893,6 +925,8 @@ def _last_decimal_close(series) -> Optional[LatestClose]:
     skip the asset instead of writing garbage. The row's index is the
     trading day; a row without a readable date comes back with ``on=None``.
     The row before it, when there is one, is the previous close.
+    A symbol with no price in the last rows has stopped trading: its old
+    close is no answer.
     """
     if series is None:
         return None
@@ -903,7 +937,7 @@ def _last_decimal_close(series) -> Optional[LatestClose]:
     if len(series) == 0:
         return None
     cleaned = series.dropna() if hasattr(series, "dropna") else series
-    if len(cleaned) == 0:
+    if len(cleaned) == 0 or cleaned.index[-1] < series.index[-_LATEST_ROWS:][0]:
         return None
     val = cleaned.iloc[-1]
     if pd.isna(val):
@@ -918,7 +952,38 @@ def _last_decimal_close(series) -> Optional[LatestClose]:
             previous = Decimal(str(float(cleaned.iloc[-2])))
         except (TypeError, ValueError):
             previous = None
-    return LatestClose(price, _trading_day(cleaned.index[-1]), previous)
+    from app.core.app_clock import app_today
+
+    today = app_today()
+    return LatestClose(
+        price, _trading_day(cleaned.index[-1]), previous,
+        before_week=_close_before(cleaned, today - timedelta(days=today.weekday())),
+        before_month=_close_before(cleaned, today.replace(day=1)),
+        before_year=_close_before(cleaned, date(today.year, 1, 1)),
+        previous_on=_trading_day(cleaned.index[-2]) if previous is not None else None,
+    )
+
+
+# A close repeated this many trading days in a row is one the source stopped
+# updating, not a price. Traded symbols were seen to repeat one 4 times at most.
+_FROZEN_ROWS = 10
+
+
+def _close_before(closes, start: date) -> Optional[Decimal]:
+    """The last of the ascending ``closes`` from a day before ``start``, or
+    ``None`` when the source had stopped updating it by then."""
+    earlier = [
+        value for label, value in zip(closes.index, closes.tolist())
+        if (day := _trading_day(label)) is not None and day < start
+    ]
+    if not earlier:
+        return None
+    if len(earlier) >= _FROZEN_ROWS and len(set(earlier[-_FROZEN_ROWS:])) == 1:
+        return None
+    try:
+        return Decimal(str(float(earlier[-1])))
+    except (TypeError, ValueError):
+        return None
 
 
 def _trading_day(label) -> Optional[date]:

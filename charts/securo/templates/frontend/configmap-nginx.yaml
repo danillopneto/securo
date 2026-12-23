@@ -114,6 +114,13 @@ data:
             try_files $uri =404;
         }
 
+        # Loaded by sw.js with importScripts (Web Push, ADR F0018): revalidated
+        # the same way, so a deploy reaches the phones.
+        location = /push-sw.js {
+            add_header Cache-Control "no-store, no-cache, must-revalidate";
+            try_files $uri =404;
+        }
+
         # Content-hashed JS/CSS chunks never change at a given URL, so they are
         # cached for a year; a missing one is a 404, never the SPA shell.
         # Mirrors frontend/default.conf.template. The PDF.js worker is .mjs, which

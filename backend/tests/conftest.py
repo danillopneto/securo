@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 # are mounted and the agent models are reachable. Provide deterministic
 # JWT/MCP secrets so test fixtures can mint tokens.
 os.environ.setdefault("AGENTS_ENABLED", "true")
-os.environ.setdefault("AGENTS_MCP_JWT_SECRET", "test-secret-not-for-production")
+os.environ.setdefault("AGENTS_MCP_JWT_SECRET", "test-secret-not-for-production-32-bytes")
 os.environ.setdefault("AGENTS_BUILTIN_MCP_URL", "http://test-mcp:8765/mcp")
 # Tests use synthetic credentials, never local deployment secrets. Explicit
 # Settings(_secrets_dir=...) tests still exercise secret-file loading.
@@ -19,6 +19,11 @@ os.environ["SECRET_KEY"] = "synthetic-test-signing-key-not-for-production"
 # process sets one so the route is covered by the write-gate and contract
 # sweeps. tests/test_pluggy_webhook.py checks the app without it.
 os.environ.setdefault("PLUGGY_WEBHOOK_SECRET", "whsec_" + "0" * 64)
+# Web Push on, so its routes are mounted and its channel registered (ADR F0018).
+# A throwaway key made for the tests; nothing is ever sent from the suite.
+os.environ.setdefault("WEB_PUSH_ENABLED", "true")
+os.environ.setdefault("WEB_PUSH_VAPID_PRIVATE_KEY", "estgRMdtQjuKLhkYQW6sV-IfWsb2kKM8uAVuFr8T05w")
+os.environ.setdefault("WEB_PUSH_SUBJECT", "mailto:tests@example.invalid")
 os.environ["CREDENTIALS_DIRECTORY"] = ""
 
 # pgvector's Vector type only compiles on PostgreSQL. Tests use SQLite, so

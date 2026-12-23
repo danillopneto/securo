@@ -12,10 +12,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.app_clock import app_today
 from app.models.account import Account
+from app.models.bill import BillDetail
 from app.models.bank_connection import BankConnection
 from app.models.fx_rate import FxRate
 from app.models.import_log import ImportLog
 from app.models.notification import Notification, NotificationPreference
+from app.models.payee import Payee
 from app.models.recurring_detection import RecurringDetectionState, RecurringDismissal
 from app.models.recurring_transaction import RecurringTransaction
 from app.models.transaction import Transaction
@@ -519,6 +521,33 @@ async def test_a_pattern_that_matches_a_manual_record_is_not_created_again(
     records = await _records(session, test_workspace)
     assert [(record.description, record.source) for record in records] == [
         ("Imobiliaria Central", "detected"), ("Streaming Plus", None),
+    ]
+
+
+async def test_a_four_weekly_record_stands_for_its_monthly_looking_charges(
+    session: AsyncSession, test_user, test_workspace
+):
+    # A gym billed every 28 days reads as a monthly pattern to the detector;
+    # the manual every-4-weeks record already covers it, so none is added.
+    account = await _account(session, test_user, test_workspace)
+    today = app_today()
+    await _charges(
+        session, account, "Academia Forte", ["99.90"] * 5,
+        [today - timedelta(days=3 + 28 * i) for i in reversed(range(5))],
+    )
+    manual = RecurringTransaction(
+        user_id=test_user.id, workspace_id=test_workspace.id, account_id=account.id,
+        description="Academia Forte", amount=Decimal("99.90"), currency="BRL", type="debit",
+        frequency="fourweekly", start_date=today, next_occurrence=today,
+    )
+    session.add(manual)
+    await session.commit()
+
+    await _run(session, test_workspace, [account])
+
+    records = await _records(session, test_workspace)
+    assert [(record.description, record.frequency, record.source) for record in records] == [
+        ("Academia Forte", "fourweekly", None),
     ]
 
 
@@ -1304,3 +1333,64 @@ async def test_a_configuration_restore_keeps_the_link_to_a_live_import(
     response = await client.delete(f"/api/import-logs/{log_id}", headers=auth_headers)
     assert response.status_code == 204
     assert await _records(session, test_workspace) == []
+
+
+# --- A record that names the pattern's payee (fork, ADR F0031) ---------------
+
+
+async def _from_payee(session: AsyncSession, account: Account, name: str, printed: str, amount: str) -> Payee:
+    payee = Payee(id=uuid.uuid4(), user_id=account.user_id, workspace_id=account.workspace_id, name=name)
+    session.add(payee)
+    await session.commit()
+    rows = await _charges(session, account, printed, [amount] * 4, _monthly(4), type="credit")
+    for row in rows:
+        row.payee_id = payee.id
+    await session.commit()
+    return payee
+
+
+async def _renamed_record(session: AsyncSession, account: Account, payee: Payee | None, amount: str) -> None:
+    record = RecurringTransaction(
+        id=uuid.uuid4(), user_id=account.user_id, workspace_id=account.workspace_id, account_id=account.id,
+        description="Spotify (Marlla)", amount=Decimal(amount), currency="BRL", type="credit",
+        frequency="monthly", start_date=app_today(), next_occurrence=app_today(),
+        source="detected", detected_key="02816494136",
+    )
+    session.add(record)
+    if payee is not None:
+        session.add(BillDetail(workspace_id=account.workspace_id, recurring_transaction_id=record.id, payee_id=payee.id))
+    await session.commit()
+
+
+async def test_a_renamed_record_that_names_the_payee_is_not_made_again(session, test_user, test_workspace):
+    account = await _account(session, test_user, test_workspace)
+    marlla = await _from_payee(session, account, "Marlla", "Marlla Kemilly Vieira Pinheiro", "6.82")
+    await _renamed_record(session, account, marlla, "6.82")
+
+    await _run(session, test_workspace, [account])
+
+    assert [record.description for record in await _records(session, test_workspace)] == ["Spotify (Marlla)"]
+
+
+async def test_the_payee_stands_in_for_the_name_only(session, test_user, test_workspace):
+    account = await _account(session, test_user, test_workspace)
+    marlla = await _from_payee(session, account, "Marlla", "Marlla Kemilly Vieira Pinheiro", "163.48")
+    nayara = await _from_payee(session, account, "Nayara", "Nayara Caroline Gomes Coelho", "6.82")
+    # Another amount from the same payee, and the same amount from another one, are other patterns.
+    await _renamed_record(session, account, marlla, "6.82")
+
+    await _run(session, test_workspace, [account])
+
+    names = sorted(record.description for record in await _records(session, test_workspace))
+    assert len(names) == 3 and "Spotify (Marlla)" in names
+    assert nayara.id is not None
+
+
+async def test_a_renamed_record_without_a_payee_is_made_again_as_before(session, test_user, test_workspace):
+    account = await _account(session, test_user, test_workspace)
+    await _from_payee(session, account, "Marlla", "Marlla Kemilly Vieira Pinheiro", "6.82")
+    await _renamed_record(session, account, None, "6.82")
+
+    await _run(session, test_workspace, [account])
+
+    assert len(await _records(session, test_workspace)) == 2

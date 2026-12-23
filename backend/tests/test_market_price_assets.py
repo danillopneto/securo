@@ -691,10 +691,11 @@ def test_last_close_reads_the_day_of_the_last_trading_row():
         index=pd.to_datetime(["2026-11-13", "2026-11-17", "2026-11-18"]),
     )
 
-    assert _last_decimal_close(series) == LatestClose(
-        Decimal("181.25"), _CLOSE_DAY, Decimal("180.0")
-    )
-    assert _last_decimal_close(series.iloc[:1]) == LatestClose(Decimal("180.0"), date(2026, 11, 13))
+    latest, only = _last_decimal_close(series), _last_decimal_close(series.iloc[:1])
+
+    assert latest is not None and only is not None
+    assert (latest.price, latest.on, latest.previous) == (Decimal("181.25"), _CLOSE_DAY, Decimal("180.0"))
+    assert (only.price, only.on, only.previous) == (Decimal("180.0"), date(2026, 11, 13), None)
 
 
 @pytest.mark.asyncio

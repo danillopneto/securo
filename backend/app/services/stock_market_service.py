@@ -9,14 +9,17 @@ price stays with the daily refresh.
 import logging
 import re
 import uuid
+from datetime import date, timedelta
 from decimal import Decimal
-from typing import Optional
+from typing import NamedTuple, Optional
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.app_clock import app_today
 from app.models.asset import ASSET_PRICE_DECIMALS, Asset
 from app.models.asset_group import AssetGroup
+from app.models.asset_transaction import AssetTransaction
 from app.providers.market_price import (
     LatestClose,
     MarketPriceProvider,
@@ -96,6 +99,68 @@ def _percent(part: Decimal, whole: Optional[Decimal]) -> Optional[Decimal]:
     return (part / whole * 100).quantize(_CENT)
 
 
+class _Buy(NamedTuple):
+    on: date
+    # In the units and at the price of after every later split.
+    units: Decimal
+    price: Decimal
+
+
+async def _recent_buys(
+    session: AsyncSession, workspace_id: uuid.UUID, asset_ids: list[uuid.UUID], since: date
+) -> dict[uuid.UUID, list[_Buy]]:
+    """Each holding's purchases from ``since`` to today."""
+    rows = await session.execute(
+        select(AssetTransaction).where(
+            AssetTransaction.workspace_id == workspace_id,
+            AssetTransaction.asset_id.in_(asset_ids),
+            AssetTransaction.kind.in_(("buy", "split")),
+            AssetTransaction.date >= since,
+            AssetTransaction.date <= app_today(),
+        )
+    )
+    entries = rows.scalars().all()
+    out: dict[uuid.UUID, list[_Buy]] = {}
+    for buy in entries:
+        if buy.kind != "buy":
+            continue
+        units, price = Decimal(str(buy.quantity)), Decimal(str(buy.price))
+        if units <= 0:
+            continue
+        # With the fee, as the cost behind the holding's profit has it.
+        price += Decimal(str(buy.fee or 0)) / units
+        for split in entries:
+            # A split comes ahead of the trades of its own day.
+            if split.asset_id != buy.asset_id or split.date <= buy.date:
+                continue
+            if split.old_units and split.new_units:
+                units = units * split.new_units / split.old_units
+                price = price * split.old_units / split.new_units
+        out.setdefault(buy.asset_id, []).append(_Buy(buy.date, units, price))
+    return out
+
+
+def _change_since(
+    start: date, price: Decimal, units: Decimal, before: Optional[Decimal], buys: list[_Buy]
+) -> Optional[Decimal]:
+    """What the units held moved by since ``before``, the last close ahead of
+    ``start``. Units bought from ``start`` on count from what was paid for them;
+    a sale takes the older units first."""
+    bought = [buy for buy in buys if buy.on >= start]
+    bought_units = sum((buy.units for buy in bought), Decimal(0))
+    recent = min(units, bought_units)
+    older = units - recent
+    change = Decimal(0)
+    if older > 0:
+        if before is None or before <= 0:
+            return None
+        change += (price - before) * older
+    if recent > 0:
+        paid = sum((buy.units * buy.price for buy in bought), Decimal(0)) / bought_units
+        change += (price - paid) * recent
+    return change
+
+
 async def get_stock_market(
     session: AsyncSession,
     workspace_id: uuid.UUID,
@@ -136,7 +201,12 @@ async def get_stock_market(
         currency: await _rate(session, closes, currency, primary_currency)
         for currency in currencies
     }
-    split_dates = await _last_split_dates(session, [asset.id for asset, _ in holdings])
+    asset_ids = [asset.id for asset, _ in holdings]
+    split_dates = await _last_split_dates(session, asset_ids)
+    today = app_today()
+    week_start, month_start = today - timedelta(days=today.weekday()), today.replace(day=1)
+    year_start = date(today.year, 1, 1)
+    buys = await _recent_buys(session, workspace_id, asset_ids, min(week_start, year_start))
 
     positions = []
     for asset, wallet in holdings:
@@ -146,8 +216,23 @@ async def get_stock_market(
             # Before the market opens on a split day, the latest close is per
             # unit before the split and the quantity is already after it.
             close = None
-        positions.append(_position(asset, wallet, close, rates))
-    return StockMarketRead(primary_currency=primary_currency, positions=positions)
+        position = _position(asset, wallet, close, rates)
+        if close is not None:
+            rate, bought = rates[asset.currency], buys.get(asset.id, [])
+            position.week_change_primary = _money(
+                _change_since(week_start, close.price, position.units, close.before_week, bought), rate
+            )
+            position.month_change_primary = _money(
+                _change_since(month_start, close.price, position.units, close.before_month, bought), rate
+            )
+            position.year_change_primary = _money(
+                _change_since(year_start, close.price, position.units, close.before_year, bought), rate
+            )
+        positions.append(position)
+    return StockMarketRead(
+        primary_currency=primary_currency,
+        positions=positions,
+    )
 
 
 def _position(
@@ -171,6 +256,13 @@ def _position(
     profit = value - invested if value is not None and invested is not None else None
 
     to_primary = rates[asset.currency]
+    # Every unit held today against the previous close: units bought today
+    # count from that close too, not from what was paid for them.
+    day_change = (
+        _money((close.price - close.previous) * units)
+        if close is not None and close.previous is not None and close.previous > 0
+        else None
+    )
     usd_to_primary = rates["USD"]
     if asset.currency == "USD":
         value_usd = value
@@ -197,6 +289,8 @@ def _position(
             if close is not None and close.previous is not None
             else None
         ),
+        day_change=day_change,
+        day_change_primary=_money(day_change, to_primary),
         price_date=close.on if close is not None else None,
         quoted_at=close.fetched_at if close is not None else asset.last_price_at,
         is_saved_price=close is None and price is not None,

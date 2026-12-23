@@ -190,7 +190,7 @@ async def test_account_balance_at_bank_connected(session: AsyncSession, test_use
 
 
 @pytest.mark.asyncio
-async def test_account_balance_at_manual_excludes_ignored_categories(
+async def test_account_balance_at_manual_counts_ignored_categories(
     session: AsyncSession, test_user
 ):
     account = await _make_account(session, test_user.id, "Manual ignored")
@@ -228,11 +228,11 @@ async def test_account_balance_at_manual_excludes_ignored_categories(
 
     balance = await _account_balance_at(session, account, date(2026, 9, 1))
 
-    assert balance == pytest.approx(950.0)
+    assert balance == pytest.approx(850.0)
 
 
 @pytest.mark.asyncio
-async def test_account_balance_at_connected_excludes_ignored_categories(
+async def test_account_balance_at_connected_counts_ignored_categories(
     session: AsyncSession, test_user, test_connection
 ):
     account = await _make_account(
@@ -278,7 +278,9 @@ async def test_account_balance_at_connected_excludes_ignored_categories(
 
     balance = await _account_balance_at(session, account, date(2026, 8, 1))
 
-    assert balance == pytest.approx(700.0)
+    # 850 less +200, -50 and the ignored category's -100. The row ignored on
+    # its own never moved it.
+    assert balance == pytest.approx(800.0)
 
 
 @pytest.mark.asyncio
@@ -1381,7 +1383,7 @@ async def test_get_recurring_projections_filters_non_pnl_categories_by_default(
     )
 
     assert [p["amount"] for p in projections] == [100.0]
-    assert {p["amount"] for p in balance_projections} == {100.0, 300.0}
+    assert {p["amount"] for p in balance_projections} == {100.0, 200.0, 300.0}
 
 
 @pytest.mark.asyncio
@@ -1967,8 +1969,8 @@ async def test_balance_history_ignored_category_is_consistent_across_months(
     august_balance = next(
         point.balance for point in reversed(august.current) if point.balance is not None
     )
-    assert august_balance == 1000.0
-    assert september.current[0].balance == 1000.0
+    assert august_balance == 900.0
+    assert september.current[0].balance == 900.0
 
 
 @pytest.mark.asyncio

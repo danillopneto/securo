@@ -6,11 +6,12 @@ import { canEnterAveragePrice, syncedTypeOptions } from '@/lib/asset-types'
 import { renderWithProviders, t } from '@/test/utils'
 import type { Asset } from '@/types'
 
-const { api } = vi.hoisted(() => ({ api: { assets: { update: vi.fn() } } }))
+const { api, display } = vi.hoisted(() => ({ api: { assets: { update: vi.fn() } }, display: { settled: true } }))
 vi.mock('@/lib/api', () => api)
 vi.mock('@/hooks/use-display-locale', () => ({
   useDisplayLocale: () => 'pt-BR',
   useDateLocale: () => 'pt-BR',
+  useDisplayLocaleSettled: () => display.settled,
 }))
 vi.mock('@/hooks/use-privacy-mode', () => ({ usePrivacyMode: () => ({ mask: (value: string) => value }) }))
 
@@ -56,6 +57,32 @@ describe('Synced holding dialog', () => {
     await user.clear(priceField())
     await user.click(save())
     expect(api.assets.update).toHaveBeenCalledWith('suzb', { entered_average_price: null })
+  })
+
+  it('refuses a price with more decimals than a price keeps, rather than rounding it', async () => {
+    const { user } = renderWithProviders(<SyncedHoldingDialog asset={SUZB3} onClose={vi.fn()} />)
+
+    await user.clear(priceField())
+    await user.type(priceField(), '50,1234567')
+    expect(priceField()).toHaveAccessibleDescription(t('assets.avgPriceInvalid'))
+    expect(save()).toBeDisabled()
+
+    await user.clear(priceField())
+    await user.type(priceField(), '50,123456')
+    expect(priceField()).not.toHaveAttribute('aria-invalid')
+  })
+
+  // The price is written in the number format when the form opens: written
+  // before the format loads, it would be read later in another one.
+  it('waits for the number format before writing the price', () => {
+    display.settled = false
+    try {
+      renderWithProviders(<SyncedHoldingDialog asset={SUZB3} onClose={vi.fn()} />)
+      expect(screen.getByRole('status')).toHaveTextContent(t('common.loading'))
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    } finally {
+      display.settled = true
+    }
   })
 
   it('saves only the type of a holding whose price comes from its trades', async () => {

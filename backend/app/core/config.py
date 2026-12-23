@@ -230,7 +230,7 @@ class Settings(BaseSettings):
 
     # FX Rates
     openexchangerates_app_id: str = ""
-    supported_currencies: str = "USD,EUR,GBP,BRL,CAD,AUD,CHF,ARS,JPY,MXN,INR,SEK,DKK,NOK,PLN,CZK,HUF,RON,CRC,IDR,COP,PEN,UYU,CLP,DOP,KZT,RUB,GTQ,PHP,UAH,NZD,VND,SGD,AZN,TRY,PKR,MDL,AED,THB,EGP,MYR,CNY,SAR,QAR,JMD,RSD,MKD,HKD,TWD,ZAR,GEL,ILS,TZS"  # comma-separated list
+    supported_currencies: str = "USD,EUR,GBP,BRL,CAD,AUD,CHF,ARS,JPY,MXN,INR,SEK,DKK,NOK,PLN,CZK,HUF,RON,CRC,IDR,COP,PEN,UYU,CLP,DOP,KZT,RUB,GTQ,PHP,UAH,NZD,VND,SGD,AZN,TRY,PKR,MDL,AED,THB,EGP,MYR,CNY,SAR,QAR,JMD,RSD,MKD,HKD,TWD,ZAR,GEL,ILS,TZS,MAD"  # comma-separated list
     fx_sync_mode: str = "on_demand"  # "on_demand" or "scheduled"
 
     # Storage
@@ -290,6 +290,26 @@ class Settings(BaseSettings):
     # password stays valid (#1967). Longer than recovery: a first access is
     # often opened hours or days later.
     first_access_token_minutes: int = 4320
+
+    # Web Push to the app installed on a phone or computer (ADR F0018). One
+    # switch, off by default: on, notifications can also go to the devices
+    # each person turned on, through their browser's push service. The key
+    # is the instance's own (VAPID), made once with
+    # `python -m app.services.web_push_key`; the subject is how a push service
+    # reaches the operator, a mailto: or https: address.
+    web_push_enabled: bool = False
+    web_push_vapid_private_key: SecretStr = SecretStr("")
+    web_push_subject: str = ""
+
+    @model_validator(mode="after")
+    def validate_web_push_settings(self):
+        if not self.web_push_enabled:
+            return self
+        if not self.web_push_vapid_private_key.get_secret_value():
+            raise ValueError("WEB_PUSH_VAPID_PRIVATE_KEY is required when WEB_PUSH_ENABLED is true")
+        if not self.web_push_subject.startswith(("mailto:", "https://")):
+            raise ValueError("WEB_PUSH_SUBJECT must be a mailto: or https:// address")
+        return self
 
     @model_validator(mode="after")
     def validate_email_settings(self):
@@ -433,7 +453,9 @@ class Settings(BaseSettings):
     # Índice DI from the Central Bank of Brazil with Ipeadata as a fallback.
     # They are only contacted when someone searches for or compares against
     # an index. Set PERFORMANCE_BENCHMARKS_ENABLED=false to avoid those
-    # external hosts; portfolio returns keep working without them.
+    # external hosts; portfolio returns keep working without them. The
+    # stock market page's indices and currencies follow it too (ADR F0021),
+    # the IFIX read from B3's quote pages included (ADR F0022).
     performance_benchmarks_enabled: bool = True
 
     # Data plugins (categories and rules) from the plugin catalog. Gated by

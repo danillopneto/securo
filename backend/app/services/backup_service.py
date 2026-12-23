@@ -7,6 +7,8 @@ import logging
 import re
 import uuid
 import zipfile
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
@@ -53,6 +55,7 @@ from app.models.invoice_attachment import InvoiceAttachment
 from app.models.invoice_schedule import InvoiceSchedule, InvoiceScheduleTerm
 from app.models.mortgage_payment_allocation import MortgagePaymentAllocation
 from app.models.payout import Payout
+from app.models.bill import Bill, BillDetail, BillPayment, BillSkip, CategoryReceivable
 from app.models.reimbursement_allocation import ReimbursementAllocation
 from app.models.payee import Payee, PayeeMapping, PayeeTaxId
 from app.models.product import Product, ProductPrice
@@ -193,6 +196,13 @@ RESTORE_ORDER: list[str] = [
     "custom_benchmarks",
     "custom_benchmark_components",
     "goals",
+    # Bills to pay and receive (ADR F0019), after what they point at.
+    "bills",
+    "bill_details",
+    "bill_skips",
+    # A category owed back each month (ADR F0030), before the payments that name it.
+    "category_receivables",
+    "bill_payments",
 ]
 
 MODEL_SPECS: dict[str, EntitySpec] = {
@@ -257,6 +267,11 @@ MODEL_SPECS: dict[str, EntitySpec] = {
         "custom_benchmark_components", CustomBenchmarkComponent
     ),
     "goals": EntitySpec("goals", Goal),
+    "bills": EntitySpec("bills", Bill),
+    "bill_details": EntitySpec("bill_details", BillDetail),
+    "bill_skips": EntitySpec("bill_skips", BillSkip),
+    "category_receivables": EntitySpec("category_receivables", CategoryReceivable),
+    "bill_payments": EntitySpec("bill_payments", BillPayment),
 }
 
 
@@ -362,6 +377,13 @@ DATA_NAMES = [
     "custom_benchmarks",
     "custom_benchmark_components",
     "goals",
+    # Bills to pay and receive (ADR F0019), after what they point at.
+    "bills",
+    "bill_details",
+    "bill_skips",
+    # A category owed back each month (ADR F0030), before the payments that name it.
+    "category_receivables",
+    "bill_payments",
 ]
 BOTH_NAMES = list(dict.fromkeys([*DATA_NAMES, *CONFIG_NAMES]))
 
@@ -741,6 +763,37 @@ async def _fetch_entity_rows(
     return [_serialize_model(row) for row in result.scalars().all()]
 
 
+_TABLES_WITH_LOGOS = frozenset({"invoice_settings", "invoices"})
+
+
+@asynccontextmanager
+async def _one_snapshot(session: AsyncSession) -> AsyncGenerator[None]:
+    """Read every table inside the block from the same moment of the database.
+
+    A backup reads one table at a time. In the default isolation (read
+    committed) each read sees what was committed when it ran, so a transaction
+    saved between two reads could be left out while a row that points at it (a
+    reimbursement, a split, an invoice payment) is kept, and the archive would
+    not restore (#2578). A repeatable read transaction sees one snapshot for
+    all its reads; read only, it takes no locks and blocks no one's edits.
+
+    The isolation can only be chosen before a transaction begins, so the
+    caller's transaction is committed first, and the snapshot is closed when
+    the block ends; a failure inside leaves the rollback to the caller, as any
+    other failed read does. SQLite (the test database) is left as it is.
+    """
+    if session.get_bind().dialect.name != "postgresql":
+        yield
+        return
+    if session.in_transaction():
+        await session.commit()
+    await session.connection(
+        execution_options={"isolation_level": "REPEATABLE READ", "postgresql_readonly": True}
+    )
+    yield
+    await session.commit()
+
+
 async def build_backup_zip(
     session: AsyncSession,
     workspace: Workspace,
@@ -748,6 +801,11 @@ async def build_backup_zip(
     content: BackupContent = BackupContent.both,
     password: str | None = None,
 ) -> bytes:
+    """The workspace's selected content as a restorable ZIP.
+
+    On PostgreSQL every table is read from one snapshot, which commits the
+    caller's open transaction first (see `_one_snapshot`).
+    """
     _ensure_backup_coverage()
     names = entity_names_for_content(content)
     buf = io.BytesIO()
@@ -767,8 +825,20 @@ async def build_backup_zip(
         archive = zipfile.ZipFile(buf, "w", _COMPRESSION)
 
     with archive as zf:
-        for name in names:
-            rows = await _fetch_entity_rows(session, name, workspace.id)
+        # Tables whose rows point at stored files wait for the snapshot to close,
+        # so downloading the files does not hold it open; the rest are written
+        # as they are read, so only one of them is in memory at a time.
+        with_files: dict[str, list[dict[str, Any]]] = {}
+        async with _one_snapshot(session):
+            for name in names:
+                rows = await _fetch_entity_rows(session, name, workspace.id)
+                if name in ATTACHMENT_ENTITY_NAMES or name in _TABLES_WITH_LOGOS or name == "accounts":
+                    with_files[name] = rows
+                    continue
+                entity_counts[name] = len(rows)
+                zf.writestr(f"{name}.json", json.dumps(rows, indent=2, ensure_ascii=False))
+
+        for name, rows in with_files.items():
             if name in ATTACHMENT_ENTITY_NAMES:
                 rows_with_files = []
                 for row in rows:
@@ -795,7 +865,7 @@ async def build_backup_zip(
                     rows_with_files.append(row)
                 rows = rows_with_files
 
-            if name in {"invoice_settings", "invoices"}:
+            if name in _TABLES_WITH_LOGOS:
                 for row in rows:
                     for logo_id in _invoice_logo_ids(name, row):
                         if logo_id in archived_logo_ids:
@@ -1817,6 +1887,11 @@ async def _clear_workspace_entities(
         )
 
     delete_order = [
+        "bill_payments",
+        "category_receivables",
+        "bill_skips",
+        "bill_details",
+        "bills",
         "reconciliation_events",
         "reconciliation_suggestions",
         "invoice_attachments",

@@ -108,6 +108,13 @@ server {
         try_files $uri =404;
     }
 
+    # Loaded by sw.js with importScripts (Web Push, ADR F0018): revalidated
+    # the same way, so a deploy reaches the phones.
+    location = /push-sw.js {
+        add_header Cache-Control "no-store, no-cache, must-revalidate";
+        try_files $uri =404;
+    }
+
     # Vite writes every JS/CSS chunk here with a content hash in its name
     # (build.assetsDir in vite.config.ts), so a file at a given URL never
     # changes and the browser can keep it without asking again. A missing file

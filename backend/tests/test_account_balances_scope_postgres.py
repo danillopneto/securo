@@ -125,7 +125,8 @@ async def test_list_and_single_read_agree_with_a_card_and_a_linked_account(sessi
     rows = {row["name"]: row for row in await account_service.get_accounts(session, home)}
 
     assert set(rows) == {"Checking", "Card", "Linked"}
-    assert rows["Checking"]["current_balance"] == 675
+    # The row in an ignored category moved money too (ADR F0032).
+    assert rows["Checking"]["current_balance"] == 605
     assert rows["Checking"]["previous_balance"] == 1000
     assert rows["Card"]["current_balance"] == -400
     assert rows["Card"]["previous_balance"] == -400

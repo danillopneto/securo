@@ -134,4 +134,5 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [F0029](F0029-the-weeks-months-and-years-result-on-the-stock-market-page.md) | The week's, month's and year's result on the stock market page (this fork's own line) |
 | [F0030](F0030-a-categorys-spending-owed-back-each-month.md) | A category's spending owed back each month (this fork's own line) |
 | [F0031](F0031-a-detected-pattern-is-known-by-its-payee.md) | A detected pattern is known by its payee (this fork's own line) |
+| [F0032](F0032-an-ignored-category-leaves-reports-not-balances.md) | An ignored category leaves the reports, not the balances (this fork's own line) |
 | [0096](0096-closes-trusted-from-the-trades-that-agree.md) | A fill trusts a source's closes back to the trades that agree with them, in date order |

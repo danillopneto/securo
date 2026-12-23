@@ -623,17 +623,16 @@ async def test_transaction_calendar_opening_balance_and_ignored_category(
     assert july_4.expense == 0.0
     assert july_4.actual_expense == 0.0
     assert july_4.actual_count == 1
-    # Ignored actuals are excluded from the balance deltas too (existing behavior).
-    assert july_4.ending_balance == 900.0
+    # Out of the day's totals, never out of the balance (ADR F0032).
+    assert july_4.ending_balance == 840.0
 
     july_12 = next(day for day in calendar.days if day.date == date(2026, 7, 12))
     assert july_12.expense == 0.0
     assert july_12.projected_expense == 0.0
     assert july_12.projected_count == 1
     assert july_12.items[0].is_ignored is True
-    # Still listed, but ignored means ignored: the projection is kept out of the
-    # balance too, matching how the posted version is treated on July 4.
-    assert july_12.ending_balance == 900.0
+    # The projection moves the balance, as the posted one does on July 4.
+    assert july_12.ending_balance == 810.0
 
 
 @pytest.mark.asyncio
@@ -691,11 +690,12 @@ async def test_transaction_calendar_ignored_projection_matches_posted_balance(
         assert by_date[occurrence].projected_count == 1
         assert by_date[occurrence].items[0].is_ignored is True
 
-    # None of them moves the balance, so each projection is one the app can
-    # honour. Before this, the balance drifted down 30 per projected occurrence
-    # and snapped back as each one posted.
-    for day in (date(2026, 7, 6), date(2026, 7, 13), date(2026, 7, 20), date(2026, 7, 27)):
-        assert by_date[day].ending_balance == 1000.0
+    # Posted or projected, each one takes its 30 off the balance.
+    for day, balance in (
+        (date(2026, 7, 6), 970.0), (date(2026, 7, 13), 940.0),
+        (date(2026, 7, 20), 910.0), (date(2026, 7, 27), 880.0),
+    ):
+        assert by_date[day].ending_balance == balance
 
 
 @pytest.mark.asyncio
@@ -897,7 +897,7 @@ async def test_transaction_calendar_overlap_carries_virtual_occurrences(
 
 
 @pytest.mark.asyncio
-async def test_transaction_calendar_does_not_carry_ignored_virtual_occurrences(
+async def test_transaction_calendar_carries_virtual_occurrences_of_an_ignored_category(
     session: AsyncSession, test_user, test_workspace
 ):
     account = Account(
@@ -958,17 +958,18 @@ async def test_transaction_calendar_does_not_carry_ignored_virtual_occurrences(
     by_date = {day.date: day for day in calendar.days}
 
     grid_start = by_date[date(2026, 8, 30)]
-    assert grid_start.ending_balance == 1000.0
+    # The four occurrences before the grid, August 3 to 24, already came off.
+    assert grid_start.ending_balance == 600.0
     assert grid_start.projected_count == 0
     assert grid_start.items == []
 
     visible_occurrence = by_date[date(2026, 8, 31)]
-    assert visible_occurrence.ending_balance == 1000.0
+    assert visible_occurrence.ending_balance == 500.0
     assert visible_occurrence.projected_count == 1
     assert visible_occurrence.projected_expense == 0.0
     assert visible_occurrence.items[0].recurring_id == recurring.id
     assert visible_occurrence.items[0].is_ignored is True
-    assert by_date[date(2026, 9, 1)].ending_balance == 1000.0
+    assert by_date[date(2026, 9, 1)].ending_balance == 500.0
 
 
 @pytest.mark.asyncio
@@ -1092,9 +1093,8 @@ async def test_transaction_calendar_ignored_actual_is_consistent_across_months(
 
     august_september_1 = august_by_date[date(2026, 9, 1)]
     september_september_1 = september_by_date[date(2026, 9, 1)]
-    assert august_september_1.ending_balance == 1000.0
-    assert september_september_1.ending_balance == 1000.0
-    assert august_september_1.ending_balance == september_september_1.ending_balance
+    assert august_september_1.ending_balance == 900.0
+    assert september_september_1.ending_balance == 900.0
 
 
 @pytest.mark.asyncio

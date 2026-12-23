@@ -139,10 +139,10 @@ def account_totals_aggregate_first(
 
     The same total as summing `signed_amount_expr(Account.currency)` (or the
     unsigned amount) over transactions joined to accounts, grouped by account,
-    for the rows that pass ``row_filters`` and that are not ignored, directly
-    or through their category. ``account_filter`` is the part of the filter
-    that reads the account or the row's status, as a function of the grouped
-    rows (``.c.status``) and ``Account``.
+    for the rows that pass ``row_filters`` and that are not ignored themselves
+    (a row in an ignored category counts, ADR F0032). ``account_filter`` is the
+    part of the filter that reads the account or the row's status, as a
+    function of the grouped rows (``.c.status``) and ``Account``.
 
     Used only with row security on (issue #2055). There the planner multiplies
     the policy's workspace clause by the ``account_id IN (...)`` as if they
@@ -170,7 +170,6 @@ def account_totals_aggregate_first(
         .where(
             Transaction.account_id.in_(list(account_ids)),
             Transaction.is_ignored == False,
-            or_(Transaction.category_id.is_(None), Category.is_ignored == False),
             *row_filters,
         )
         .group_by(Transaction.account_id, currency, Transaction.status)

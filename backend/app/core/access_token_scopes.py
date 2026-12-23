@@ -30,6 +30,7 @@ _ROUTE_RESOURCES: dict[str, tuple[str, ...]] = {
         "/api/mortgage-payments",
         "/api/import-logs",
         "/api/reconciliation",
+        "/api/purchase-items",
     ),
     "categories": ("/api/categories", "/api/category-groups"),
     "payees": ("/api/payees",),

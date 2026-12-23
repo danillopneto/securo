@@ -66,6 +66,7 @@ from app.models.transaction import (
     with_statement_row,
 )
 from app.models.transaction_attachment import TransactionAttachment
+from app.models.purchase_item import PurchaseItem
 from app.models.transaction_split import TransactionSplit
 from app.models.transaction_category_line import TransactionCategoryLine
 from app.models.user import User
@@ -8689,6 +8690,7 @@ async def _rows_with_links(
     kept: set[uuid.UUID] = set()
     for column in (
         TransactionAttachment.transaction_id,
+        PurchaseItem.transaction_id,
         TransactionSplit.transaction_id,
         InvoiceAllocation.transaction_id,
     ):

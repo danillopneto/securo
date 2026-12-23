@@ -130,6 +130,8 @@ celery_app.conf.include = [
     "app.tasks.rule_pack_tasks",
     # Dispatched only by the document routes (DOCUMENT_AI_ENABLED).
     "app.tasks.document_tasks",
+    # Dispatched only by the purchase items route (ADR F0035).
+    "app.tasks.purchase_item_tasks",
     # Scheduled and dispatched only with AGENTS_ENABLED (ADR 0076).
     "app.tasks.category_fallback_tasks",
     # Optional agents module — registering the import is harmless when

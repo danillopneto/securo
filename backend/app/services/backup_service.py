@@ -56,6 +56,7 @@ from app.models.invoice_schedule import InvoiceSchedule, InvoiceScheduleTerm
 from app.models.mortgage_payment_allocation import MortgagePaymentAllocation
 from app.models.payout import Payout
 from app.models.bill import Bill, BillDetail, BillPayment, BillSkip, CategoryReceivable
+from app.models.purchase_item import PurchaseItem, PurchaseReceipt
 from app.models.reimbursement_allocation import ReimbursementAllocation
 from app.models.payee import Payee, PayeeMapping, PayeeTaxId
 from app.models.product import Product, ProductPrice
@@ -203,6 +204,9 @@ RESTORE_ORDER: list[str] = [
     # A category owed back each month (ADR F0030), before the payments that name it.
     "category_receivables",
     "bill_payments",
+    # What a purchase's receipt lists (ADR F0035).
+    "purchase_receipts",
+    "purchase_items",
 ]
 
 MODEL_SPECS: dict[str, EntitySpec] = {
@@ -272,6 +276,8 @@ MODEL_SPECS: dict[str, EntitySpec] = {
     "bill_skips": EntitySpec("bill_skips", BillSkip),
     "category_receivables": EntitySpec("category_receivables", CategoryReceivable),
     "bill_payments": EntitySpec("bill_payments", BillPayment),
+    "purchase_receipts": EntitySpec("purchase_receipts", PurchaseReceipt),
+    "purchase_items": EntitySpec("purchase_items", PurchaseItem),
 }
 
 
@@ -384,6 +390,9 @@ DATA_NAMES = [
     # A category owed back each month (ADR F0030), before the payments that name it.
     "category_receivables",
     "bill_payments",
+    # What a purchase's receipt lists (ADR F0035).
+    "purchase_receipts",
+    "purchase_items",
 ]
 BOTH_NAMES = list(dict.fromkeys([*DATA_NAMES, *CONFIG_NAMES]))
 
@@ -399,6 +408,7 @@ EXCLUDED_WORKSPACE_TABLES: dict[str, str] = {
     "bank_connections": "provider secrets and bank sessions",
     "workspace_provider_credentials": "provider secrets an instance admin sets for the workspace",
     "document_extractions": "what a model read from an uploaded document; the transactions it became are backed up",
+    "purchase_item_reads": "a read of a receipt's photos nobody has kept yet; the items kept are backed up",
     "workspace_document_ai_settings": "which agents LLM connection reads documents; connections are not backed up either",
     "workspace_voice_input_settings": "which agents LLM connection transcribes voice input; connections are not backed up either",
     "category_fallback_settings": "which agent categorizes what the rules miss; agents are not backed up either",
@@ -1887,6 +1897,8 @@ async def _clear_workspace_entities(
         )
 
     delete_order = [
+        "purchase_items",
+        "purchase_receipts",
         "bill_payments",
         "category_receivables",
         "bill_skips",

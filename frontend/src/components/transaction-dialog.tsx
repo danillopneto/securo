@@ -51,6 +51,7 @@ import { PayeeSelect } from '@/components/payee-select'
 import { PayeeFormDialog } from '@/components/payee-form-dialog'
 import { RuleDialog, type RuleDialogInitialData } from '@/components/rule-dialog'
 import { TransactionAttachments } from '@/components/transaction-attachments'
+import { PurchaseItemsButton } from '@/components/purchase-items-dialog'
 import type { AttachmentPreview } from '@/components/transaction-attachments'
 import { TransactionSplitsSection, type TransactionSettleInput } from '@/components/transaction-splits-section'
 import { TransactionReimbursementsSection } from '@/components/transaction-reimbursements-section'
@@ -2196,6 +2197,8 @@ function TransactionForm({
         && !splits?.splits.length && (
         <TransactionReimbursementsSection transaction={transaction} accounts={accounts} hideAmounts={hideAmounts} />
       )}
+
+      {!isCreating && transaction && <PurchaseItemsButton transaction={transaction} />}
 
       {!isCreating && transaction ? (
         <TransactionAttachments

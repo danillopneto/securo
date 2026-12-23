@@ -57,6 +57,7 @@ from app.api.stock_market import router as stock_market_router
 from app.api.investments import router as investments_router
 from app.api.payouts import router as payouts_router
 from app.api.bills import router as bills_router
+from app.api.purchase_items import router as purchase_items_router
 from app.api.notifications import router as notifications_router
 from app.api.payees import router as payees_router
 from app.api.reimbursements import router as reimbursements_router
@@ -439,6 +440,7 @@ app.include_router(stock_market_router)
 app.include_router(investments_router)
 app.include_router(payouts_router)
 app.include_router(bills_router)
+app.include_router(purchase_items_router)
 app.include_router(products_router)
 app.include_router(settings_router)
 app.include_router(workspaces_router)

@@ -1,0 +1,92 @@
+"""Finding purchases by what was bought (ADR F0035).
+
+Apart from `purchase_item_service` because the transaction list and the global
+search import it, and need nothing of how a receipt is read.
+"""
+
+import unicodedata
+import uuid
+from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
+from typing import Any, Optional
+
+from sqlalchemy import ColumnElement, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.purchase_item import PurchaseItem, PurchaseReceipt
+from app.models.transaction import Transaction
+
+
+def normalize_text(value: str) -> str:
+    """Lower case, no accents, single spaces."""
+    plain = unicodedata.normalize("NFKD", value)
+    return " ".join("".join(c for c in plain if not unicodedata.combining(c)).lower().split())
+
+
+def _like(term: str) -> str:
+    escaped = normalize_text(term).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
+
+
+def has_item_like(workspace_id: uuid.UUID, term: str) -> ColumnElement[bool]:
+    """Transactions of this workspace with an item whose name holds `term`."""
+    return Transaction.id.in_(
+        select(PurchaseItem.transaction_id).where(
+            PurchaseItem.workspace_id == workspace_id,
+            PurchaseItem.search_key.like(_like(term), escape="\\"),
+        )
+    )
+
+
+async def find_items(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    query: str,
+    *,
+    from_date: Optional[date] = None,
+    to_date: Optional[date] = None,
+    limit: int = 30,
+) -> tuple[list[dict[str, Any]], int]:
+    """Items holding every word of `query`, the latest purchase first, and how many there are."""
+    words = normalize_text(query).split()
+    if not words:
+        return [], 0
+    where = [
+        PurchaseItem.workspace_id == workspace_id,
+        Transaction.workspace_id == workspace_id,
+        *(PurchaseItem.search_key.like(_like(word), escape="\\") for word in words),
+    ]
+    if from_date:
+        where.append(Transaction.date >= from_date)
+    if to_date:
+        where.append(Transaction.date <= to_date)
+    total = await session.scalar(
+        select(func.count(PurchaseItem.id))
+        .join(Transaction, Transaction.id == PurchaseItem.transaction_id)
+        .where(*where)
+    )
+    rows = await session.execute(
+        select(PurchaseItem, Transaction, PurchaseReceipt.currency)
+        .join(Transaction, Transaction.id == PurchaseItem.transaction_id)
+        .outerjoin(PurchaseReceipt, PurchaseReceipt.transaction_id == PurchaseItem.transaction_id)
+        .where(*where)
+        .order_by(Transaction.date.desc(), Transaction.created_at.desc(), PurchaseItem.position)
+        .limit(limit)
+    )
+    found = []
+    for item, transaction, currency in rows:
+        unit_price = item.unit_price
+        if unit_price is None and item.quantity and item.amount:
+            unit_price = (item.amount / item.quantity).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+        found.append({
+            "description": item.description,
+            "quantity": item.quantity,
+            "unit": item.unit,
+            "unit_price": unit_price,
+            "amount": item.amount,
+            "currency": currency or transaction.currency,
+            "date": transaction.date,
+            "bought_at": transaction.payee or transaction.description,
+            "transaction_id": transaction.id,
+        })
+    return found, total or 0

@@ -24,6 +24,7 @@ from app.models.category import Category
 from app.models.goal import Goal
 from app.models.payee import Payee
 from app.models.transaction import Transaction
+from app.services.purchase_item_search import has_item_like
 
 
 EntityType = Literal[
@@ -117,6 +118,7 @@ async def search_all(
         Transaction.description.ilike(pattern, escape="\\"),
         Transaction.payee.ilike(pattern, escape="\\"),
         Transaction.notes.ilike(pattern, escape="\\"),
+        has_item_like(workspace_id, term),
     )
     # Two arms instead of one OR (#2100): as an OR the scope hid the
     # workspace_id index and every search read the whole table. This

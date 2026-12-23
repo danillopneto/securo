@@ -75,7 +75,7 @@ if [[ "$MODE" == quick ]]; then
         RUN_FRONTEND=true FRONTEND_FULL=true ;;
       frontend/*) RUN_FRONTEND=true ;;
       charts/securo/*) RUN_HELM=true ;;
-      README.md|CONTRIBUTING.md|CODE_OF_CONDUCT.md|SECURITY.md|LICENSE|docs/*.md|docs/*/*.md) ;;
+      README.md|AGENTS.md|CONTRIBUTING.md|CODE_OF_CONDUCT.md|SECURITY.md|LICENSE|docs/*.md|docs/*/*.md) ;;
       scripts/ci-local.sh) RUN_REPO=true ;;  # this script: its own run is the test
       *) # CI, scripts and anything shared: everything, as CI does.
         RUN_REPO=true RUN_BACKEND=true RUN_FRONTEND=true RUN_HELM=true

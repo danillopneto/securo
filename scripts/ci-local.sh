@@ -124,22 +124,28 @@ in_container() {
   git archive --format=tar HEAD |
     docker run --rm -i "$@" "$image" sh -ec "mkdir -p /w && cd /w && tar xf - && $script"
 }
-# A clone of this repository at /tmp/r, for steps that need git history.
+# A clone of this repository at /tmp/r on HEAD, for steps that need git
+# history. The clone reads the git directory that holds the objects, mounted
+# at /repo: in a worktree (.claude/worktrees/<name>) the checkout's .git is a
+# file naming a host path the container cannot follow, while the shared git
+# directory is a whole repository on its own.
+GIT_DIR_HOST="$(cd "$(git rev-parse --git-common-dir)" && pwd)"
+HEAD_SHA="$(git rev-parse HEAD)"
 CLONE='git config --global --add safe.directory "*"
   git config --global user.email ci@localhost && git config --global user.name ci
   git config --global core.autocrlf false
-  git clone -q /repo /tmp/r && cd /tmp/r'
+  git clone -q --no-checkout /repo /tmp/r && cd /tmp/r && git checkout -q '"$HEAD_SHA"
 
 # --- Steps -------------------------------------------------------------------
 if [[ "$RUN_REPO" == true ]]; then
   step "Repo checks (changes, fast lane, migration chain, doc paths, installer, nginx)"
-  docker run --rm -v "$ROOT:/repo:ro" python:3.13 sh -ec "$CLONE
+  docker run --rm -v "$GIT_DIR_HOST:/repo:ro" python:3.13 sh -ec "$CLONE
     python3 .github/ci/test_changes.py
     python3 backend/scripts/check_migration_chain.py
     python3 .github/ci/check_doc_paths.py
     python3 .github/ci/test_install_sh.py
     python3 .github/ci/test_nginx_conf.py"
-  docker run --rm -v "$ROOT:/repo:ro" "$NODE_IMAGE" sh -ec "$CLONE
+  docker run --rm -v "$GIT_DIR_HOST:/repo:ro" "$NODE_IMAGE" sh -ec "$CLONE
     node .github/ci/test_fast_lane.mjs"
 fi
 
@@ -147,7 +153,7 @@ if [[ "$RUN_HELM" == true ]]; then
   step "Helm lint and strategy"
   docker run --rm -v "$ROOT/charts:/charts:ro" alpine/helm:3 lint /charts/securo
   # The strategy test renders the chart, so it runs where helm is, with Python added.
-  docker run --rm --entrypoint sh -v "$ROOT:/repo:ro" alpine/helm:3 -ec "apk add -q --no-cache python3 git
+  docker run --rm --entrypoint sh -v "$GIT_DIR_HOST:/repo:ro" alpine/helm:3 -ec "apk add -q --no-cache python3 git
     $CLONE
     python3 .github/ci/test_helm_strategy.py"
 fi
@@ -204,8 +210,7 @@ if [[ "$RUN_FRONTEND" == true ]]; then
     VITEST="npx vitest run --maxWorkers=4 --changed $BASE --passWithNoTests"
   fi
   # A clone, not an archive: `vitest --changed` reads git.
-  docker run --rm -v "$ROOT:/repo:ro" -v securo-ci-npm-cache:/root/.npm "$NODE_IMAGE" sh -ec "$CLONE
-    git checkout -q $(git rev-parse HEAD)
+  docker run --rm -v "$GIT_DIR_HOST:/repo:ro" -v securo-ci-npm-cache:/root/.npm "$NODE_IMAGE" sh -ec "$CLONE
     cd frontend
     npm ci --no-audit --no-fund --loglevel=error
     npm run lint -- --max-warnings=0

@@ -55,7 +55,7 @@ VIA_PARENT: dict[str, tuple[str, str]] = {
 
 #: Rows a job is given by id alone. `row_workspace` answers which workspace one
 #: belongs to, and nothing else about it.
-LOOKUP_TABLES = ("agents", "bank_connections", "document_extractions", "plugin_connections")
+LOOKUP_TABLES = ("agents", "bank_connections", "document_extractions", "plugin_connections", "purchase_item_reads")
 
 
 def enabled() -> bool:

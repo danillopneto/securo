@@ -11,7 +11,7 @@ import uuid
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from app.core import row_security
+from app.core.row_security import maker_for_row
 from app.core.config import get_settings
 from app.worker import celery_app
 
@@ -28,10 +28,9 @@ async def _read(workspace_id: uuid.UUID, read_id: uuid.UUID) -> None:
     # event loop that created it, and asyncio.run() closes that loop.
     engine = create_async_engine(get_settings().database_url, poolclass=NullPool)
     maker = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
-    if row_security.enabled():
-        maker = row_security.scoped_maker(maker, workspace_id)
     try:
-        async with maker() as session:
+        bound = await maker_for_row(maker, "purchase_item_reads", read_id)
+        async with bound() as session:
             await run_read(session, workspace_id, read_id)
     finally:
         await engine.dispose()

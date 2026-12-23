@@ -17,6 +17,7 @@ import { ReportingDateBadge } from '@/components/reporting-date-badge'
 import { ReimbursementAmountNote, ReimbursementBadge } from '@/components/reimbursement-display'
 import { isFullyAllocatedReimbursement } from '@/lib/reimbursements'
 import { PaybackBadge } from '@/components/payback-badge'
+import { PurchaseItemsMark } from '@/components/purchase-items-dialog'
 import { TransactionCardLabel } from '@/components/transaction-card-label'
 
 /** Keep long merchant references on one line when there are no word breaks. */
@@ -45,6 +46,8 @@ interface MobileTransactionRowProps {
   onMakeRecurring?: (tx: Transaction) => void
   /** Fork (ADR F0019): a one-off bill filled in from the row. */
   onMakeBill?: (tx: Transaction) => void
+  /** Fork (ADR F0035): opens the purchase's items; set only on a row that has some. */
+  onOpenItems?: (tx: Transaction) => void
   /** Show the payee instead of the account name in an account-scoped view. */
   showPayee?: boolean
   /** Localize synthetic opening-balance descriptions only in account detail. */
@@ -75,6 +78,7 @@ export function MobileTransactionRow({
   onClick,
   onMakeRecurring,
   onMakeBill,
+  onOpenItems,
   showPayee = false,
   localizeOpeningBalance = false,
   showUnread = false,
@@ -129,7 +133,8 @@ export function MobileTransactionRow({
     showInstallmentBadge ||
     showPendingBadge ||
     showBankScheduled ||
-    showAttachmentIcon
+    showAttachmentIcon ||
+    !!onOpenItems
 
   return (
     <div
@@ -247,6 +252,7 @@ export function MobileTransactionRow({
             {showAttachmentIcon && (
               <Paperclip size={11} className="text-muted-foreground shrink-0" />
             )}
+            {onOpenItems && <PurchaseItemsMark transaction={tx} onOpen={onOpenItems} />}
           </div>
         )}
 

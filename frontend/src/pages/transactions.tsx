@@ -48,7 +48,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Skeleton } from '@/components/ui/skeleton'
-import { AlertTriangle, ArrowLeftRight, ArrowUp, ArrowDown, Check, CheckCheck, CircleDashed, Clock, HelpCircle, Info, Paperclip, Repeat, CalendarPlus, TagIcon, Trash2, Users, X, EyeClosed, ChartNoAxesColumn, Flag, SlidersHorizontal, Receipt, Undo2 } from 'lucide-react'
+import { AlertTriangle, ArrowLeftRight, ArrowUp, ArrowDown, Check, CheckCheck, CircleDashed, Clock, HelpCircle, Info, Paperclip, Repeat, CalendarPlus, TagIcon, Trash2, Users, X, EyeClosed, ChartNoAxesColumn, Flag, ShoppingBasket, SlidersHorizontal, Receipt, Undo2 } from 'lucide-react'
 import type { Transaction, Rule, InstallmentSeriesInput, TransactionApplyScope, TransactionEditPayload, ReconciliationSuggestion, ReimbursementFilter } from '@/types'
 import { RuleDialog, type RuleDialogInitialData } from '@/components/rule-dialog'
 import { TransactionFlagMarker } from '@/components/transaction-flag-marker'
@@ -78,6 +78,8 @@ import { ReimbursementAmountNote, ReimbursementBadge } from '@/components/reimbu
 import { isFullyAllocatedReimbursement, parseReimbursementFilter } from '@/lib/reimbursements'
 import { BulkAddToGroupDialog, type BulkAddToGroupSubmission } from '@/components/bulk-add-to-group-dialog'
 import { BillFromTransactionDialog } from '@/components/bill-from-transaction'
+import { PurchaseItemsDialog, PurchaseItemsMark } from '@/components/purchase-items-dialog'
+import { usePurchasesWithItems } from '@/hooks/use-purchase-items'
 import { TransactionsFilterBar } from '@/components/transactions-filter-bar'
 import { TransactionCalendarView } from '@/components/transaction-calendar-view'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
@@ -298,6 +300,9 @@ export default function TransactionsPage() {
   const [recurringSource, setRecurringSource] = useState<Transaction | null>(null)
   // Fork (ADR F0019): a one-off bill filled in from a row.
   const [billSource, setBillSource] = useState<Transaction | null>(null)
+  // Fork (ADR F0035): the purchase whose items are open, and which have any.
+  const [itemsSource, setItemsSource] = useState<Transaction | null>(null)
+  const purchasesWithItems = usePurchasesWithItems()
   const [isBulkBarPulsing, setIsBulkBarPulsing] = useState(false)
   const [menuEpoch, setMenuEpoch] = useState(0)
   const bulkTagInputRef = useRef<HTMLInputElement>(null)
@@ -1574,6 +1579,7 @@ export default function TransactionsPage() {
             {(tx.attachment_count ?? 0) > 0 && (
               <Paperclip size={12} className="text-muted-foreground shrink-0" />
             )}
+            {purchasesWithItems.has(tx.id) && <PurchaseItemsMark transaction={tx} onOpen={setItemsSource} />}
           </div>
           <ReportingDateBadge tx={tx} locale={dateLocale} />
           {showInlineDate && (
@@ -2027,6 +2033,7 @@ export default function TransactionsPage() {
                         ? setBillSource
                         : undefined
                     }
+                    onOpenItems={purchasesWithItems.has(tx.id) ? setItemsSource : undefined}
                     onClick={(t) => {
                       if (t.is_shared) {
                         if (t.group_id) navigate(`/groups/${t.group_id}`)
@@ -2202,6 +2209,13 @@ export default function TransactionsPage() {
                         <ContextMenuItem onSelect={() => setBillSource(selectedSingleTx)}>
                           <CalendarPlus className="me-2 h-4 w-4" />
                           {t('bills.fromTransaction.action')}
+                        </ContextMenuItem>
+                      )}
+
+                      {selectedSingleTx && !selectedSingleTx.is_shared && !selectedSingleTx.virtual && (
+                        <ContextMenuItem onSelect={() => setItemsSource(selectedSingleTx)}>
+                          <ShoppingBasket className="me-2 h-4 w-4" />
+                          {t('purchaseItems.title')}
                         </ContextMenuItem>
                       )}
 
@@ -2790,6 +2804,7 @@ export default function TransactionsPage() {
       />
 
       <BillFromTransactionDialog transaction={billSource} onClose={() => setBillSource(null)} />
+      <PurchaseItemsDialog transaction={itemsSource} onClose={() => setItemsSource(null)} />
     </div>
   )
 }

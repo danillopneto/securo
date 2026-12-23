@@ -106,6 +106,7 @@ from app.services.fx_rate_service import (
     stamp_primary_amount,
 )
 from app.services.viewer_currency import viewer_currency
+from app.services.purchase_item_search import has_item_like
 from app.services._query_filters import (
     counts_as_spending,
     is_income,
@@ -1143,6 +1144,7 @@ async def get_transactions(
                 Transaction.payee.ilike(term),
                 Transaction.notes.ilike(term),
                 Payee.name.ilike(term),
+                has_item_like(workspace_id, search),
             )
         )
     if tags:

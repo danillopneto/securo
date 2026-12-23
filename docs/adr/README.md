@@ -135,4 +135,5 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [F0030](F0030-a-categorys-spending-owed-back-each-month.md) | A category's spending owed back each month (this fork's own line) |
 | [F0031](F0031-a-detected-pattern-is-known-by-its-payee.md) | A detected pattern is known by its payee (this fork's own line) |
 | [F0032](F0032-an-ignored-category-leaves-reports-not-balances.md) | An ignored category leaves the reports, not the balances (this fork's own line) |
+| [F0033](F0033-the-second-line-of-a-savings-box-movement-is-ignored.md) | The second line of a savings box movement is ignored (this fork's own line) |
 | [0096](0096-closes-trusted-from-the-trades-that-agree.md) | A fill trusts a source's closes back to the trades that agree with them, in date order |

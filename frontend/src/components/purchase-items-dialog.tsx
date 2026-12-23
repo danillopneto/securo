@@ -3,7 +3,7 @@
 import { useId, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { AlertTriangle, Check, Plus, ShoppingBasket, Trash2 } from 'lucide-react'
+import { AlertTriangle, Check, Pencil, Plus, ShoppingBasket, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { PurchaseReceiptPhotos } from '@/components/purchase-receipt-photos'
@@ -30,8 +30,13 @@ import type { Transaction } from '@/types'
 const GOOD = 'text-emerald-700 dark:text-emerald-400'
 const WARN = 'text-amber-700 dark:text-amber-400'
 const ROW =
-  'min-h-11 w-full rounded-md px-2 py-2 text-start transition-colors enabled:hover:bg-accent ' +
+  'flex min-h-11 w-full items-center gap-3 rounded-md px-2 py-2 text-start transition-colors enabled:hover:bg-accent ' +
   'enabled:hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50'
+
+/** Says a line opens for editing; gone when it does not. */
+function EditMark({ disabled }: { disabled: boolean }) {
+  return disabled ? null : <Pencil size={14} className="shrink-0 text-muted-foreground" aria-hidden="true" data-testid="edit-mark" />
+}
 
 export function PurchaseItemsDialog({ transaction, onClose }: {
   transaction: Transaction | null
@@ -301,14 +306,17 @@ function ItemRow({ item, currency, notation, disabled, onOpen }: {
   ].filter(Boolean).join(' × ')
   return (
     <button type="button" disabled={disabled} onClick={onOpen} className={ROW}>
-      <span className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0 text-sm break-words">{item.description || t('purchaseItems.noDescription')}</span>
-        <span className={`shrink-0 text-sm tabular-nums ${amount === null ? 'text-muted-foreground' : 'font-medium'}`}>
-          {amount === null ? t('purchaseItems.noPrice') : mask(formatCurrency(amount, currency, notation.locale))}
-        </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-baseline justify-between gap-3">
+          <span className="min-w-0 text-sm break-words">{item.description || t('purchaseItems.noDescription')}</span>
+          <span className={`shrink-0 text-sm tabular-nums ${amount === null ? 'text-muted-foreground' : 'font-medium'}`}>
+            {amount === null ? t('purchaseItems.noPrice') : mask(formatCurrency(amount, currency, notation.locale))}
+          </span>
       </span>
       {each && <span className="block text-xs text-muted-foreground tabular-nums">{each}</span>}
       {wrong && <span className="block text-xs text-destructive">{t('purchaseItems.fixLine')}</span>}
+      </span>
+      <EditMark disabled={disabled} />
     </button>
   )
 }
@@ -411,19 +419,22 @@ function Totals({ draft, notation, disabled, onChange }: {
   return (
     <div className="-mx-2">
       <button type="button" disabled={disabled} onClick={() => setOpen(true)} className={ROW}>
-        {shown.map((name) => {
-          const value = notation.read(draft[name])
-          return (
-            <span key={name} className="flex justify-between gap-3 text-sm">
-              <span className={name === 'total' ? 'font-medium' : 'text-muted-foreground'}>{labels[name]}</span>
-              <span className={`tabular-nums ${name === 'total' && value !== null ? 'font-medium' : 'text-muted-foreground'}`}>
-                {value === null
-                  ? t('purchaseItems.notInformed')
-                  : mask(formatCurrency(name === 'discount' ? -value : value, draft.currency, notation.locale))}
+        <span className="min-w-0 flex-1">
+          {shown.map((name) => {
+            const value = notation.read(draft[name])
+            return (
+              <span key={name} className="flex justify-between gap-3 text-sm">
+                <span className={name === 'total' ? 'font-medium' : 'text-muted-foreground'}>{labels[name]}</span>
+                <span className={`tabular-nums ${name === 'total' && value !== null ? 'font-medium' : 'text-muted-foreground'}`}>
+                  {value === null
+                    ? t('purchaseItems.notInformed')
+                    : mask(formatCurrency(name === 'discount' ? -value : value, draft.currency, notation.locale))}
+                </span>
               </span>
-            </span>
-          )
-        })}
+            )
+          })}
+        </span>
+        <EditMark disabled={disabled} />
       </button>
     </div>
   )

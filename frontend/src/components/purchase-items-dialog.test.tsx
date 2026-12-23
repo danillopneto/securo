@@ -72,6 +72,7 @@ describe('PurchaseItemsDialog', () => {
     const garlic = await screen.findByRole('button', { name: /GARLIC/ })
     expect(garlic).toHaveTextContent('0.25 KG × $39.90')
     expect(garlic).toHaveTextContent('$9.98')
+    expect(within(garlic).getByTestId('edit-mark')).toBeInTheDocument()
     expect(screen.getByText(t('purchaseItems.matches'))).toBeInTheDocument()
     expect(await button('common.save')).toBeDisabled()
   })
@@ -165,6 +166,7 @@ describe('PurchaseItemsDialog', () => {
     server = { ...EMPTY, saved: CONTENT }
     open()
     expect(await screen.findByRole('button', { name: /GARLIC/ })).toBeDisabled()
+    expect(screen.queryByTestId('edit-mark')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: t('common.save') })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: t('purchaseItems.addItem') })).not.toBeInTheDocument()
   })

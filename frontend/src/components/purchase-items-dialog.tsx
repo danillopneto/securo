@@ -294,7 +294,8 @@ function ItemRow({ item, currency, notation, disabled, onOpen }: {
   const unitPrice = notation.read(item.unitPrice)
   const amount = notation.read(item.amount)
   const wrong = itemErrors(item, notation.read).length > 0
-  const each = [
+  // One unit at the line's own price says nothing the line does not.
+  const each = quantity === 1 && unitPrice === amount ? '' : [
     quantity !== null ? `${formatUnits(quantity, notation.locale)}${item.unit ? ` ${item.unit}` : ''}` : '',
     unitPrice !== null ? mask(formatUnitPrice(unitPrice, currency, notation.locale)) : '',
   ].filter(Boolean).join(' × ')

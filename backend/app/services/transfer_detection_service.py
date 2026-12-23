@@ -65,6 +65,7 @@ from app.models.transaction import CARD_REFUND, Transaction
 from app.services import reconciliation_policy, reimbursement_service
 from app.services import reconciliation_rule_service as rule_service
 from app.services import reconciliation_suggestion_service as suggestions
+from app.services.reserve_mirror_service import is_set_aside
 from app.services.reconciliation_engine import (
     Decision,
     Expectation,
@@ -291,6 +292,9 @@ async def _pool(
         for tx in result.scalars().all()
         if not _excluded_leg(tx, accounts.get(tx.account_id), excluded)
         and not _is_card_refund(tx, accounts.get(tx.account_id))
+        # A savings box's side of a deposit is not the Pix that paid for it
+        # (ADR F0033).
+        and not is_set_aside(tx)
     ]
 
 

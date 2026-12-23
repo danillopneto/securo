@@ -152,6 +152,7 @@ from app.services.rule_service import (
     share_rows_by_rule,
 )
 from app.services.card_mirror_service import ignore_mirrored_card_charges
+from app.services.reserve_mirror_service import ignore_mirrored_reserve_lines
 from app.services.card_refund_service import link_card_refunds
 from app.services.transfer_detection_service import detect_transfer_pairs
 from app.services.fx_rate_service import (
@@ -4473,10 +4474,12 @@ async def _set_aside_card_mirrors(
     """Ignore card purchases the connection also reports on their account,
     then reconcile those cards' opening balance, which no longer counts
     them (issue #1460). Only accounts whose transaction feed this sync
-    read whole are compared."""
+    read whole are compared. The second line of a savings box movement is
+    set aside here too (ADR F0033)."""
     touched = await ignore_mirrored_card_charges(
         session, connection, new_tx_ids, complete_account_ids
     )
+    touched |= await ignore_mirrored_reserve_lines(session, connection, new_tx_ids)
     if not touched:
         return
     await session.flush()

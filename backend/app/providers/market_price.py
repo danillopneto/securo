@@ -65,6 +65,8 @@ class LatestClose(NamedTuple):
     before_week: Optional[Decimal] = None
     before_month: Optional[Decimal] = None
     before_year: Optional[Decimal] = None
+    # The trading day of ``previous``.
+    previous_on: Optional[date] = None
 
 
 # Yahoo Finance occasionally reports prices in minor units (pence, cents).
@@ -148,6 +150,7 @@ def _close_to_cache(close: LatestClose) -> dict:
         "before_week": str(close.before_week) if close.before_week is not None else None,
         "before_month": str(close.before_month) if close.before_month is not None else None,
         "before_year": str(close.before_year) if close.before_year is not None else None,
+        "previous_on": close.previous_on.isoformat() if close.previous_on else None,
     }
 
 
@@ -164,12 +167,13 @@ def _close_from_cache(raw: object) -> Optional[LatestClose]:
         before_week = Decimal(raw["before_week"]) if raw.get("before_week") else None
         before_month = Decimal(raw["before_month"]) if raw.get("before_month") else None
         before_year = Decimal(raw["before_year"]) if raw.get("before_year") else None
+        previous_on = date.fromisoformat(raw["previous_on"]) if raw.get("previous_on") else None
     except (KeyError, TypeError, ValueError, ArithmeticError):
         return None
     closes = (price, previous, before_week, before_month, before_year)
     if not all(p is None or p.is_finite() for p in closes):
         return None
-    return LatestClose(price, on, previous, fetched_at, before_week, before_month, before_year)
+    return LatestClose(price, on, previous, fetched_at, before_week, before_month, before_year, previous_on)
 
 
 def _normalize_currency_and_price(currency: str, price: float) -> tuple[str, float]:
@@ -394,6 +398,12 @@ class YFinanceProvider(MarketPriceProvider):
                 await market_data_guard.start_cooldown()
                 refused = True
                 break
+
+            if not chunk_refused:
+                # Days Yahoo left out of the daily bars (ADR F0034).
+                from app.providers import market_gaps
+
+                chunk_prices, chunk_refused = await market_gaps.fill(chunk_prices)
 
             # Tickers `yf.download` could not price at all. A symbol dropped
             # further down for an unknown minor unit is not one of these: it
@@ -950,6 +960,7 @@ def _last_decimal_close(series) -> Optional[LatestClose]:
         before_week=_close_before(cleaned, today - timedelta(days=today.weekday())),
         before_month=_close_before(cleaned, today.replace(day=1)),
         before_year=_close_before(cleaned, date(today.year, 1, 1)),
+        previous_on=_trading_day(cleaned.index[-2]) if previous is not None else None,
     )
 
 

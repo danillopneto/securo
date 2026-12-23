@@ -76,10 +76,10 @@ async def test_running_balance_list_and_series_agree(client, auth_headers, sessi
         f"/api/accounts/{account.id}/running-balance", params=range_params, headers=auth_headers,
     )
 
-    assert [tx["running_balance"] for tx in pages] == [750, 1150, 1150, 1200]
+    assert [tx["running_balance"] for tx in pages] == [720, 1120, 1150, 1200]
     assert series.status_code == 200, series.text
     points = series.json()
     assert len(points) == 28
     assert points[0]["balance"] == 1000
-    assert points[4]["balance"] == 1150
+    assert points[4]["balance"] == 1120
     assert points[-1]["balance"] == pages[0]["running_balance"]

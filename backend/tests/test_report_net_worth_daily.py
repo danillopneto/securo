@@ -238,8 +238,9 @@ async def test_rows_that_do_not_count_stay_out_of_the_running_balances(
     )
 
     for i, account in enumerate(accounts):
-        # The only posted rows in between: days 39 and 30.
-        counted = Decimal(0)
+        # The posted rows in between: days 39 and 30, and the one in an
+        # ignored category, which leaves the reports but not a balance.
+        counted = Decimal(-300000)
         for days_ago in (39, 30):
             amount = 100 + i * 10 + days_ago % 13
             counted += amount if days_ago % 2 else -amount

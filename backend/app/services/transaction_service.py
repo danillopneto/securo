@@ -1601,9 +1601,8 @@ async def get_transactions(
                     category_id, category_ids, payee_id, search, uncategorized,
                     txn_type, tags, status, currency, account_types, transaction_ids,
                     min_amount is not None, max_amount is not None,
-                    # `exclude_ignored` is not here: an ignored row moves no
-                    # balance (`_running_balance_delta`), so hiding it leaves
-                    # every other row's balance as it was.
+                    # `exclude_ignored` is not here: the walk covers every
+                    # row, hidden or not, so each row left keeps its balance.
                     exclude_transfers, user_pnl_only, flagged_only, flag_due is not None,
                     unpaid_only, unread_only, reimbursement is not None,
                     open_accounts_only, group_id,
@@ -3460,9 +3459,8 @@ async def update_transaction(
         }
         if row.source == MORTGAGE_PRINCIPAL_SOURCE and changed:
             raise ValueError("Edit the mortgage breakdown on its bank payment instead")
-        # Balances skip rows in an ignored category, just like ignored rows.
-        # Moving either into or out of an ignored category changes the bank
-        # side of a mortgage allocation and would desync its loan principal.
+        # A payment in an ignored category cannot have a mortgage breakdown,
+        # so an allocated one does not move into or out of one either.
         moves_balance = bool(changed & set(_LEDGER_FIELDS)) or (
             "category_id" in changed
             and (
@@ -3688,8 +3686,7 @@ async def bulk_update_category(
             Transaction.transfer_pair_id.is_(None),
             Transaction.is_ignored.is_(False),
         ]
-    # A category change can alter whether an allocated bank payment contributes
-    # to balances, either by entering or leaving an ignored category.
+    # An allocated bank payment neither enters nor leaves an ignored category.
     await session.execute(
         select(Transaction.id).where(*target).order_by(Transaction.id).with_for_update()
     )

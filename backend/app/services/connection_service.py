@@ -9398,10 +9398,6 @@ async def _derive_unpublished_credit_card_balance(
         Transaction.date <= today,
         Transaction.source.notin_(("opening_balance", "recurring")),
         Transaction.is_ignored.is_(False),
-        or_(
-            Transaction.category_id.is_(None),
-            Category.is_ignored.is_(False),
-        ),
     ]
 
     if latest_close_date is not None:

@@ -10,9 +10,7 @@ This module is the only writer of those lines and of
   the largest fractions, see `_distribute`),
 - while split, the transaction's own `category_id` is null,
 - every line's category belongs to the transaction's workspace and is
-  neither ignored nor hidden. Ignored categories also take a row out of the
-  account balance, which a balance computed on the whole row cannot do for
-  part of it, so they are refused here rather than half-supported.
+  neither ignored nor hidden.
 """
 
 import uuid

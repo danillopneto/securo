@@ -1171,8 +1171,8 @@ async def get_transfer_unsafe_category_ids(
 ) -> set[uuid.UUID]:
     """Ignored categories a rule must not put a transfer leg in.
 
-    An ignored category drops the row from its account's balance, so filing
-    only one leg there unbalances the transfer. Empty when none of
+    Filing only one leg there would leave the two legs classified differently.
+    Balances count both either way (ADR F0032). Empty when none of
     `transactions` is a transfer leg, which spares the query on the common path.
     """
     if workspace_id is None or not any(

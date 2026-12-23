@@ -49,7 +49,6 @@ from app.services._query_filters import (
     is_confirmed,
     is_inside_provider_snapshot,
     is_not_future,
-    is_not_ignored,
     is_paired_card_payment,
     line_amount,
     line_category_id,
@@ -292,15 +291,10 @@ def _balance_subqueries(today: _Date, account_ids: list[uuid.UUID]):
             func.coalesce(func.sum(signed_amount), 0).label("current_balance"),
         )
         .join(Account, Transaction.account_id == Account.id)
-        .outerjoin(Category, Transaction.category_id == Category.id)
         .where(
             Transaction.account_id.in_(account_ids),
             counts_in_current_balance(today),
             Transaction.is_ignored == False,
-            or_(
-                Transaction.category_id.is_(None),
-                Category.is_ignored == False,
-            ),
         )
         .group_by(Transaction.account_id)
         .subquery()
@@ -316,16 +310,11 @@ def _balance_subqueries(today: _Date, account_ids: list[uuid.UUID]):
             func.coalesce(func.sum(signed_amount), 0).label("previous_balance"),
         )
         .join(Account, Transaction.account_id == Account.id)
-        .outerjoin(Category, Transaction.category_id == Category.id)
         .where(
             Transaction.account_id.in_(account_ids),
             Transaction.date <= prev_month_end,
             Transaction.status == "posted",
             Transaction.is_ignored == False,
-            or_(
-                Transaction.category_id.is_(None),
-                Category.is_ignored == False,
-            ),
         )
         .group_by(Transaction.account_id)
         .subquery()
@@ -340,17 +329,12 @@ def _balance_subqueries(today: _Date, account_ids: list[uuid.UUID]):
             func.coalesce(func.sum(effective_amount), 0).label("future_charges"),
         )
         .join(Account, Transaction.account_id == Account.id)
-        .outerjoin(Category, Transaction.category_id == Category.id)
         .where(
             Transaction.account_id.in_(account_ids),
             Account.type == "credit_card",
             Transaction.type == "debit",
             Transaction.date > today,
             Transaction.is_ignored == False,
-            or_(
-                Transaction.category_id.is_(None),
-                Category.is_ignored == False,
-            ),
         )
         .group_by(Transaction.account_id)
         .subquery()
@@ -1286,12 +1270,6 @@ async def sync_opening_balance_for_connected_account(
             ),
             Transaction.date <= balance_cutoff,
             Transaction.is_ignored == False,
-            or_(
-                Transaction.category_id.is_(None),
-                Transaction.category_id.not_in(
-                    select(Category.id).where(Category.is_ignored == True)
-                ),
-            ),
         )
     )
     tx_sum = Decimal(str(sum_result.scalar() or 0))
@@ -1327,12 +1305,6 @@ async def sync_opening_balance_for_connected_account(
             Transaction.source != "opening_balance",
             Transaction.date <= balance_cutoff,
             Transaction.is_ignored == False,
-            or_(
-                Transaction.category_id.is_(None),
-                Transaction.category_id.not_in(
-                    select(Category.id).where(Category.is_ignored == True)
-                ),
-            ),
         )
     )
     oldest_date = oldest_result.scalar()
@@ -1434,14 +1406,11 @@ async def keep_balance_as_manual(session: AsyncSession, account: Account, balanc
             source="opening_balance",
         )
         session.add(opening)
-    elif opening.is_ignored or await session.scalar(
-        select(Category.is_ignored).where(Category.id == opening.category_id)
-    ):
+    elif opening.is_ignored:
         # An ignored opening is not in the sum above, so it starts from zero and
         # counts again. A second one would break editing the account, which
         # expects a single opening.
         opening.is_ignored = False
-        opening.category_id = None
         opening.amount = Decimal("0")
     # Credit is +, debit is -, whatever the account type.
     signed = (opening.amount if opening.type == "credit" else -opening.amount) + offset
@@ -1598,12 +1567,6 @@ async def get_account_summary(
                 # account is loaded here, so branch in Python rather than SQL.
                 *([] if account.type == "credit_card" else [is_confirmed()]),
                 Transaction.is_ignored == False,
-                or_(
-                    Transaction.category_id.is_(None),
-                    Transaction.category_id.not_in(
-                        select(Category.id).where(Category.is_ignored == True)
-                    ),
-                ),
             )
         )
         current_balance = float(balance_result.scalar() or 0)
@@ -1879,12 +1842,6 @@ async def get_account_summary(
                     Transaction.bill_id.is_(None), Transaction.bill_id != bill_id,
                 )]),
                 Transaction.is_ignored == False,
-                or_(
-                    Transaction.category_id.is_(None),
-                    Transaction.category_id.not_in(
-                        select(Category.id).where(Category.is_ignored == True)
-                    ),
-                ),
             )
         )
         prior_balance = float(prior_result.scalar() or 0)
@@ -2097,12 +2054,6 @@ async def get_period_opening_balance(
     ob_base_filters = [
         Transaction.account_id == account.id,
         Transaction.is_ignored == False,
-        or_(
-            Transaction.category_id.is_(None),
-            Transaction.category_id.not_in(
-                select(Category.id).where(Category.is_ignored == True)
-            ),
-        ),
     ]
     if account.connection_id:
         # Connected current balance is the provider snapshot. Reconstruct
@@ -2189,16 +2140,11 @@ async def _account_balance_at(
     status_filter = [] if include_pending else [Transaction.status == "posted"]
     result = await session.execute(
         select(func.coalesce(func.sum(signed_amount_expr(account_currency)), 0))
-        .outerjoin(Category, Transaction.category_id == Category.id)
         .where(
             Transaction.account_id == account_id,
             Transaction.date <= min(cutoff, app_today()),
             *status_filter,
             Transaction.is_ignored == False,
-            or_(
-                Transaction.category_id.is_(None),
-                Category.is_ignored == False,
-            ),
         )
     )
     return float(result.scalar() or 0)
@@ -2232,7 +2178,6 @@ async def _account_daily_balance_series(
             Transaction.date,
             func.sum(signed_amount_expr(account_currency)),
         )
-        .outerjoin(Category, Transaction.category_id == Category.id)
         .where(
             Transaction.account_id == account_id,
             Transaction.date >= date_from,
@@ -2240,10 +2185,6 @@ async def _account_daily_balance_series(
             Transaction.date <= app_today(),
             *status_filter,
             Transaction.is_ignored == False,
-            or_(
-                Transaction.category_id.is_(None),
-                Category.is_ignored == False,
-            ),
         )
         .group_by(Transaction.date)
     )
@@ -2297,11 +2238,11 @@ def _running_balance_delta(account_currency: str):
     """A row's effect on the account-detail running balance (#1202).
 
     Shared by the transaction list and the daily series so a row moves both by
-    the same amount. Ignored rows, by flag or by category, stay listed but move
-    nothing, as in `get_period_opening_balance`. Status and date are not
-    looked at: the walk is a projection, so pending and future-dated rows count.
+    the same amount. Ignored rows stay listed but move nothing (a row in an
+    ignored category moves it, ADR F0032), as in `get_period_opening_balance`.
+    Status and date are not looked at: the walk is a projection, so pending and future-dated rows count.
     """
-    return case((is_not_ignored(), signed_amount_expr(account_currency)), else_=0)
+    return case((Transaction.is_ignored.is_(False), signed_amount_expr(account_currency)), else_=0)
 
 
 def _running_balance_delta_primary(primary_currency: str):
@@ -2316,7 +2257,7 @@ def _running_balance_delta_primary(primary_currency: str):
         else_=0,
     )
     signed = case((Transaction.type == "credit", amount), else_=-amount)
-    return case((is_not_ignored(), signed), else_=0)
+    return case((Transaction.is_ignored.is_(False), signed), else_=0)
 
 
 async def _running_balance_seed(

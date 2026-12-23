@@ -1658,7 +1658,8 @@ async def test_open_cycle_excludes_closed_bill_rows_future_installments_ignored_
     """Verifies every boundary exclusion:
     - Charge on billClosingDate already linked to the closed bill is excluded.
     - Future-dated installment (> app_today) is excluded.
-    - Ignored transaction and ignored-category transaction are excluded.
+    - Ignored transaction is excluded; one in an ignored category is owed
+      all the same (ADR F0032).
     - Recurring placeholder is excluded.
     - Converted foreign charge uses amount_account; unconverted foreign charge
       contributes 0 (ADR 0027).
@@ -1782,7 +1783,8 @@ async def test_open_cycle_excludes_closed_bill_rows_future_installments_ignored_
         await sync_connection(session, conn.id, test_workspace.id, test_user.id)
 
     await session.refresh(account)
-    assert account.balance == Decimal("550.00")
+    # 300 + 250 converted + 222 in the ignored category.
+    assert account.balance == Decimal("772.00")
 
 
 @pytest.mark.asyncio

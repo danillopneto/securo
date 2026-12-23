@@ -311,8 +311,8 @@ async def update_category(
         (changes.get("is_hidden") is True and not category.is_hidden)
         or (changes.get("is_ignored") is True and not category.is_ignored)
     ) and await _used_in_category_lines(session, workspace_id, category_id):
-        # An ignored category takes a row out of the balance, and a split row
-        # stays in the balance as a whole; a hidden one cannot be picked.
+        # A split keeps no part in an ignored category (category_line_service),
+        # and a hidden one cannot be picked.
         raise CategoryVisibilityError(
             "This category is used in transactions split across categories. "
             "Change those splits first."

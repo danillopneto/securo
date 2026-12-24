@@ -4250,6 +4250,8 @@
       "copy": "Kopírovať",
       "copied": "Skopírované",
       "copyFailed": "Kopírovanie zlyhalo",
+      "allowChanges": "Povoliť zmeny",
+      "allowChangesHint": "Vypnuté: token môže iba čítať. Zapnuté: môže aj vytvárať, upravovať a mazať údaje v tomto priestore.",
       "mint": "Vygenerovať token",
       "minting": "Generuje sa…",
       "mintFailed": "Token sa nepodarilo vygenerovať",

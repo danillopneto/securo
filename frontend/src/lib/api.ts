@@ -3359,8 +3359,8 @@ export const agents = {
     return data
   },
   mcpTokens: {
-    create: async (): Promise<{ token: string; expires_in_seconds: number; expires_in_days: number }> => {
-      const { data } = await api.post('/agents/mcp-tokens')
+    create: async (body: { read_only: boolean }): Promise<{ token: string; expires_in_seconds: number; expires_in_days: number; read_only: boolean }> => {
+      const { data } = await api.post('/agents/mcp-tokens', body)
       return data
     },
   },

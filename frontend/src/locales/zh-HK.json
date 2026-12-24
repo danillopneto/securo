@@ -4076,6 +4076,8 @@
       "copy": "複製",
       "copied": "已複製",
       "copyFailed": "複製失敗",
+      "allowChanges": "允許更改",
+      "allowChangesHint": "關閉時，權杖只能讀取資料。開啟後，還可以在此工作區中建立、編輯和刪除資料。",
       "mint": "生成權杖",
       "minting": "生成中…",
       "mintFailed": "無法生成權杖",

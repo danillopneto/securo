@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Check, Copy, KeyRound, Plug } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { agents } from '@/lib/api'
 
@@ -84,9 +86,11 @@ export function McpExternalPanel() {
   const { data: info } = useQuery({ queryKey: ['agents-info'], queryFn: () => agents.info() })
   const [result, setResult] = useState<{ token: string; expiresInDays: number } | null>(null)
   const [client, setClient] = useState<ClientId>('claude')
+  const [allowChanges, setAllowChanges] = useState(false)
+  const allowChangesId = useId()
 
   const mintMut = useMutation({
-    mutationFn: () => agents.mcpTokens.create(),
+    mutationFn: () => agents.mcpTokens.create({ read_only: !allowChanges }),
     onSuccess: (res) => {
       setResult({ token: res.token, expiresInDays: res.expires_in_days })
     },
@@ -142,17 +146,33 @@ export function McpExternalPanel() {
 
       <div className="px-4 sm:px-5 py-4 space-y-4">
         {!result ? (
-          <Button
-            size="sm"
-            className="gap-1.5 h-8"
-            onClick={() => mintMut.mutate()}
-            disabled={mintMut.isPending}
-          >
-            <KeyRound size={13} />
-            {mintMut.isPending
-              ? t('agents.mcpExternal.minting', 'Generating…')
-              : t('agents.mcpExternal.mint', 'Generate token')}
-          </Button>
+          <>
+            <div className="flex items-start gap-3">
+              <Switch
+                id={allowChangesId}
+                checked={allowChanges}
+                onCheckedChange={setAllowChanges}
+                disabled={mintMut.isPending}
+              />
+              <div className="min-w-0 space-y-1">
+                <Label htmlFor={allowChangesId}>{t('agents.mcpExternal.allowChanges')}</Label>
+                <p className="text-xs text-muted-foreground">
+                  {t('agents.mcpExternal.allowChangesHint')}
+                </p>
+              </div>
+            </div>
+            <Button
+              size="sm"
+              className="gap-1.5 h-8"
+              onClick={() => mintMut.mutate()}
+              disabled={mintMut.isPending}
+            >
+              <KeyRound size={13} />
+              {mintMut.isPending
+                ? t('agents.mcpExternal.minting', 'Generating…')
+                : t('agents.mcpExternal.mint', 'Generate token')}
+            </Button>
+          </>
         ) : (
           <>
             <div className="text-xs text-muted-foreground">

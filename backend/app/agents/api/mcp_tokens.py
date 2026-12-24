@@ -19,6 +19,7 @@ router isn't mounted at all so the endpoint 404s.
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, status
+from pydantic import BaseModel
 
 from app.agents.config import get_agent_settings
 from app.agents.mcp.auth import mint_token
@@ -27,8 +28,16 @@ from app.core.workspace_context import WorkspaceContext, current_writable_worksp
 router = APIRouter(prefix="/api/agents/mcp-tokens", tags=["agents"])
 
 
+class McpTokenCreate(BaseModel):
+    # Reading is the default: a token that can also change data is asked for.
+    read_only: bool = True
+
+
 @router.post("", status_code=status.HTTP_201_CREATED)
-async def create_mcp_token(ctx: WorkspaceContext = Depends(current_writable_workspace)):
+async def create_mcp_token(
+    body: McpTokenCreate | None = None,
+    ctx: WorkspaceContext = Depends(current_writable_workspace),
+):
     """Mint a long-lived MCP token for an external client.
 
     Write-gated because of what the token can do, not because minting
@@ -36,20 +45,23 @@ async def create_mcp_token(ctx: WorkspaceContext = Depends(current_writable_work
     tool set includes `propose_create_transaction`, `propose_create_budget`
     and friends — all of which persist. Handing a read-only member a
     credential that writes would route around the gate the HTTP API
-    enforces.
+    enforces. A token is read-only unless `read_only` is false (ADR F0037).
     """
     s = get_agent_settings()
+    read_only = body.read_only if body is not None else True
     ttl_seconds = max(s.mcp_external_ttl_days, 1) * 86400
     token = mint_token(
         user_id=ctx.user_id,
         workspace_id=ctx.workspace.id,
         ttl_seconds=ttl_seconds,
         external=True,
+        read_only=read_only,
     )
     return {
         "token": token,
         "expires_in_seconds": ttl_seconds,
         "expires_in_days": s.mcp_external_ttl_days,
+        "read_only": read_only,
         "workspace_id": str(ctx.workspace.id),
         "workspace_name": ctx.workspace.name,
     }

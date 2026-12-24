@@ -11,6 +11,19 @@
 		-Server
 	}
 
+	# Securo's MCP server, for AI apps outside it (ADR F0037). Published only
+	# when AGENTS_EXTERNAL_MCP_URL is set; every call needs a token created in
+	# Agents > AI providers > External MCP access.
+	@mcp expression `path('/mcp') && '{$AGENTS_EXTERNAL_MCP_URL}' != ''`
+	handle @mcp {
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy mcp-server:8765
+	}
+
 	# The frontend's nginx serves the app and proxies /api to the backend.
-	reverse_proxy frontend:8080
+	handle {
+		reverse_proxy frontend:8080
+	}
 }

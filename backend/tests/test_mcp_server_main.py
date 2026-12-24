@@ -676,3 +676,13 @@ async def test_mcp_rules_tools_expose_and_evaluate_category_and_group_conditions
     assert updated["applied_count"] == 1
     await session.refresh(tx_food)
     assert tx_food.notes == "#non-rent"
+
+
+@pytest.mark.asyncio
+async def test_read_only_token_lists_only_tools_that_read(test_user):
+    headers = {"Authorization": f"Bearer {mint_token(user_id=test_user.id, external=True, read_only=True)}"}
+    async with _client() as cli:
+        r = await cli.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, headers=headers)
+    tools = r.json()["result"]["tools"]
+    assert tools
+    assert all(t["annotations"]["readOnlyHint"] for t in tools)

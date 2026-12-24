@@ -219,7 +219,7 @@ async def _serve_modern(
     if method == "tools/list":
         return 200, _ok(req_id, {
             "resultType": "complete",
-            "tools": list_tools(legacy=False),
+            "tools": list_tools(legacy=False, read_only=ctx.read_only),
             "ttlMs": p.LIST_TTL_MS,
             "cacheScope": p.LIST_CACHE_SCOPE,
             "_meta": result_meta,
@@ -268,7 +268,7 @@ async def _serve_legacy(
         return 200, _ok(req_id, {})
 
     if method == "tools/list":
-        return 200, _ok(req_id, {"tools": list_tools(legacy=True)})
+        return 200, _ok(req_id, {"tools": list_tools(legacy=True, read_only=ctx.read_only)})
 
     if method == "tools/call":
         name = params.get("name")

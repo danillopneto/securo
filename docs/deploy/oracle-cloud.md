@@ -263,7 +263,35 @@ Quem instalou o app (PWA) pode continuar vendo o ícone antigo até reinstalar; 
 
 ---
 
-## 12. Problemas comuns
+## 12. Usar no Claude (MCP)
+
+Com os agentes ligados (`AGENTS_ENABLED=true` e `COMPOSE_PROFILES=agents`), um app de IA de fora pode consultar a instância pelo servidor MCP do Securo. Por padrão ele só responde dentro da VM. Para publicá-lo, adicione ao `.env` e rode `dc up -d --build`:
+
+```bash
+AGENTS_EXTERNAL_MCP_URL=https://seu-dominio/mcp
+```
+
+O Caddy passa a atender só o caminho `/mcp`; a porta 8765 continua fechada. Toda chamada precisa de um token.
+
+1. No app, abra **Agentes > Provedores de IA > Acesso MCP externo** e clique em **Gerar token**. Com **Permitir alterações** desligado, o token só consulta.
+2. No Claude, pelo navegador, adicione um conector personalizado com o endereço acima e o cabeçalho `authorization` com o valor `Bearer SEU_TOKEN`.
+3. Pergunte algo como "quanto gastei com mercado este mês?".
+
+**Antes de conectar:**
+
+- Quem tiver o token lê todas as finanças do espaço por 90 dias (`AGENTS_MCP_EXTERNAL_TTL_DAYS` muda o prazo). Não o coloque no endereço nem numa conversa.
+- Num plano Team ou Enterprise, o conector é da organização e o cabeçalho é o mesmo para todos: quem puder usá-lo lê as suas finanças. Prefira o Claude Code, que guarda o token só no seu computador:
+
+  ```bash
+  claude mcp add --scope user --transport http meu-securo https://seu-dominio/mcp --header "Authorization: Bearer SEU_TOKEN"
+  ```
+
+- Para cancelar os tokens, gere outro `AGENTS_MCP_JWT_SECRET` (`openssl rand -hex 32`) no `.env` e rode `dc up -d`. Isso cancela todos de uma vez.
+- Para fechar o acesso, apague `AGENTS_EXTERNAL_MCP_URL` e rode `dc up -d`.
+
+---
+
+## 13. Problemas comuns
 
 | Sintoma | Causa provável |
 |---|---|

@@ -143,9 +143,21 @@ async def test_mcp_tokens_mint_returns_external_jwt(
     )
     assert payload["sub"] == str(test_user.id)
     assert payload["ext"] is True
+    # Reading only, unless changes were asked for (ADR F0037).
+    assert payload["ro"] is True
+    assert body["read_only"] is True
     # External tokens are detached from any conv/agent.
     assert "conv_id" not in payload
     assert "agent_id" not in payload
+
+
+async def test_mcp_token_that_can_change_data_is_asked_for(client: AsyncClient, auth_headers: dict):
+    import jwt
+
+    r = await client.post("/api/agents/mcp-tokens", headers=auth_headers, json={"read_only": False})
+    assert r.status_code == 201, r.text
+    assert r.json()["read_only"] is False
+    assert "ro" not in jwt.decode(r.json()["token"], options={"verify_signature": False})
 
 
 # --- Agent CRUD ------------------------------------------------------------

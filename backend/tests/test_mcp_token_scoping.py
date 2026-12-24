@@ -25,7 +25,7 @@ from app.models.rule import Rule
 from app.models.user import User
 from app.models.workspace import Workspace, WorkspaceMember
 from mcp_server.auth import CallContext, ToolAccessDenied, authorize_call, verify_request
-from mcp_server.registry import call_tool
+from mcp_server.registry import REGISTRY, call_tool, list_tools
 
 
 def _bearer(token: str) -> Request:
@@ -259,3 +259,36 @@ async def test_editor_can_apply(session, test_user, test_workspace):
     ctx = CallContext(user_id=test_user.id, workspace_id=test_workspace.id, external=True)
     result = await call_tool(session, ctx, "propose_create_rule", {**_RULE_ARGS, "apply": True})
     assert result["applied"] is True
+
+
+# --- Read-only tokens (ADR F0037) ---------------------------------------------
+
+
+def test_read_only_token_verifies_as_read_only():
+    user_id = uuid.uuid4()
+    assert verify_request(_bearer(mint_token(user_id=user_id, external=True, read_only=True))).read_only
+    # A token from before the claim existed keeps what it could do.
+    assert not verify_request(_bearer(mint_token(user_id=user_id, external=True))).read_only
+
+
+def test_read_only_token_is_not_offered_proposals():
+    offered = {t["name"] for t in list_tools(read_only=True)}
+    assert offered == {s.name for s in REGISTRY.values() if not s.is_proposal}
+    assert "list_accounts" in offered
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("name", sorted(s.name for s in REGISTRY.values() if s.is_proposal))
+async def test_read_only_token_never_runs_a_proposal(session, test_user, test_workspace, name):
+    ctx = CallContext(user_id=test_user.id, workspace_id=test_workspace.id, external=True, read_only=True)
+    with pytest.raises(ToolAccessDenied, match="can only read"):
+        await call_tool(session, ctx, name, {"apply": True})
+    # An owner's role does not lift the token's limit.
+    assert ctx.role == "owner"
+    assert not ctx.can_write
+
+
+@pytest.mark.asyncio
+async def test_read_only_token_reads(session, test_user, test_workspace, test_account):
+    ctx = CallContext(user_id=test_user.id, workspace_id=test_workspace.id, external=True, read_only=True)
+    assert await call_tool(session, ctx, "list_accounts", {})

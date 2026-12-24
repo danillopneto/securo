@@ -4078,6 +4078,8 @@
       "copy": "Kopieer",
       "copied": "Gekopieerd",
       "copyFailed": "Kopiëren mislukt",
+      "allowChanges": "Wijzigingen toestaan",
+      "allowChangesHint": "Uit: het token kan alleen lezen. Aan: het kan ook gegevens in deze werkruimte aanmaken, bewerken en verwijderen.",
       "mint": "Token genereren",
       "minting": "Genereren…",
       "mintFailed": "Kan token niet verdienen",

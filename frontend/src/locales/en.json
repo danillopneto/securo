@@ -4076,6 +4076,8 @@
       "copy": "Copy",
       "copied": "Copied",
       "copyFailed": "Copy failed",
+      "allowChanges": "Allow changes",
+      "allowChangesHint": "Off, the token can only read. On, it can also create, edit and delete data in this workspace.",
       "mint": "Generate token",
       "minting": "Generating…",
       "mintFailed": "Could not mint token",

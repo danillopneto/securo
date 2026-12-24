@@ -4143,6 +4143,8 @@
       "copy": "Copiar",
       "copied": "Copiado",
       "copyFailed": "Falha ao copiar",
+      "allowChanges": "Permitir alterações",
+      "allowChangesHint": "Desligado, o token só consulta. Ligado, também pode criar, editar e eliminar dados deste espaço.",
       "mint": "Gerar token",
       "minting": "A gerar…",
       "mintFailed": "Não foi possível gerar o token",

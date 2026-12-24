@@ -754,6 +754,7 @@
     }
   },
   "collections": {
+    "notFound": "Ez a gyűjtemény már nem létezik.",
     "title": "Gyűjtemények",
     "subtitle": "Rendezd a számláidat elnevezett gyűjteményekbe (pl. Vállalkozás, Hosszú táv, Napi), hogy szűrhesd az áttekintést, a jelentéseket és a tranzakciókat.",
     "allAccounts": "Összes számla",

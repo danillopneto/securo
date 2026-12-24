@@ -754,6 +754,7 @@
     }
   },
   "collections": {
+    "notFound": "Esta coleção já não existe.",
     "title": "Coleções",
     "subtitle": "Agrupa as tuas contas em coleções (ex.: Empresa, Longo prazo, Dia a dia) para filtrar o painel, os relatórios e as transações.",
     "allAccounts": "Todas as contas",

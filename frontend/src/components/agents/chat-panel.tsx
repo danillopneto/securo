@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Loader2, Send, AlertCircle, Paperclip, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useCollectionFilter } from '@/contexts/collection-filter-context'
 import { agents } from '@/lib/api'
 import type { Agent, AgentMessage } from '@/lib/api'
 import { chatErrorText, followRun, streamChat, type AgentStreamEvent } from '@/lib/agents-stream'
@@ -155,6 +156,7 @@ export function ChatPanel({ agent, conversationId, onConversationCreated, focusS
   const { t } = useTranslation()
   const qc = useQueryClient()
   const { message: quotaMessage } = useQuotaNotice()
+  const { activeCollection } = useCollectionFilter()
   const [input, setInput] = useState('')
   const [streaming, setStreaming] = useState(false)
   // Read synchronously by effects that must not start a second stream.
@@ -359,6 +361,7 @@ export function ChatPanel({ agent, conversationId, onConversationCreated, focusS
         content: trimmed,
         conversationId,
         pageContext: getPageContext?.() ?? null,
+        collectionId: activeCollection?.id ?? null,
         attachments: files.length > 0 ? await encodeAttachments(files) : undefined,
         signal: controller.signal,
         onEvent: (ev: AgentStreamEvent, eventId?: string) => {
@@ -720,6 +723,14 @@ export function ChatPanel({ agent, conversationId, onConversationCreated, focusS
       {/* Two rows: the message across the whole width, the actions below it,
           so each new button does not take room from what is being typed. */}
       <div className="shrink-0 border-t p-3 bg-background">
+        {/* What the answers cover: the panel can hide the app's own selector. */}
+        {activeCollection && (
+          <div className="mb-2 flex min-w-0 items-center gap-1.5 px-1 text-xs text-muted-foreground">
+            <span className="shrink-0">{t('collections.viewing')}</span>
+            <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: activeCollection.color }} />
+            <span className="min-w-0 truncate font-medium text-foreground">{activeCollection.name}</span>
+          </div>
+        )}
         <div
           className="rounded-xl border bg-card focus-within:border-ring focus-within:ring-[2px] focus-within:ring-ring/30 transition-shadow"
           onDragOver={(e) => {

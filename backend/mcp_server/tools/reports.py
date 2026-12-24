@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.app_clock import app_today
 from app.services import dashboard_service, report_service
 from mcp_server.auth import CallContext
+from mcp_server.tools._collection import account_filter, wallet_filter
 from mcp_server.registry import tool
 from mcp_server.tools._helpers import parse_date, resolve_workspace_id
 
@@ -45,7 +46,8 @@ async def get_net_worth(
 ) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
     rep = await report_service.get_net_worth_report(
-        session, ws_id, ctx.user_id, months=int(months), interval=interval, currency=_pri_currency(ctx)
+        session, ws_id, ctx.user_id, months=int(months), interval=interval, currency=_pri_currency(ctx),
+        account_ids=account_filter(ctx), asset_group_ids=wallet_filter(ctx),
     )
     return _serialize_report(rep)
 
@@ -72,7 +74,8 @@ async def get_income_expenses(
 ) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
     rep = await report_service.get_income_expenses_report(
-        session, ws_id, ctx.user_id, months=int(months), interval=interval, currency=_pri_currency(ctx)
+        session, ws_id, ctx.user_id, months=int(months), interval=interval, currency=_pri_currency(ctx),
+        account_ids=account_filter(ctx),
     )
     return _serialize_report(rep)
 
@@ -99,7 +102,8 @@ async def get_cash_flow(
 ) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
     rep = await report_service.get_cash_flow_report(
-        session, ws_id, ctx.user_id, months=int(months), interval=interval, currency=_pri_currency(ctx)
+        session, ws_id, ctx.user_id, months=int(months), interval=interval, currency=_pri_currency(ctx),
+        account_ids=account_filter(ctx),
     )
     return _serialize_report(rep)
 
@@ -127,7 +131,10 @@ async def get_dashboard_snapshot(
 ) -> dict[str, Any]:
     target = parse_date(month) or app_today().replace(day=1)
     ws_id = await resolve_workspace_id(session, ctx)
-    summary = await dashboard_service.get_summary(session, ws_id, ctx.user_id, month=target)
+    summary = await dashboard_service.get_summary(
+        session, ws_id, ctx.user_id, month=target,
+        account_ids=account_filter(ctx), asset_group_ids=wallet_filter(ctx),
+    )
     if hasattr(summary, "model_dump"):
         return summary.model_dump(mode="json")
     return {"value": str(summary)}

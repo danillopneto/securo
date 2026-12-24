@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services import purchase_item_search
 from mcp_server.auth import CallContext
+from mcp_server.tools._collection import account_filter
 from mcp_server.registry import tool
 from mcp_server.tools._helpers import num, parse_date, resolve_workspace_id
 
@@ -53,6 +54,7 @@ async def search_purchase_items(
     found, total = await purchase_item_search.find_items(
         session, ws_id, query,
         from_date=parse_date(from_date), to_date=parse_date(to_date), limit=max(1, min(int(limit), 100)),
+        account_ids=account_filter(ctx),
     )
     items = [
         {

@@ -754,6 +754,7 @@
     }
   },
   "collections": {
+    "notFound": "Deze verzameling bestaat niet meer.",
     "title": "Collecties",
     "subtitle": "Groepeer uw accounts in benoemde collecties (bijvoorbeeld Zakelijk, Langlopend, Dagelijks) om uw dashboard, rapporten en transacties te filteren.",
     "allAccounts": "Alle rekeningen",

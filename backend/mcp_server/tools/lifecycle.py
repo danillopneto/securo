@@ -25,6 +25,7 @@ from app.services import (
     recurring_transaction_service,
 )
 from mcp_server.auth import CallContext
+from mcp_server.tools._collection import account_filter, wallet_filter
 from mcp_server.registry import tool
 from mcp_server.tools._helpers import (
     num,
@@ -70,6 +71,9 @@ async def list_recurring_transactions(
 ) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
     rows = await recurring_transaction_service.get_recurring_transactions(session, ws_id)
+    only = account_filter(ctx)
+    if only is not None:
+        rows = [r for r in rows if r.account_id in only]
     items = [
         {
             "id": str(r.id),
@@ -147,6 +151,9 @@ async def list_assets(
 ) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
     rows = await asset_service.get_assets(session, ws_id, include_archived=include_archived)
+    only = wallet_filter(ctx)
+    if only is not None:
+        rows = [r for r in rows if r.group_id in only]
     group_names = await _group_names(session, ws_id)
     user = await session.get(User, ctx.user_id)
     primary_currency = user.primary_currency if user else None
@@ -303,7 +310,8 @@ async def get_portfolio_performance(
         workspace.default_currency,
         comparisons,
         period,
-        parse_uuid_list(asset_group_ids),
+        # Holdings named by id win over the collection, like wallets do.
+        parse_uuid_list(asset_group_ids) if asset_ids else wallet_filter(ctx, asset_group_ids),
         asset_ids=parse_uuid_list(asset_ids),
         end_date=parse_date(end_date),
         method=method,  # type: ignore[arg-type]

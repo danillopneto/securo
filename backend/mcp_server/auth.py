@@ -9,13 +9,16 @@ from __future__ import annotations
 import uuid
 import warnings
 from dataclasses import dataclass
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 
 import jwt
 from fastapi import HTTPException, Request, status
 from jwt.warnings import InsecureKeyLengthWarning
 
 from app.agents.mcp.keys import resolve_mcp_jwt_secret
+
+if TYPE_CHECKING:
+    from app.services.collection_scope import CollectionScope
 
 
 JWT_ISSUER = "securo-backend"
@@ -48,6 +51,13 @@ class CallContext:
     suspended: bool = False
     # The user's account is being closed (ADR 0059), set by `authorize_call` too.
     closing: bool = False
+    # The collection active in the app when the person asked (ADR F0038):
+    # `collection_id` from the token, `collection` read by `call_tool` once
+    # the workspace is checked, `collection_applied` set by the tool that
+    # narrowed its query to it.
+    collection_id: Optional[uuid.UUID] = None
+    collection: Optional["CollectionScope"] = None
+    collection_applied: bool = False
 
     @property
     def can_write(self) -> bool:
@@ -189,6 +199,7 @@ def verify_request(request: Request) -> CallContext:
     conv_raw = payload.get("conv_id")
     agent_raw = payload.get("agent_id")
     ws_raw = payload.get("ws_id")
+    collection_raw = payload.get("col_id")
     return CallContext(
         user_id=user_id,
         workspace_id=uuid.UUID(ws_raw) if ws_raw else None,
@@ -196,4 +207,5 @@ def verify_request(request: Request) -> CallContext:
         agent_id=uuid.UUID(agent_raw) if agent_raw else None,
         external=bool(payload.get("ext")),
         read_only=bool(payload.get("ro")),
+        collection_id=uuid.UUID(collection_raw) if collection_raw else None,
     )

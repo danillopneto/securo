@@ -9,6 +9,7 @@ from app.models.group import GroupMember
 from app.services import transaction_service
 from app.services._query_filters import reporting_date_value
 from mcp_server.auth import CallContext
+from mcp_server.tools._collection import NO_ROW, account_filter
 from mcp_server.registry import ToolInputError, tool
 from mcp_server.tools._helpers import num, parse_bool, parse_date, parse_uuid, parse_uuid_list, resolve_workspace_id
 
@@ -174,11 +175,14 @@ async def list_transactions(
     )
     exclude_ignored = parse_bool(exclude_ignored, field="exclude_ignored", default=False)
     ws_id = await resolve_workspace_id(session, ctx)
+    accounts = account_filter(ctx, account_ids)
+    if accounts == []:
+        accounts = [NO_ROW]
     txs, total, _ = await transaction_service.get_transactions(
         session,
         ws_id,
         ctx.user_id,
-        account_ids=parse_uuid_list(account_ids),
+        account_ids=accounts,
         account_types=account_types or None,
         category_ids=parse_uuid_list(category_ids),
         payee_id=parse_uuid(payee_id) if payee_id else None,

@@ -774,6 +774,7 @@
     }
   },
   "collections": {
+    "notFound": "Tato sbírka už neexistuje.",
     "title": "Sbírky",
     "subtitle": "Seskupit účty do pojmenovaných sbírek (např. Firma, Dlouhodobé, Denní) a filtrovat podle nich přehled, reporty a transakce.",
     "allAccounts": "Všechny účty",

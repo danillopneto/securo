@@ -19,6 +19,7 @@ from app.services._query_filters import (
     with_category_lines,
 )
 from mcp_server.auth import CallContext
+from mcp_server.tools._collection import account_filter
 from mcp_server.registry import ToolInputError, tool
 from mcp_server.tools._helpers import num, parse_bool, parse_date, parse_uuid_list, resolve_workspace_id
 
@@ -160,8 +161,8 @@ async def aggregate(
     if td:
         q = q.where(period_date <= td)
 
-    accs = parse_uuid_list(account_ids)
-    if accs:
+    accs = account_filter(ctx, account_ids)
+    if accs is not None:
         q = q.where(Transaction.account_id.in_(accs))
     cats = parse_uuid_list(category_ids)
     if cats:

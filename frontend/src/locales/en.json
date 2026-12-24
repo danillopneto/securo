@@ -754,6 +754,7 @@
     }
   },
   "collections": {
+    "notFound": "This collection no longer exists.",
     "title": "Collections",
     "subtitle": "Group your accounts into named collections (e.g. Business, Long-term, Daily) to filter your dashboard, reports and transactions.",
     "allAccounts": "All accounts",

@@ -75,6 +75,7 @@ class _FakeMCP(MCPRegistry):
         self._tools = tools
         self._canned = canned_result or {"ok": True, "data": {"items": [{"hello": "world"}]}, "text": "ok"}
         self.calls: list[tuple[str, dict]] = []
+        self.collection_ids: list = []
 
     def server_names(self):
         return ["securo"]
@@ -82,7 +83,8 @@ class _FakeMCP(MCPRegistry):
     async def discover(self, *, workspace_id=None, user_id, conversation_id=None, agent_id=None):
         return list(self._tools)
 
-    async def call(self, *, wire_name, arguments, workspace_id=None, user_id, conversation_id=None, agent_id=None):
+    async def call(self, *, wire_name, arguments, workspace_id=None, user_id, conversation_id=None, agent_id=None, collection_id=None):
+        self.collection_ids.append(collection_id)
         self.calls.append((wire_name, arguments))
         return self._canned
 

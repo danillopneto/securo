@@ -33,6 +33,7 @@ def mint_token(
     ttl_seconds: Optional[int] = None,
     external: bool = False,
     read_only: bool = False,
+    collection_id: Optional[uuid.UUID] = None,
     audience: str = JWT_AUDIENCE,
 ) -> str:
     """Mint an MCP JWT scoped to a (user, workspace) pair.
@@ -47,6 +48,9 @@ def mint_token(
     must use `extra_server_audience(name)` so they are useless against it.
 
     `read_only` limits the token to the tools that only read (ADR F0037).
+
+    `collection_id` narrows the tools to the collection active in the app
+    (ADR F0038).
     """
     s = get_agent_settings()
     now = int(time.time())
@@ -67,4 +71,6 @@ def mint_token(
         payload["ext"] = True
     if read_only:
         payload["ro"] = True
+    if collection_id:
+        payload["col_id"] = str(collection_id)
     return jwt.encode(payload, resolve_mcp_jwt_secret(), algorithm=JWT_ALGO)

@@ -17,6 +17,7 @@ Flow:
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import os
 import time
@@ -47,6 +48,7 @@ from app.agents.services import agent_service, context_service, conversation_ser
 from app.agents.services import managed_assistant
 from app.agents.runtime import app_map, memory_tool
 from app.agents.services.chat_attachments import PreparedAttachments, history_note
+from app.services.collection_scope import CollectionScope
 from app.services.document_ai_capabilities import looks_like_image_refusal
 
 logger = logging.getLogger(__name__)
@@ -326,6 +328,19 @@ def _format_page_context(page_context: Optional[dict[str, Any]]) -> Optional[str
     return "\n".join(lines) if len(lines) > 2 else None
 
 
+def _collection_primer(collection: CollectionScope) -> str:
+    return (
+        "## Active collection\n"
+        f"The person is viewing the collection {json.dumps(collection.name, ensure_ascii=False)} in the app: "
+        "a chosen part of their accounts and wallets. The tools already answer for it alone, with nothing "
+        "to pass. Leave `account_ids` out unless the person names an account. Each result has a "
+        "`collection` field: when `applied` is false the numbers are not the collection's, so say that and "
+        "never compare them with ones that are. Say once, briefly, that the answer covers this collection. "
+        "Earlier answers in this conversation may cover other accounts: ask the tools again instead of "
+        "reusing them. To see everything, the person clears the collection at the top of the app."
+    )
+
+
 async def _account_language(session: AsyncSession, user_id: uuid.UUID) -> Optional[str]:
     """The language set on the sender's account, or None when there is none."""
     from app.models.user import User  # local import: cycle safety
@@ -407,6 +422,7 @@ class AgentExecutor:
         instance_llm: bool = False,
         attachments: Optional[PreparedAttachments] = None,
         extra_system: Optional[str] = None,
+        collection: Optional[CollectionScope] = None,
     ) -> AsyncIterator[ExecutorEvent]:
         # 1. Persist the user message first so it survives crashes. It counts
         #    toward the monthly assistant limit only once the instance's own
@@ -469,7 +485,8 @@ class AgentExecutor:
                 user = await session.get(User, user_id)
                 if user is not None:
                     primer = await context_service.build_context_primer(
-                        session, user, workspace_id=agent.workspace_id
+                        session, user, workspace_id=agent.workspace_id,
+                        account_ids=None if collection is None else set(collection.account_ids),
                     )
                     if primer:
                         messages.append(ChatMessage(role="system", content=primer))
@@ -482,6 +499,10 @@ class AgentExecutor:
         page_primer = _format_page_context(page_context)
         if page_primer:
             messages.append(ChatMessage(role="system", content=page_primer))
+        # The collection active in the app (ADR F0038). The tools narrow
+        # themselves to it; this only lets the model say what it answers for.
+        if collection is not None:
+            messages.append(ChatMessage(role="system", content=_collection_primer(collection)))
         # The first-run chat: what the assistant said before the person wrote
         # (the replay starts at their first message) and the first steps still
         # open, offered one at a time as they answer (ADR 0078).
@@ -774,6 +795,7 @@ class AgentExecutor:
                         user_id=user_id, workspace_id=workspace_id,
                         conversation_id=conversation_id, agent_id=agent.id,
                         can_navigate=can_navigate,
+                        collection_id=collection.id if collection is not None else None,
                     )
                     for c in assembled_calls
                 ])
@@ -928,6 +950,7 @@ async def _safe_call_tool(
     conversation_id: uuid.UUID,
     agent_id: Optional[uuid.UUID] = None,
     can_navigate: bool = False,
+    collection_id: Optional[uuid.UUID] = None,
 ) -> dict[str, Any]:
     started = time.time()
     # Only where the tool was offered: a routine run that "calls" it from an
@@ -975,6 +998,7 @@ async def _safe_call_tool(
             workspace_id=workspace_id,
             conversation_id=conversation_id,
             agent_id=agent_id,
+            collection_id=collection_id,
         )
     except Exception as exc:  # noqa: BLE001
         logger.exception("tool call %s failed", call.name)

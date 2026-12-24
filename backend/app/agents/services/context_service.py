@@ -47,10 +47,12 @@ async def build_context_primer(
     *,
     workspace_id: uuid.UUID | None = None,
     max_accounts: int = 10,
+    account_ids: set[uuid.UUID] | None = None,
 ) -> str:
     """Returns a short Markdown block describing who the user is and
     what their accounts look like in the active workspace. Empty string
-    when there's nothing useful to say."""
+    when there's nothing useful to say. `account_ids` leaves the other
+    accounts out: the ones outside the active collection (ADR F0038)."""
     from app.services import account_service
 
     prefs = getattr(user, "preferences", None) or {}
@@ -76,6 +78,8 @@ async def build_context_primer(
             rows = await account_service.get_accounts(session, workspace_id, include_closed=False)
         except Exception:  # noqa: BLE001
             rows = []
+    if account_ids is not None:
+        rows = [row for row in rows if row.get("id") in account_ids]
 
     if rows:
         lines.append(f"Their open accounts (top {min(len(rows), max_accounts)}):")

@@ -124,7 +124,9 @@ async def call_tool(
         raise KeyError(f"unknown tool: {name}")
     from app.core.app_clock import use_timezone
     from app.core.row_security import bind_workspace
+    from app.services.collection_scope import load_scope
     from mcp_server.auth import ToolAccessDenied, authorize_call
+    from mcp_server.tools._collection import say_coverage
 
     # Membership and role are re-read on every call: the token alone does
     # not prove the user still belongs to the workspace it names.
@@ -139,5 +141,12 @@ async def call_tool(
             raise ToolAccessDenied("This account is being closed, so changes can't be applied.")
         raise ToolAccessDenied("Your role in this workspace is read-only, so changes can't be applied.")
     await bind_workspace(session, workspace_id, None if ctx.external else ctx.user_id)
+    if ctx.collection_id is not None:
+        ctx.collection = await load_scope(session, workspace_id, ctx.collection_id)
+        if ctx.collection is None:
+            # Never answered with every account instead: the person would read
+            # the numbers as the collection's.
+            raise ToolAccessDenied("The collection selected in the app no longer exists.")
     async with use_timezone(session, workspace_id):
-        return await spec.handler(session=session, ctx=ctx, **(arguments or {}))
+        result = await spec.handler(session=session, ctx=ctx, **(arguments or {}))
+    return say_coverage(ctx, name, result)

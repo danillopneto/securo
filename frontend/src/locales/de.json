@@ -754,6 +754,7 @@
     }
   },
   "collections": {
+    "notFound": "Diese Sammlung existiert nicht mehr.",
     "title": "Sammlungen",
     "subtitle": "Gruppiere deine Konten in benannte Sammlungen (z.B. Geschäftlich, Langfristig, Täglich), um dein Dashboard, deine Berichte und Transaktionen zu filtern.",
     "allAccounts": "Alle Konten",

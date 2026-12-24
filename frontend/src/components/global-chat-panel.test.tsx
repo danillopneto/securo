@@ -12,6 +12,11 @@ function UnreadCount() {
   return <output data-testid="unread">{useUnreadAnswers(true).length}</output>
 }
 
+const collection = vi.hoisted(() => ({ active: null as { id: string; name: string; color: string } | null }))
+vi.mock('@/contexts/collection-filter-context', () => ({
+  useCollectionFilter: () => ({ activeCollection: collection.active }),
+}))
+
 const api = vi.hoisted(() => ({
   list: vi.fn(),
   getDefault: vi.fn(),
@@ -77,6 +82,36 @@ function stored() {
 function httpError(status: number) {
   return Object.assign(new Error(`HTTP ${status}`), { response: { status } })
 }
+
+describe('GlobalChatPanel active collection', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    localStorage.clear()
+    api.list.mockResolvedValue([agent])
+    api.getDefault.mockResolvedValue(agent)
+    api.conversations.mockResolvedValue([])
+    api.messages.mockResolvedValue([])
+    api.streamChat.mockResolvedValue(undefined)
+  })
+  afterEach(() => {
+    collection.active = null
+  })
+
+  it('sends the collection with the message and says what the answers cover', async () => {
+    collection.active = { id: 'col-1', name: 'Household', color: '#112233' }
+    const { user } = renderWithProviders(<GlobalChatPanel open onOpenChange={() => {}} />)
+    expect(await screen.findByText('Household')).toBeInTheDocument()
+    await user.type(await screen.findByRole('textbox'), 'How much did we spend?{Enter}')
+    await waitFor(() => expect(api.streamChat).toHaveBeenCalledWith(expect.objectContaining({ collectionId: 'col-1' })))
+  })
+
+  it('sends none, and says nothing, when every account is shown', async () => {
+    const { user } = renderWithProviders(<GlobalChatPanel open onOpenChange={() => {}} />)
+    await user.type(await screen.findByRole('textbox'), 'How much did we spend?{Enter}')
+    await waitFor(() => expect(api.streamChat).toHaveBeenCalledWith(expect.objectContaining({ collectionId: null })))
+    expect(screen.queryByText(t('collections.viewing'))).not.toBeInTheDocument()
+  })
+})
 
 describe('GlobalChatPanel stored conversation', () => {
   beforeEach(() => {

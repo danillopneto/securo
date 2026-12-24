@@ -596,6 +596,8 @@ class MCPRegistry:
         """
         if server_name == BUILTIN_SERVER_NAME:
             return mint_token(**claims)
+        # Only the built-in tools know what a collection is.
+        claims.pop("collection_id", None)
         return mint_token(audience=extra_server_audience(server_name), **claims)
 
     def _token(self, client: MCPClient, **claims: Any) -> str:
@@ -674,6 +676,7 @@ class MCPRegistry:
         workspace_id: Optional[uuid.UUID] = None,
         conversation_id: Optional[uuid.UUID] = None,
         agent_id: Optional[uuid.UUID] = None,
+        collection_id: Optional[uuid.UUID] = None,
     ) -> dict[str, Any]:
         # Pass agent_id so per-agent tools (search_knowledge_base) can
         # scope their results. Without this, MCP-side ctx.agent_id is
@@ -683,6 +686,7 @@ class MCPRegistry:
             workspace_id=workspace_id,
             conversation_id=conversation_id,
             agent_id=agent_id,
+            collection_id=collection_id,
         )
 
         # Happy path: namespaced name (server__tool).

@@ -24,6 +24,7 @@ from dataclasses import asdict
 from typing import Any, AsyncIterator, Callable, Optional
 
 from app.agents.runtime.executor import AgentExecutor, ExecutorEvent
+from app.services.collection_scope import CollectionScope
 
 logger = logging.getLogger(__name__)
 
@@ -452,6 +453,7 @@ def chat_executor(
     instance_llm: bool,
     attachments: Any,
     bind_user_id: Optional[uuid.UUID] = None,
+    collection: Optional[CollectionScope] = None,
 ) -> Callable[[], AsyncIterator[ExecutorEvent]]:
     """What a chat message runs: the executor in a session of its own.
 
@@ -482,6 +484,7 @@ def chat_executor(
                 page_context=page_context,
                 instance_llm=instance_llm,
                 attachments=attachments,
+                collection=collection,
             ):
                 yield event
 

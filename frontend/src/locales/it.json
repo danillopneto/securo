@@ -754,6 +754,7 @@
     }
   },
   "collections": {
+    "notFound": "Questa collezione non esiste più.",
     "title": "Collezioni",
     "subtitle": "Raggruppa i tuoi conti in collezioni con nome (es. Azienda, Lungo termine, Quotidiano) per filtrare dashboard, report e transazioni.",
     "allAccounts": "Tutti i conti",

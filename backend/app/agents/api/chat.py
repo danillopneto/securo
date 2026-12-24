@@ -24,6 +24,7 @@ from app.core.database import get_async_session
 from app.core.rate_limit import agents_chat_rate_limit
 from app.core.workspace_context import WorkspaceContext, current_writable_workspace
 from app.services import quota_service
+from app.services.collection_scope import load_scope
 
 router = APIRouter(prefix="/api/agents", tags=["agents"])
 
@@ -61,6 +62,14 @@ async def chat(
     if agent is None:
         raise HTTPException(status_code=404, detail="agent not found")
     managed_assistant.refuse_other_agents_on_managed_instance(agent)
+
+    # Refused rather than answered for every account, which would read as the
+    # collection's numbers (ADR F0038).
+    collection = None
+    if body.collection_id is not None:
+        collection = await load_scope(session, ctx.workspace.id, body.collection_id)
+        if collection is None:
+            raise HTTPException(status_code=422, detail="Collection not found")
 
     # Files are checked before anything is written or streamed, so a refused
     # one answers with a status and leaves no half-sent message (ADR 0067).
@@ -118,6 +127,7 @@ async def chat(
                 page_context=body.page_context,
                 instance_llm=instance_llm,
                 attachments=attachments,
+                collection=collection,
                 # The request's row-security scope, carried to the run's session.
                 bind_user_id=None if getattr(request.state, "access_token", None) else ctx.user_id,
             ),

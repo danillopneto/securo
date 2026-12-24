@@ -126,6 +126,7 @@ const KNOWN_MESSAGES: Record<string, string> = {
   // log because it can carry SQL and its parameters (task 645).
   'The goal could not be saved. Try again.': 'goals.saveFailed',
   // The goal routes' own refusals (issue #763).
+  'Collection not found': 'collections.notFound',
   'Goal not found': 'goals.notFound',
   'Linked account not found': 'goals.linkedAccountNotFound',
   'Linked asset not found': 'goals.linkedAssetNotFound',

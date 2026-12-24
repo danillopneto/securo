@@ -758,6 +758,7 @@
     }
   },
   "collections": {
+    "notFound": "Ta kolekcja już nie istnieje.",
     "title": "Kolekcje",
     "subtitle": "Pogrupuj swoje konta w nazwane kolekcje (np. Firma, Długoterminowe, Codzienne), aby filtrować pulpit, raporty i transakcje.",
     "allAccounts": "Wszystkie konta",

@@ -14,6 +14,7 @@ from app.models.transaction import Transaction
 from app.schemas.account import AccountCreate, AccountUpdate
 from app.services import account_service
 from mcp_server.auth import CallContext
+from mcp_server.tools._collection import account_filter
 from mcp_server.registry import tool
 from mcp_server.tools._helpers import num, parse_date, parse_uuid, resolve_workspace_id
 from mcp_server.tools.proposals import _APPLY_FIELD, _PROPOSAL_PREFACE, _can_apply
@@ -46,6 +47,9 @@ async def list_accounts(
 ) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
     rows = await account_service.get_accounts(session, ws_id, include_closed=include_closed)
+    only = account_filter(ctx)
+    if only is not None:
+        rows = [r for r in rows if r.get("id") in only]
     # rows is already a list of dicts (per service contract), but normalize keys.
     items: list[dict[str, Any]] = []
     for r in rows:

@@ -46,6 +46,7 @@ async def find_items(
     from_date: Optional[date] = None,
     to_date: Optional[date] = None,
     limit: int = 30,
+    account_ids: Optional[list[uuid.UUID]] = None,
 ) -> tuple[list[dict[str, Any]], int]:
     """Items holding every word of `query`, the latest purchase first, and how many there are."""
     words = normalize_text(query).split()
@@ -56,6 +57,8 @@ async def find_items(
         Transaction.workspace_id == workspace_id,
         *(PurchaseItem.search_key.like(_like(word), escape="\\") for word in words),
     ]
+    if account_ids is not None:
+        where.append(Transaction.account_id.in_(account_ids))
     if from_date:
         where.append(Transaction.date >= from_date)
     if to_date:

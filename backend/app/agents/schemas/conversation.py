@@ -69,6 +69,9 @@ class SendMessageRequest(BaseModel):
     # travels next to it into the same prompt is unbounded.
     page_context: Optional[dict[str, Any]] = None
 
+    # The collection active in the app: the tools answer for it (ADR F0038).
+    collection_id: Optional[uuid.UUID] = None
+
     @field_validator("page_context")
     @classmethod
     def _page_context_fits_the_prompt(

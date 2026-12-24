@@ -374,7 +374,7 @@ export function TransactionAttachments({
         </div>
       ) : hasAttachments ? (
         <>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 pointer-coarse:max-sm:grid-cols-2 gap-2">
           {allItems.map((att) => {
             const isUploading = att.isUploading
             const isActive = !isUploading && activePreviewId === att.id
@@ -421,19 +421,19 @@ export function TransactionAttachments({
                   )}
                 </div>
 
-                {/* Hover action bar — floats over bottom of thumbnail */}
+                {/* Action bar over the bottom of the thumbnail: on hover, always on a touch screen, which has none */}
                 {!isUploading && (
-                <div className={`absolute start-0 end-0 bottom-[44px] flex items-center justify-center gap-1 px-2 py-1.5 transition-all duration-200 ${
+                <div className={`absolute start-0 end-0 bottom-[44px] flex items-center justify-center gap-1 px-2 pointer-coarse:px-0 py-1.5 transition-all duration-200 ${
                   isConfirming
                     ? 'opacity-100 translate-y-0'
-                    : 'opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0'
+                    : 'opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 pointer-coarse:opacity-100 pointer-coarse:translate-y-0'
                 }`}>
                   <div className="flex items-center gap-1 bg-background/90 dark:bg-card/90 backdrop-blur-sm rounded-lg ring-1 ring-border/50 shadow-lg shadow-black/10 px-1 py-0.5">
                     {isConfirming ? (
                       <>
                         <button
                           type="button"
-                          className="flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium bg-destructive text-destructive-foreground hover:bg-destructive/90 cursor-pointer transition-colors"
+                          className="flex items-center gap-1 px-2.5 py-1 pointer-coarse:min-h-11 rounded-md text-[11px] font-medium bg-destructive text-destructive-foreground hover:bg-destructive/90 cursor-pointer transition-colors"
                           onClick={(e) => { e.stopPropagation(); handleDelete(att.id) }}
                           disabled={deletingId === att.id}
                         >
@@ -441,7 +441,7 @@ export function TransactionAttachments({
                         </button>
                         <button
                           type="button"
-                          className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent cursor-pointer transition-colors"
+                          className="p-1 pointer-coarse:p-[15px] rounded-md text-muted-foreground hover:text-foreground hover:bg-accent cursor-pointer transition-colors"
                           onClick={(e) => { e.stopPropagation(); setConfirmDeleteId(null) }}
                         >
                           <X size={13} />
@@ -451,7 +451,7 @@ export function TransactionAttachments({
                       <>
                         <button
                           type="button"
-                          className={`p-1.5 rounded-md cursor-pointer transition-colors ${
+                          className={`p-1.5 pointer-coarse:hidden rounded-md cursor-pointer transition-colors ${
                             isActive
                               ? 'text-primary bg-primary/10'
                               : 'text-muted-foreground hover:text-foreground hover:bg-accent'
@@ -463,7 +463,7 @@ export function TransactionAttachments({
                         </button>
                         <button
                           type="button"
-                          className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent cursor-pointer transition-colors"
+                          className="p-1.5 pointer-coarse:p-[15px] rounded-md text-muted-foreground hover:text-foreground hover:bg-accent cursor-pointer transition-colors"
                           onClick={(e) => { e.stopPropagation(); startRename(att as Attachment) }}
                           title={t('transactions.attachmentRename')}
                         >
@@ -471,7 +471,7 @@ export function TransactionAttachments({
                         </button>
                         <button
                           type="button"
-                          className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent cursor-pointer transition-colors"
+                          className="p-1.5 pointer-coarse:p-[15px] rounded-md text-muted-foreground hover:text-foreground hover:bg-accent cursor-pointer transition-colors"
                           onClick={(e) => { e.stopPropagation(); handleDownload(att as Attachment) }}
                           title={t('common.download')}
                         >
@@ -479,7 +479,7 @@ export function TransactionAttachments({
                         </button>
                         <button
                           type="button"
-                          className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer transition-colors"
+                          className="p-1.5 pointer-coarse:p-[15px] rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer transition-colors"
                           onClick={(e) => { e.stopPropagation(); setConfirmDeleteId(att.id) }}
                           title={t('common.delete')}
                         >

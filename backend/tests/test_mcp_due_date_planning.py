@@ -73,8 +73,8 @@ async def test_ignore_filter_and_installment_metadata(session, ctx, test_user, t
     assert row["reporting_date"] == "2026-12-07"
     assert row["is_ignored"] is False
     aggregate = REGISTRY["aggregate"].handler
-    assert sum(r["value"] for r in (await aggregate(session=session, ctx=ctx))["items"]) == 150
-    assert (await aggregate(session=session, ctx=ctx, exclude_ignored=True))["items"][0]["value"] == 50
+    assert sum(r["value"] for r in (await aggregate(session=session, ctx=ctx, exclude_ignored=False))["items"]) == 150
+    assert (await aggregate(session=session, ctx=ctx))["items"][0]["value"] == 50
 
 
 async def test_accounts_expose_cycle(session, ctx, test_account):
@@ -112,7 +112,40 @@ async def test_ignored_category_part_uses_shared_filter(session, ctx, test_user,
     await session.commit()
     aggregate = REGISTRY["aggregate"].handler
     args = dict(session=session, ctx=ctx, group_by="account", accounting_mode="accrual")
-    assert (await aggregate(**args))["items"][0]["value"] == 100
-    result = await aggregate(**args, exclude_ignored=True)
+    assert (await aggregate(**args, exclude_ignored=False))["items"][0]["value"] == 100
+    result = await aggregate(**args)
     assert result["items"][0]["value"] == 60
     assert result["items"][0]["count"] == 1
+
+
+async def test_the_answer_carries_the_overall_total_and_its_filters(session, ctx, test_user, test_workspace, test_account):
+    """A model that adds rows up, or forgets a filter it used, quotes a wrong total."""
+    refunds = Category(id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, name="Refunds")
+    hidden = Category(id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id,
+                      name="Hidden", is_ignored=True)
+    session.add_all([refunds, hidden])
+    await session.commit()
+    await seed(session, test_user, test_workspace, test_account)
+    await seed(session, test_user, test_workspace, test_account, category_id=refunds.id, amount_primary=Decimal("30"))
+    # Money back takes off the spending; an ignored category's rows count for nothing.
+    await seed(session, test_user, test_workspace, test_account, category_id=refunds.id,
+               amount_primary=Decimal("5"), type="credit")
+    await seed(session, test_user, test_workspace, test_account, category_id=hidden.id,
+               amount_primary=Decimal("40"), type="credit")
+    aggregate = REGISTRY["aggregate"].handler
+
+    # One row fits, and the total still covers both categories.
+    result = await aggregate(session=session, ctx=ctx, tx_type="expense", limit=1)
+    assert result["bucket_count"] == 1
+    assert result["overall"] == {"value": 75, "count": 3}
+    assert (result["exclude_ignored"], result["exclude_transfers"]) == (True, True)
+    assert "category_ids" not in result
+
+    count = await aggregate(session=session, ctx=ctx, metric="count")
+    assert count["overall"] == {"value": 3, "count": 3}
+    one = await aggregate(session=session, ctx=ctx, tx_type="expense", category_ids=[str(refunds.id)])
+    assert (one["overall"]["value"], one["category_ids"]) == (25, [str(refunds.id)])
+    everything = await aggregate(session=session, ctx=ctx, tx_type="expense", exclude_ignored="false")
+    assert (everything["overall"]["value"], everything["exclude_ignored"]) == (35, False)
+    none = await aggregate(session=session, ctx=ctx, from_date="2030-01-01")
+    assert (none["items"], none["overall"]) == ([], {"value": 0, "count": 0})

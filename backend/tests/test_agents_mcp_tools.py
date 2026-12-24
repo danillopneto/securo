@@ -559,6 +559,20 @@ async def test_aggregate_by_category(
     assert "Transporte" in labels or "Alimentação" in labels
 
 
+async def test_aggregate_says_what_its_values_are(session: AsyncSession, ctx: CallContext):
+    """Income and expenses asked for together, over the same dates, must not
+    come back looking the same: a model reported one as the other."""
+    handler = REGISTRY["aggregate"].handler
+
+    income = await handler(session=session, ctx=ctx, tx_type="income", status="all")
+    expense = await handler(session=session, ctx=ctx, tx_type="expense")
+    everything = await handler(session=session, ctx=ctx, status="pending")
+
+    assert (income["tx_type"], income["status"]) == ("income", "all")
+    assert (expense["tx_type"], expense["status"]) == ("expense", "posted")
+    assert (everything["tx_type"], everything["status"]) == ("all", "pending")
+
+
 async def test_aggregate_unknown_group_by(session: AsyncSession, ctx: CallContext):
     handler = REGISTRY["aggregate"].handler
     result = await handler(session=session, ctx=ctx, group_by="bogus")

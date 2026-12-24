@@ -229,3 +229,55 @@ async def test_the_shared_lookup_fills_before_it_scales_pence(cache, quotes):
 
     assert closes["IITU.L"] is not None
     assert (closes["IITU.L"].price, closes["IITU.L"].previous) == (Decimal("35.61"), Decimal("35.21"))
+
+
+# Seen on 2026-12-24: the bar of the 23rd says 5.6582, about what the day began
+# with, and the rate ended that day at 5.6463.
+CHRISTMAS_EVE = date(2026, 12, 24)
+USD = _close("5.6483", CHRISTMAS_EVE, "5.6582", TODAY)
+
+
+async def test_a_rates_close_before_comes_from_the_quote(cache, quotes):
+    answers, asked = quotes
+    answers["USDBRL=X"] = Quote(Decimal("5.6483"), CHRISTMAS_EVE, Decimal("5.6463"))
+    morning = datetime(2026, 12, 24, 12, 28, tzinfo=timezone.utc)
+
+    first, _ = await fill({"USDBRL=X": USD}, now=morning)
+    second, _ = await fill({"USDBRL=X": USD._replace(price=Decimal("5.6500"))}, now=morning)
+
+    assert first["USDBRL=X"] == USD._replace(previous=Decimal("5.6463"))
+    # Asked once a day: the price of the day under way is the bar's.
+    assert second["USDBRL=X"] == USD._replace(price=Decimal("5.6500"), previous=Decimal("5.6463"))
+    assert asked == ["USDBRL=X"]
+
+
+async def test_a_rates_day_that_is_over_takes_the_quotes_price(cache, quotes):
+    """After midnight in London, and until the new day has a price."""
+    answers, _ = quotes
+    answers["USDBRL=X"] = Quote(Decimal("5.6463"), TODAY, Decimal("5.6594"))
+    bars = _close("5.6582", TODAY, "5.6404", date(2026, 12, 22))
+
+    closes, _ = await fill({"USDBRL=X": bars}, now=datetime(2026, 12, 24, 0, 30, tzinfo=timezone.utc))
+
+    assert closes["USDBRL=X"] is not None
+    assert (closes["USDBRL=X"].price, closes["USDBRL=X"].previous) == (Decimal("5.6463"), Decimal("5.6594"))
+
+
+async def test_a_rate_without_an_answer_shows_no_change(cache, quotes):
+    closes, _ = await fill({"USDBRL=X": USD}, now=datetime(2026, 12, 24, 12, 28, tzinfo=timezone.utc))
+
+    assert closes["USDBRL=X"] == USD._replace(previous=None, previous_on=None)
+
+
+async def test_a_rate_after_a_refusal_shows_no_change(cache):
+    def refuse(symbol):
+        raise MarketPriceRateLimitedError("429")
+
+    with (
+        patch.object(market_gaps, "_download_quote", refuse),
+        patch.object(market_data_guard, "start_cooldown"),
+    ):
+        closes, refused = await fill({"EURBRL=X": USD, "USDBRL=X": USD}, now=MORNING)
+
+    assert refused
+    assert [close and close.previous for close in closes.values()] == [None, None]

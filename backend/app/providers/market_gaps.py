@@ -10,6 +10,10 @@ as every other lookup (``market_data_guard``).
 A holiday skips a weekday too. The quote then says what the bars said, and
 nothing changes.
 
+An exchange rate's bars are worse: once a day is over, its "close" is about the
+price the day began with, so the day's change would count nearly two days. The
+close before a rate's day always comes from the quote (ADR F0036).
+
 Kept out of ``market_price.py`` so the fork's lookup stays out of a shared file.
 """
 
@@ -19,6 +23,7 @@ from collections.abc import Mapping
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Any, NamedTuple, Optional
+from zoneinfo import ZoneInfo
 
 from app.core.app_clock import app_today
 from app.providers import market_data_guard
@@ -35,6 +40,9 @@ _CACHE_KIND = "close_before"
 _BEFORE_TTL = market_data_guard.INFO_TTL_SECONDS
 # B3 and the New York exchanges are closed by 21:00 UTC all year round.
 _SESSIONS_OVER_UTC = timedelta(hours=21)
+_RATE_SUFFIX = "=X"
+# Yahoo's days of an exchange rate begin and end at midnight in London.
+_RATE_ZONE = ZoneInfo("Europe/London")
 
 
 class Quote(NamedTuple):
@@ -74,6 +82,25 @@ def _previous_missing(close: LatestClose) -> bool:
     )
 
 
+def _weekday_before(day: date) -> date:
+    day -= timedelta(days=1)
+    while day.weekday() >= 5:
+        day -= timedelta(days=1)
+    return day
+
+
+def _rate_with_quote(close: LatestClose, quote: Quote) -> LatestClose:
+    """An exchange rate's price, day and the close before it, all the quote's."""
+    if close.on is not None and quote.on < close.on:
+        return close
+    return close._replace(
+        price=quote.price,
+        on=quote.on,
+        previous=quote.previous,
+        previous_on=_weekday_before(quote.on) if quote.previous is not None else None,
+    )
+
+
 def with_quote(close: LatestClose, quote: Quote, today: date) -> LatestClose:
     """``close`` with the days its bars skipped taken from ``quote``."""
     if close.on is None or quote.on < close.on:
@@ -86,9 +113,7 @@ def with_quote(close: LatestClose, quote: Quote, today: date) -> LatestClose:
     previous, previous_on = (close.price, close.on) if newer else (close.previous, close.previous_on)
     if skipped and quote.previous is not None:
         # The quote does not say the day; it is the weekday before its own.
-        previous, previous_on = quote.previous, quote.on - timedelta(days=1)
-        while previous_on.weekday() >= 5:
-            previous_on -= timedelta(days=1)
+        previous, previous_on = quote.previous, _weekday_before(quote.on)
 
     def before(start: date, known: Optional[Decimal]) -> Optional[Decimal]:
         """The last close before ``start``, the recovered ones included."""
@@ -114,24 +139,38 @@ async def fill(
 ) -> tuple[dict[str, Optional[LatestClose]], bool]:
     """The closes with skipped days filled in, and whether Yahoo refused.
 
-    A close that cannot be checked stays as the bars gave it. Prices are in
-    the unit Yahoo quotes in, so this runs before pence become pounds.
+    A close that cannot be checked stays as the bars gave it, but an exchange
+    rate is left with no close before it: no change rather than a wrong one.
+    Prices are in the unit Yahoo quotes in, so this runs before pence become
+    pounds.
     """
     now = now or datetime.now(timezone.utc)
     today = app_today()
-    out = dict(closes)
-    for symbol, close in closes.items():
-        # With no close before it, the symbol was just listed: nothing skipped.
-        if close is None or close.on is None or close.previous_on is None:
+    out = {
+        symbol: close._replace(previous=None, previous_on=None)
+        if close is not None and symbol.endswith(_RATE_SUFFIX) else close
+        for symbol, close in closes.items()
+    }
+    for symbol, close in out.items():
+        if close is None or close.on is None:
             continue
-        latest_missing = _latest_missing(close, now)
-        if not latest_missing and not _previous_missing(close):
-            continue
+        rate = symbol.endswith(_RATE_SUFFIX)
+        if rate:
+            # The price of a day that is over is as wrong as its close.
+            latest_missing = close.on < now.astimezone(_RATE_ZONE).date()
+        else:
+            # With no close before it, the symbol was just listed: nothing skipped.
+            if close.previous_on is None:
+                continue
+            latest_missing = _latest_missing(close, now)
+            if not latest_missing and not _previous_missing(close):
+                continue
         key = f"{symbol}:{close.on.isoformat()}"
         if not latest_missing:
             known = _number(await market_data_guard.read(_CACHE_KIND, key))
             if known is not None:
-                out[symbol] = with_quote(close, Quote(close.price, close.on, known), today)
+                quote = Quote(close.price, close.on, known)
+                out[symbol] = _rate_with_quote(close, quote) if rate else with_quote(close, quote, today)
                 continue
         if not await market_data_guard.take_call_slot():
             logger.info("Skipped days not checked, no free call: %s", symbol)
@@ -146,7 +185,7 @@ async def fill(
             continue
         if quote is None:
             continue
-        out[symbol] = with_quote(close, quote, today)
+        out[symbol] = _rate_with_quote(close, quote) if rate else with_quote(close, quote, today)
         if quote.on == close.on and quote.previous is not None:
             await market_data_guard.write(_CACHE_KIND, key, str(quote.previous), _BEFORE_TTL)
     return out, False

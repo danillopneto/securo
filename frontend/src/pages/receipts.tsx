@@ -3,11 +3,13 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Link2, Loader2, RotateCcw, Search, Trash2, Undo2 } from 'lucide-react'
+import { Link2, Loader2, RotateCcw, Search, ShoppingBasket, Trash2, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { DeleteConfirmationDialog } from '@/components/delete-confirmation-dialog'
 import { PageHeader } from '@/components/page-header'
+import { PurchaseItemsDialog } from '@/components/purchase-items-dialog'
+import { ReceiptItemsDialog } from '@/components/receipt-items-dialog'
 import { ReceiptThumbnail } from '@/components/receipt-photos'
 import { CandidateList, ReceiptResolveDialog } from '@/components/receipt-resolve-dialog'
 import { ReceiptSendPanel } from '@/components/receipt-send-panel'
@@ -23,11 +25,18 @@ import { groupReceipts, isReceiptReading, receiptError, receiptErrorMessage, rec
 
 type Action = { id: string } & ({ do: 'link'; transactionId: string } | { do: 'retry' | 'undo' | 'discard' })
 
-function ReceiptCard({ receipt, canWrite, busy, onAct, onChoose, onDiscard }: {
+function useReceiptName() {
+  const { t } = useTranslation()
+  return (receipt: QueuedReceipt) =>
+    receipt.merchant ?? (isReceiptReading(receipt) || receipt.status === 'failed' ? receipt.files[0].name : t('receipts.unnamed'))
+}
+
+function ReceiptCard({ receipt, canWrite, busy, onAct, onItems, onChoose, onDiscard }: {
   receipt: QueuedReceipt
   canWrite: boolean
   busy: boolean
   onAct: (action: Action) => void
+  onItems: () => void
   onChoose: () => void
   onDiscard: () => void
 }) {
@@ -37,11 +46,13 @@ function ReceiptCard({ receipt, canWrite, busy, onAct, onChoose, onDiscard }: {
   const { mask } = usePrivacyMode()
   const day = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString(dateLocale)
   const reading = isReceiptReading(receipt)
-  const name = receipt.merchant ?? (reading || receipt.status === 'failed' ? receipt.files[0].name : t('receipts.unnamed'))
+  const name = useReceiptName()(receipt)
   const linked = receipt.transaction
+  const open = receipt.status === 'waiting' || receipt.status === 'review'
+  // Someone who can write may type the items of a receipt that lists none.
+  const showsItems = open ? canWrite || receipt.item_count > 0 : !!linked
   const facts = [
     receipt.purchased_on && day(receipt.purchased_on),
-    receipt.item_count > 0 && t('receipts.items', { number: receipt.item_count }),
     receipt.card_digits && t('receipts.card', { digits: receipt.card_digits }),
   ].filter(Boolean)
 
@@ -70,6 +81,11 @@ function ReceiptCard({ receipt, canWrite, busy, onAct, onChoose, onDiscard }: {
             )}
           </div>
           {facts.length > 0 && <p className="text-xs text-muted-foreground">{facts.join(' · ')}</p>}
+          {open && receipt.items && (
+            <p className="line-clamp-2 text-xs break-words text-muted-foreground">
+              {receipt.items.items.map((item) => item.description).join(', ')}
+            </p>
+          )}
           <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
             {reading && <Loader2 size={14} className="shrink-0 animate-spin" aria-hidden="true" />}
             <span className="min-w-0 break-words">{line}</span>
@@ -85,20 +101,26 @@ function ReceiptCard({ receipt, canWrite, busy, onAct, onChoose, onDiscard }: {
           onPick={(transactionId) => onAct({ id: receipt.id, do: 'link', transactionId })}
         />
       )}
-      {canWrite && receipt.status !== 'linking' && (
+      {(showsItems || (canWrite && receipt.status !== 'linking')) && (
         <div className="flex flex-wrap gap-2">
-          {receipt.status === 'failed' && (
+          {showsItems && (
+            <Button variant="outline" className="h-11 sm:h-8" onClick={onItems}>
+              <ShoppingBasket />
+              {open && receipt.item_count > 0 ? t('receipts.items', { number: receipt.item_count }) : t('purchaseItems.items')}
+            </Button>
+          )}
+          {canWrite && receipt.status === 'failed' && (
             <Button variant="outline" className="h-11 sm:h-8" disabled={busy} onClick={() => onAct({ id: receipt.id, do: 'retry' })}>
               <RotateCcw />{t('documentAi.retry')}
             </Button>
           )}
-          {!reading && receipt.status !== 'linked' && (
+          {canWrite && (open || receipt.status === 'failed') && (
             <Button variant="outline" className="h-11 sm:h-8" disabled={busy} onClick={onChoose}>
               {receipt.candidates.length ? <Search /> : <Link2 />}
               {t(receipt.candidates.length ? 'receipts.chooseAnother' : 'receipts.chooseTransaction')}
             </Button>
           )}
-          {receipt.status === 'linked' ? (
+          {canWrite && receipt.status !== 'linking' && (receipt.status === 'linked' ? (
             <Button variant="outline" className="h-11 sm:h-8" disabled={busy} onClick={() => onAct({ id: receipt.id, do: 'undo' })}>
               <Undo2 className="rtl:-scale-x-100" />{t('receipts.undo')}
             </Button>
@@ -106,7 +128,7 @@ function ReceiptCard({ receipt, canWrite, busy, onAct, onChoose, onDiscard }: {
             <Button variant="ghost" className="h-11 sm:h-8" disabled={busy} onClick={onDiscard}>
               <Trash2 />{t('receipts.discard')}
             </Button>
-          )}
+          ))}
         </div>
       )}
     </li>
@@ -119,6 +141,8 @@ export default function ReceiptsPage() {
   const reader = useDocumentAiStatus()
   const { data, isLoading, isError, refetch } = useReceiptQueue(reader.available)
   const changed = useReceiptsChanged()
+  const nameOf = useReceiptName()
+  const [showing, setShowing] = useState<QueuedReceipt | null>(null)
   const [choosing, setChoosing] = useState<string | null>(null)
   const [discarding, setDiscarding] = useState<string | null>(null)
 
@@ -168,6 +192,7 @@ export default function ReceiptsPage() {
               {groups[group].map((receipt) => (
                 <ReceiptCard
                   key={receipt.id} receipt={receipt} canWrite={canWrite} busy={act.isPending} onAct={act.mutate}
+                  onItems={() => setShowing(receipt)}
                   onChoose={() => setChoosing(receipt.id)} onDiscard={() => setDiscarding(receipt.id)}
                 />
               ))}
@@ -176,6 +201,16 @@ export default function ReceiptsPage() {
           </section>
         ))
       )}
+      <ReceiptItemsDialog
+        receipt={showing?.transaction ? null : showing}
+        name={showing ? nameOf(showing) : ''}
+        onClose={() => setShowing(null)}
+      />
+      {/* Once attached, the items are the transaction's. */}
+      <PurchaseItemsDialog
+        transaction={showing?.transaction ? { ...showing.transaction, id: showing.transaction.transaction_id, amount: Number(showing.transaction.amount) } : null}
+        onClose={() => { setShowing(null); changed() }}
+      />
       <ReceiptResolveDialog
         receipt={receipts.find((receipt) => receipt.id === choosing) ?? null}
         busy={act.isPending}

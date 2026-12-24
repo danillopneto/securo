@@ -554,6 +554,7 @@
   "PUT /api/payouts/{payout_id}": 401,
   "PUT /api/plugins/connections/{connection_id}/values": 404,
   "PUT /api/purchase-items/{transaction_id}": 401,
+  "PUT /api/receipt-queue/{receipt_id}/items": 401,
   "PUT /api/reconciliation/rules/{node}/order": 401,
   "PUT /api/transactions/{transaction_id}/reimbursements": 401,
   "PUT /api/ui/layouts/{surface}": 401,
@@ -680,6 +681,7 @@
   "PUT /api/operator/quotas/{user_id}/excess-date": 404,
   "PUT /api/payouts/{payout_id}": 422,
   "PUT /api/purchase-items/{transaction_id}": 422,
+  "PUT /api/receipt-queue/{receipt_id}/items": 422,
   "PUT /api/reconciliation/rules/{node}/order": 422,
   "PUT /api/transactions/{transaction_id}/reimbursements": 422,
   "PUT /api/ui/layouts/{surface}": 422
@@ -1237,6 +1239,7 @@
   "PUT /api/payouts/{payout_id}": 404,
   "PUT /api/plugins/connections/{connection_id}/values": 404,
   "PUT /api/purchase-items/{transaction_id}": 200,
+  "PUT /api/receipt-queue/{receipt_id}/items": 404,
   "PUT /api/reconciliation/rules/{node}/order": 400,
   "PUT /api/transactions/{transaction_id}/reimbursements": 200,
   "PUT /api/ui/layouts/{surface}": 200,
@@ -1498,6 +1501,7 @@
   "PUT /api/payouts/{payout_id}": 404,
   "PUT /api/plugins/connections/{connection_id}/values": 404,
   "PUT /api/purchase-items/{transaction_id}": 404,
+  "PUT /api/receipt-queue/{receipt_id}/items": 404,
   "PUT /api/transactions/{transaction_id}/reimbursements": 404
  },
  "viewer": {
@@ -1805,6 +1809,7 @@
   "PUT /api/payouts/{payout_id}": 403,
   "PUT /api/plugins/connections/{connection_id}/values": 404,
   "PUT /api/purchase-items/{transaction_id}": 403,
+  "PUT /api/receipt-queue/{receipt_id}/items": 403,
   "PUT /api/reconciliation/rules/{node}/order": 403,
   "PUT /api/transactions/{transaction_id}/reimbursements": 403,
   "PUT /api/ui/layouts/{surface}": 200,

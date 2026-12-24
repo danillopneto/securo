@@ -3,7 +3,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.app_clock import app_today
@@ -482,16 +482,52 @@ async def delete_goal(
     return True
 
 
+def _in_collection(collection_id: uuid.UUID) -> ColumnElement[bool]:
+    """Goals that track something of a collection (ADR F0042).
+
+    Manual goals and those on the whole workspace belong to no collection.
+    """
+    accounts = select(collection_accounts.c.account_id).where(
+        collection_accounts.c.collection_id == collection_id
+    )
+    wallets = select(collection_asset_groups.c.asset_group_id).where(
+        collection_asset_groups.c.collection_id == collection_id
+    )
+    return or_(
+        and_(Goal.tracking_type == "account", Goal.account_id.in_(accounts)),
+        and_(Goal.tracking_type == "asset_group", Goal.asset_group_id.in_(wallets)),
+        and_(
+            Goal.tracking_type == "asset",
+            Goal.asset_id.in_(select(Asset.id).where(Asset.group_id.in_(wallets))),
+        ),
+        and_(
+            Goal.tracking_type.in_(NET_WORTH_TRACKING_TYPES),
+            Goal.collection_id == collection_id,
+        ),
+    )
+
+
 async def get_goal_summary(
     session: AsyncSession,
     workspace_id: uuid.UUID,
     user_id: uuid.UUID,
     limit: int = 3,
+    collection_id: Optional[uuid.UUID] = None,
 ) -> list[GoalSummary]:
-    """Get a summary of active goals for the dashboard widget."""
+    """Get a summary of active goals for the dashboard widget.
+
+    With a collection, only the goals that belong to it. Raises ValueError
+    when the collection is not one of the workspace's.
+    """
+    filters = [Goal.workspace_id == workspace_id, Goal.status == "active"]
+    if collection_id is not None:
+        collection = await session.get(Collection, collection_id)
+        if not collection or collection.workspace_id != workspace_id:
+            raise ValueError("Collection not found")
+        filters.append(_in_collection(collection_id))
     result = await session.execute(
         select(Goal)
-        .where(Goal.workspace_id == workspace_id, Goal.status == "active")
+        .where(*filters)
         .order_by(Goal.position, Goal.created_at)
         .limit(limit)
     )

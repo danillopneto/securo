@@ -38,10 +38,16 @@ async def list_goals(
 @router.get("/summary", response_model=list[GoalSummary])
 async def goal_summary(
     limit: int = Query(3, ge=1, le=10),
+    collection_id: Optional[uuid.UUID] = Query(None),
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
 ):
-    return await goal_service.get_goal_summary(session, ctx.workspace.id, ctx.user_id, limit)
+    try:
+        return await goal_service.get_goal_summary(
+            session, ctx.workspace.id, ctx.user_id, limit, collection_id
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
 
 
 @router.post("", response_model=GoalRead, status_code=status.HTTP_201_CREATED)

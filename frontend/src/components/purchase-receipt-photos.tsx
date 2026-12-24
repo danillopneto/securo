@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { ChevronLeft, ChevronRight, FileText, ImagePlus, Loader2, ScanLine } from 'lucide-react'
+import { ChevronLeft, ChevronRight, FileText, ImagePlus, Loader2, ScanLine, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -47,15 +47,32 @@ function Thumbnail({ transactionId, photo }: { transactionId: string; photo: Att
     : <FileText size={24} className="text-muted-foreground" aria-hidden="true" />
 }
 
-function PhotoView({ transactionId, photo, onClose }: {
+function PhotoView({ transactionId, photo, canDelete, onClose }: {
   transactionId: string
   photo: Attachment | null
+  canDelete: boolean
   onClose: () => void
 }) {
   const { t } = useTranslation()
+  const queryClient = useQueryClient()
+  const [confirming, setConfirming] = useState(false)
+  const close = () => {
+    setConfirming(false)
+    onClose()
+  }
+  const remove = useMutation({
+    mutationFn: (id: string) => transactionsApi.attachments.delete(transactionId, id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['attachments', transactionId] })
+      queryClient.invalidateQueries({ queryKey: ['transactions'] })
+      toast.success(t('transactions.attachmentDeleted'))
+      close()
+    },
+    onError: (error) => toast.error(errorFromResponse(t, error)),
+  })
   const url = useFileUrl(transactionId, photo?.id)
   return (
-    <Dialog open={!!photo} onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={!!photo} onOpenChange={(open) => !open && !remove.isPending && close()}>
       <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle className="pe-8 text-base break-all">{photo?.filename}</DialogTitle>
@@ -70,6 +87,27 @@ function PhotoView({ transactionId, photo, onClose }: {
             <img src={url} alt={photo?.filename ?? ''} className="w-full" />
           )}
         </div>
+        {canDelete && photo && (
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {confirming ? (
+              <>
+                <span role="status" className="me-auto text-sm max-sm:basis-full">{t('transactions.attachmentDeleteConfirm')}</span>
+                <Button type="button" variant="outline" className="h-11 sm:h-9" disabled={remove.isPending} onClick={() => setConfirming(false)}>
+                  {t('common.cancel')}
+                </Button>
+                <Button type="button" variant="destructive" className="h-11 sm:h-9" disabled={remove.isPending} onClick={() => remove.mutate(photo.id)}>
+                  {remove.isPending && <Loader2 className="animate-spin" />}
+                  {t('common.delete')}
+                </Button>
+              </>
+            ) : (
+              <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={() => setConfirming(true)}>
+                <Trash2 />
+                {t('common.delete')}
+              </Button>
+            )}
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   )
@@ -228,7 +266,7 @@ export function PurchaseReceiptPhotos({ transactionId, lastRead, reading, starti
           })}
         </ul>
       )}
-      <PhotoView transactionId={transactionId} photo={viewing} onClose={() => setViewing(null)} />
+      <PhotoView transactionId={transactionId} photo={viewing} canDelete={!locked} onClose={() => setViewing(null)} />
     </section>
   )
 }

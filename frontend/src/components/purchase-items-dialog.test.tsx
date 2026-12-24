@@ -9,7 +9,7 @@ import type { Transaction } from '@/types'
 
 const { client, files, workspace, ai } = vi.hoisted(() => ({
   client: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
-  files: { list: vi.fn(), upload: vi.fn(), downloadUrl: vi.fn() },
+  files: { list: vi.fn(), upload: vi.fn(), downloadUrl: vi.fn(), delete: vi.fn() },
   workspace: { canWrite: true },
   ai: { enabled: true },
 }))
@@ -75,6 +75,31 @@ describe('PurchaseItemsDialog', () => {
     expect(within(garlic).getByTestId('edit-mark')).toBeInTheDocument()
     expect(screen.getByText(t('purchaseItems.matches'))).toBeInTheDocument()
     expect(await button('common.save')).toBeDisabled()
+  })
+
+  it('deletes a photo after asking, and keeps the items', async () => {
+    server = { ...EMPTY, saved: CONTENT }
+    files.list.mockResolvedValue([photo('a'), photo('b')])
+    files.delete.mockImplementation(() => { files.list.mockResolvedValue([photo('b')]); return Promise.resolve() })
+    const { user } = open()
+    await user.click(await screen.findByRole('button', { name: t('purchaseItems.openPhoto', { name: 'a.jpg' }) }))
+    await user.click(await button('common.delete'))
+    expect(files.delete).not.toHaveBeenCalled()
+    expect(screen.getByText(t('transactions.attachmentDeleteConfirm'))).toBeInTheDocument()
+    await user.click(await button('common.delete'))
+    await waitFor(() => expect(files.delete).toHaveBeenCalledWith('tx-1', 'a'))
+    await waitFor(() => expect(screen.queryByRole('button', { name: t('purchaseItems.openPhoto', { name: 'a.jpg' }) })).not.toBeInTheDocument())
+    expect(await screen.findByRole('button', { name: /GARLIC/ })).toBeInTheDocument()
+    expect(client.put).not.toHaveBeenCalled()
+  })
+
+  it('does not offer to delete a photo to someone who only views', async () => {
+    workspace.canWrite = false
+    files.list.mockResolvedValue([photo('a')])
+    const { user } = open()
+    await user.click(await screen.findByRole('button', { name: t('purchaseItems.openPhoto', { name: 'a.jpg' }) }))
+    expect(await screen.findByText('a.jpg')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: t('common.delete') })).not.toBeInTheDocument()
   })
 
   it('edits a line, shows the difference and saves', async () => {

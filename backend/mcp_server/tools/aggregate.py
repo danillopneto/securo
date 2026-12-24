@@ -28,7 +28,9 @@ from mcp_server.tools._helpers import num, parse_bool, parse_date, parse_uuid_li
     description=(
         "Aggregate transactions without writing custom SQL. Choose a metric "
         "(sum|count|avg) and a group_by (category|month|account|payee|day). "
-        "Returns a list of {bucket, value, count} rows. Amounts use the "
+        "Returns a list of {bucket, value, count} rows, with the tx_type "
+        "and status they were filtered by: read it before calling a total "
+        "income or expenses. Amounts use the "
         "user's primary currency when available, falling back to native. "
         "By default counts only POSTED transactions (status='posted') and "
         "excludes transfers (exclude_transfers=true) — set status='all' or "
@@ -218,6 +220,10 @@ async def aggregate(
         for r in rows
     ]
     return {
+        # What the values are: answers to calls made together look the same
+        # otherwise, and a model then takes income for expenses.
+        "tx_type": tx_type if tx_type in ("expense", "income") else "all",
+        "status": status if status in ("posted", "pending") else "all",
         "accounting_mode": accounting_mode,
         "date_basis": "reporting_date" if accounting_mode else "purchase_date",
         "metric": metric,

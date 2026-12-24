@@ -29,19 +29,23 @@ from mcp_server.tools._helpers import num, parse_bool, parse_date, parse_uuid_li
     description=(
         "Aggregate transactions without writing custom SQL. Choose a metric "
         "(sum|count|avg) and a group_by (category|month|account|payee|day). "
-        "Returns a list of {bucket, value, count} rows, with the tx_type "
-        "and status they were filtered by: read it before calling a total "
-        "income or expenses. Amounts use the "
+        "Returns a list of {bucket, value, count} rows and `overall`, the same "
+        "metric over every matching transaction: use it as the total instead "
+        "of adding rows up. The answer names the filters it used: read them "
+        "before calling a total income or expenses, or comparing two answers. "
+        "Amounts use the "
         "user's primary currency when available, falling back to native. "
         "By default counts only POSTED transactions (status='posted') and "
         "excludes transfers (exclude_transfers=true) — set status='all' or "
         "'pending' to include scheduled/recurring rows, and "
         "exclude_transfers=false to include transfers. "
+        "Ignored transactions and categories are left out, as in the app's "
+        "reports, unless exclude_ignored=false. "
         "Synthetic opening_balance rows are also excluded by default (matching "
         "list_transactions and P&L reports); to reconcile full table counts "
-        "when pending rows or transfers exist, pass "
-        "include_opening_balance=true alongside status='all' and "
-        "exclude_transfers=false."
+        "when pending rows, transfers or ignored rows exist, pass "
+        "include_opening_balance=true alongside status='all', "
+        "exclude_transfers=false and exclude_ignored=false."
     ),
     parameters={
         "type": "object",
@@ -49,7 +53,7 @@ from mcp_server.tools._helpers import num, parse_bool, parse_date, parse_uuid_li
             "metric": {"type": "string", "enum": ["sum", "count", "avg"], "default": "sum"},
             "group_by": {"type": "string", "enum": ["category", "month", "account", "payee", "day"], "default": "category"},
             "accounting_mode": {"type": "string", "enum": ["cash", "accrual"], "description": "Use accrual to group and filter by effective debit/bill date, including manual date overrides. Omitted preserves purchase-date behavior."},
-            "exclude_ignored": {"type": "boolean", "default": False, "description": "Exclude transactions and category parts marked ignored."},
+            "exclude_ignored": {"type": "boolean", "default": True, "description": "Leave out transactions and category parts marked ignored, as the app's reports do. Set false only when the user asks about ignored rows."},
             "from_date": {"type": "string", "format": "date"},
             "to_date": {"type": "string", "format": "date"},
             "account_ids": {"type": "array", "items": {"type": "string", "format": "uuid"}},
@@ -85,7 +89,7 @@ async def aggregate(
     metric: str = "sum",
     group_by: str = "category",
     accounting_mode: str | None = None,
-    exclude_ignored: bool | None = False,
+    exclude_ignored: bool | None = True,
     from_date: str | None = None,
     to_date: str | None = None,
     account_ids: list[str] | None = None,
@@ -105,7 +109,8 @@ async def aggregate(
     include_opening_balance = parse_bool(
         include_opening_balance, field="include_opening_balance", default=False
     )
-    exclude_ignored = parse_bool(exclude_ignored, field="exclude_ignored", default=False)
+    exclude_ignored = parse_bool(exclude_ignored, field="exclude_ignored", default=True)
+    exclude_transfers = parse_bool(exclude_transfers, field="exclude_transfers", default=True)
     if accounting_mode not in (None, "cash", "accrual"):
         raise ToolInputError("accounting_mode must be cash or accrual")
     period_date = reporting_date_col(accounting_mode) if accounting_mode else Transaction.date
@@ -151,6 +156,9 @@ async def aggregate(
         select(bucket_id.label("bucket"), value_expr.label("value"), tx_count.label("count"))
         .select_from(Transaction)
     ).where(Transaction.workspace_id == ws_id)
+    overall_q = with_category_lines(
+        select(value_expr.label("value"), tx_count.label("count")).select_from(Transaction)
+    )
 
     if exclude_ignored:
         q = q.where(is_not_ignored(category_col))
@@ -203,6 +211,9 @@ async def aggregate(
         # default (matching list_transactions and P&L reports).
         q = q.where(Transaction.source != "opening_balance")
 
+    # Every bucket, those past the limit included, so nobody has to add rows up.
+    assert q.whereclause is not None
+    overall = (await session.execute(overall_q.where(q.whereclause))).mappings().one()
     q = q.group_by(bucket_id).order_by(value_expr.desc().nulls_last()).limit(int(limit))
 
     rows = (await session.execute(q)).mappings().all()
@@ -225,12 +236,26 @@ async def aggregate(
         # otherwise, and a model then takes income for expenses.
         "tx_type": tx_type if tx_type in ("expense", "income") else "all",
         "status": status if status in ("posted", "pending") else "all",
+        "exclude_ignored": exclude_ignored,
+        "exclude_transfers": exclude_transfers,
+        **{
+            name: given
+            for name, given in (
+                ("category_ids", category_ids),
+                ("account_ids", account_ids),
+                ("payee_id", payee_id),
+                ("currency", currency),
+                ("description_contains", description_contains),
+            )
+            if given
+        },
         "accounting_mode": accounting_mode,
         "date_basis": "reporting_date" if accounting_mode else "purchase_date",
         "metric": metric,
         "group_by": group_by,
         "from_date": fd.isoformat() if fd else None,
         "to_date": td.isoformat() if td else None,
+        "overall": {"value": num(overall["value"]) or 0, "count": int(overall["count"])},
         "items": items,
-        "total": len(items),
+        "bucket_count": len(items),
     }

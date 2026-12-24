@@ -15,6 +15,7 @@ from mcp_server.tools import (  # noqa: F401
     asset_proposals,
     knowledge,
     lifecycle,
+    investments,
     groups,
     forecast,
     rules,

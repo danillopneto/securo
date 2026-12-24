@@ -84,9 +84,9 @@ PAGES: tuple[Page, ...] = (
          "today's change, value and profit at the latest quote"),
     Page("payouts", "/payouts", "Payouts", "dividends, interest and other money the investments paid, by month"),
     Page("reports", "/reports", "Reports", "net worth over time, income and expenses, cash flow forecast, "
-         "money map of where money goes, statements",
+         "money map of where money goes, statements, and every investment by class",
          (Param("tab", "choice", "which report",
-                ("net_worth", "income_expenses", "cash_flow", "money_map", "statement")),
+                ("net_worth", "income_expenses", "cash_flow", "money_map", "statement", "investments")),
           Param("range", "choice", "period shown; needs tab, and each report has its own periods",
                 ("this_month", "last_month", "30d", "3m", "6m", "12m", "ytd", "1y", "2y")))),
     Page("groups", "/groups", "Groups", "shared expenses with other people and who owes whom"),

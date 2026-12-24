@@ -46,4 +46,10 @@ TOOL_MODULES: dict[str, ModuleId] = {
     "list_assets": ModuleId.ASSETS,
     "list_asset_transactions": ModuleId.ASSETS,
     "get_portfolio_performance": ModuleId.ASSETS,
+    "get_investments_report": ModuleId.ASSETS,
+    "get_stock_portfolio": ModuleId.ASSETS,
+    "get_market_overview": ModuleId.ASSETS,
+    "get_price_history": ModuleId.ASSETS,
+    "list_payouts": ModuleId.ASSETS,
+    "list_payout_assets": ModuleId.ASSETS,
 }

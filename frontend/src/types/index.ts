@@ -3312,6 +3312,8 @@ export type AppNotificationKind =
   | 'agent_routine'
   | 'recurring_detected'
   | 'bill_due'
+  | 'receipt_linked'
+  | 'receipt_review'
 
 export type QuotaCounter =
   | 'max_personal_workspaces'
@@ -3399,6 +3401,9 @@ export type AppNotification = {
       kind: 'recurring_detected'
       data: { count: number; recurring_ids: string[]; trigger: 'sync' | 'first_sync' | 'import'; assistant: boolean }
     }
+  // Queued receipts (ADR F0039); the name comes when one was linked and its shop was read.
+  | { kind: 'receipt_linked'; data: { count: number; name?: string; amount?: string; currency?: string } }
+  | { kind: 'receipt_review'; data: { count: number } }
   | {
       // A bill to pay or receive due today (ADR F0019); `amount` is what is still owed.
       kind: 'bill_due'

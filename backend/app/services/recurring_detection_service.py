@@ -119,6 +119,17 @@ def _record_key(record: RecurringTransaction) -> str:
 # --- Queueing -----------------------------------------------------------------
 
 
+def _queue_receipt_search(workspace_id: uuid.UUID) -> None:
+    """New rows may be what a queued receipt waits for (ADR F0039). Here, where
+    every sync and import already says it landed some."""
+    from app.services.document_ai_settings_service import document_ai_available
+
+    if document_ai_available():
+        from app.services.receipt_queue_service import queue_search
+
+        queue_search(workspace_id)
+
+
 def queue_detection(
     workspace_id: uuid.UUID,
     account_ids: list[uuid.UUID] | set[uuid.UUID],
@@ -128,6 +139,7 @@ def queue_detection(
     """Queue a detection run. Call it after the caller's commit, only when
     new transactions landed. Never raises: the caller's work is done and
     stays done whatever happens here."""
+    _queue_receipt_search(workspace_id)
     try:
         from app.tasks.recurring_tasks import detect_recurring_on_new_transactions
 

@@ -43,6 +43,7 @@ from app.models.push_subscription import PushSubscription
 from app.models.payout import Payout
 from app.models.bill import Bill, BillDetail, BillPayment, BillSkip, CategoryReceivable
 from app.models.purchase_item import PurchaseItem, PurchaseItemRead, PurchaseReceipt
+from app.models.queued_receipt import QueuedReceipt
 from app.models.goal import Goal
 from app.models.credit_card_bill import CreditCardBill
 from app.models.group import Group, GroupMember
@@ -138,6 +139,7 @@ __all__ = [
     "CategoryReceivable",
     "PurchaseItem",
     "PurchaseItemRead",
+    "QueuedReceipt",
     "PurchaseReceipt",
     "Goal",
     "CreditCardBill",

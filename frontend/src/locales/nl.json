@@ -148,6 +148,7 @@
     }
   },
   "nav": {
+    "receipts": "Bonnen",
     "dashboard": "Dashboard",
     "transactions": "Transacties",
     "invoices": "Facturen",
@@ -5540,6 +5541,14 @@
         "label": "Categorieën voorgesteld door de agent",
         "hint": "De agent stelde categorieën voor bij transacties die geen regel ving."
       },
+      "receipt_linked": {
+        "label": "Bonnen toegevoegd",
+        "hint": "Een bon uit de wachtrij is aan zijn transactie toegevoegd."
+      },
+      "receipt_review": {
+        "label": "Bonnen om te bekijken",
+        "hint": "Voor een bon uit de wachtrij moet je de transactie kiezen."
+      },
       "bill_due": {
         "label": "Vervallende rekeningen",
         "hint": "Een rekening te betalen of te ontvangen vervalt vandaag."
@@ -5561,6 +5570,13 @@
     },
     "routine": {
       "detail": "Routine: {{name}}"
+    },
+    "receipt": {
+      "linkedOne": "Bon toegevoegd: {{name}}",
+      "linked": "Bonnen toegevoegd aan hun transacties: {{number}}",
+      "linkedDetail": "Open Bonnen om te controleren of ongedaan te maken.",
+      "review": "Bonnen die je nodig hebben: {{number}}",
+      "reviewDetail": "Kies bij elke bon de transactie."
     },
     "bill": {
       "pay": "Vandaag te betalen: {{name}}",
@@ -6118,6 +6134,61 @@
       "responsible": "Verantwoordelijke",
       "sameMonthHint": "Een aankoop van 27/11 op het kaartoverzicht dat 08/12 vervalt, wordt 08/12 gevraagd; een afschrijving of overboeking van 27/11 op 30/11.",
       "nextMonthHint": "Een aankoop van 27/11 op het kaartoverzicht dat 08/12 vervalt, wordt 08/01 gevraagd; een afschrijving of overboeking van 27/11 op 31/12."
+    }
+  },
+  "receipts": {
+    "title": "Bonnen",
+    "sendHint": "Stuur bonnen meteen, ook voordat de bank de aankoop toont. Elke bon wordt één keer gelezen en toegevoegd zodra de transactie er is.",
+    "choose": "Kies foto's of pdf's",
+    "onePerPhoto": "Elke foto is een andere bon",
+    "samePurchase": "Alle foto's zijn van dezelfde bon",
+    "samePurchaseHint": "In de volgorde van de lijst, van boven naar beneden op de bon.",
+    "sendCount": "Versturen ({{number}})",
+    "sent": "Bonnen verstuurd: {{number}}",
+    "unnamed": "Bon zonder naam",
+    "items": "Artikelen: {{number}}",
+    "card": "Kaart eindigend op {{digits}}",
+    "reading": "Bon wordt gelezen…",
+    "waitingHint": "Nog geen transactie. Na elke synchronisatie wordt opnieuw gezocht.",
+    "linkedAuto": "Automatisch toegevoegd aan {{name}}",
+    "linkedByHand": "Toegevoegd aan {{name}}",
+    "itemsState": {
+      "saved": "De artikelen zijn bij de aankoop opgeslagen.",
+      "proposed": "De artikelen kloppen niet met het totaal. Controleer ze bij de transactie."
+    },
+    "link": "Toevoegen",
+    "undo": "Ongedaan maken",
+    "discard": "Weggooien",
+    "discardText": "De bon en wat ervan is gelezen worden verwijderd. Er verandert geen transactie.",
+    "chooseTransaction": "Transactie kiezen",
+    "chooseAnother": "Een andere kiezen",
+    "search": "Transacties zoeken",
+    "searchHint": "Op naam of bedrag, tot 60 dagen voor of na de bon.",
+    "noCandidates": "Geen transactie met dit bedrag rond deze datum. Zoek op naam of maak er een.",
+    "empty": "Geen bonnen in de wachtrij.",
+    "linkedHint": "Een koppeling kan 30 dagen ongedaan worden gemaakt. Daarna verdwijnt de bon uit deze lijst en blijft hij bij de transactie.",
+    "groups": {
+      "review": "Hebben je nodig",
+      "waiting": "Wachten op de transactie",
+      "linked": "Toegevoegd"
+    },
+    "reasons": {
+      "several": "Meer dan één transactie heeft dit bedrag. Welke is het?",
+      "unconfirmed": "Eén transactie heeft dit bedrag, maar de naam bevestigt de winkel niet.",
+      "has_receipt": "De transactie met dit bedrag heeft al een bestand of artikelen.",
+      "unread": "De datum of het totaal was niet leesbaar. Kies de transactie.",
+      "undone": "Je hebt deze koppeling ongedaan gemaakt. Kies de juiste transactie.",
+      "not_found": "Na 10 dagen geen transactie. Kies er een, maak er een of gooi de bon weg."
+    },
+    "errors": {
+      "already_queued": "Deze bon is al verstuurd.",
+      "queue_full": "De wachtrij is vol. Voeg eerst een paar bonnen toe of gooi ze weg.",
+      "already_linked": "Deze bon is al toegevoegd.",
+      "not_a_receipt": "Er was geen bon te lezen op de foto. Probeer een scherpere.",
+      "too_many_attachments": "Er passen geen bestanden meer bij de transactie.",
+      "changed_meanwhile": "Er is intussen iets veranderd. Probeer het opnieuw.",
+      "too_many_photos": "Te veel foto's voor één bon.",
+      "invalid_transaction": "De transactie kon niet worden gemaakt. Controleer de velden."
     }
   },
   "purchaseItems": {

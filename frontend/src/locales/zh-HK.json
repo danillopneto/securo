@@ -148,6 +148,7 @@
     }
   },
   "nav": {
+    "receipts": "收據",
     "dashboard": "儀表板",
     "transactions": "交易記錄",
     "invoices": "發票",
@@ -5538,6 +5539,14 @@
         "label": "智能體建議的分類",
         "hint": "智能體為沒有規則匹配的交易建議了分類。"
       },
+      "receipt_linked": {
+        "label": "已附加的收據",
+        "hint": "佇列中的一張收據已附加到其交易。"
+      },
+      "receipt_review": {
+        "label": "待核對的收據",
+        "hint": "佇列中的一張收據需要你選擇交易。"
+      },
       "bill_due": {
         "label": "到期賬單",
         "hint": "今日有一筆應付或應收賬單到期。"
@@ -5559,6 +5568,13 @@
     },
     "routine": {
       "detail": "例行任務：{{name}}"
+    },
+    "receipt": {
+      "linkedOne": "已附加收據：{{name}}",
+      "linked": "已附加到交易的收據：{{number}}",
+      "linkedDetail": "開啟「收據」以核對或復原。",
+      "review": "需要你處理的收據：{{number}}",
+      "reviewDetail": "請為每張收據選擇交易。"
     },
     "bill": {
       "pay": "今日到期：{{name}}",
@@ -6116,6 +6132,61 @@
       "responsible": "負責人",
       "sameMonthHint": "11/27 的消費在 12/8 到期的月結單中，於 12/8 收取；11/27 的扣款或轉賬於 11/30 收取。",
       "nextMonthHint": "11/27 的消費在 12/8 到期的月結單中，於 1/8 收取；11/27 的扣款或轉賬於 12/31 收取。"
+    }
+  },
+  "receipts": {
+    "title": "收據",
+    "sendHint": "隨時傳送收據，即使銀行尚未顯示該筆消費。每張收據只讀取一次，交易到達後會自動附上。",
+    "choose": "選擇相片或 PDF",
+    "onePerPhoto": "每張相片是一張不同的收據",
+    "samePurchase": "所有相片都是同一張收據",
+    "samePurchaseHint": "按清單次序，由收據頂部到底部。",
+    "sendCount": "傳送（{{number}}）",
+    "sent": "已傳送收據：{{number}}",
+    "unnamed": "未命名收據",
+    "items": "商品：{{number}}",
+    "card": "尾號 {{digits}} 的卡",
+    "reading": "正在讀取收據…",
+    "waitingHint": "暫無交易。每次同步後會重新尋找。",
+    "linkedAuto": "已自動附加到 {{name}}",
+    "linkedByHand": "已附加到 {{name}}",
+    "itemsState": {
+      "saved": "商品已隨消費儲存。",
+      "proposed": "商品合計與總額不符。請在交易中核對。"
+    },
+    "link": "附加",
+    "undo": "復原",
+    "discard": "捨棄",
+    "discardText": "收據及讀取的內容將被刪除。不會更改任何交易。",
+    "chooseTransaction": "選擇交易",
+    "chooseAnother": "選擇其他交易",
+    "search": "搜尋交易",
+    "searchHint": "按名稱或金額，收據前後 60 日內。",
+    "noCandidates": "該日期附近沒有此金額的交易。請按名稱搜尋或建立交易。",
+    "empty": "佇列中沒有收據。",
+    "linkedHint": "連結可在 30 日內復原。之後收據會從此清單移除，並保留在交易中。",
+    "groups": {
+      "review": "需要你處理",
+      "waiting": "等待交易",
+      "linked": "已附加"
+    },
+    "reasons": {
+      "several": "有多筆交易是此金額。是哪一筆？",
+      "unconfirmed": "有一筆交易是此金額，但其名稱無法確認商戶。",
+      "has_receipt": "此金額的交易已有檔案或商品。",
+      "unread": "無法讀取日期或總額。請選擇交易。",
+      "undone": "你已復原此連結。請選擇正確的交易。",
+      "not_found": "10 日後仍無交易。請選擇、建立交易或捨棄收據。"
+    },
+    "errors": {
+      "already_queued": "此收據已傳送過。",
+      "queue_full": "佇列已滿。請先附加或捨棄一些收據。",
+      "already_linked": "此收據已附加。",
+      "not_a_receipt": "無法從相片讀取收據。請嘗試更清晰的相片。",
+      "too_many_attachments": "該交易無法再加入檔案。",
+      "changed_meanwhile": "期間有內容改變。請再試一次。",
+      "too_many_photos": "一張收據的相片過多。",
+      "invalid_transaction": "無法建立交易。請檢查各欄位。"
     }
   },
   "purchaseItems": {

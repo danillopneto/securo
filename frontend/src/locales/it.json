@@ -148,6 +148,7 @@
     }
   },
   "nav": {
+    "receipts": "Ricevute",
     "dashboard": "Dashboard",
     "transactions": "Transazioni",
     "invoices": "Fatture",
@@ -5557,6 +5558,14 @@
         "label": "Categorie suggerite dall'agente",
         "hint": "L'agente ha suggerito categorie per transazioni che nessuna regola ha coperto."
       },
+      "receipt_linked": {
+        "label": "Ricevute allegate",
+        "hint": "Una ricevuta in coda è stata allegata alla sua transazione."
+      },
+      "receipt_review": {
+        "label": "Ricevute da controllare",
+        "hint": "Per una ricevuta in coda devi scegliere la transazione."
+      },
       "bill_due": {
         "label": "Conti in scadenza",
         "hint": "Oggi scade un conto da pagare o da incassare."
@@ -5580,6 +5589,13 @@
     },
     "routine": {
       "detail": "Routine: {{name}}"
+    },
+    "receipt": {
+      "linkedOne": "Ricevuta allegata: {{name}}",
+      "linked": "Ricevute allegate alle transazioni: {{number}}",
+      "linkedDetail": "Apri Ricevute per controllare o annullare.",
+      "review": "Ricevute che richiedono te: {{number}}",
+      "reviewDetail": "Scegli la transazione di ciascuna."
     },
     "bill": {
       "pay": "Scade oggi: {{name}}",
@@ -6145,6 +6161,61 @@
       "responsible": "Responsabile",
       "sameMonthHint": "Un acquisto del 27/11 sull'estratto in scadenza l'08/12 si richiede l'08/12; un addebito o bonifico del 27/11, il 30/11.",
       "nextMonthHint": "Un acquisto del 27/11 sull'estratto in scadenza l'08/12 si richiede l'08/01; un addebito o bonifico del 27/11, il 31/12."
+    }
+  },
+  "receipts": {
+    "title": "Ricevute",
+    "sendHint": "Invia le ricevute subito, anche prima che la banca mostri l'acquisto. Ognuna viene letta una volta e allegata quando arriva la transazione.",
+    "choose": "Scegli foto o PDF",
+    "onePerPhoto": "Ogni foto è una ricevuta diversa",
+    "samePurchase": "Sono tutte foto della stessa ricevuta",
+    "samePurchaseHint": "Nell'ordine della lista, dall'inizio alla fine della ricevuta.",
+    "sendCount": "Invia ({{number}})",
+    "sent": "Ricevute inviate: {{number}}",
+    "unnamed": "Ricevuta senza nome",
+    "items": "Articoli: {{number}}",
+    "card": "Carta che termina con {{digits}}",
+    "reading": "Lettura della ricevuta…",
+    "waitingHint": "Ancora nessuna transazione. La ricerca si ripete dopo ogni sincronizzazione.",
+    "linkedAuto": "Allegata automaticamente a {{name}}",
+    "linkedByHand": "Allegata a {{name}}",
+    "itemsState": {
+      "saved": "Gli articoli sono stati salvati con l'acquisto.",
+      "proposed": "La somma degli articoli non corrisponde al totale. Controllali nella transazione."
+    },
+    "link": "Allega",
+    "undo": "Annulla collegamento",
+    "discard": "Scarta",
+    "discardText": "La ricevuta e ciò che è stato letto vengono eliminati. Nessuna transazione viene modificata.",
+    "chooseTransaction": "Scegli transazione",
+    "chooseAnother": "Scegline un'altra",
+    "search": "Cerca transazioni",
+    "searchHint": "Per nome o importo, fino a 60 giorni prima o dopo la ricevuta.",
+    "noCandidates": "Nessuna transazione con questo importo vicino a questa data. Cerca per nome o creala.",
+    "empty": "Nessuna ricevuta in coda.",
+    "linkedHint": "Un collegamento può essere annullato per 30 giorni. Poi la ricevuta esce da questa lista e resta nella transazione.",
+    "groups": {
+      "review": "Richiedono te",
+      "waiting": "In attesa della transazione",
+      "linked": "Allegate"
+    },
+    "reasons": {
+      "several": "Più di una transazione ha questo importo. Qual è quella giusta?",
+      "unconfirmed": "Una transazione ha questo importo, ma il nome non conferma il negozio.",
+      "has_receipt": "La transazione con questo importo ha già un file o degli articoli.",
+      "unread": "Non è stato possibile leggere la data o il totale. Scegli la transazione.",
+      "undone": "Hai annullato questo collegamento. Scegli la transazione giusta.",
+      "not_found": "Nessuna transazione dopo 10 giorni. Sceglila, creala o scarta la ricevuta."
+    },
+    "errors": {
+      "already_queued": "Questa ricevuta è già stata inviata.",
+      "queue_full": "La coda è piena. Prima allega o scarta qualche ricevuta.",
+      "already_linked": "Questa ricevuta è già stata allegata.",
+      "not_a_receipt": "Nessuna ricevuta leggibile nella foto. Provane una più nitida.",
+      "too_many_attachments": "La transazione non può contenere altri file.",
+      "changed_meanwhile": "Qualcosa è cambiato nel frattempo. Riprova.",
+      "too_many_photos": "Troppe foto per una sola ricevuta.",
+      "invalid_transaction": "Impossibile creare la transazione. Controlla i campi."
     }
   },
   "purchaseItems": {

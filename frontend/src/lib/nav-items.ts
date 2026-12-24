@@ -8,6 +8,7 @@ import {
   Landmark,
   PiggyBank,
   Receipt,
+  ReceiptText,
   Repeat,
   SlidersHorizontal,
   Split,
@@ -29,7 +30,7 @@ import type { ModuleId } from './modules'
  * checkable rather than aspirational.
  */
 export type NavItem =
-  | { type: 'link'; key: string; path: string; icon: React.ElementType; module: ModuleId }
+  | { type: 'link'; key: string; path: string; icon: React.ElementType; module: ModuleId; documentReading?: true }
   | { type: 'separator'; labelKey: string }
 
 export const navItems: NavItem[] = [
@@ -42,6 +43,8 @@ export const navItems: NavItem[] = [
   { type: 'link', key: 'invoices', path: '/invoices', icon: Receipt, module: 'invoices' },
   // Bills to pay and receive (ADR F0019), built on the recurring module.
   { type: 'link', key: 'bills', path: '/bills', icon: CalendarCheck, module: 'recurring' },
+  // Receipts waiting for their transaction (ADR F0039): only where documents are read.
+  { type: 'link', key: 'receipts', path: '/receipts', icon: ReceiptText, module: 'transactions', documentReading: true },
   { type: 'link', key: 'accounts', path: '/accounts', icon: Building2, module: 'accounts' },
   { type: 'link', key: 'import', path: '/import', icon: Upload, module: 'import' },
   { type: 'separator', labelKey: 'nav.groupAnalysis' },
@@ -69,8 +72,11 @@ export const navItems: NavItem[] = [
 export function visibleNavItems(
   items: NavItem[],
   hasModule: (id: ModuleId) => boolean,
+  readsDocuments = true,
 ): NavItem[] {
-  const kept = items.filter((item) => item.type !== 'link' || hasModule(item.module))
+  const kept = items.filter(
+    (item) => item.type !== 'link' || (hasModule(item.module) && (readsDocuments || !item.documentReading)),
+  )
   return kept.filter((item, index) => {
     if (item.type !== 'separator') return true
     // Links always follow their own header, so the item right after a

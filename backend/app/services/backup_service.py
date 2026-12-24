@@ -409,6 +409,7 @@ EXCLUDED_WORKSPACE_TABLES: dict[str, str] = {
     "workspace_provider_credentials": "provider secrets an instance admin sets for the workspace",
     "document_extractions": "what a model read from an uploaded document; the transactions it became are backed up",
     "purchase_item_reads": "a read of a receipt's photos nobody has kept yet; the items kept are backed up",
+    "queued_receipts": "receipts waiting for their transaction; a linked one is backed up as its attachment and items",
     "workspace_document_ai_settings": "which agents LLM connection reads documents; connections are not backed up either",
     "workspace_voice_input_settings": "which agents LLM connection transcribes voice input; connections are not backed up either",
     "category_fallback_settings": "which agent categorizes what the rules miss; agents are not backed up either",

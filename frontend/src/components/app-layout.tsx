@@ -159,7 +159,7 @@ export function AppLayout() {
   useCommandPaletteHotkey(setPaletteOpen)
   // Tailwind's `lg`. Only the bell on screen mounts, as each one polls.
   const isDesktop = useMediaQuery('(min-width: 64rem)')
-  const { agentsEnabled } = useFeatureFlags()
+  const { agentsEnabled, documentAiEnabled } = useFeatureFlags()
   const {
     hasModule,
     isLoading: workspaceLoading,
@@ -213,8 +213,8 @@ export function AppLayout() {
   // not a daily destination. Moved to the user menu (Change password,
   // 2FA, Backups, AI agents).
   const finalNavItems: NavItem[] = useMemo(
-    () => visibleNavItems(navItems, hasModule),
-    [hasModule],
+    () => visibleNavItems(navItems, hasModule, !!documentAiEnabled),
+    [hasModule, documentAiEnabled],
   )
   const isMac =
     typeof navigator !== 'undefined' &&

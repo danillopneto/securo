@@ -76,6 +76,7 @@ AUTHORED_TABLES = (
     "import_logs",
     "payee_mapping",
     "payouts",
+    "queued_receipts",
     "recurring_transactions",
     "rules",
     "transaction_attachments",

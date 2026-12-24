@@ -43,10 +43,10 @@ describe('nav catalog', () => {
     expect([...new Set(covered)].sort()).toEqual([...MODULE_IDS].sort())
   })
 
-  it('gives every link a distinct module, except the two other views of assets and the bills', () => {
+  it('gives every link a distinct module, except the two other views of assets, the bills and the receipts', () => {
     const covered = navItems
       .filter((i) => i.type === 'link')
-      .filter((i) => i.key !== 'stockMarket' && i.key !== 'payouts' && i.key !== 'bills')
+      .filter((i) => !['stockMarket', 'payouts', 'bills', 'receipts'].includes(i.key))
       .map((i) => i.module)
     expect(new Set(covered).size).toBe(covered.length)
   })
@@ -58,6 +58,7 @@ describe('visibleNavItems', () => {
     expect(linkKeys(personal)).toEqual([
       'transactions',
       'bills',
+      'receipts',
       'accounts',
       'import',
       'reports',
@@ -102,6 +103,11 @@ describe('visibleNavItems', () => {
     const labels = result.filter((i) => i.type === 'separator').map((i) => i.labelKey)
     expect(labels).toContain('nav.groupAccounts')
     expect(linkKeys(result)).toContain('accounts')
+  })
+
+  it('hides what needs documents read where they are not', () => {
+    expect(linkKeys(visibleNavItems(navItems, all, false))).not.toContain('receipts')
+    expect(linkKeys(visibleNavItems(navItems, all, true))).toContain('receipts')
   })
 
   it('drops every header when no module is on', () => {

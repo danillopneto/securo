@@ -148,6 +148,7 @@
     }
   },
   "nav": {
+    "receipts": "Comprovativos",
     "dashboard": "Painel",
     "transactions": "Transações",
     "invoices": "Cobranças",
@@ -5556,6 +5557,14 @@
         "label": "Categorias sugeridas pelo agente",
         "hint": "O agente sugeriu categorias para transações que nenhuma regra apanhou."
       },
+      "receipt_linked": {
+        "label": "Comprovativos anexados",
+        "hint": "Um comprovativo da fila foi anexado à respetiva transação."
+      },
+      "receipt_review": {
+        "label": "Comprovativos a rever",
+        "hint": "Um comprovativo da fila precisa que escolha a transação."
+      },
       "bill_due": {
         "label": "Contas a vencer",
         "hint": "Uma conta a pagar ou receber vence hoje."
@@ -5579,6 +5588,13 @@
     },
     "routine": {
       "detail": "Rotina: {{name}}"
+    },
+    "receipt": {
+      "linkedOne": "Comprovativo anexado: {{name}}",
+      "linked": "Comprovativos anexados às transações: {{number}}",
+      "linkedDetail": "Abra Comprovativos para verificar ou anular.",
+      "review": "Comprovativos que precisam de si: {{number}}",
+      "reviewDetail": "Escolha a transação de cada um."
     },
     "bill": {
       "pay": "Vence hoje: {{name}}",
@@ -6143,6 +6159,61 @@
       "responsible": "Responsável",
       "sameMonthHint": "Uma compra de 27/11 na fatura que vence a 08/12 é cobrada a 08/12; um débito ou transferência de 27/11, a 30/11.",
       "nextMonthHint": "Uma compra de 27/11 na fatura que vence a 08/12 é cobrada a 08/01; um débito ou transferência de 27/11, a 31/12."
+    }
+  },
+  "receipts": {
+    "title": "Comprovativos",
+    "sendHint": "Envie os comprovativos na hora, mesmo antes de a compra aparecer no banco. Cada um é lido uma vez e anexado quando a transação chegar.",
+    "choose": "Escolher fotos ou PDF",
+    "onePerPhoto": "Cada foto é um comprovativo diferente",
+    "samePurchase": "Todas são fotos do mesmo comprovativo",
+    "samePurchaseHint": "Pela ordem da lista, do início ao fim do comprovativo.",
+    "sendCount": "Enviar ({{number}})",
+    "sent": "Comprovativos enviados: {{number}}",
+    "unnamed": "Comprovativo sem nome",
+    "items": "Itens: {{number}}",
+    "card": "Cartão terminado em {{digits}}",
+    "reading": "A ler o comprovativo…",
+    "waitingHint": "Ainda sem transação. A procura repete-se após cada sincronização.",
+    "linkedAuto": "Anexado automaticamente a {{name}}",
+    "linkedByHand": "Anexado a {{name}}",
+    "itemsState": {
+      "saved": "Os itens foram guardados na compra.",
+      "proposed": "Os itens não somam o total. Verifique-os na transação."
+    },
+    "link": "Anexar",
+    "undo": "Anular",
+    "discard": "Descartar",
+    "discardText": "O comprovativo e o que foi lido dele serão eliminados. Nenhuma transação é alterada.",
+    "chooseTransaction": "Escolher transação",
+    "chooseAnother": "Escolher outra",
+    "search": "Procurar transações",
+    "searchHint": "Por nome ou valor, até 60 dias antes ou depois do comprovativo.",
+    "noCandidates": "Nenhuma transação com este valor perto desta data. Procure pelo nome ou crie-a.",
+    "empty": "Nenhum comprovativo na fila.",
+    "linkedHint": "A ligação pode ser anulada durante 30 dias. Depois, o comprovativo sai desta lista e fica na transação.",
+    "groups": {
+      "review": "Precisam de si",
+      "waiting": "À espera da transação",
+      "linked": "Anexados"
+    },
+    "reasons": {
+      "several": "Mais de uma transação tem este valor. Qual é a certa?",
+      "unconfirmed": "Uma transação tem este valor, mas o nome não confirma a loja.",
+      "has_receipt": "A transação com este valor já tem um ficheiro ou itens.",
+      "unread": "Não foi possível ler a data ou o total. Escolha a transação.",
+      "undone": "Anulou esta ligação. Escolha a transação certa.",
+      "not_found": "Nenhuma transação após 10 dias. Escolha-a, crie-a ou descarte o comprovativo."
+    },
+    "errors": {
+      "already_queued": "Este comprovativo já foi enviado.",
+      "queue_full": "A fila está cheia. Anexe ou descarte alguns comprovativos primeiro.",
+      "already_linked": "Este comprovativo já foi anexado.",
+      "not_a_receipt": "Não foi possível ler um comprovativo na foto. Tente uma mais nítida.",
+      "too_many_attachments": "Não cabem mais ficheiros nesta transação.",
+      "changed_meanwhile": "Algo mudou entretanto. Tente novamente.",
+      "too_many_photos": "Demasiadas fotos para um só comprovativo.",
+      "invalid_transaction": "Não foi possível criar a transação. Verifique os campos."
     }
   },
   "purchaseItems": {

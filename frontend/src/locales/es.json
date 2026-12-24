@@ -148,6 +148,7 @@
     }
   },
   "nav": {
+    "receipts": "Comprobantes",
     "dashboard": "Inicio",
     "transactions": "Transacciones",
     "invoices": "Facturas",
@@ -5557,6 +5558,14 @@
         "label": "Categorías sugeridas por el agente",
         "hint": "El agente sugirió categorías para transacciones que ninguna regla cubrió."
       },
+      "receipt_linked": {
+        "label": "Comprobantes adjuntados",
+        "hint": "Un comprobante de la cola se adjuntó a su transacción."
+      },
+      "receipt_review": {
+        "label": "Comprobantes por revisar",
+        "hint": "Un comprobante de la cola necesita que elijas su transacción."
+      },
       "bill_due": {
         "label": "Cuentas que vencen",
         "hint": "Una cuenta por pagar o cobrar vence hoy."
@@ -5580,6 +5589,13 @@
     },
     "routine": {
       "detail": "Rutina: {{name}}"
+    },
+    "receipt": {
+      "linkedOne": "Comprobante adjuntado: {{name}}",
+      "linked": "Comprobantes adjuntados a sus transacciones: {{number}}",
+      "linkedDetail": "Abre Comprobantes para revisarlo o deshacerlo.",
+      "review": "Comprobantes que te necesitan: {{number}}",
+      "reviewDetail": "Elige la transacción de cada uno."
     },
     "bill": {
       "pay": "Vence hoy: {{name}}",
@@ -6144,6 +6160,61 @@
       "responsible": "Responsable",
       "sameMonthHint": "Una compra del 27/11 en el resumen que vence el 08/12 se cobra el 08/12; un débito o transferencia del 27/11, el 30/11.",
       "nextMonthHint": "Una compra del 27/11 en el resumen que vence el 08/12 se cobra el 08/01; un débito o transferencia del 27/11, el 31/12."
+    }
+  },
+  "receipts": {
+    "title": "Comprobantes",
+    "sendHint": "Envía los comprobantes al momento, incluso antes de que el banco muestre la compra. Cada uno se lee una vez y se adjunta cuando llega su transacción.",
+    "choose": "Elegir fotos o PDF",
+    "onePerPhoto": "Cada foto es un comprobante distinto",
+    "samePurchase": "Todas son fotos del mismo comprobante",
+    "samePurchaseHint": "En el orden de la lista, de arriba abajo del comprobante.",
+    "sendCount": "Enviar ({{number}})",
+    "sent": "Comprobantes enviados: {{number}}",
+    "unnamed": "Comprobante sin nombre",
+    "items": "Artículos: {{number}}",
+    "card": "Tarjeta terminada en {{digits}}",
+    "reading": "Leyendo el comprobante…",
+    "waitingHint": "Aún sin transacción. Se vuelve a buscar tras cada sincronización.",
+    "linkedAuto": "Adjuntado automáticamente a {{name}}",
+    "linkedByHand": "Adjuntado a {{name}}",
+    "itemsState": {
+      "saved": "Los artículos se guardaron con la compra.",
+      "proposed": "Los artículos no suman el total. Revísalos en la transacción."
+    },
+    "link": "Adjuntar",
+    "undo": "Deshacer",
+    "discard": "Descartar",
+    "discardText": "Se eliminan el comprobante y lo que se leyó de él. No se cambia ninguna transacción.",
+    "chooseTransaction": "Elegir transacción",
+    "chooseAnother": "Elegir otra",
+    "search": "Buscar transacciones",
+    "searchHint": "Por nombre o importe, hasta 60 días antes o después del comprobante.",
+    "noCandidates": "Ninguna transacción tiene este importe cerca de esta fecha. Busca por nombre o créala.",
+    "empty": "No hay comprobantes en la cola.",
+    "linkedHint": "El vínculo se puede deshacer durante 30 días. Después, el comprobante sale de esta lista y sigue en la transacción.",
+    "groups": {
+      "review": "Te necesitan",
+      "waiting": "Esperando la transacción",
+      "linked": "Adjuntados"
+    },
+    "reasons": {
+      "several": "Más de una transacción tiene este importe. ¿Cuál es?",
+      "unconfirmed": "Una transacción tiene este importe, pero su nombre no confirma la tienda.",
+      "has_receipt": "La transacción con este importe ya tiene un archivo o artículos.",
+      "unread": "No se pudo leer la fecha o el total. Elige la transacción.",
+      "undone": "Deshiciste este vínculo. Elige la transacción correcta.",
+      "not_found": "Ninguna transacción tras 10 días. Elígela, créala o descarta el comprobante."
+    },
+    "errors": {
+      "already_queued": "Este comprobante ya se envió.",
+      "queue_full": "La cola está llena. Adjunta o descarta algunos comprobantes antes.",
+      "already_linked": "Este comprobante ya se adjuntó.",
+      "not_a_receipt": "No se pudo leer ningún comprobante en la foto. Prueba con una más nítida.",
+      "too_many_attachments": "No caben más archivos en la transacción.",
+      "changed_meanwhile": "Algo cambió mientras tanto. Inténtalo de nuevo.",
+      "too_many_photos": "Demasiadas fotos para un solo comprobante.",
+      "invalid_transaction": "No se pudo crear la transacción. Revisa los campos."
     }
   },
   "purchaseItems": {

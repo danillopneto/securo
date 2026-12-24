@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import itertools
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from difflib import SequenceMatcher
@@ -68,6 +69,12 @@ Rules:
 - Leave out what is not a product: subtotals, totals, taxes, payments, discounts, change, notes on how to prepare it.
 - A line cut by the edge of the photo is written only if its description can be read.
 - Numbers use a dot as the decimal separator, whatever the receipt uses. Never invent a value: use null when it cannot be read."""
+
+
+def prompt_with(fields: str, rules: str) -> str:
+    """The same transcription, asking also for other fields of the receipt (ADR F0039)."""
+    start, rest = _PROMPT.split('  "currency":', 1)
+    return f'{start}{fields}\n  "currency":{rest}\n{rules}'
 
 
 @dataclass
@@ -306,11 +313,18 @@ def _is_busy(exc: LLMError) -> bool:
     return isinstance(exc, LLMUnavailableError) and status in (500, 502, 503, 504, 529)
 
 
-async def read_items(provider: LLMProvider, model: str, files: list[bytes]) -> dict[str, Any]:
+async def read_items(
+    provider: LLMProvider,
+    model: str,
+    files: list[bytes],
+    *,
+    prompt: str = _PROMPT,
+    clean: Callable[[dict], dict[str, Any]] = clean_answer,
+) -> dict[str, Any]:
     # Off the event loop: decoding a phone's photos takes a while.
     images = await asyncio.to_thread(_images, files)
     messages = [
-        ChatMessage(role="system", content=_PROMPT),
+        ChatMessage(role="system", content=prompt),
         ChatMessage(
             role="user",
             content=f"There {'is 1 photo' if len(images) == 1 else f'are {len(images)} photos'}, in order. Transcribe.",
@@ -320,7 +334,7 @@ async def read_items(provider: LLMProvider, model: str, files: list[bytes]) -> d
     for delay in (*RETRY_DELAYS, None):
         try:
             response = await provider.chat(messages, model=model, temperature=0.0, max_tokens=MAX_OUTPUT_TOKENS)
-            return clean_answer(parse_json_object(response.content))
+            return clean(parse_json_object(response.content))
         except LLMError as exc:
             if delay is not None and _is_busy(exc):
                 await asyncio.sleep(delay)

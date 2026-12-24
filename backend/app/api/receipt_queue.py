@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_async_session
 from app.core.workspace_context import WorkspaceContext, current_workspace, current_writable_workspace
 from app.models.queued_receipt import QueuedReceipt
+from app.schemas.purchase_items import PurchaseItemsWrite
 from app.schemas.receipt_queue import (
     LinkReceipt,
     QueuedReceiptRead,
@@ -115,6 +116,19 @@ async def retry_receipt(
         receipt = await service.retry(session, ctx.id, receipt_id)
         await _dispatch(session, receipt)
         return await service.read_one(session, ctx.id, receipt_id)
+    except ReceiptQueueError as exc:
+        raise _refuse(exc) from exc
+
+
+@router.put("/{receipt_id}/items", response_model=QueuedReceiptRead)
+async def save_receipt_items(
+    receipt_id: uuid.UUID,
+    data: PurchaseItemsWrite,
+    ctx: WorkspaceContext = Depends(current_writable_workspace),
+    session: AsyncSession = Depends(get_async_session),
+) -> QueuedReceiptRead:
+    try:
+        return await service.save_items(session, ctx.id, receipt_id, data)
     except ReceiptQueueError as exc:
         raise _refuse(exc) from exc
 

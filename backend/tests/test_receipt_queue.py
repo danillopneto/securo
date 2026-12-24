@@ -339,6 +339,67 @@ async def test_the_person_picks_any_transaction(session, send, purchase, test_wo
     assert refused.value.code == "already_linked"
 
 
+# --- Correcting what was read ---------------------------------------------------------------
+
+
+def corrected(**changes):
+    return PurchaseItemsWrite.model_validate({
+        "items": [{"description": "Arroz", "amount": "27.90"}], "currency": "BRL", "total": "38.88",
+    } | changes)
+
+
+async def test_items_a_person_saved_are_kept_as_they_are(session, send, purchase, test_workspace):
+    receipt_id = (await send()).id
+    shown = await service.save_items(session, test_workspace.id, receipt_id, corrected())
+    assert shown.status == "waiting" and shown.items is not None
+    assert [line.description for line in shown.items.items] == ["Arroz"]
+    row_id = (await purchase()).id
+    await service.search(session, test_workspace.id)
+    # 27.90 is not 38.88, and the person said so.
+    assert (await service.read_one(session, test_workspace.id, receipt_id)).items_state == "saved"
+    assert await count_of(session, PurchaseItem, row_id) == 1
+
+
+async def test_a_corrected_total_is_looked_for_at_once(session, send, purchase, test_workspace):
+    receipt_id = (await send(answer(total="33.88"))).id
+    row_id = (await purchase()).id
+    await service.search(session, test_workspace.id)
+    assert (await fetch(session, receipt_id)).status == "waiting"
+    shown = await service.save_items(session, test_workspace.id, receipt_id, corrected())
+    assert shown.status == "linked" and shown.transaction is not None
+    assert shown.transaction.transaction_id == row_id
+    assert len(await told(session, "receipt_linked")) == 1
+
+
+async def test_all_items_can_be_taken_out(session, send, purchase, test_workspace):
+    receipt_id = (await send()).id
+    shown = await service.save_items(session, test_workspace.id, receipt_id, corrected(items=[], total=None))
+    # A total left blank is the one that was read: without it nothing is found.
+    assert (shown.items, shown.total) == (None, Decimal("38.88"))
+    row_id = (await purchase()).id
+    await service.search(session, test_workspace.id)
+    assert (await fetch(session, receipt_id)).status == "linked"
+    assert await count_of(session, PurchaseItem, row_id) == 0
+
+
+async def test_an_attached_receipts_items_are_the_transactions(session, send, purchase, test_workspace):
+    await purchase()
+    receipt_id = (await send()).id
+    with pytest.raises(ReceiptQueueError) as refused:
+        await service.save_items(session, test_workspace.id, receipt_id, corrected())
+    assert refused.value.code == "changed_meanwhile"
+
+
+async def test_items_are_saved_through_the_route(client, auth_headers, viewer_auth_headers, send):
+    receipt_id = (await send()).id
+    url, body = f"/api/receipt-queue/{receipt_id}/items", corrected().model_dump(mode="json")
+    assert (await client.put(url, json=body, headers=viewer_auth_headers)).status_code == 403
+    assert (await client.put(url, json={"items": [{"description": " "}]}, headers=auth_headers)).status_code == 422
+    saved = await client.put(url, json=body, headers=auth_headers)
+    assert saved.status_code == 200
+    assert saved.json()["items"]["items"][0]["amount"] == "27.90"
+
+
 async def test_undo_takes_back_only_what_linking_left(session, send, purchase, storage, test_workspace, test_user):
     bought = await purchase()
     receipt = await send()

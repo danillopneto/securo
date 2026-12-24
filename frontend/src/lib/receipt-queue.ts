@@ -4,7 +4,7 @@ import type { TFunction } from 'i18next'
 
 import { errorFromResponse } from '@/hooks/use-document-extraction'
 import api from '@/lib/api'
-import { readErrorMessage } from '@/lib/purchase-items'
+import { readErrorMessage, type PurchaseItemsContent } from '@/lib/purchase-items'
 
 export type ReceiptStatus = 'pending' | 'processing' | 'failed' | 'waiting' | 'review' | 'linking' | 'linked'
 export type ReceiptReason = 'several' | 'unconfirmed' | 'has_receipt' | 'unread' | 'undone' | 'not_found'
@@ -36,6 +36,8 @@ export interface QueuedReceipt {
   kind: 'purchase' | 'refund'
   card_digits: string | null
   item_count: number
+  /** What was read, or what a person made of it. */
+  items: PurchaseItemsContent | null
   candidates: ReceiptCandidate[]
   transaction: ReceiptCandidate | null
   linked_by: 'auto' | 'person' | null
@@ -74,6 +76,8 @@ export const receiptQueueApi = {
   candidates: async (id: string, search: string): Promise<ReceiptCandidate[]> =>
     (await api.get(`${BASE}/${id}/candidates`, { params: search ? { search } : {} })).data,
   retry: async (id: string): Promise<QueuedReceipt> => (await api.post(`${BASE}/${id}/retry`)).data,
+  saveItems: async (id: string, content: PurchaseItemsContent): Promise<QueuedReceipt> =>
+    (await api.put(`${BASE}/${id}/items`, content)).data,
   link: async (id: string, transactionId: string): Promise<QueuedReceipt> =>
     (await api.post(`${BASE}/${id}/link`, { transaction_id: transactionId })).data,
   createTransaction: async (id: string, transaction: ReceiptTransaction): Promise<QueuedReceipt> =>

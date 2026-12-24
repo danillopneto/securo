@@ -27,6 +27,7 @@ vi.mock('@/hooks/use-display-locale', () => ({
   useDisplayLocale: () => 'en-US',
   useDateLocale: () => 'en-US',
   useDisplayLocaleSettled: () => true,
+  useDisplayLocaleFailed: () => false,
 }))
 vi.mock('@/hooks/use-privacy-mode', () => ({ usePrivacyMode: () => ({ mask: (value: string) => value }) }))
 vi.mock('@/contexts/workspace-context', async () => {
@@ -41,12 +42,20 @@ function candidate(over: Partial<ReceiptCandidate> = {}): ReceiptCandidate {
   }
 }
 
+const ITEMS = {
+  items: [
+    { description: 'ARROZ 5KG', quantity: '1.000', unit: 'UN', unit_price: '27.9000', amount: '27.90' },
+    { description: 'LEITE 1L', quantity: '2.000', unit: 'UN', unit_price: '5.4900', amount: '10.98' },
+  ],
+  currency: 'BRL', total: '38.88', discount: '0', extra: '0',
+}
+
 function receipt(over: Partial<QueuedReceipt> = {}): QueuedReceipt {
   return {
     id: 'r-1', status: 'waiting', reason: null, error_code: null,
     files: [{ name: 'cupom.jpg', content_type: 'image/jpeg', size: 10 }],
     merchant: 'Girassol', purchased_on: '2026-03-10', total: '38.88', currency: 'BRL', kind: 'purchase',
-    card_digits: null, item_count: 2, candidates: [], transaction: null, linked_by: null, linked_at: null,
+    card_digits: null, item_count: 2, items: ITEMS, candidates: [], transaction: null, linked_by: null, linked_at: null,
     items_state: null, created_at: '2026-03-10T12:00:00Z', ...over,
   }
 }
@@ -147,6 +156,47 @@ describe('the receipts screen', () => {
     expect(client.post).toHaveBeenCalledWith('/receipt-queue/f/retry')
   })
 
+  it('shows the items that were read and saves a correction', async () => {
+    serve([receipt()])
+    client.put.mockResolvedValue({ data: receipt() })
+    const { user } = renderWithProviders(<ReceiptsPage />)
+    expect(await screen.findByText('ARROZ 5KG, LEITE 1L')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Items: 2' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Matches the receipt total')).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled()
+    await user.click(within(dialog).getByRole('button', { name: /ARROZ 5KG/ }))
+    const field = within(dialog).getByLabelText('Description')
+    await user.clear(field)
+    await user.type(field, 'Arroz')
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+    expect(client.put).toHaveBeenCalledWith('/receipt-queue/r-1/items', {
+      ...ITEMS, items: [{ ...ITEMS.items[0], description: 'Arroz' }, ITEMS.items[1]],
+    })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('asks before leaving a correction behind', async () => {
+    serve([receipt()])
+    const { user } = renderWithProviders(<ReceiptsPage />)
+    await user.click(await screen.findByRole('button', { name: 'Items: 2' }))
+    await user.click(await screen.findByRole('button', { name: /LEITE 1L/ }))
+    await user.click(screen.getByRole('button', { name: 'Remove item' }))
+    await user.keyboard('{Escape}')
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Leave without saving' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(client.put).not.toHaveBeenCalled()
+  })
+
+  it('opens the items of the transaction once attached', async () => {
+    serve([receipt({ status: 'linked', linked_by: 'auto', transaction: candidate() })])
+    const { user } = renderWithProviders(<ReceiptsPage />)
+    await user.click(await screen.findByRole('button', { name: 'Items' }))
+    await screen.findByRole('dialog')
+    await waitFor(() => expect(client.get).toHaveBeenCalledWith('/purchase-items/tx-1'))
+  })
+
   it('asks before discarding', async () => {
     serve([receipt()])
     const { user } = renderWithProviders(<ReceiptsPage />)
@@ -172,6 +222,10 @@ describe('the receipts screen', () => {
     renderWithProviders(<ReceiptsPage />)
     await screen.findByText('Girassol')
     for (const name of [/Attach/, 'Discard', /Choose/]) expect(screen.queryByRole('button', { name })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Items: 2' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('ARROZ 5KG')).toBeInTheDocument()
+    for (const name of ['Save', 'Add item']) expect(within(dialog).queryByRole('button', { name })).toBeNull()
   })
 
   it('says what is missing when no model reads documents', async () => {

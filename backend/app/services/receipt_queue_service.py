@@ -56,6 +56,9 @@ KEEP_LINKED = timedelta(days=30)
 _PASSING = ("provider_error", "timeout", "queue_unavailable")
 MAX_ATTEMPTS = 3
 _LINKED_SHOWN = 50
+# In a receipt's items once a person saved them: they are right even when they
+# don't add up.
+_CHECKED = "checked"
 
 
 class ReceiptQueueError(Exception):
@@ -394,6 +397,31 @@ async def _tell(session: AsyncSession, workspace_id: uuid.UUID, linked: list[uui
     await notification_service.receipts_changed(session, workspace_id)
 
 
+# --- Correcting what was read ------------------------------------------------------------
+
+
+async def save_items(
+    session: AsyncSession, workspace_id: uuid.UUID, receipt_id: uuid.UUID, data: PurchaseItemsWrite
+) -> QueuedReceiptRead:
+    """Keep the items as the person left them. A corrected total is looked for at once."""
+    receipt = await _get(session, workspace_id, receipt_id, lock=True)
+    if receipt.status not in OPEN:
+        await session.rollback()
+        raise ReceiptQueueError("changed_meanwhile", "This receipt's items can't be changed here now.", 409)
+    if data.total is not None:
+        receipt.total = data.total
+    content = data.model_dump(mode="json") | {
+        "currency": receipt.currency or data.currency,
+        "total": str(receipt.total) if receipt.total is not None else None,
+        _CHECKED: True,
+    }
+    receipt.items = content if data.items else None
+    await session.commit()
+    linked = [receipt_id] if await _settle(session, workspace_id, receipt_id) else []
+    await _tell(session, workspace_id, linked)
+    return await read_one(session, workspace_id, receipt_id)
+
+
 # --- Linking and undoing ----------------------------------------------------------------
 
 
@@ -463,8 +491,9 @@ async def _link(
 async def _place_items(
     session: AsyncSession, receipt: QueuedReceipt, transaction: Transaction, attachment_ids: list[str]
 ) -> dict[str, str]:
-    """Keep the items when they add up to the receipt's total; leave them as a
-    proposal to check otherwise. Never over items the purchase already has."""
+    """Keep the items when a person saved them or they add up to the receipt's
+    total; leave them as a proposal to check otherwise. Never over items the
+    purchase already has."""
     if not receipt.items:
         return {}
     for model in (PurchaseReceipt, PurchaseItemRead):
@@ -472,7 +501,7 @@ async def _place_items(
             model.transaction_id == transaction.id, model.workspace_id == transaction.workspace_id
         )):
             return {}
-    if items_add_up(receipt.items, receipt.total):
+    if receipt.items.get(_CHECKED) or items_add_up(receipt.items, receipt.total):
         try:
             data = PurchaseItemsWrite.model_validate({**receipt.items, "currency": receipt.currency})
         except ValidationError:
@@ -633,6 +662,8 @@ def _read(
         "kind": receipt.kind or "purchase",
         "card_digits": receipt.card_digits,
         "item_count": len((receipt.items or {}).get("items") or []),
+        "items": {**receipt.items, "currency": receipt.currency or receipt.items.get("currency") or ""}
+        if receipt.items else None,
         "candidates": [_shown(c.transaction, c.account, c) for c in candidates],
         "transaction": transaction,
         "linked_by": receipt.linked_by,

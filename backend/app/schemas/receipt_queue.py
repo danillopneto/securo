@@ -7,6 +7,8 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
+from app.schemas.purchase_items import PurchaseItemsContent
+
 ReceiptStatus = Literal["pending", "processing", "failed", "waiting", "review", "linking", "linked"]
 ReceiptReason = Literal["several", "unconfirmed", "has_receipt", "unread", "undone", "not_found"]
 
@@ -43,6 +45,9 @@ class QueuedReceiptRead(BaseModel):
     kind: Literal["purchase", "refund"] = "purchase"
     card_digits: Optional[str] = None
     item_count: int = 0
+    # What was read, or what a person made of it. Once linked, the transaction's
+    # own items are the ones that count.
+    items: Optional[PurchaseItemsContent] = None
     # Open receipts only: the transactions it may belong to, the likeliest first.
     candidates: list[ReceiptCandidate] = []
     # Linked receipts only.

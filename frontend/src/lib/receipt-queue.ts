@@ -20,6 +20,8 @@ export interface ReceiptCandidate {
   attachments: number
   /** The shop's name or the card says it is this one. */
   confirmed: boolean
+  /** How many the purchase was paid in, when `amount` is the first of them. */
+  installments: number | null
 }
 
 /** Decimal values arrive as strings. */

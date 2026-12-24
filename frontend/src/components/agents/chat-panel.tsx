@@ -7,6 +7,7 @@ import { Loader2, Send, AlertCircle, Paperclip, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useCollectionFilter } from '@/contexts/collection-filter-context'
 import { agents } from '@/lib/api'
+import { chatQuestions } from '@/lib/starter-questions'
 import type { Agent, AgentMessage } from '@/lib/api'
 import { chatErrorText, followRun, streamChat, type AgentStreamEvent } from '@/lib/agents-stream'
 import { MY_QUOTAS_KEY, useQuotaNotice } from '@/hooks/use-quota'
@@ -1081,21 +1082,8 @@ function ChatEmptyState({ agent, onPick }: { agent: Agent; onPick: (text: string
     return Array.isArray(raw) ? (raw as string[]) : []
   }, [t])
 
-  // Each agent gets its own slice of the pool, taken by rotating the list
-  // from an offset derived from its id. Deriving instead of shuffling keeps
-  // the render pure, so the chips stay put instead of swapping themselves
-  // out on an unrelated re-render.
-  const picks = useMemo(() => {
-    if (allPrompts.length === 0) return []
-    let hash = 0
-    for (let i = 0; i < agent.id.length; i++) {
-      hash = (hash * 31 + agent.id.charCodeAt(i)) | 0
-    }
-    const start = Math.abs(hash) % allPrompts.length
-    return Array.from({ length: Math.min(3, allPrompts.length) }, (_, i) =>
-      allPrompts[(start + i) % allPrompts.length],
-    )
-  }, [allPrompts, agent.id])
+  // The agent's own questions, or a slice of the general ones (ADR F0041).
+  const picks = useMemo(() => chatQuestions(agent, allPrompts), [agent, allPrompts])
 
   return (
     <div className="flex flex-col items-center justify-center text-center gap-5 py-12 min-h-[65vh]">

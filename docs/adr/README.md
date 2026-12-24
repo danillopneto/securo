@@ -143,4 +143,5 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [F0038](F0038-the-assistant-answers-for-the-active-collection.md) | The assistant answers for the active collection (this fork's own line) |
 | [F0039](F0039-receipts-wait-for-their-transaction.md) | Receipts wait for their transaction (this fork's own line) |
 | [F0040](F0040-the-assistant-reads-the-investment-pages-already-totalled.md) | The assistant reads the investment pages, already totalled (this fork's own line) |
+| [F0041](F0041-an-agent-has-its-own-suggested-questions.md) | An agent has its own suggested questions (this fork's own line) |
 | [0096](0096-closes-trusted-from-the-trades-that-agree.md) | A fill trusts a source's closes back to the trades that agree with them, in date order |

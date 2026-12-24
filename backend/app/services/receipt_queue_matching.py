@@ -30,6 +30,7 @@ DAYS_BEFORE, DAYS_AFTER = 3, 10
 # What a search typed by the person looks through.
 SEARCH_DAYS = 60
 LIMIT = 8
+_CENT = Decimal("0.01")
 
 # Words many shops share, or that say how it was paid: one of them in both
 # names proves nothing.
@@ -86,6 +87,20 @@ class Candidate:
     attachments: int
     has_items: bool
     confirmed: bool
+    # Its amount is one installment of the receipt's total, not the total.
+    installments: Optional[int] = None
+
+
+def is_installment_of(transaction: Transaction, total: Optional[Decimal]) -> bool:
+    """Whether this is the first installment of a purchase of `total`.
+
+    The bank says how many there are and not what they add up to. Cents that
+    don't divide go on one of them, so each is less than a cent per
+    installment away from an equal share. One charged with interest is not."""
+    count = transaction.total_installments
+    if total is None or transaction.installment_number != 1 or not count or count < 2:
+        return False
+    return abs(transaction.amount * count - total) < _CENT * count * count
 
 
 def day_of(receipt: QueuedReceipt) -> date:
@@ -138,8 +153,16 @@ async def find_candidates(
         if receipt.total is None:
             return []
         other = QueuedReceipt.__table__.alias("other_receipt")
+        # Only the first installment: the others are of later months, and the
+        # receipt belongs with the purchase. `is_installment_of` has the last word.
+        count = Transaction.total_installments
+        first_installment = and_(
+            Transaction.installment_number == 1,
+            count > 1,
+            func.abs(Transaction.amount * count - receipt.total) <= _CENT * count * count,
+        )
         query = query.where(
-            Transaction.amount == receipt.total,
+            or_(Transaction.amount == receipt.total, first_installment),
             Transaction.type == ("credit" if receipt.kind == "refund" else "debit"),
             Transaction.date.between(day - timedelta(days=DAYS_BEFORE), day + timedelta(days=DAYS_AFTER)),
             # Two equal purchases, two receipts: one each.
@@ -161,9 +184,15 @@ async def find_candidates(
         Candidate(
             transaction, account, files.get(transaction.id, 0), transaction.id in kept,
             _is_confirmed(receipt, transaction, account),
+            transaction.total_installments
+            if transaction.amount != receipt.total and is_installment_of(transaction, receipt.total) else None,
         )
         for transaction, account in rows
+        if text or transaction.amount == receipt.total or is_installment_of(transaction, receipt.total)
     ]
+    # An installment that fits by its amount alone never puts the whole total in doubt.
+    if not text and any(c.installments is None for c in found):
+        found = [c for c in found if c.installments is None or c.confirmed]
     found.sort(key=lambda c: (not c.confirmed, c.attachments > 0, abs((c.transaction.date - day).days)))
     return found
 

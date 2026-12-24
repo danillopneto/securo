@@ -30,6 +30,8 @@ class ReceiptCandidate(BaseModel):
     attachments: int = 0
     # The shop's name or the card says it is this one.
     confirmed: bool = False
+    # How many the purchase was paid in, when the amount is the first of them.
+    installments: Optional[int] = None
 
 
 class QueuedReceiptRead(BaseModel):

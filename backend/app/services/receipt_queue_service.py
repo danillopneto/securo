@@ -639,6 +639,7 @@ def _shown(transaction: Transaction, account: Account, candidate: Optional[Candi
         account_name=account.shown_name,
         attachments=candidate.attachments if candidate else 0,
         confirmed=candidate.confirmed if candidate else False,
+        installments=candidate.installments if candidate else None,
     )
 
 

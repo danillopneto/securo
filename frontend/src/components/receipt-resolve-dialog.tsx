@@ -42,7 +42,9 @@ export function CandidateList({ candidates, busy, onPick }: {
               {found.attachments > 0 && ` · ${t('documentAi.receipt.hasAttachments', { count: found.attachments })}`}
             </p>
           </div>
-          <span className="text-sm tabular-nums">{mask(formatCurrency(Number(found.amount), found.currency, locale))}</span>
+          <span className="text-sm tabular-nums">
+            {found.installments && `${found.installments} × `}{mask(formatCurrency(Number(found.amount), found.currency, locale))}
+          </span>
           <Button
             variant="outline" className="h-11 sm:h-8" disabled={busy}
             aria-label={`${t('receipts.link')}: ${found.description}`}

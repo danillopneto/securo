@@ -38,7 +38,7 @@ vi.mock('@/contexts/workspace-context', async () => {
 function candidate(over: Partial<ReceiptCandidate> = {}): ReceiptCandidate {
   return {
     transaction_id: 'tx-1', date: '2026-03-10', description: 'GIRASSOL', amount: '38.88', currency: 'BRL',
-    type: 'debit', account_name: 'Card', attachments: 0, confirmed: true, ...over,
+    type: 'debit', account_name: 'Card', attachments: 0, confirmed: true, installments: null, ...over,
   }
 }
 
@@ -109,6 +109,12 @@ describe('the receipts screen', () => {
     await user.click(screen.getByRole('button', { name: 'Attach: OTHER' }))
     expect(client.post).toHaveBeenCalledWith('/receipt-queue/r-1/link', { transaction_id: 'tx-2' })
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Receipt attached'))
+  })
+
+  it('says when a candidate is one installment of the total', async () => {
+    serve([receipt({ status: 'review', reason: 'unconfirmed', candidates: [candidate({ amount: '9.72', installments: 4 })] })])
+    renderWithProviders(<ReceiptsPage />)
+    expect(await screen.findByText(/^4 × R\$\s?9\.72$/)).toBeInTheDocument()
   })
 
   it('finds another transaction by name', async () => {

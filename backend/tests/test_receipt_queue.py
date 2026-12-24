@@ -239,6 +239,57 @@ async def test_two_equal_purchases_take_a_receipt_each(session, send, purchase, 
     assert len(linked) == 2 and None not in linked
 
 
+def installments(amount, count, number=1, **changes):
+    return {"amount": Decimal(amount), "installment_number": number, "total_installments": count} | changes
+
+
+@pytest.mark.parametrize("total,amount,count", [
+    ("207.93", "51.98", 4),  # the odd cent is on the last one
+    ("207.93", "51.99", 4),  # on the first
+    ("38.88", "9.72", 4),
+    ("687.37", "62.57", 11),  # nine cents, all on the first
+    ("10.01", "5.01", 2),
+])
+async def test_the_first_installment_takes_the_receipt(session, send, purchase, total, amount, count):
+    first = await purchase(**installments(amount, count))
+    await purchase(**installments(amount, count, 2))
+    receipt = await send(answer(total=total))
+    assert (receipt.status, receipt.transaction_id) == ("linked", first.id)
+
+
+@pytest.mark.parametrize("row", [
+    installments("9.72", 4, 2),  # a later month's
+    installments("10.20", 4),  # with interest
+    installments("9.72", 5),
+    installments("9.72", None),
+    installments("9.72", 4, date=DAY - timedelta(days=20)),
+    installments("9.72", 4, type="credit"),
+])
+async def test_what_is_not_its_first_installment(send, purchase, row):
+    await purchase(**row)
+    assert (await send()).status == "waiting"
+
+
+async def test_an_installment_without_the_shops_name_is_asked(session, send, purchase, test_workspace):
+    row = await purchase(**installments("9.72", 4, description="MP VENDA"))
+    receipt = await send()
+    assert (receipt.status, receipt.reason) == ("review", "unconfirmed")
+    [found] = (await service.read_one(session, test_workspace.id, receipt.id)).candidates
+    assert (found.transaction_id, found.installments, found.amount) == (row.id, 4, Decimal("9.72"))
+
+
+async def test_the_whole_total_wins_over_an_installment_by_chance(session, send, purchase):
+    await purchase(**installments("9.72", 4, description="OUTRA LOJA"))
+    whole = await purchase()
+    assert (await send()).transaction_id == whole.id
+
+
+async def test_the_whole_total_and_an_installment_of_the_same_shop_are_asked(send, purchase):
+    await purchase(**installments("9.72", 4))
+    await purchase()
+    assert (await send()).reason == "several"
+
+
 # --- Leaving it to a person ----------------------------------------------------------------
 
 

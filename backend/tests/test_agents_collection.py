@@ -31,7 +31,7 @@ from tests.test_agents_executor import _drain, _FakeMCP, _patch_provider, _Scrip
 
 # Read tools with nothing a collection could narrow, or that name their row.
 NOT_ABOUT_ACCOUNTS = {
-    "get_account_summary", "get_group_balances", "list_categories", "list_group_settlements", "list_groups",
+    "get_account_summary", "get_group_balances", "get_market_overview", "get_price_history", "list_categories", "list_group_settlements", "list_groups",
     "list_payees", "list_routines", "list_rules", "list_transfer_candidates", "preview_rule",
     "read_routine_report", "search_knowledge_base",
 }

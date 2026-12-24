@@ -21,10 +21,14 @@ FOLLOWS_COLLECTION = frozenset({
     "get_cash_flow",
     "get_dashboard_snapshot",
     "get_income_expenses",
+    "get_investments_report",
     "get_net_worth",
     "get_portfolio_performance",
+    "get_stock_portfolio",
     "list_accounts",
     "list_assets",
+    "list_payout_assets",
+    "list_payouts",
     "list_recurring_transactions",
     "list_transactions",
     "search_purchase_items",
@@ -64,6 +68,14 @@ def wallet_filter(ctx: CallContext, given: Any = None) -> Optional[list[uuid.UUI
         return asked
     ctx.collection_applied = True
     return list(ctx.collection.wallet_ids)
+
+
+def collection_filter(ctx: CallContext) -> Optional[uuid.UUID]:
+    """The collection itself, for a service that narrows to one on its own."""
+    if ctx.collection is None:
+        return None
+    ctx.collection_applied = True
+    return ctx.collection.id
 
 
 def say_coverage(ctx: CallContext, name: str, result: Any) -> Any:

@@ -86,7 +86,7 @@ vi.mock('@/contexts/auth-context', () => ({
   useAuth: () => ({ user: { preferences } }),
 }))
 
-const collectionFilter = vi.hoisted(() => ({ activeAccountIds: null as string[] | null, activeWalletIds: null as string[] | null }))
+const collectionFilter = vi.hoisted(() => ({ activeCollection: null as { id: string } | null, activeAccountIds: null as string[] | null, activeWalletIds: null as string[] | null }))
 
 vi.mock('@/contexts/collection-filter-context', async (importOriginal) => ({
   ...await importOriginal<typeof import('@/contexts/collection-filter-context')>(),
@@ -174,6 +174,7 @@ beforeEach(() => {
   layouts.saved = {}
   layouts.saves = []
   preferences.currency_display = 'USD'
+  collectionFilter.activeCollection = null
   collectionFilter.activeAccountIds = null
   collectionFilter.activeWalletIds = null
   api.dashboard.summary.mockResolvedValue(summary)
@@ -1986,6 +1987,34 @@ describe('Dashboard Goals widget in privacy mode', () => {
     expect(await screen.findByText('Trip Fund')).toBeInTheDocument()
     expect(screen.queryByText('40%')).not.toBeInTheDocument()
   })
+})
+
+it('shows the active collection\'s goals, and no goals widget when it has none (ADR F0042)', async () => {
+  layouts.saved = { dashboard: [{ id: 'goals' }] }
+  api.goals.summary.mockImplementation(async (_limit: number, collectionId?: string) => (
+    collectionId === 'empty' ? [] : [{
+      id: 'goal', name: collectionId ? 'My goal' : 'Family goal', target_amount: 1000, current_amount: 400,
+      currency: 'EUR', target_date: null, status: 'active', icon: 'target', color: '#3B82F6',
+      percentage: 40, monthly_contribution: null, on_track: null,
+    }]
+  ))
+  const page = <TooltipProvider><DashboardPage /></TooltipProvider>
+
+  const all = renderWithProviders(page)
+  expect(await screen.findByText('Family goal')).toBeInTheDocument()
+  all.unmount()
+
+  Object.assign(collectionFilter, { activeCollection: { id: 'mine' }, activeAccountIds: ['checking'], activeWalletIds: [] })
+  const mine = renderWithProviders(page)
+  expect(await screen.findByText('My goal')).toBeInTheDocument()
+  expect(screen.queryByText('Family goal')).not.toBeInTheDocument()
+  mine.unmount()
+
+  Object.assign(collectionFilter, { activeCollection: { id: 'empty' }, activeAccountIds: [], activeWalletIds: [] })
+  renderWithProviders(page)
+  await waitFor(() => expect(api.goals.summary).toHaveBeenLastCalledWith(3, 'empty'))
+  await act(async () => {})
+  expect(screen.queryByText(t('goals.dashboardTitle'))).not.toBeInTheDocument()
 })
 
 describe('Dashboard month outflows card', () => {

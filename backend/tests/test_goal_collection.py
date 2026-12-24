@@ -6,12 +6,14 @@ from decimal import Decimal
 
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.account import Account
 from app.models.asset import Asset
 from app.models.asset_group import AssetGroup
 from app.models.asset_value import AssetValue
+from app.models.collection import Collection
 from app.models.user import User
 from app.models.workspace import Workspace
 
@@ -169,8 +171,6 @@ async def test_other_tracking_types_drop_the_collection(
 async def test_a_collection_of_another_workspace_is_refused(
     client: AsyncClient, session: AsyncSession, auth_headers: dict, test_user: User,
 ):
-    from app.models.collection import Collection
-
     other = Workspace(id=uuid.uuid4(), name="Other", kind="personal", created_by_user_id=test_user.id)
     session.add(other)
     await session.flush()
@@ -188,3 +188,75 @@ async def test_a_collection_of_another_workspace_is_refused(
     )
     assert response.status_code == 400
     assert response.json()["detail"] == "Linked collection not found"
+
+
+async def _summary(client, headers, **params) -> list[str]:
+    response = await client.get("/api/goals/summary", params=params, headers=headers)
+    assert response.status_code == 200, response.text
+    return [goal["name"] for goal in response.json()]
+
+
+@pytest.mark.asyncio
+async def test_the_summary_keeps_only_the_goals_of_the_collection(
+    client: AsyncClient, session: AsyncSession, auth_headers: dict,
+    test_user: User, test_workspace: Workspace,
+):
+    """ADR F0042."""
+    mine, card, theirs, my_wallet = await _setup(session, test_user, test_workspace)
+    assets = {a.name: a for a in (await session.execute(select(Asset))).scalars()}
+    my_asset, their_asset = assets["My wallet asset"], assets["Their wallet asset"]
+    loose = Asset(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id,
+        name="Loose", type="investment", currency="BRL", purchase_price=Decimal("10"),
+    )
+    session.add(loose)
+    await session.commit()
+    mine_only = await _collection(client, auth_headers, "Mine", [mine.id, card.id], [my_wallet.id])
+    other = await _collection(client, auth_headers, "Other", [mine.id], [])
+    empty = await _collection(client, auth_headers, "Empty", [], [])
+
+    async def goal(name, tracking_type, **links):
+        await _goal(
+            client, auth_headers, name=name, tracking_type=tracking_type,
+            **{key: str(value) for key, value in links.items()},
+        )
+
+    # The ones left out come first: the limit must not count them.
+    await goal("manual", "manual")
+    await goal("family", "net_worth")
+    await goal("their account", "account", account_id=theirs.id)
+    await goal("their wallet", "asset_group", asset_group_id=their_asset.group_id)
+    await goal("their asset", "asset", asset_id=their_asset.id)
+    await goal("loose asset", "asset", asset_id=loose.id)
+    await goal("other collection", "net_worth", collection_id=other["id"])
+    await goal("my account", "account", account_id=mine.id)
+    await goal("my wallet", "asset_group", asset_group_id=my_wallet.id)
+    await goal("my asset", "asset", asset_id=my_asset.id)
+    await goal("my net worth", "net_worth", collection_id=mine_only["id"])
+    await goal("my gross", "net_worth_gross", collection_id=mine_only["id"])
+
+    assert set(await _summary(client, auth_headers, limit=10, collection_id=mine_only["id"])) == {
+        "my account", "my wallet", "my asset", "my net worth", "my gross",
+    }
+    assert len(await _summary(client, auth_headers, collection_id=mine_only["id"])) == 3
+    assert await _summary(client, auth_headers, collection_id=empty["id"]) == []
+    # With no collection, nothing is filtered.
+    assert len(await _summary(client, auth_headers, limit=10)) == 10
+
+
+@pytest.mark.asyncio
+async def test_the_summary_refuses_a_collection_of_another_workspace(
+    client: AsyncClient, session: AsyncSession, auth_headers: dict, test_user: User,
+):
+    other = Workspace(id=uuid.uuid4(), name="Other", kind="personal", created_by_user_id=test_user.id)
+    session.add(other)
+    await session.flush()
+    foreign = Collection(id=uuid.uuid4(), user_id=test_user.id, workspace_id=other.id, name="Foreign")
+    session.add(foreign)
+    await session.commit()
+
+    for collection_id in (foreign.id, uuid.uuid4()):
+        response = await client.get(
+            "/api/goals/summary", params={"collection_id": str(collection_id)}, headers=auth_headers,
+        )
+        assert response.status_code == 404

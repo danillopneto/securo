@@ -261,7 +261,7 @@ export default function DashboardPage() {
 
   // Active Collection filter (issue #105): scope dashboard cards to its
   // accounts. undefined when "All accounts".
-  const { activeAccountIds, activeWalletIds } = useCollectionFilter()
+  const { activeCollection, activeAccountIds, activeWalletIds } = useCollectionFilter()
   const acctIds = activeAccountIds ?? undefined
   const walletIds = activeWalletIds ?? undefined
   // A wallet-only collection (active, but with zero accounts) has no account
@@ -449,8 +449,8 @@ export default function DashboardPage() {
   })
 
   const { data: goalsSummary } = useQuery({
-    queryKey: ['goals', 'summary'],
-    queryFn: () => goalsApi.summary(3),
+    queryKey: ['goals', 'summary', activeCollection?.id ?? null, activeAccountIds, activeWalletIds],
+    queryFn: () => goalsApi.summary(3, activeCollection?.id),
     enabled: shows('goals') && hasModule('goals'),
   })
 

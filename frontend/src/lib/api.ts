@@ -1808,8 +1808,8 @@ export const goals = {
   delete: async (id: string): Promise<void> => {
     await api.delete(`/goals/${id}`)
   },
-  summary: async (limit = 3): Promise<GoalSummary[]> => {
-    const { data } = await api.get('/goals/summary', { params: { limit } })
+  summary: async (limit = 3, collectionId?: string): Promise<GoalSummary[]> => {
+    const { data } = await api.get('/goals/summary', { params: { limit, collection_id: collectionId } })
     return data
   },
 }

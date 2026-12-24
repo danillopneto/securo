@@ -275,6 +275,11 @@ function RunHistory({ routineId, lang, tz, onOpen }: { routineId: string; lang: 
   )
 }
 
+/** What an agent answers when it found nothing. A scheduled run then stays
+ *  silent; one started by hand keeps the word as its report, which is for the
+ *  server to read, not a person. */
+const NOTHING_NEW = /^[*`.\s]*NOTHING_NEW/i
+
 function ReportDialog({ runId, lang, tz, onClose, onAsk }: { runId: string; lang: string; tz?: string; onClose: () => void; onAsk: (conversationId: string) => void }) {
   const { t } = useTranslation()
   const { data: run, isLoading, isError } = useQuery({ queryKey: [ROUTINES_KEY, 'run', runId], queryFn: () => agents.routines.run(runId) })
@@ -290,6 +295,8 @@ function ReportDialog({ runId, lang, tz, onClose, onAsk }: { runId: string; lang
             <p className="text-muted-foreground">{t('agents.loading')}</p>
           ) : isError || !run ? (
             <p className="text-muted-foreground">{t('agents.routines.reportMissing')}</p>
+          ) : run.report && NOTHING_NEW.test(run.report) ? (
+            <p className="text-muted-foreground">{t('agents.routines.status.silent')}</p>
           ) : run.report ? (
             <Markdown>{run.report}</Markdown>
           ) : (

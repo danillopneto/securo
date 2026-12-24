@@ -103,6 +103,16 @@ describe('RoutinesSection', () => {
     expect(onAsk).toHaveBeenCalledWith('c1')
   })
 
+  it('says in words that a run started by hand found nothing new', async () => {
+    api.run.mockResolvedValue({ id: 'run1', routine_id: 'r1', status: 'reported', trigger: 'manual',
+      report_title: 'Daily summary', report: 'NOTHING_NEW', error: null, reason: null,
+      conversation_id: 'c1', created_at: '2026-12-03T12:00:00Z', finished_at: '2026-12-03T12:01:00Z' })
+    render('/agents/a1?tab=routines&run=run1')
+    const dialog = await screen.findByTestId('routine-report')
+    expect(await within(dialog).findByText('Nothing new')).toBeInTheDocument()
+    expect(within(dialog).queryByText(/NOTHING_NEW/)).not.toBeInTheDocument()
+  })
+
   it('says the list could not load, apart from an empty one, and retries', async () => {
     api.list.mockRejectedValue(new Error('500'))
     render()

@@ -4314,7 +4314,7 @@
         "queued": "Aguardando",
         "running": "Rodando",
         "reported": "Relatou",
-        "silent": "Nada de novo",
+        "silent": "Nenhuma novidade",
         "failed": "Falhou"
       },
       "schedule": {

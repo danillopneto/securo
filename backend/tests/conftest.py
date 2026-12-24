@@ -859,6 +859,13 @@ def recurring_detection_queue():
 
 
 @pytest.fixture(autouse=True)
+def receipt_search_queue():
+    """The same moments look for the queued receipts' transactions (ADR F0039)."""
+    with patch("app.tasks.receipt_queue_tasks.search_receipts.delay") as delay:
+        yield delay
+
+
+@pytest.fixture(autouse=True)
 def _reset_provider_registry():
     """Reset the provider registry so local env config doesn't leak into tests."""
     from app.providers import _PROVIDERS

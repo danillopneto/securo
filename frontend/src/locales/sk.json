@@ -148,6 +148,7 @@
     }
   },
   "nav": {
+    "receipts": "Účtenky",
     "dashboard": "Prehľad",
     "transactions": "Transakcie",
     "invoices": "Faktúry",
@@ -5734,6 +5735,14 @@
         "label": "Kategórie navrhnuté agentom",
         "hint": "Agent navrhol kategórie pre transakcie, ktoré nezachytilo žiadne pravidlo."
       },
+      "receipt_linked": {
+        "label": "Pripojené účtenky",
+        "hint": "Účtenka z radu bola pripojená k svojej transakcii."
+      },
+      "receipt_review": {
+        "label": "Účtenky na kontrolu",
+        "hint": "Pri účtenke z radu treba vybrať transakciu."
+      },
       "bill_due": {
         "label": "Splatné platby",
         "hint": "Dnes je splatná platba na úhradu alebo na prijatie."
@@ -5759,6 +5768,13 @@
     },
     "routine": {
       "detail": "Rutina: {{name}}"
+    },
+    "receipt": {
+      "linkedOne": "Účtenka pripojená: {{name}}",
+      "linked": "Účtenky pripojené k transakciám: {{number}}",
+      "linkedDetail": "Otvorte Účtenky na kontrolu alebo vrátenie.",
+      "review": "Účtenky, ktoré vás potrebujú: {{number}}",
+      "reviewDetail": "Pri každej vyberte transakciu."
     },
     "bill": {
       "pay": "Splatné dnes: {{name}}",
@@ -6332,6 +6348,61 @@
       "responsible": "Zodpovedná osoba",
       "sameMonthHint": "Nákup z 27. 11. na výpise splatnom 8. 12. sa účtuje 8. 12.; inkaso alebo prevod z 27. 11. dňa 30. 11.",
       "nextMonthHint": "Nákup z 27. 11. na výpise splatnom 8. 12. sa účtuje 8. 1.; inkaso alebo prevod z 27. 11. dňa 31. 12."
+    }
+  },
+  "receipts": {
+    "title": "Účtenky",
+    "sendHint": "Posielajte účtenky hneď, aj skôr, než banka nákup ukáže. Každá sa prečíta raz a pripojí sa, keď príde jej transakcia.",
+    "choose": "Vybrať fotky alebo PDF",
+    "onePerPhoto": "Každá fotka je iná účtenka",
+    "samePurchase": "Všetky fotky sú jedna účtenka",
+    "samePurchaseHint": "V poradí zoznamu, od začiatku účtenky po koniec.",
+    "sendCount": "Odoslať ({{number}})",
+    "sent": "Odoslané účtenky: {{number}}",
+    "unnamed": "Účtenka bez názvu",
+    "items": "Položky: {{number}}",
+    "card": "Karta končiaca na {{digits}}",
+    "reading": "Čítanie účtenky…",
+    "waitingHint": "Zatiaľ bez transakcie. Hľadá sa znova po každej synchronizácii.",
+    "linkedAuto": "Automaticky pripojené k: {{name}}",
+    "linkedByHand": "Pripojené k: {{name}}",
+    "itemsState": {
+      "saved": "Položky boli uložené k nákupu.",
+      "proposed": "Položky nedávajú spolu celkovú sumu. Skontrolujte ich pri transakcii."
+    },
+    "link": "Pripojiť",
+    "undo": "Vrátiť späť",
+    "discard": "Zahodiť",
+    "discardText": "Účtenka a prečítané údaje sa odstránia. Žiadna transakcia sa nezmení.",
+    "chooseTransaction": "Vybrať transakciu",
+    "chooseAnother": "Vybrať inú",
+    "search": "Hľadať transakcie",
+    "searchHint": "Podľa názvu alebo sumy, do 60 dní pred účtenkou alebo po nej.",
+    "noCandidates": "Okolo tohto dátumu nie je transakcia s touto sumou. Hľadajte podľa názvu alebo ju vytvorte.",
+    "empty": "V rade nie sú žiadne účtenky.",
+    "linkedHint": "Prepojenie možno vrátiť 30 dní. Potom účtenka z tohto zoznamu zmizne a zostane pri transakcii.",
+    "groups": {
+      "review": "Potrebujú vás",
+      "waiting": "Čakajú na transakciu",
+      "linked": "Pripojené"
+    },
+    "reasons": {
+      "several": "Túto sumu má viac transakcií. Ktorá to je?",
+      "unconfirmed": "Túto sumu má jedna transakcia, ale jej názov obchod nepotvrdzuje.",
+      "has_receipt": "Transakcia s touto sumou už má súbor alebo položky.",
+      "unread": "Dátum alebo celkovú sumu sa nepodarilo prečítať. Vyberte transakciu.",
+      "undone": "Toto prepojenie ste vrátili späť. Vyberte správnu transakciu.",
+      "not_found": "Po 10 dňoch žiadna transakcia. Vyberte ju, vytvorte alebo účtenku zahoďte."
+    },
+    "errors": {
+      "already_queued": "Táto účtenka už bola odoslaná.",
+      "queue_full": "Rad je plný. Najprv niektoré účtenky pripojte alebo zahoďte.",
+      "already_linked": "Táto účtenka už bola pripojená.",
+      "not_a_receipt": "Na fotke sa nepodarilo prečítať účtenku. Skúste ostrejšiu.",
+      "too_many_attachments": "K transakcii sa ďalšie súbory nezmestia.",
+      "changed_meanwhile": "Medzitým sa niečo zmenilo. Skúste to znova.",
+      "too_many_photos": "Priveľa fotiek na jednu účtenku.",
+      "invalid_transaction": "Transakciu sa nepodarilo vytvoriť. Skontrolujte polia."
     }
   },
   "purchaseItems": {

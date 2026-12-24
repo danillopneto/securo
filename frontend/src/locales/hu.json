@@ -148,6 +148,7 @@
     }
   },
   "nav": {
+    "receipts": "Blokkok",
     "dashboard": "Áttekintés",
     "transactions": "Tranzakciók",
     "invoices": "Számlázás",
@@ -5538,6 +5539,14 @@
         "label": "Az ügynök által javasolt kategóriák",
         "hint": "Az ügynök kategóriát javasolt olyan tranzakciókhoz, amelyekre egyik szabály sem illett."
       },
+      "receipt_linked": {
+        "label": "Csatolt blokkok",
+        "hint": "A sorból egy blokk a tranzakciójához lett csatolva."
+      },
+      "receipt_review": {
+        "label": "Ellenőrizendő blokkok",
+        "hint": "Egy sorban álló blokkhoz ki kell választanod a tranzakciót."
+      },
       "bill_due": {
         "label": "Esedékes számlák",
         "hint": "Ma esedékes egy fizetendő vagy bejövő számla."
@@ -5559,6 +5568,13 @@
     },
     "routine": {
       "detail": "Rutin: {{name}}"
+    },
+    "receipt": {
+      "linkedOne": "Blokk csatolva: {{name}}",
+      "linked": "Tranzakcióhoz csatolt blokkok: {{number}}",
+      "linkedDetail": "Nyisd meg a Blokkok oldalt az ellenőrzéshez vagy visszavonáshoz.",
+      "review": "Rád váró blokkok: {{number}}",
+      "reviewDetail": "Válaszd ki mindegyik tranzakcióját."
     },
     "bill": {
       "pay": "Ma esedékes: {{name}}",
@@ -6116,6 +6132,61 @@
       "responsible": "Felelős",
       "sameMonthHint": "A 27.11-i vásárlás a 12.08-án esedékes kártyaszámlán 12.08-án kérhető; a 27.11-i terhelés vagy utalás 11.30-án.",
       "nextMonthHint": "A 27.11-i vásárlás a 12.08-án esedékes kártyaszámlán 01.08-án kérhető; a 27.11-i terhelés vagy utalás 12.31-én."
+    }
+  },
+  "receipts": {
+    "title": "Blokkok",
+    "sendHint": "Küldd be a blokkokat azonnal, akár mielőtt a bank mutatná a vásárlást. Mindegyiket egyszer olvassuk be, és csatoljuk, amint megérkezik a tranzakciója.",
+    "choose": "Fotók vagy PDF-ek kiválasztása",
+    "onePerPhoto": "Minden fotó külön blokk",
+    "samePurchase": "Mindegyik fotó ugyanarról a blokkról készült",
+    "samePurchaseHint": "A lista sorrendjében, a blokk tetejétől az aljáig.",
+    "sendCount": "Küldés ({{number}})",
+    "sent": "Elküldött blokkok: {{number}}",
+    "unnamed": "Név nélküli blokk",
+    "items": "Tételek: {{number}}",
+    "card": "{{digits}} végű kártya",
+    "reading": "Blokk beolvasása…",
+    "waitingHint": "Még nincs tranzakció. Minden szinkronizálás után újra keressük.",
+    "linkedAuto": "Automatikusan csatolva ide: {{name}}",
+    "linkedByHand": "Csatolva ide: {{name}}",
+    "itemsState": {
+      "saved": "A tételek a vásárláshoz mentve.",
+      "proposed": "A tételek összege nem egyezik a végösszeggel. Ellenőrizd őket a tranzakciónál."
+    },
+    "link": "Csatolás",
+    "undo": "Visszavonás",
+    "discard": "Elvetés",
+    "discardText": "A blokk és a beolvasott adatok törlődnek. Egyetlen tranzakció sem változik.",
+    "chooseTransaction": "Tranzakció kiválasztása",
+    "chooseAnother": "Másik kiválasztása",
+    "search": "Tranzakciók keresése",
+    "searchHint": "Név vagy összeg szerint, a blokk előtti vagy utáni 60 napban.",
+    "noCandidates": "Nincs ilyen összegű tranzakció e dátum körül. Keress név szerint, vagy hozd létre.",
+    "empty": "Nincs blokk a sorban.",
+    "linkedHint": "A csatolás 30 napig vonható vissza. Utána a blokk lekerül a listáról, és a tranzakciónál marad.",
+    "groups": {
+      "review": "Rád várnak",
+      "waiting": "Tranzakcióra várnak",
+      "linked": "Csatolva"
+    },
+    "reasons": {
+      "several": "Több tranzakciónak is ez az összege. Melyik az?",
+      "unconfirmed": "Egy tranzakciónak ez az összege, de a neve nem igazolja a boltot.",
+      "has_receipt": "Az ilyen összegű tranzakciónak már van fájlja vagy tételei.",
+      "unread": "A dátum vagy a végösszeg nem olvasható. Válaszd ki a tranzakciót.",
+      "undone": "Visszavontad ezt a csatolást. Válaszd ki a megfelelő tranzakciót.",
+      "not_found": "10 nap után sincs tranzakció. Válaszd ki, hozd létre, vagy vesd el a blokkot."
+    },
+    "errors": {
+      "already_queued": "Ezt a blokkot már elküldted.",
+      "queue_full": "A sor megtelt. Előbb csatolj vagy vess el néhány blokkot.",
+      "already_linked": "Ez a blokk már csatolva van.",
+      "not_a_receipt": "A fotón nem olvasható blokk. Próbálj élesebbet.",
+      "too_many_attachments": "A tranzakcióhoz nem fér több fájl.",
+      "changed_meanwhile": "Közben valami megváltozott. Próbáld újra.",
+      "too_many_photos": "Túl sok fotó egy blokkhoz.",
+      "invalid_transaction": "A tranzakció nem hozható létre. Ellenőrizd a mezőket."
     }
   },
   "purchaseItems": {

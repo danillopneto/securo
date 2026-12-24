@@ -54,6 +54,11 @@ _TEXTS: dict[str, dict[str, str]] = {
         "detected.title_one": "We found patterns in your transactions and created 1 recurring item.",
         "detected.title_other": "We found patterns in your transactions and created {count} recurring items.",
         "detected.detail": "If any of them isn't really recurring, you can delete it.",
+        "receipt.linked_one": "Receipt attached: {name}",
+        "receipt.linked_other": "Receipts attached to their transactions: {count}",
+        "receipt.linkedDetail": "Open Receipts to check, or to undo it.",
+        "receipt.review": "Receipts that need you: {number}",
+        "receipt.reviewDetail": "Choose the transaction each one belongs to.",
         "test.title": "Notifications are on",
         "test.detail": "This device will get the notifications you choose.",
     },
@@ -94,6 +99,11 @@ _TEXTS: dict[str, dict[str, str]] = {
         "detected.title_one": "Encontramos padrões nas suas transações e criamos 1 recorrência.",
         "detected.title_other": "Encontramos padrões nas suas transações e criamos {count} recorrências.",
         "detected.detail": "Se alguma delas não for recorrente de verdade, é só excluir.",
+        "receipt.linked_one": "Comprovante anexado: {name}",
+        "receipt.linked_other": "Comprovantes anexados às transações: {count}",
+        "receipt.linkedDetail": "Abra Comprovantes para conferir ou desfazer.",
+        "receipt.review": "Comprovantes que precisam de você: {number}",
+        "receipt.reviewDetail": "Escolha a transação de cada um.",
         "test.title": "Notificações ativadas",
         "test.detail": "Este aparelho vai receber as notificações que você escolher.",
     },
@@ -235,6 +245,13 @@ def render(kind: str, data: dict[str, Any], locale: Optional[str], app_name: str
             count = int(d["count"])
             title = t("detected.title_one") if count == 1 else t("detected.title_other", count=count)
             return PushText(title, t("detected.detail"), "/recurring?source=detected")
+        if kind == "receipt_linked":
+            count = int(d["count"])
+            one = count == 1 and d.get("name")
+            title = t("receipt.linked_one", name=d["name"]) if one else t("receipt.linked_other", count=count)
+            return PushText(title, t("receipt.linkedDetail"), "/receipts")
+        if kind == "receipt_review":
+            return PushText(t("receipt.review", number=d["count"]), t("receipt.reviewDetail"), "/receipts")
         if kind == "push_test":
             return PushText(t("test.title"), t("test.detail"), "/notifications")
     except (KeyError, TypeError, ValueError, InvalidOperation):

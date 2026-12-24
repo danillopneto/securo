@@ -20,6 +20,8 @@ NotificationKind = Literal[
     "agent_routine",
     "recurring_detected",
     "bill_due",
+    "receipt_linked",
+    "receipt_review",
 ]
 
 #: `open` holds now, `unread` is open and not read yet, `all` adds what was resolved.

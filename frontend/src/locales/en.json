@@ -148,6 +148,7 @@
     }
   },
   "nav": {
+    "receipts": "Receipts",
     "dashboard": "Dashboard",
     "transactions": "Transactions",
     "invoices": "Invoices",
@@ -5538,6 +5539,14 @@
         "label": "Categories suggested by the agent",
         "hint": "The agent suggested categories for transactions no rule matched."
       },
+      "receipt_linked": {
+        "label": "Receipts attached",
+        "hint": "A receipt from the queue was attached to its transaction."
+      },
+      "receipt_review": {
+        "label": "Receipts to review",
+        "hint": "A receipt from the queue needs you to choose its transaction."
+      },
       "bill_due": {
         "label": "Bills due",
         "hint": "A bill to pay or receive is due today."
@@ -5559,6 +5568,13 @@
     },
     "routine": {
       "detail": "Routine: {{name}}"
+    },
+    "receipt": {
+      "linkedOne": "Receipt attached: {{name}}",
+      "linked": "Receipts attached to their transactions: {{number}}",
+      "linkedDetail": "Open Receipts to check, or to undo it.",
+      "review": "Receipts that need you: {{number}}",
+      "reviewDetail": "Choose the transaction each one belongs to."
     },
     "bill": {
       "pay": "Due today: {{name}}",
@@ -6116,6 +6132,61 @@
       "responsible": "Who charges it",
       "sameMonthHint": "A purchase on 27/11 in the card bill due 08/12 is charged on 08/12; a debit or pix of 27/11, on 30/11.",
       "nextMonthHint": "A purchase on 27/11 in the card bill due 08/12 is charged on 08/01; a debit or pix of 27/11, on 31/12."
+    }
+  },
+  "receipts": {
+    "title": "Receipts",
+    "sendHint": "Send receipts as you get them, even before the bank shows the purchase. Each one is read once, and attached when its transaction arrives.",
+    "choose": "Choose photos or PDFs",
+    "onePerPhoto": "Each photo is a different receipt",
+    "samePurchase": "All are photos of the same receipt",
+    "samePurchaseHint": "In the order of the list, from the top of the receipt to its bottom.",
+    "sendCount": "Send ({{number}})",
+    "sent": "Receipts sent: {{number}}",
+    "unnamed": "Receipt without a name",
+    "items": "Items: {{number}}",
+    "card": "Card ending in {{digits}}",
+    "reading": "Reading the receipt…",
+    "waitingHint": "No transaction yet. It is looked for again after each sync.",
+    "linkedAuto": "Attached automatically to {{name}}",
+    "linkedByHand": "Attached to {{name}}",
+    "itemsState": {
+      "saved": "The items were saved with the purchase.",
+      "proposed": "The items don't add up to the total. Check them on the transaction."
+    },
+    "link": "Attach",
+    "undo": "Undo",
+    "discard": "Discard",
+    "discardText": "The receipt and what was read from it are deleted. No transaction is changed.",
+    "chooseTransaction": "Choose transaction",
+    "chooseAnother": "Choose another",
+    "search": "Search transactions",
+    "searchHint": "By name or amount, up to 60 days before or after the receipt.",
+    "noCandidates": "No transaction has this amount near this date. Search by name, or create it.",
+    "empty": "No receipts in the queue.",
+    "linkedHint": "A link can be undone for 30 days. After that the receipt leaves this list and stays on the transaction.",
+    "groups": {
+      "review": "Need you",
+      "waiting": "Waiting for the transaction",
+      "linked": "Attached"
+    },
+    "reasons": {
+      "several": "More than one transaction has this amount. Which one is it?",
+      "unconfirmed": "One transaction has this amount, but its name doesn't confirm the shop.",
+      "has_receipt": "The transaction with this amount already has a file or items.",
+      "unread": "The date or the total could not be read. Choose the transaction.",
+      "undone": "You undid this link. Choose the right transaction.",
+      "not_found": "No transaction after 10 days. Choose it, create it, or discard the receipt."
+    },
+    "errors": {
+      "already_queued": "This receipt was already sent.",
+      "queue_full": "The queue is full. Attach or discard some receipts first.",
+      "already_linked": "This receipt was already attached.",
+      "not_a_receipt": "No receipt could be read from the photo. Try a sharper one.",
+      "too_many_attachments": "The transaction has no room for more files.",
+      "changed_meanwhile": "Something changed meanwhile. Try again.",
+      "too_many_photos": "Too many photos for one receipt.",
+      "invalid_transaction": "The transaction could not be created. Check the fields."
     }
   },
   "purchaseItems": {

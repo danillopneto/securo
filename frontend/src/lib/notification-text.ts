@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { ArchiveX, CalendarCheck, CalendarClock, CalendarX, CalendarX2, Flag, Gauge, HandCoins, Link2, PiggyBank, ReceiptText, Repeat, Sparkles, Unplug, Users, type LucideIcon } from 'lucide-react'
+import { ArchiveX, CalendarCheck, CalendarClock, CalendarX, CalendarX2, Flag, Gauge, HandCoins, Link2, Paperclip, PiggyBank, ReceiptText, Repeat, ScanSearch, Sparkles, Unplug, Users, type LucideIcon } from 'lucide-react'
 import { forwardArrow } from '@/lib/format'
 import type { AppNotification, AppNotificationKind, QuotaCounterExcess } from '@/types'
 
@@ -19,6 +19,8 @@ export const NOTIFICATION_ICONS: Record<AppNotificationKind, LucideIcon> = {
   agent_routine: CalendarClock,
   recurring_detected: Repeat,
   bill_due: CalendarCheck,
+  receipt_linked: Paperclip,
+  receipt_review: ScanSearch,
 }
 
 /** One line per limit the account is above: where it stands and how many to remove to fit. */
@@ -158,6 +160,18 @@ export function describeNotification(
         }),
         detail: t('notifications.bill.detail', { amount: money(item.data.amount, item.data.currency) }),
       }
+    case 'receipt_linked':
+      return {
+        title: item.data.count === 1 && item.data.name
+          ? t('notifications.receipt.linkedOne', { name: item.data.name })
+          : t('notifications.receipt.linked', { number: item.data.count }),
+        detail: t('notifications.receipt.linkedDetail'),
+      }
+    case 'receipt_review':
+      return {
+        title: t('notifications.receipt.review', { number: item.data.count }),
+        detail: t('notifications.receipt.reviewDetail'),
+      }
     // A kind newer than this bundle: said without its words, so the rest still shows.
     default:
       return { title: t('notifications.title'), detail: '' }
@@ -199,6 +213,9 @@ export function notificationTarget(item: AppNotification): string {
       return '/recurring?source=detected'
     case 'bill_due':
       return '/bills'
+    case 'receipt_linked':
+    case 'receipt_review':
+      return '/receipts'
     // A kind newer than this bundle.
     default:
       return '/notifications'

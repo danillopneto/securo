@@ -34,6 +34,7 @@ from app.models.group import Group, GroupMember
 from app.models.group_settlement import GroupSettlement
 from app.models.notification import Notification, NotificationPreference
 from app.models.plugin_connection import PluginConnection
+from app.models.queued_receipt import QueuedReceipt
 from app.models.recurring_transaction import RecurringTransaction
 from app.models.transaction import Transaction
 from app.models.transaction_split import TransactionSplit
@@ -62,6 +63,9 @@ AGENT_ROUTINE: NotificationKind = "agent_routine"
 RECURRING_DETECTED: NotificationKind = "recurring_detected"
 # A bill to pay or receive due today (ADR F0019).
 BILL_DUE: NotificationKind = "bill_due"
+# Queued receipts (ADR F0039): some found their transaction, some need a person.
+RECEIPT_LINKED: NotificationKind = "receipt_linked"
+RECEIPT_REVIEW: NotificationKind = "receipt_review"
 
 #: Kinds that only inform: told once, where it happens, and done once read.
 _EVENTS: tuple[NotificationKind, ...] = (
@@ -69,6 +73,7 @@ _EVENTS: tuple[NotificationKind, ...] = (
     GROUP_SETTLEMENT,
     AGENT_ROUTINE,
     RECURRING_DETECTED,
+    RECEIPT_LINKED,
 )
 
 
@@ -106,6 +111,8 @@ _KINDS: dict[NotificationKind, _Kind] = {
     RECURRING_DETECTED: _Kind(ModuleId.RECURRING),
     # A bill due today goes to whoever looks after it, else to the writers.
     BILL_DUE: _Kind(ModuleId.RECURRING, writers=False),
+    RECEIPT_LINKED: _Kind(ModuleId.TRANSACTIONS, agents=True),
+    RECEIPT_REVIEW: _Kind(ModuleId.TRANSACTIONS, agents=True),
 }
 
 #: Failures only the person can end; the others may pass on their own, so they
@@ -758,6 +765,65 @@ async def category_suggestions_changed(session: AsyncSession, workspace_id: uuid
         logger.exception("Could not update the category suggestion notifications")
 
 
+async def _check_receipts(session: AsyncSession, workspace: Workspace) -> None:
+    """One notification for every queued receipt a person has to decide (ADR F0039)."""
+    from app.services.document_ai_settings_service import document_ai_available
+
+    count, newest = 0, None
+    if document_ai_available() and _has(workspace, RECEIPT_REVIEW):
+        from app.services.receipt_queue_service import waiting_for_people
+
+        count, newest = await waiting_for_people(session, workspace.id)
+    found = [("all", {"count": count})] if newest is not None else []
+    await _tell(
+        session, workspace, RECEIPT_REVIEW, found, newest=_aware(newest).isoformat() if newest is not None else None
+    )
+
+
+async def receipts_changed(session: AsyncSession, workspace_id: uuid.UUID) -> None:
+    """Follow the queue right after a run or a decision. Never fails the caller."""
+    try:
+        workspace = await session.get(Workspace, workspace_id)
+        if workspace is None or workspace.is_archived or workspace_id not in await hold_active(session, [workspace_id]):
+            await session.rollback()
+            return
+        await _check_receipts(session, workspace)
+        await session.commit()
+    except Exception:
+        await session.rollback()
+        logger.exception("Could not update the receipt notifications")
+
+
+async def receipts_linked(session: AsyncSession, workspace_id: uuid.UUID, receipts: list[QueuedReceipt]) -> None:
+    """These receipts found their transaction by themselves: tell it once, so a
+    wrong one can be undone. Never fails the caller."""
+    if not receipts:
+        return
+    try:
+        workspace = await session.get(Workspace, workspace_id)
+        if (
+            workspace is None
+            or not _has(workspace, RECEIPT_LINKED)
+            or workspace_id not in await hold_active(session, [workspace_id])
+        ):
+            await session.rollback()
+            return
+        data: dict[str, Any] = {"count": len(receipts)}
+        if len(receipts) == 1:
+            [receipt] = receipts
+            data |= {"name": receipt.merchant or "", "amount": str(receipt.total), "currency": receipt.currency or ""}
+        now, run_id = _now(), uuid.uuid4()
+        for user_id in await _recipients(session, workspace_id, RECEIPT_LINKED):
+            await _raise(session, Notification(
+                workspace_id=workspace_id, user_id=user_id, kind=RECEIPT_LINKED,
+                dedup_key=f"{RECEIPT_LINKED}:{run_id}", data=data, created_at=now,
+            ), now)
+        await session.commit()
+    except Exception:
+        await session.rollback()
+        logger.exception("Could not tell about the linked receipts")
+
+
 async def _check_invoices(session: AsyncSession, workspace: Workspace) -> None:
     from app.services import invoice_service
 
@@ -1235,6 +1301,7 @@ _CHECKS = (
     _check_flags,
     _check_reconciliation,
     _check_category_suggestions,
+    _check_receipts,
     _check_invoices,
     _check_group_events,
     _check_backups,

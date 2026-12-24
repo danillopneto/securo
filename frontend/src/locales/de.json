@@ -148,6 +148,7 @@
     }
   },
   "nav": {
+    "receipts": "Belege",
     "dashboard": "Dashboard",
     "transactions": "Transaktionen",
     "invoices": "Rechnungen",
@@ -5539,6 +5540,14 @@
         "label": "Vom Agenten vorgeschlagene Kategorien",
         "hint": "Der Agent hat Kategorien für Transaktionen vorgeschlagen, die keine Regel erfasst hat."
       },
+      "receipt_linked": {
+        "label": "Angehängte Belege",
+        "hint": "Ein Beleg aus der Warteschlange wurde an seine Transaktion angehängt."
+      },
+      "receipt_review": {
+        "label": "Belege zu prüfen",
+        "hint": "Für einen Beleg aus der Warteschlange musst du die Transaktion auswählen."
+      },
       "bill_due": {
         "label": "Fällige Rechnungen",
         "hint": "Eine Rechnung zu zahlen oder zu erhalten ist heute fällig."
@@ -5560,6 +5569,13 @@
     },
     "routine": {
       "detail": "Routine: {{name}}"
+    },
+    "receipt": {
+      "linkedOne": "Beleg angehängt: {{name}}",
+      "linked": "An Transaktionen angehängte Belege: {{number}}",
+      "linkedDetail": "Öffne Belege, um zu prüfen oder rückgängig zu machen.",
+      "review": "Belege, die dich brauchen: {{number}}",
+      "reviewDetail": "Wähle für jeden die Transaktion aus."
     },
     "bill": {
       "pay": "Heute fällig: {{name}}",
@@ -6117,6 +6133,61 @@
       "responsible": "Zuständig",
       "sameMonthHint": "Ein Kauf vom 27.11. auf der Kartenabrechnung fällig am 08.12. wird am 08.12. gefordert; eine Lastschrift oder Überweisung vom 27.11. am 30.11.",
       "nextMonthHint": "Ein Kauf vom 27.11. auf der Kartenabrechnung fällig am 08.12. wird am 08.01. gefordert; eine Lastschrift oder Überweisung vom 27.11. am 31.12."
+    }
+  },
+  "receipts": {
+    "title": "Belege",
+    "sendHint": "Sende Belege sofort, auch bevor die Bank den Kauf anzeigt. Jeder wird einmal gelesen und angehängt, sobald seine Transaktion da ist.",
+    "choose": "Fotos oder PDFs auswählen",
+    "onePerPhoto": "Jedes Foto ist ein eigener Beleg",
+    "samePurchase": "Alle Fotos zeigen denselben Beleg",
+    "samePurchaseHint": "In der Reihenfolge der Liste, von oben nach unten auf dem Beleg.",
+    "sendCount": "Senden ({{number}})",
+    "sent": "Gesendete Belege: {{number}}",
+    "unnamed": "Beleg ohne Namen",
+    "items": "Artikel: {{number}}",
+    "card": "Karte mit Endziffern {{digits}}",
+    "reading": "Beleg wird gelesen…",
+    "waitingHint": "Noch keine Transaktion. Nach jeder Synchronisierung wird erneut gesucht.",
+    "linkedAuto": "Automatisch angehängt an {{name}}",
+    "linkedByHand": "Angehängt an {{name}}",
+    "itemsState": {
+      "saved": "Die Artikel wurden beim Kauf gespeichert.",
+      "proposed": "Die Artikel ergeben nicht die Summe. Prüfe sie in der Transaktion."
+    },
+    "link": "Anhängen",
+    "undo": "Rückgängig",
+    "discard": "Verwerfen",
+    "discardText": "Der Beleg und das Gelesene werden gelöscht. Keine Transaktion wird geändert.",
+    "chooseTransaction": "Transaktion auswählen",
+    "chooseAnother": "Andere auswählen",
+    "search": "Transaktionen suchen",
+    "searchHint": "Nach Name oder Betrag, bis zu 60 Tage vor oder nach dem Beleg.",
+    "noCandidates": "Keine Transaktion mit diesem Betrag um dieses Datum. Suche nach dem Namen oder erstelle sie.",
+    "empty": "Keine Belege in der Warteschlange.",
+    "linkedHint": "Eine Verknüpfung lässt sich 30 Tage lang rückgängig machen. Danach verlässt der Beleg diese Liste und bleibt an der Transaktion.",
+    "groups": {
+      "review": "Brauchen dich",
+      "waiting": "Warten auf die Transaktion",
+      "linked": "Angehängt"
+    },
+    "reasons": {
+      "several": "Mehrere Transaktionen haben diesen Betrag. Welche ist es?",
+      "unconfirmed": "Eine Transaktion hat diesen Betrag, aber ihr Name bestätigt das Geschäft nicht.",
+      "has_receipt": "Die Transaktion mit diesem Betrag hat bereits eine Datei oder Artikel.",
+      "unread": "Datum oder Summe war nicht lesbar. Wähle die Transaktion aus.",
+      "undone": "Du hast diese Verknüpfung rückgängig gemacht. Wähle die richtige Transaktion.",
+      "not_found": "Nach 10 Tagen keine Transaktion. Wähle sie aus, erstelle sie oder verwirf den Beleg."
+    },
+    "errors": {
+      "already_queued": "Dieser Beleg wurde bereits gesendet.",
+      "queue_full": "Die Warteschlange ist voll. Hänge zuerst einige Belege an oder verwirf sie.",
+      "already_linked": "Dieser Beleg wurde bereits angehängt.",
+      "not_a_receipt": "Auf dem Foto war kein Beleg lesbar. Versuche ein schärferes.",
+      "too_many_attachments": "Die Transaktion kann keine weiteren Dateien aufnehmen.",
+      "changed_meanwhile": "Inzwischen hat sich etwas geändert. Versuche es erneut.",
+      "too_many_photos": "Zu viele Fotos für einen Beleg.",
+      "invalid_transaction": "Die Transaktion konnte nicht erstellt werden. Prüfe die Felder."
     }
   },
   "purchaseItems": {

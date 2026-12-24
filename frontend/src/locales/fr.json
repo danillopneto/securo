@@ -148,6 +148,7 @@
     }
   },
   "nav": {
+    "receipts": "Reçus",
     "dashboard": "Tableau de bord",
     "transactions": "Transactions",
     "invoices": "Factures",
@@ -5557,6 +5558,14 @@
         "label": "Catégories suggérées par l'agent",
         "hint": "L'agent a suggéré des catégories pour des transactions qu'aucune règle n'a couvertes."
       },
+      "receipt_linked": {
+        "label": "Reçus joints",
+        "hint": "Un reçu de la file a été joint à sa transaction."
+      },
+      "receipt_review": {
+        "label": "Reçus à vérifier",
+        "hint": "Un reçu de la file attend que vous choisissiez sa transaction."
+      },
       "bill_due": {
         "label": "Factures à échéance",
         "hint": "Une facture à payer ou à recevoir arrive à échéance aujourd'hui."
@@ -5580,6 +5589,13 @@
     },
     "routine": {
       "detail": "Routine : {{name}}"
+    },
+    "receipt": {
+      "linkedOne": "Reçu joint : {{name}}",
+      "linked": "Reçus joints à leurs transactions : {{number}}",
+      "linkedDetail": "Ouvrez Reçus pour vérifier ou annuler.",
+      "review": "Reçus à traiter : {{number}}",
+      "reviewDetail": "Choisissez la transaction de chacun."
     },
     "bill": {
       "pay": "À payer aujourd'hui : {{name}}",
@@ -6145,6 +6161,61 @@
       "responsible": "Responsable",
       "sameMonthHint": "Un achat du 27/11 sur le relevé dû le 08/12 est réclamé le 08/12 ; un débit ou virement du 27/11, le 30/11.",
       "nextMonthHint": "Un achat du 27/11 sur le relevé dû le 08/12 est réclamé le 08/01 ; un débit ou virement du 27/11, le 31/12."
+    }
+  },
+  "receipts": {
+    "title": "Reçus",
+    "sendHint": "Envoyez vos reçus tout de suite, même avant que la banque affiche l'achat. Chacun est lu une fois, puis joint à sa transaction dès qu'elle arrive.",
+    "choose": "Choisir des photos ou des PDF",
+    "onePerPhoto": "Chaque photo est un reçu différent",
+    "samePurchase": "Toutes montrent le même reçu",
+    "samePurchaseHint": "Dans l'ordre de la liste, du haut au bas du reçu.",
+    "sendCount": "Envoyer ({{number}})",
+    "sent": "Reçus envoyés : {{number}}",
+    "unnamed": "Reçu sans nom",
+    "items": "Articles : {{number}}",
+    "card": "Carte se terminant par {{digits}}",
+    "reading": "Lecture du reçu…",
+    "waitingHint": "Pas encore de transaction. La recherche reprend après chaque synchronisation.",
+    "linkedAuto": "Joint automatiquement à {{name}}",
+    "linkedByHand": "Joint à {{name}}",
+    "itemsState": {
+      "saved": "Les articles ont été enregistrés avec l'achat.",
+      "proposed": "La somme des articles ne correspond pas au total. Vérifiez-les dans la transaction."
+    },
+    "link": "Joindre",
+    "undo": "Annuler",
+    "discard": "Abandonner",
+    "discardText": "Le reçu et ce qui en a été lu sont supprimés. Aucune transaction n'est modifiée.",
+    "chooseTransaction": "Choisir la transaction",
+    "chooseAnother": "En choisir une autre",
+    "search": "Rechercher des transactions",
+    "searchHint": "Par nom ou montant, jusqu'à 60 jours avant ou après le reçu.",
+    "noCandidates": "Aucune transaction de ce montant vers cette date. Cherchez par nom ou créez-la.",
+    "empty": "Aucun reçu en attente.",
+    "linkedHint": "Un lien peut être annulé pendant 30 jours. Ensuite, le reçu quitte cette liste et reste dans la transaction.",
+    "groups": {
+      "review": "À traiter",
+      "waiting": "En attente de la transaction",
+      "linked": "Joints"
+    },
+    "reasons": {
+      "several": "Plusieurs transactions ont ce montant. Laquelle est-ce ?",
+      "unconfirmed": "Une transaction a ce montant, mais son nom ne confirme pas le magasin.",
+      "has_receipt": "La transaction de ce montant a déjà un fichier ou des articles.",
+      "unread": "La date ou le total n'a pas pu être lu. Choisissez la transaction.",
+      "undone": "Vous avez annulé ce lien. Choisissez la bonne transaction.",
+      "not_found": "Aucune transaction après 10 jours. Choisissez-la, créez-la ou abandonnez le reçu."
+    },
+    "errors": {
+      "already_queued": "Ce reçu a déjà été envoyé.",
+      "queue_full": "La file est pleine. Joignez ou abandonnez d'abord quelques reçus.",
+      "already_linked": "Ce reçu a déjà été joint.",
+      "not_a_receipt": "Aucun reçu n'a pu être lu sur la photo. Essayez-en une plus nette.",
+      "too_many_attachments": "La transaction ne peut pas recevoir plus de fichiers.",
+      "changed_meanwhile": "Quelque chose a changé entre-temps. Réessayez.",
+      "too_many_photos": "Trop de photos pour un seul reçu.",
+      "invalid_transaction": "La transaction n'a pas pu être créée. Vérifiez les champs."
     }
   },
   "purchaseItems": {

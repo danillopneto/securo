@@ -148,6 +148,7 @@
     }
   },
   "nav": {
+    "receipts": "收据",
     "dashboard": "仪表盘",
     "transactions": "交易记录",
     "invoices": "发票",
@@ -5538,6 +5539,14 @@
         "label": "智能体建议的分类",
         "hint": "智能体为没有规则匹配的交易建议了分类。"
       },
+      "receipt_linked": {
+        "label": "已附加的收据",
+        "hint": "队列中的一张收据已附加到其交易。"
+      },
+      "receipt_review": {
+        "label": "待核对的收据",
+        "hint": "队列中的一张收据需要您选择交易。"
+      },
       "bill_due": {
         "label": "到期账单",
         "hint": "今天有一笔应付或应收账单到期。"
@@ -5559,6 +5568,13 @@
     },
     "routine": {
       "detail": "例行任务：{{name}}"
+    },
+    "receipt": {
+      "linkedOne": "已附加收据：{{name}}",
+      "linked": "已附加到交易的收据：{{number}}",
+      "linkedDetail": "打开“收据”进行核对或撤销。",
+      "review": "需要您处理的收据：{{number}}",
+      "reviewDetail": "请为每张收据选择交易。"
     },
     "bill": {
       "pay": "今天到期：{{name}}",
@@ -6116,6 +6132,61 @@
       "responsible": "负责人",
       "sameMonthHint": "11/27 的消费在 12/8 到期的信用卡账单中，于 12/8 收取；11/27 的扣款或转账于 11/30 收取。",
       "nextMonthHint": "11/27 的消费在 12/8 到期的信用卡账单中，于 1/8 收取；11/27 的扣款或转账于 12/31 收取。"
+    }
+  },
+  "receipts": {
+    "title": "收据",
+    "sendHint": "随时发送收据，即使银行还没有显示该笔消费。每张收据只读取一次，交易到达后会自动附上。",
+    "choose": "选择照片或 PDF",
+    "onePerPhoto": "每张照片是一张不同的收据",
+    "samePurchase": "所有照片都是同一张收据",
+    "samePurchaseHint": "按列表顺序，从收据顶部到底部。",
+    "sendCount": "发送（{{number}}）",
+    "sent": "已发送收据：{{number}}",
+    "unnamed": "未命名收据",
+    "items": "商品：{{number}}",
+    "card": "尾号 {{digits}} 的卡",
+    "reading": "正在读取收据…",
+    "waitingHint": "暂无交易。每次同步后会重新查找。",
+    "linkedAuto": "已自动附加到 {{name}}",
+    "linkedByHand": "已附加到 {{name}}",
+    "itemsState": {
+      "saved": "商品已随消费保存。",
+      "proposed": "商品合计与总额不符。请在交易中核对。"
+    },
+    "link": "附加",
+    "undo": "撤销",
+    "discard": "丢弃",
+    "discardText": "收据及读取的内容将被删除。不会更改任何交易。",
+    "chooseTransaction": "选择交易",
+    "chooseAnother": "选择其他交易",
+    "search": "搜索交易",
+    "searchHint": "按名称或金额，收据前后 60 天内。",
+    "noCandidates": "该日期附近没有此金额的交易。请按名称搜索或创建交易。",
+    "empty": "队列中没有收据。",
+    "linkedHint": "关联可在 30 天内撤销。之后收据会从此列表移除，并保留在交易中。",
+    "groups": {
+      "review": "需要您处理",
+      "waiting": "等待交易",
+      "linked": "已附加"
+    },
+    "reasons": {
+      "several": "有多笔交易是此金额。是哪一笔？",
+      "unconfirmed": "有一笔交易是此金额，但其名称无法确认商家。",
+      "has_receipt": "此金额的交易已有文件或商品。",
+      "unread": "无法读取日期或总额。请选择交易。",
+      "undone": "您已撤销此关联。请选择正确的交易。",
+      "not_found": "10 天后仍无交易。请选择、创建交易或丢弃收据。"
+    },
+    "errors": {
+      "already_queued": "此收据已发送过。",
+      "queue_full": "队列已满。请先附加或丢弃一些收据。",
+      "already_linked": "此收据已附加。",
+      "not_a_receipt": "无法从照片中读取收据。请尝试更清晰的照片。",
+      "too_many_attachments": "该交易无法再添加文件。",
+      "changed_meanwhile": "期间有内容发生变化。请重试。",
+      "too_many_photos": "一张收据的照片过多。",
+      "invalid_transaction": "无法创建交易。请检查各字段。"
     }
   },
   "purchaseItems": {

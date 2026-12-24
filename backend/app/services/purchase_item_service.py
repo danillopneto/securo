@@ -1,7 +1,8 @@
 """The items of a purchase: kept by a person, proposed by a read (ADR F0035).
 
 They hang off a transaction and never change it. A read of the receipt's
-photos leaves a proposal; nothing is kept until the person saves it.
+photos leaves a proposal; nothing is kept until the person saves it. The
+receipt queue alone keeps items by itself, when they add up (ADR F0039).
 """
 
 import logging
@@ -148,16 +149,32 @@ async def save_items(
 ) -> PurchaseItemsRead:
     """Keep these items in place of whatever was there. None at all forgets the receipt."""
     transaction = await _transaction(session, workspace_id, transaction_id)
+    await put_items(session, transaction, data)
+    try:
+        await session.commit()
+    except IntegrityError as exc:  # two saves at once
+        await session.rollback()
+        raise PurchaseItemsError("changed_meanwhile", "These items were just saved by someone else.", 409) from exc
+    return await get_items(session, workspace_id, transaction_id)
+
+
+async def put_items(
+    session: AsyncSession, transaction: Transaction, data: PurchaseItemsWrite
+) -> Optional[PurchaseReceipt]:
+    """`save_items` for a caller with more to write: does not commit."""
+    workspace_id, transaction_id = transaction.workspace_id, transaction.id
     currency = data.currency or transaction.currency
+    receipt: Optional[PurchaseReceipt] = None
     for model in (PurchaseItem, PurchaseReceipt, PurchaseItemRead):
         await session.execute(
             delete(model).where(model.transaction_id == transaction_id, model.workspace_id == workspace_id)
         )
     if data.items:
-        session.add(PurchaseReceipt(
-            workspace_id=workspace_id, transaction_id=transaction_id, currency=currency,
+        receipt = PurchaseReceipt(
+            id=uuid.uuid4(), workspace_id=workspace_id, transaction_id=transaction_id, currency=currency,
             total=data.total, discount=data.discount, extra=data.extra,
-        ))
+        )
+        session.add(receipt)
         session.add_all(
             PurchaseItem(
                 workspace_id=workspace_id, transaction_id=transaction_id, position=position,
@@ -166,12 +183,7 @@ async def save_items(
             )
             for position, item in enumerate(data.items)
         )
-    try:
-        await session.commit()
-    except IntegrityError as exc:  # two saves at once
-        await session.rollback()
-        raise PurchaseItemsError("changed_meanwhile", "These items were just saved by someone else.", 409) from exc
-    return await get_items(session, workspace_id, transaction_id)
+    return receipt
 
 
 async def transactions_with_items(session: AsyncSession, workspace_id: uuid.UUID) -> list[uuid.UUID]:

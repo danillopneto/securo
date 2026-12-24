@@ -116,6 +116,12 @@ if feature_flag("AGENTS_ENABLED"):
         "task": "app.tasks.category_fallback_tasks.sweep",
         "schedule": 60,
     }
+    # Receipts still without a transaction (ADR F0039). Each sync looks for
+    # them too; this one covers what is typed by hand and reads to repeat.
+    celery_app.conf.beat_schedule["receipt-queue-sweep-hourly"] = {
+        "task": "app.tasks.receipt_queue_tasks.sweep",
+        "schedule": 60 * 60,
+    }
 
 celery_app.conf.include = [
     "app.tasks.sync_tasks",
@@ -132,6 +138,8 @@ celery_app.conf.include = [
     "app.tasks.document_tasks",
     # Dispatched only by the purchase items route (ADR F0035).
     "app.tasks.purchase_item_tasks",
+    # Scheduled and dispatched only with AGENTS_ENABLED (ADR F0039).
+    "app.tasks.receipt_queue_tasks",
     # Scheduled and dispatched only with AGENTS_ENABLED (ADR 0076).
     "app.tasks.category_fallback_tasks",
     # Optional agents module — registering the import is harmless when

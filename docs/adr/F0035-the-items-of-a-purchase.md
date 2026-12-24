@@ -1,6 +1,6 @@
 # F0035. The items of a purchase
 
-- Status: Accepted
+- Status: Accepted, changed by ADR F0039 for receipts from the queue
 - Date: 2026-12-23
 - Origin: this fork (on the fork's own line, like F0001)
 - Relates to: ADR 0037 (reading documents with a model), ADR 0014 (agents), ADR 0043 (row security), ADR F0019 (bills from a transaction)

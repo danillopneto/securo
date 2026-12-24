@@ -148,6 +148,7 @@
     }
   },
   "nav": {
+    "receipts": "Paragony",
     "dashboard": "Pulpit",
     "transactions": "Transakcje",
     "invoices": "Faktury",
@@ -5702,6 +5703,14 @@
         "label": "Kategorie sugerowane przez agenta",
         "hint": "Agent zasugerował kategorie dla transakcji, których nie objęła żadna reguła."
       },
+      "receipt_linked": {
+        "label": "Dołączone paragony",
+        "hint": "Paragon z kolejki został dołączony do swojej transakcji."
+      },
+      "receipt_review": {
+        "label": "Paragony do sprawdzenia",
+        "hint": "Dla paragonu z kolejki trzeba wybrać transakcję."
+      },
       "bill_due": {
         "label": "Rachunki w terminie",
         "hint": "Dziś mija termin rachunku do zapłaty lub otrzymania."
@@ -5727,6 +5736,13 @@
     },
     "routine": {
       "detail": "Rutyna: {{name}}"
+    },
+    "receipt": {
+      "linkedOne": "Dołączono paragon: {{name}}",
+      "linked": "Paragony dołączone do transakcji: {{number}}",
+      "linkedDetail": "Otwórz Paragony, aby sprawdzić lub cofnąć.",
+      "review": "Paragony wymagające decyzji: {{number}}",
+      "reviewDetail": "Wybierz transakcję dla każdego z nich."
     },
     "bill": {
       "pay": "Termin dziś: {{name}}",
@@ -6300,6 +6316,61 @@
       "responsible": "Osoba odpowiedzialna",
       "sameMonthHint": "Zakup z 27.11 na wyciągu płatnym 08.12 jest naliczany 08.12; obciążenie lub przelew z 27.11 – 30.11.",
       "nextMonthHint": "Zakup z 27.11 na wyciągu płatnym 08.12 jest naliczany 08.01; obciążenie lub przelew z 27.11 – 31.12."
+    }
+  },
+  "receipts": {
+    "title": "Paragony",
+    "sendHint": "Wysyłaj paragony od razu, nawet zanim bank pokaże zakup. Każdy jest odczytywany raz i dołączany, gdy pojawi się jego transakcja.",
+    "choose": "Wybierz zdjęcia lub pliki PDF",
+    "onePerPhoto": "Każde zdjęcie to inny paragon",
+    "samePurchase": "Wszystkie zdjęcia pokazują ten sam paragon",
+    "samePurchaseHint": "W kolejności z listy, od góry do dołu paragonu.",
+    "sendCount": "Wyślij ({{number}})",
+    "sent": "Wysłane paragony: {{number}}",
+    "unnamed": "Paragon bez nazwy",
+    "items": "Pozycje: {{number}}",
+    "card": "Karta kończąca się na {{digits}}",
+    "reading": "Odczytywanie paragonu…",
+    "waitingHint": "Nie ma jeszcze transakcji. Wyszukiwanie powtarza się po każdej synchronizacji.",
+    "linkedAuto": "Dołączono automatycznie do: {{name}}",
+    "linkedByHand": "Dołączono do: {{name}}",
+    "itemsState": {
+      "saved": "Pozycje zapisano przy zakupie.",
+      "proposed": "Pozycje nie sumują się do kwoty paragonu. Sprawdź je w transakcji."
+    },
+    "link": "Dołącz",
+    "undo": "Cofnij",
+    "discard": "Odrzuć",
+    "discardText": "Paragon i odczytane z niego dane zostaną usunięte. Żadna transakcja się nie zmieni.",
+    "chooseTransaction": "Wybierz transakcję",
+    "chooseAnother": "Wybierz inną",
+    "search": "Szukaj transakcji",
+    "searchHint": "Według nazwy lub kwoty, do 60 dni przed paragonem lub po nim.",
+    "noCandidates": "Brak transakcji o tej kwocie w pobliżu tej daty. Szukaj po nazwie albo ją utwórz.",
+    "empty": "Brak paragonów w kolejce.",
+    "linkedHint": "Powiązanie można cofnąć przez 30 dni. Potem paragon znika z tej listy i zostaje przy transakcji.",
+    "groups": {
+      "review": "Wymagają twojej decyzji",
+      "waiting": "Czekają na transakcję",
+      "linked": "Dołączone"
+    },
+    "reasons": {
+      "several": "Więcej niż jedna transakcja ma tę kwotę. Która to?",
+      "unconfirmed": "Jedna transakcja ma tę kwotę, ale jej nazwa nie potwierdza sklepu.",
+      "has_receipt": "Transakcja o tej kwocie ma już plik lub pozycje.",
+      "unread": "Nie udało się odczytać daty lub sumy. Wybierz transakcję.",
+      "undone": "To powiązanie zostało cofnięte. Wybierz właściwą transakcję.",
+      "not_found": "Brak transakcji po 10 dniach. Wybierz ją, utwórz albo odrzuć paragon."
+    },
+    "errors": {
+      "already_queued": "Ten paragon został już wysłany.",
+      "queue_full": "Kolejka jest pełna. Najpierw dołącz lub odrzuć kilka paragonów.",
+      "already_linked": "Ten paragon został już dołączony.",
+      "not_a_receipt": "Nie udało się odczytać paragonu ze zdjęcia. Spróbuj ostrzejszego.",
+      "too_many_attachments": "Do transakcji nie można dodać więcej plików.",
+      "changed_meanwhile": "W międzyczasie coś się zmieniło. Spróbuj ponownie.",
+      "too_many_photos": "Za dużo zdjęć jak na jeden paragon.",
+      "invalid_transaction": "Nie udało się utworzyć transakcji. Sprawdź pola."
     }
   },
   "purchaseItems": {

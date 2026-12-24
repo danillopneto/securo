@@ -227,6 +227,9 @@ async def test_a_refund_looks_among_the_credits(send, purchase):
 
 async def test_two_equal_purchases_take_a_receipt_each(session, send, purchase, test_workspace):
     first, second = await send(), await send()
+    # SQLite's clock counts whole seconds, so the two would tie.
+    first.created_at -= timedelta(minutes=1)
+    await session.commit()
     await purchase()
     await service.search(session, test_workspace.id)
     assert [(await fetch(session, r.id)).status for r in (first, second)] == ["linked", "waiting"]

@@ -66,7 +66,7 @@ def tool(
     return deco
 
 
-def list_tools(*, legacy: bool = True) -> list[dict[str, Any]]:
+def list_tools(*, legacy: bool = True, read_only: bool = False) -> list[dict[str, Any]]:
     """MCP tool list payload, in registration order (the spec asks for a
     deterministic order so clients can cache the list).
 
@@ -75,11 +75,15 @@ def list_tools(*, legacy: bool = True) -> list[dict[str, Any]]:
     `_securo` object: during a rolling deploy the backend's agent runtime can
     briefly be one version behind the mcp-server, and it read that field.
     Modern responses leave it out, since `Tool` defines no such property.
+
+    `read_only` leaves out the proposals, which a read-only token can't call.
     """
     from mcp_server.protocol import TOOL_META_KEY, tool_annotations
 
     out: list[dict[str, Any]] = []
     for s in REGISTRY.values():
+        if read_only and s.is_proposal:
+            continue
         extras = {"is_proposal": s.is_proposal, "tags": s.tags}
         item: dict[str, Any] = {
             "name": s.name,
@@ -126,6 +130,8 @@ async def call_tool(
     # not prove the user still belongs to the workspace it names.
     workspace_id = await authorize_call(session, ctx)
     await _require_tool_module(session, workspace_id, name)
+    if ctx.read_only and spec.is_proposal:
+        raise ToolAccessDenied("This token can only read, so it can't propose or apply changes.")
     if ctx.external and (arguments or {}).get("apply") and not ctx.can_write:
         if ctx.suspended:
             raise ToolAccessDenied("This workspace is suspended, so changes can't be applied.")

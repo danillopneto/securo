@@ -139,4 +139,5 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [F0034](F0034-closes-missing-from-yahoos-daily-bars.md) | Closes missing from Yahoo's daily bars come from its quote (this fork's own line) |
 | [F0035](F0035-the-items-of-a-purchase.md) | The items of a purchase (this fork's own line) |
 | [F0036](F0036-a-rates-previous-close-comes-from-the-quote.md) | An exchange rate's previous close comes from the quote (this fork's own line) |
+| [F0037](F0037-an-outside-ai-app-reads-through-a-read-only-token.md) | An outside AI app reads through a read-only token (this fork's own line) |
 | [0096](0096-closes-trusted-from-the-trades-that-agree.md) | A fill trusts a source's closes back to the trades that agree with them, in date order |

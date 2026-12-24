@@ -4095,6 +4095,8 @@
       "copy": "Copier",
       "copied": "Copié",
       "copyFailed": "Échec de la copie",
+      "allowChanges": "Autoriser les modifications",
+      "allowChangesHint": "Désactivé, le jeton peut seulement lire. Activé, il peut aussi créer, modifier et supprimer des données de cet espace.",
       "mint": "Générer un jeton",
       "minting": "Génération…",
       "mintFailed": "Impossible de générer le jeton",

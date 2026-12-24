@@ -4076,6 +4076,8 @@
       "copy": "Másolás",
       "copied": "Másolva",
       "copyFailed": "A másolás nem sikerült",
+      "allowChanges": "Módosítások engedélyezése",
+      "allowChangesHint": "Kikapcsolva a token csak olvashat. Bekapcsolva adatokat is létrehozhat, szerkeszthet és törölhet ebben a munkaterületben.",
       "mint": "Token generálása",
       "minting": "Generálás…",
       "mintFailed": "Nem sikerült tokent generálni",

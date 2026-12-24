@@ -4076,6 +4076,8 @@
       "copy": "复制",
       "copied": "已复制",
       "copyFailed": "复制失败",
+      "allowChanges": "允许更改",
+      "allowChangesHint": "关闭时，令牌只能读取数据。开启后，还可以在此工作区中创建、编辑和删除数据。",
       "mint": "生成令牌",
       "minting": "生成中…",
       "mintFailed": "无法生成令牌",

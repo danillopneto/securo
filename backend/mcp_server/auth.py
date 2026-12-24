@@ -37,6 +37,9 @@ class CallContext:
     # n8n, etc.) rather than Securo's own runtime. Used for log tagging;
     # tool authorization is identical (same user scope).
     external: bool = False
+    # The token may only read (ADR F0037): proposal tools are neither listed
+    # nor run, whatever the user's role.
+    read_only: bool = False
     # The caller's role in `workspace_id`, set by `authorize_call` from the
     # database on every tool call. None only when a handler is invoked
     # directly (tests), never on a request that went through the server.
@@ -48,11 +51,11 @@ class CallContext:
 
     @property
     def can_write(self) -> bool:
-        """False only for a role known to be read-only, a suspended workspace or a closing account.
+        """False only for a read-only token or role, a suspended workspace or a closing account.
 
         Mirrors `WorkspaceContext.require_write` on the HTTP side.
         """
-        return not (self.suspended or self.closing) and (self.role is None or self.role in WRITE_ROLES)
+        return not (self.read_only or self.suspended or self.closing) and (self.role is None or self.role in WRITE_ROLES)
 
 
 WRITE_ROLES = frozenset({"owner", "editor", "manager"})
@@ -192,4 +195,5 @@ def verify_request(request: Request) -> CallContext:
         conversation_id=uuid.UUID(conv_raw) if conv_raw else None,
         agent_id=uuid.UUID(agent_raw) if agent_raw else None,
         external=bool(payload.get("ext")),
+        read_only=bool(payload.get("ro")),
     )

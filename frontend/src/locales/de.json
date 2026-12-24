@@ -4077,6 +4077,8 @@
       "copy": "Kopieren",
       "copied": "Kopiert",
       "copyFailed": "Kopieren fehlgeschlagen",
+      "allowChanges": "Änderungen erlauben",
+      "allowChangesHint": "Ausgeschaltet kann das Token nur lesen. Eingeschaltet kann es auch Daten in diesem Arbeitsbereich erstellen, bearbeiten und löschen.",
       "mint": "Token erstellen",
       "minting": "Wird erstellt…",
       "mintFailed": "Token konnte nicht erstellt werden",

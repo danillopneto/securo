@@ -4144,6 +4144,8 @@
       "copy": "Copiar",
       "copied": "Copiado",
       "copyFailed": "Error al copiar",
+      "allowChanges": "Permitir cambios",
+      "allowChangesHint": "Desactivado, el token solo puede leer. Activado, también puede crear, editar y eliminar datos de este espacio.",
       "mint": "Generar token",
       "minting": "Generando…",
       "mintFailed": "No se pudo generar el token",

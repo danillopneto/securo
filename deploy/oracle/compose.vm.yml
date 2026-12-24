@@ -25,6 +25,8 @@ services:
       # Caddy and the frontend's nginx: the visitor's address is two hops
       # away. With 1, every visitor would share Caddy's login rate limit.
       TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-2}
+      # The address the token panel shows. Setting it also publishes /mcp (see caddy).
+      AGENTS_EXTERNAL_MCP_URL: ${AGENTS_EXTERNAL_MCP_URL:-}
   celery-worker: *fork-backend-image
   celery-beat:
     <<: *fork-backend-image
@@ -58,6 +60,9 @@ services:
       # The domain the instance answers on, e.g. minhascontas.duckdns.org.
       # Caddy obtains and renews its certificate from Let's Encrypt.
       DOMAIN: ${DOMAIN:?Set DOMAIN in .env to the domain that points at this VM}
+      # Set to https://<domain>/mcp to let AI apps reach Securo's MCP server
+      # from the internet, with a token (ADR F0037). Empty keeps it closed.
+      AGENTS_EXTERNAL_MCP_URL: ${AGENTS_EXTERNAL_MCP_URL:-}
     volumes:
       - ./deploy/oracle/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data

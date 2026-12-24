@@ -4267,6 +4267,8 @@
       "copy": "Kopiuj",
       "copied": "Skopiowano",
       "copyFailed": "Kopiowanie nie powiodło się",
+      "allowChanges": "Zezwól na zmiany",
+      "allowChangesHint": "Wyłączone: token może tylko odczytywać. Włączone: może też tworzyć, edytować i usuwać dane w tej przestrzeni.",
       "mint": "Generuj token",
       "minting": "Generowanie…",
       "mintFailed": "Nie udało się utworzyć tokenu",

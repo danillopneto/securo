@@ -2,9 +2,14 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Any, Optional
+from typing import Annotated, Any, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
+
+from app.agents.schemas.starter_questions import check_starter_questions
+
+# The free-form settings, with the chat's questions checked (ADR F0041).
+AgentExtra = Annotated[dict[str, Any], AfterValidator(check_starter_questions)]
 
 
 class AgentCreate(BaseModel):
@@ -23,7 +28,7 @@ class AgentCreate(BaseModel):
     max_history_messages: int = Field(20, ge=1, le=200)
     top_n: int = Field(6, ge=0, le=50)
     similarity_threshold: float = Field(0.25, ge=0.0, le=1.0)
-    extra: dict[str, Any] = Field(default_factory=dict)
+    extra: AgentExtra = Field(default_factory=dict)
     auto_context: bool = True
     memory_enabled: bool = True
     is_default: bool = False
@@ -46,7 +51,7 @@ class AgentUpdate(BaseModel):
     max_history_messages: Optional[int] = Field(None, ge=1, le=200)
     top_n: Optional[int] = Field(None, ge=0, le=50)
     similarity_threshold: Optional[float] = Field(None, ge=0.0, le=1.0)
-    extra: Optional[dict[str, Any]] = None
+    extra: Optional[AgentExtra] = None
     auto_context: Optional[bool] = None
     memory_enabled: Optional[bool] = None
     is_archived: Optional[bool] = None

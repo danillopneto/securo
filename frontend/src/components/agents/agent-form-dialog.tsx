@@ -18,6 +18,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import { agents } from '@/lib/api'
 import type { Agent } from '@/lib/api'
+import { ownQuestions, parseQuestions, questionsFit, withQuestions } from '@/lib/starter-questions'
+import { StarterQuestionsField } from '@/components/agents/starter-questions-field'
 import { BUILTIN_MCP_SERVER, type AgentTemplate } from '@/lib/agent-templates'
 
 interface Props {
@@ -36,6 +38,7 @@ export function AgentFormDialog({ open, onOpenChange, agent, preset }: Props) {
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [systemPrompt, setSystemPrompt] = useState('')
+  const [questions, setQuestions] = useState('')
   // Empty string = nothing picked yet. Required to submit; we no
   // longer support an "instance default" sentinel because there is no
   // such thing — a connection is what tells the agent how to reach an
@@ -57,6 +60,7 @@ export function AgentFormDialog({ open, onOpenChange, agent, preset }: Props) {
       setName(agent.name)
       setDescription(agent.description ?? '')
       setSystemPrompt(agent.system_prompt ?? '')
+      setQuestions(ownQuestions(agent).join('\n'))
       setConnectionId(agent.connection_id ?? '')
       setModel(agent.model ?? '')
       setTemperature(String(agent.temperature ?? 0.4))
@@ -68,6 +72,7 @@ export function AgentFormDialog({ open, onOpenChange, agent, preset }: Props) {
       setName(preset ? t(preset.nameKey) : '')
       setDescription(preset ? t(preset.descriptionKey) : '')
       setSystemPrompt(preset?.systemPrompt ?? '')
+      setQuestions('')
       // Pre-select the user's default connection (or the only one,
       // if there's just one) so the form is one click closer to done.
       setConnectionId('')
@@ -105,6 +110,9 @@ export function AgentFormDialog({ open, onOpenChange, agent, preset }: Props) {
           }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['agents'] })
+      // The open agent page and the slide-over chat read it on their own keys.
+      qc.invalidateQueries({ queryKey: ['agent'] })
+      qc.invalidateQueries({ queryKey: ['agents-default'] })
       onOpenChange(false)
       toast.success(isEdit ? t('agents.form.updated') : t('agents.form.created'))
     },
@@ -127,6 +135,7 @@ export function AgentFormDialog({ open, onOpenChange, agent, preset }: Props) {
       name: name.trim(),
       description: description.trim() || null,
       system_prompt: systemPrompt,
+      extra: withQuestions(agent?.extra, parseQuestions(questions)),
       connection_id: connectionId,
       model: model.trim() || null,
       temperature: Number(temperature) || 0.4,
@@ -139,7 +148,7 @@ export function AgentFormDialog({ open, onOpenChange, agent, preset }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-xl grid-rows-[auto_minmax(0,1fr)_auto]">
         <DialogHeader>
           <DialogTitle>{isEdit ? t('agents.form.editTitle') : t('agents.form.createTitle')}</DialogTitle>
           {!isEdit && preset && (
@@ -148,7 +157,7 @@ export function AgentFormDialog({ open, onOpenChange, agent, preset }: Props) {
             </p>
           )}
         </DialogHeader>
-        <div className="grid gap-4 py-2">
+        <div className="-mx-1 grid gap-4 overflow-y-auto px-1 py-2">
           <div className="grid gap-2">
             <Label htmlFor="agent-name">{t('agents.form.name')}</Label>
             <Input id="agent-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('agents.form.namePlaceholder')} />
@@ -173,6 +182,7 @@ export function AgentFormDialog({ open, onOpenChange, agent, preset }: Props) {
               placeholder={t('agents.form.systemPromptPlaceholder')}
             />
           </div>
+          <StarterQuestionsField value={questions} onChange={setQuestions} />
           {noConnections ? (
             // No connections at all → block the create flow with a
             // useful CTA. Otherwise the user fills out the form and
@@ -280,7 +290,7 @@ export function AgentFormDialog({ open, onOpenChange, agent, preset }: Props) {
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t('agents.form.cancel')}
           </Button>
-          <Button onClick={submit} disabled={saveMut.isPending || noConnections || !connectionId}>
+          <Button onClick={submit} disabled={saveMut.isPending || noConnections || !connectionId || !questionsFit(parseQuestions(questions))}>
             {saveMut.isPending ? t('agents.form.saving') : isEdit ? t('agents.form.save') : t('agents.form.create')}
           </Button>
         </DialogFooter>

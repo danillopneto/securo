@@ -209,6 +209,28 @@
   text-wrap: auto;
 }
 
+/* Safari on an iPhone zooms the page into a field whose text is under 16px and
+   stays zoomed after it. On a touch screen every field that takes typing (and
+   the native select) is at least that size, whatever class it carries; a field
+   that asks for larger text keeps it. Unlayered, so it wins over `text-sm`.
+   Never solved in the viewport tag: that would take pinch zoom away. */
+@media (pointer: coarse) {
+  input:not(
+      [type='checkbox'],
+      [type='radio'],
+      [type='range'],
+      [type='color'],
+      [type='file'],
+      .text-lg,
+      .text-xl,
+      .text-2xl
+    ),
+  textarea:not(.text-lg, .text-xl, .text-2xl),
+  select:not(.text-lg, .text-xl, .text-2xl) {
+    font-size: max(16px, 1rem);
+  }
+}
+
 /* Installed PWA: there is no browser chrome to refresh from, so a rubber-band
    pull on the page itself only reads as a glitch. Browser tabs keep the
    native pull-to-refresh. */

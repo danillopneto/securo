@@ -1,3 +1,4 @@
+import asyncio
 import re
 import uuid
 
@@ -8,6 +9,7 @@ from app.core.config import get_settings
 from app.models.transaction import Transaction
 from app.models.transaction_attachment import TransactionAttachment
 from app.providers import get_storage_provider
+from app.services.photo_shrink import shrink_photo
 
 
 def sanitize_filename(filename: str) -> str:
@@ -111,6 +113,7 @@ async def upload_attachment(
             f"Maximum of {settings.storage_max_attachments_per_transaction} attachments per transaction reached."
         )
 
+    filename, data = await asyncio.to_thread(shrink_photo, filename, data)
     prefix = uuid.uuid4().hex[:8]
     storage_key = f"{workspace_id}/{transaction_id}/{prefix}_{filename}"
 

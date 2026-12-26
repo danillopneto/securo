@@ -7,6 +7,7 @@ the items its purchase items; in every other case a person decides.
 """
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
 import uuid
@@ -37,6 +38,7 @@ from app.schemas.receipt_queue import (
 from app.schemas.transaction import TransactionCreate
 from app.services import attachment_service, notification_service, purchase_item_service
 from app.services import document_ai_settings_service as ai_settings
+from app.services.photo_shrink import shrink_photo
 from app.services.receipt_queue_matching import Candidate, find_candidates, items_add_up, verdict
 from app.services.workspace_status_service import hold_active
 
@@ -161,6 +163,10 @@ async def add_receipt(
     files: list[dict[str, Any]] = []
     try:
         for position, (name, content_type, content) in enumerate(checked):
+            # After the fingerprint, which is of the files as they were sent.
+            name, smaller = await asyncio.to_thread(shrink_photo, name, content)
+            if smaller is not content:
+                content, content_type = smaller, "image/jpeg"
             stored = await storage.upload(
                 f"{workspace_id}/receipts/{receipt_id}/{position}_{name}", content, content_type
             )

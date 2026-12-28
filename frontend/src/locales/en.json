@@ -179,7 +179,8 @@
     "mySubscription": "My subscription",
     "collapseSidebar": "Collapse sidebar",
     "expandSidebar": "Expand sidebar",
-    "bills": "Bills"
+    "bills": "Bills",
+    "priceCompare": "Compare prices"
   },
   "invoices": {
     "title": "Invoices",
@@ -6256,6 +6257,97 @@
       "photo_missing": "A photo was deleted before it was read. Choose the photos again.",
       "already_reading": "The photos are already being read.",
       "changed_meanwhile": "These items were changed by someone else just now. Open them again."
+    }
+  },
+  "priceCheck": {
+    "title": "Compare prices",
+    "hint": "Photograph the product, with its price tag if it is near. The photo is read once and deleted.",
+    "choosePhoto": "Choose a photo",
+    "typeLabel": "Or type the product",
+    "typePlaceholder": "Brand, product and size",
+    "continue": "Continue",
+    "searchesLeft": "Searches left this month: {{number}}",
+    "changeKey": "Change my key",
+    "recent": "Recent checks",
+    "recentHint": "Kept for 30 days",
+    "recentNone": "No price checks yet.",
+    "lowestOnline": "lowest online",
+    "notFoundOnline": "not found online",
+    "key": {
+      "title": "Add your SerpApi key",
+      "intro": "Online prices come from Google Shopping, through your own SerpApi account. The free plan has 250 searches a month.",
+      "step1": "Create a free account at <site>serpapi.com</site>.",
+      "step2": "Copy the key shown on its dashboard.",
+      "step3": "Paste it below.",
+      "label": "Your key",
+      "save": "Save key",
+      "remove": "Remove my key",
+      "saved": "Key saved",
+      "removed": "Key removed",
+      "invalid": "The saved key can no longer be read. Paste it again.",
+      "privacy": "The key is yours alone: it is encrypted, and never shown again. Each person uses their own key and searches."
+    },
+    "reading": "Reading the photo…",
+    "confirmTitle": "Is this the product?",
+    "confirmHint": "Check it before searching: the more exact it is, the better the comparison.",
+    "fields": {
+      "name": "Product",
+      "brand": "Brand",
+      "line": "Line or version",
+      "size": "Size",
+      "storePrice": "Price in this shop"
+    },
+    "storePriceHint": "Without the shop's price, only past purchases and online prices are compared.",
+    "invalidPrice": "Enter a valid price, or leave it empty.",
+    "anotherPhoto": "Take another photo",
+    "spends": "Uses one of your searches this month.",
+    "photoNotKept": "The photo is not kept.",
+    "photoAlt": "Photo of the product",
+    "conclusion": {
+      "onlineCheaper": "Online is {{amount}} cheaper",
+      "storeCheaper": "This shop is {{amount}} cheaper",
+      "equal": "The price is the same here and online",
+      "onlineOnly": "Lowest online price: {{amount}}",
+      "notFound": "No certain price found online",
+      "notSearched": "No online prices yet"
+    },
+    "cells": {
+      "inStore": "This shop",
+      "online": "Online",
+      "lastTime": "Last time"
+    },
+    "priceTag": "Price tag",
+    "newCheck": "New comparison",
+    "correct": "Correct product",
+    "past": {
+      "title": "You have bought it before",
+      "hint": "Likely the same product",
+      "none": "No past purchase of this product was found.",
+      "lowest": "Lowest price paid"
+    },
+    "onlineTitle": "Online prices",
+    "readAt": "Read {{when}}",
+    "cheapest": "Cheapest",
+    "suspicious": "Doubtful price: check it",
+    "showMore": "Show {{number}} more",
+    "searchAgain": "Search again",
+    "searching": "Looking for prices…",
+    "noneSame": "No listing is certainly this product.",
+    "packs": "Packs ({{number}}), from {{amount}} each",
+    "packDetail": "{{number}} units · {{amount}} in total",
+    "each": "each",
+    "others": "Similar, but different or uncertain ({{number}})",
+    "otherVersion": "another version",
+    "uncertain": "uncertain",
+    "errors": {
+      "key_missing": "Add your SerpApi key first.",
+      "key_rejected": "SerpApi refused the key. Check it and paste it again.",
+      "quota_exhausted": "Your SerpApi account has no searches left this month.",
+      "search_failed": "The prices could not be searched. Try again in a moment.",
+      "no_product": "No product could be identified. Try a sharper photo, or type its name.",
+      "not_a_photo": "Only PNG, JPEG and WebP photos can be read.",
+      "busy": "This product is still being looked up.",
+      "too_many": "Too many requests. Wait a minute and try again."
     }
   }
 }

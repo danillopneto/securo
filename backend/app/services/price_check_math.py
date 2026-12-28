@@ -1,0 +1,97 @@
+"""The arithmetic of a price check (ADR F0046): unit prices, the order of the
+listings, the cheapest and the doubtful ones. The model has no part in it."""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal
+from statistics import median
+from typing import Any, Optional
+
+from app.schemas.price_check import Listing, PastPurchase
+
+_CENT = Decimal("0.01")
+_UNITS = {
+    "kg": ("kg", Decimal(1)), "g": ("kg", Decimal("0.001")), "gr": ("kg", Decimal("0.001")),
+    "l": ("L", Decimal(1)), "lt": ("L", Decimal(1)), "litro": ("L", Decimal(1)), "litros": ("L", Decimal(1)),
+    "ml": ("L", Decimal("0.001")),
+}
+_SIZE = re.compile(r"(?:(\d{1,3})\s*x\s*)?(\d{1,6}(?:[.,]\d{1,3})?)\s*(kg|gr|g|litros?|lt|ml|l)\b", re.IGNORECASE)
+# Fewer than this say too little about the usual price.
+MIN_FOR_WARNING = 4
+
+
+@dataclass(frozen=True)
+class Content:
+    amount: Decimal
+    unit: str
+
+
+def parse_size(size: Optional[str]) -> Optional[Content]:
+    """"380 g" as 0.38 kg, "12 x 350 ml" as 4.2 L. None when it isn't a weight or a volume."""
+    match = _SIZE.search(size or "")
+    if match is None:
+        return None
+    unit, scale = _UNITS[match[3].lower()]
+    amount = Decimal(match[2].replace(",", ".")) * scale * int(match[1] or 1)
+    return Content(amount, unit) if amount > 0 else None
+
+
+def _cents(value: Decimal) -> Decimal:
+    return value.quantize(_CENT, rounding=ROUND_HALF_UP)
+
+
+def per_unit(price: Decimal, content: Optional[Content]) -> Optional[Decimal]:
+    return _cents(price / content.amount) if content else None
+
+
+def _listing(raw: dict[str, Any], content: Optional[Content]) -> Listing:
+    price, units = Decimal(raw["price"]), raw.get("units")
+    each = _cents(price / units) if units else None
+    verdict = raw.get("verdict") or "unsure"
+    # Another version may hold another amount.
+    known = content if verdict in ("same", "pack") else None
+    return Listing(
+        title=raw["title"], shop=raw["shop"], price=price, units=units, each=each, verdict=verdict,
+        unit_price=per_unit(price / (units or 1), known), unit=known.unit if known else None,
+        url=raw.get("url"), thumbnail=raw.get("thumbnail"), cheapest=False, suspicious=False,
+    )
+
+
+def group_listings(
+    raw: Optional[list[dict[str, Any]]], content: Optional[Content]
+) -> tuple[list[Listing], list[Listing], list[Listing]]:
+    """The same product, its packs, and what may be neither; each from the lowest price."""
+    listings = [_listing(item, content) for item in raw or []]
+    same = [listing for listing in listings if listing.verdict == "same"]
+    if len(same) >= MIN_FOR_WARNING:
+        half = median(listing.price for listing in same) / 2
+        for listing in same:
+            listing.suspicious = listing.price < half
+    # A doubtful price goes last, and is never the cheapest.
+    same.sort(key=lambda listing: (listing.suspicious, listing.price))
+    if same and not same[0].suspicious:
+        same[0].cheapest = True
+    packs = sorted((item for item in listings if item.verdict == "pack"), key=lambda item: item.each or item.price)
+    others = sorted((item for item in listings if item.verdict in ("variant", "unsure")), key=lambda item: item.price)
+    return same, packs, others
+
+
+def past_purchases(raw: Optional[list[dict[str, Any]]], content: Optional[Content]) -> Optional[list[PastPurchase]]:
+    """The latest first, with the lowest price in reais marked when there are others."""
+    if raw is None:
+        return None
+    found = []
+    for item in raw:
+        price, sold_by = Decimal(item["price"]), _UNITS.get((item.get("unit") or "").lower())
+        # Sold by weight, the price is already the kilo's.
+        weighed = Content(sold_by[1], sold_by[0]) if sold_by else content
+        found.append(PastPurchase(
+            shop=item["shop"], date=item["date"], description=item["description"], price=price,
+            currency=item["currency"], unit_price=per_unit(price, weighed), unit=weighed.unit if weighed else None,
+            lowest=False,
+        ))
+    comparable = [purchase for purchase in found if purchase.currency == "BRL" and purchase.unit == found[0].unit]
+    if len(comparable) > 1:
+        min(comparable, key=lambda purchase: (purchase.unit_price or purchase.price)).lowest = True
+    return found

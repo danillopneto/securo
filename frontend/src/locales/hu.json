@@ -179,7 +179,8 @@
     "mySubscription": "Előfizetésem",
     "collapseSidebar": "Oldalsáv összecsukása",
     "expandSidebar": "Oldalsáv kinyitása",
-    "bills": "Fizetések"
+    "bills": "Fizetések",
+    "priceCompare": "Árak összehasonlítása"
   },
   "invoices": {
     "title": "Számlázás",
@@ -6256,6 +6257,97 @@
       "photo_missing": "Egy fotót töröltek a beolvasás előtt. Válassza ki újra a fotókat.",
       "already_reading": "A fotók beolvasása már folyamatban van.",
       "changed_meanwhile": "Valaki épp most módosította ezeket a tételeket. Nyissa meg újra."
+    }
+  },
+  "priceCheck": {
+    "title": "Árak összehasonlítása",
+    "hint": "Fotózd le a terméket, az árcímkével együtt, ha a közelben van. A fotót egyszer olvassuk be, majd töröljük.",
+    "choosePhoto": "Fotó kiválasztása",
+    "typeLabel": "Vagy írd be a terméket",
+    "typePlaceholder": "Márka, termék és méret",
+    "continue": "Tovább",
+    "searchesLeft": "Ebben a hónapban maradt keresések: {{number}}",
+    "changeKey": "Kulcsom módosítása",
+    "recent": "Legutóbbi összehasonlítások",
+    "recentHint": "30 napig megőrizve",
+    "recentNone": "Még nincs ár-összehasonlítás.",
+    "lowestOnline": "legalacsonyabb online",
+    "notFoundOnline": "online nem található",
+    "key": {
+      "title": "Add meg a SerpApi-kulcsodat",
+      "intro": "Az online árak a Google Shoppingból jönnek, a saját SerpApi-fiókodon át. Az ingyenes csomag havi 250 keresést ad.",
+      "step1": "Hozz létre ingyenes fiókot itt: <site>serpapi.com</site>.",
+      "step2": "Másold ki az irányítópulton látható kulcsot.",
+      "step3": "Illeszd be alább.",
+      "label": "A kulcsod",
+      "save": "Kulcs mentése",
+      "remove": "Kulcsom eltávolítása",
+      "saved": "Kulcs elmentve",
+      "removed": "Kulcs eltávolítva",
+      "invalid": "A mentett kulcs már nem olvasható. Illeszd be újra.",
+      "privacy": "A kulcs csak a tiéd: titkosítva tároljuk, és soha többé nem jelenik meg. Mindenki a saját kulcsát és kereséseit használja."
+    },
+    "reading": "Fotó olvasása…",
+    "confirmTitle": "Ez a termék?",
+    "confirmHint": "Keresés előtt ellenőrizd: minél pontosabb, annál jobb az összehasonlítás.",
+    "fields": {
+      "name": "Termék",
+      "brand": "Márka",
+      "line": "Termékcsalád vagy változat",
+      "size": "Méret",
+      "storePrice": "Ár ebben a boltban"
+    },
+    "storePriceHint": "A bolti ár nélkül csak a korábbi vásárlásokat és az online árakat hasonlítjuk össze.",
+    "invalidPrice": "Adj meg érvényes árat, vagy hagyd üresen.",
+    "anotherPhoto": "Új fotó készítése",
+    "spends": "Felhasznál egyet az e havi kereséseidből.",
+    "photoNotKept": "A fotót nem őrizzük meg.",
+    "photoAlt": "A termék fotója",
+    "conclusion": {
+      "onlineCheaper": "Online {{amount}} összeggel olcsóbb",
+      "storeCheaper": "Ebben a boltban {{amount}} összeggel olcsóbb",
+      "equal": "Az ár itt és online ugyanaz",
+      "onlineOnly": "Legalacsonyabb online ár: {{amount}}",
+      "notFound": "Nem találtunk biztos árat online",
+      "notSearched": "Még nincsenek online árak"
+    },
+    "cells": {
+      "inStore": "Ez a bolt",
+      "online": "Online",
+      "lastTime": "Legutóbb"
+    },
+    "priceTag": "Árcímke",
+    "newCheck": "Új összehasonlítás",
+    "correct": "Termék javítása",
+    "past": {
+      "title": "Már vettétek korábban",
+      "hint": "Valószínűleg ugyanaz a termék",
+      "none": "Nem találtunk korábbi vásárlást ebből a termékből.",
+      "lowest": "Legalacsonyabb fizetett ár"
+    },
+    "onlineTitle": "Online árak",
+    "readAt": "Beolvasva: {{when}}",
+    "cheapest": "Legolcsóbb",
+    "suspicious": "Kétes ár: ellenőrizd",
+    "showMore": "Még {{number}} megjelenítése",
+    "searchAgain": "Keresés újra",
+    "searching": "Árak keresése…",
+    "noneSame": "Egyik hirdetés sem biztosan ez a termék.",
+    "packs": "Csomagok ({{number}}), darabonként {{amount}} ártól",
+    "packDetail": "{{number}} darab · összesen {{amount}}",
+    "each": "darabonként",
+    "others": "Hasonló, de eltérő vagy bizonytalan ({{number}})",
+    "otherVersion": "másik változat",
+    "uncertain": "bizonytalan",
+    "errors": {
+      "key_missing": "Először add meg a SerpApi-kulcsodat.",
+      "key_rejected": "A SerpApi elutasította a kulcsot. Ellenőrizd, és illeszd be újra.",
+      "quota_exhausted": "A SerpApi-fiókodban ebben a hónapban nem maradt keresés.",
+      "search_failed": "Nem sikerült megkeresni az árakat. Próbáld újra egy pillanat múlva.",
+      "no_product": "Nem sikerült felismerni a terméket. Próbálj élesebb fotót, vagy írd be a nevét.",
+      "not_a_photo": "Csak PNG, JPEG és WebP fotók olvashatók.",
+      "busy": "Ennek a terméknek a keresése még folyamatban van.",
+      "too_many": "Túl sok kérés. Várj egy percet, és próbáld újra."
     }
   }
 }

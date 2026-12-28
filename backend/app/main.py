@@ -497,6 +497,8 @@ if os.getenv("AGENTS_ENABLED", "false").strip().lower() in ("1", "true", "yes", 
         from app.api.category_fallback import router as category_fallback_router
         # Receipts waiting for their transaction (ADR F0039).
         from app.api.receipt_queue import router as receipt_queue_router
+        # Comparing a product's price (ADR F0046).
+        from app.api.price_checks import router as price_checks_router
 
         # Mount literal-prefix routers (conversations, connections,
         # mcp-tokens) BEFORE the generic agents router so paths like
@@ -517,6 +519,7 @@ if os.getenv("AGENTS_ENABLED", "false").strip().lower() in ("1", "true", "yes", 
         app.include_router(document_ai_router)
         app.include_router(category_fallback_router)
         app.include_router(receipt_queue_router)
+        app.include_router(price_checks_router)
         logger.info("Agents feature enabled — mounted /api/agents routes")
     except Exception:
         logger.exception("Agents feature flag is on but import failed; routes not mounted")

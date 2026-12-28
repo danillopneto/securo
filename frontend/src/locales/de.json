@@ -179,7 +179,8 @@
     "mySubscription": "Mein Abonnement",
     "collapseSidebar": "Seitenleiste einklappen",
     "expandSidebar": "Seitenleiste ausklappen",
-    "bills": "Rechnungen"
+    "bills": "Rechnungen",
+    "priceCompare": "Preise vergleichen"
   },
   "invoices": {
     "title": "Invoices",
@@ -6257,6 +6258,97 @@
       "photo_missing": "Ein Foto wurde vor dem Lesen gelöscht. Wähle die Fotos erneut aus.",
       "already_reading": "Die Fotos werden bereits gelesen.",
       "changed_meanwhile": "Jemand hat diese Artikel gerade geändert. Öffne sie erneut."
+    }
+  },
+  "priceCheck": {
+    "title": "Preise vergleichen",
+    "hint": "Fotografiere das Produkt, mit dem Preisschild, wenn es in der Nähe ist. Das Foto wird einmal gelesen und gelöscht.",
+    "choosePhoto": "Foto auswählen",
+    "typeLabel": "Oder Produkt eingeben",
+    "typePlaceholder": "Marke, Produkt und Größe",
+    "continue": "Weiter",
+    "searchesLeft": "Verbleibende Suchen in diesem Monat: {{number}}",
+    "changeKey": "Meinen Schlüssel ändern",
+    "recent": "Letzte Vergleiche",
+    "recentHint": "30 Tage gespeichert",
+    "recentNone": "Noch keine Preisvergleiche.",
+    "lowestOnline": "online am günstigsten",
+    "notFoundOnline": "online nicht gefunden",
+    "key": {
+      "title": "Füge deinen SerpApi-Schlüssel hinzu",
+      "intro": "Die Online-Preise kommen von Google Shopping über dein eigenes SerpApi-Konto. Der kostenlose Tarif bietet 250 Suchen im Monat.",
+      "step1": "Erstelle ein kostenloses Konto auf <site>serpapi.com</site>.",
+      "step2": "Kopiere den Schlüssel aus dem Dashboard.",
+      "step3": "Füge ihn unten ein.",
+      "label": "Dein Schlüssel",
+      "save": "Schlüssel speichern",
+      "remove": "Meinen Schlüssel entfernen",
+      "saved": "Schlüssel gespeichert",
+      "removed": "Schlüssel entfernt",
+      "invalid": "Der gespeicherte Schlüssel ist nicht mehr lesbar. Füge ihn erneut ein.",
+      "privacy": "Der Schlüssel gehört nur dir: Er wird verschlüsselt und nie wieder angezeigt. Jede Person nutzt ihren eigenen Schlüssel und ihre eigenen Suchen."
+    },
+    "reading": "Foto wird gelesen…",
+    "confirmTitle": "Ist das das Produkt?",
+    "confirmHint": "Prüfe es vor der Suche: Je genauer, desto besser der Vergleich.",
+    "fields": {
+      "name": "Produkt",
+      "brand": "Marke",
+      "line": "Linie oder Version",
+      "size": "Größe",
+      "storePrice": "Preis in diesem Geschäft"
+    },
+    "storePriceHint": "Ohne den Preis im Geschäft werden nur frühere Käufe und Online-Preise verglichen.",
+    "invalidPrice": "Gib einen gültigen Preis ein oder lass das Feld leer.",
+    "anotherPhoto": "Neues Foto aufnehmen",
+    "spends": "Verbraucht eine deiner Suchen in diesem Monat.",
+    "photoNotKept": "Das Foto wird nicht gespeichert.",
+    "photoAlt": "Foto des Produkts",
+    "conclusion": {
+      "onlineCheaper": "Online ist es {{amount}} günstiger",
+      "storeCheaper": "Dieses Geschäft ist {{amount}} günstiger",
+      "equal": "Der Preis ist hier und online gleich",
+      "onlineOnly": "Niedrigster Online-Preis: {{amount}}",
+      "notFound": "Online kein sicherer Preis gefunden",
+      "notSearched": "Noch keine Online-Preise"
+    },
+    "cells": {
+      "inStore": "Dieses Geschäft",
+      "online": "Online",
+      "lastTime": "Letztes Mal"
+    },
+    "priceTag": "Preisschild",
+    "newCheck": "Neuer Vergleich",
+    "correct": "Produkt korrigieren",
+    "past": {
+      "title": "Schon einmal gekauft",
+      "hint": "Wahrscheinlich dasselbe Produkt",
+      "none": "Kein früherer Kauf dieses Produkts gefunden.",
+      "lowest": "Niedrigster bezahlter Preis"
+    },
+    "onlineTitle": "Online-Preise",
+    "readAt": "Gelesen: {{when}}",
+    "cheapest": "Am günstigsten",
+    "suspicious": "Zweifelhafter Preis: bitte prüfen",
+    "showMore": "{{number}} weitere anzeigen",
+    "searchAgain": "Erneut suchen",
+    "searching": "Preise werden gesucht…",
+    "noneSame": "Kein Angebot ist mit Sicherheit dieses Produkt.",
+    "packs": "Packungen ({{number}}), ab {{amount}} pro Stück",
+    "packDetail": "{{number}} Stück · {{amount}} insgesamt",
+    "each": "pro Stück",
+    "others": "Ähnlich, aber anders oder unsicher ({{number}})",
+    "otherVersion": "andere Version",
+    "uncertain": "unsicher",
+    "errors": {
+      "key_missing": "Füge zuerst deinen SerpApi-Schlüssel hinzu.",
+      "key_rejected": "SerpApi hat den Schlüssel abgelehnt. Prüfe ihn und füge ihn erneut ein.",
+      "quota_exhausted": "Dein SerpApi-Konto hat in diesem Monat keine Suchen mehr.",
+      "search_failed": "Die Preise konnten nicht gesucht werden. Versuche es gleich noch einmal.",
+      "no_product": "Es konnte kein Produkt erkannt werden. Versuche ein schärferes Foto oder gib den Namen ein.",
+      "not_a_photo": "Nur PNG-, JPEG- und WebP-Fotos können gelesen werden.",
+      "busy": "Dieses Produkt wird noch gesucht.",
+      "too_many": "Zu viele Anfragen. Warte eine Minute und versuche es erneut."
     }
   }
 }

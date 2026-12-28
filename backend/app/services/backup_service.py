@@ -408,6 +408,7 @@ EXCLUDED_WORKSPACE_TABLES: dict[str, str] = {
     "bank_connections": "provider secrets and bank sessions",
     "workspace_provider_credentials": "provider secrets an instance admin sets for the workspace",
     "document_extractions": "what a model read from an uploaded document; the transactions it became are backed up",
+    "price_checks": "what shops asked for a product on a day, deleted after 30 days",
     "purchase_item_reads": "a read of a receipt's photos nobody has kept yet; the items kept are backed up",
     "queued_receipts": "receipts waiting for their transaction; a linked one is backed up as its attachment and items",
     "workspace_document_ai_settings": "which agents LLM connection reads documents; connections are not backed up either",

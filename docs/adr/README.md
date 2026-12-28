@@ -148,4 +148,5 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [F0043](F0043-a-transactions-photos-are-stored-smaller.md) | A transaction's photos are stored smaller than they were sent (this fork's own line) |
 | [F0044](F0044-a-token-names-the-changes-it-may-make.md) | A token names the changes it may make (this fork's own line) |
 | [F0045](F0045-an-outside-ai-app-sends-a-receipt-it-read.md) | An outside AI app sends a receipt it read (this fork's own line) |
+| [F0046](F0046-prices-compared-from-a-products-photo.md) | Prices compared from a product's photo (this fork's own line) |
 | [0096](0096-closes-trusted-from-the-trades-that-agree.md) | A fill trusts a source's closes back to the trades that agree with them, in date order |

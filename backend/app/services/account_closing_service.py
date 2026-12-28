@@ -26,6 +26,7 @@ from app.models.admin_access_log import AdminAccessLog, AdminAccessLogViewer
 from app.models.app_settings import AppSetting
 from app.models.bank_connection import BankConnection
 from app.models.document_extraction import DocumentExtraction
+from app.models.price_check import PriceCheck
 from app.models.queued_receipt import QueuedReceipt
 from app.models.invoice import Invoice, InvoiceSettings
 from app.models.invoice_attachment import InvoiceAttachment
@@ -233,6 +234,10 @@ async def stored_files(session: AsyncSession, workspace_ids: list[uuid.UUID]) ->
         )
     queued = await session.scalars(select(QueuedReceipt.files).where(QueuedReceipt.workspace_id.in_(workspace_ids)))
     keys += [file["key"] for files in queued for file in files]
+    photos = await session.scalars(
+        select(PriceCheck.photo_key).where(PriceCheck.workspace_id.in_(workspace_ids), PriceCheck.photo_key.is_not(None))
+    )
+    keys += [key for key in photos if key]
     logos = await session.execute(
         select(InvoiceSettings.workspace_id, InvoiceSettings.logo_id).where(
             InvoiceSettings.workspace_id.in_(workspace_ids), InvoiceSettings.logo_id.is_not(None)

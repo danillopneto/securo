@@ -20,6 +20,7 @@ NotificationKind = Literal[
     "agent_routine",
     "recurring_detected",
     "bill_due",
+    "low_balance",
     "receipt_linked",
     "receipt_review",
 ]

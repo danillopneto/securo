@@ -5570,6 +5570,10 @@
         "label": "Belege zu prüfen",
         "hint": "Für einen Beleg aus der Warteschlange musst du die Transaktion auswählen."
       },
+      "low_balance": {
+        "label": "Kontostand zu niedrig",
+        "hint": "Ein Konto deckt die bis morgen fälligen Zahlungen nicht."
+      },
       "bill_due": {
         "label": "Fällige Rechnungen",
         "hint": "Eine Rechnung zu zahlen oder zu erhalten ist heute fällig."
@@ -5598,6 +5602,10 @@
       "linkedDetail": "Öffne Belege, um zu prüfen oder rückgängig zu machen.",
       "review": "Belege, die dich brauchen: {{number}}",
       "reviewDetail": "Wähle für jeden die Transaktion aus."
+    },
+    "lowBalance": {
+      "title": "Kontostand zu niedrig: {{name}}",
+      "detail": "Es fehlen {{missing}} für {{bills}}, bis {{date}}. Kontostand: {{balance}}."
     },
     "bill": {
       "pay": "Heute fällig: {{name}}",

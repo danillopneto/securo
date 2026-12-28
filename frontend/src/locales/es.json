@@ -5588,6 +5588,10 @@
         "label": "Comprobantes por revisar",
         "hint": "Un comprobante de la cola necesita que elijas su transacción."
       },
+      "low_balance": {
+        "label": "Saldo insuficiente",
+        "hint": "Una cuenta no cubre los pagos previstos hasta mañana."
+      },
       "bill_due": {
         "label": "Cuentas que vencen",
         "hint": "Una cuenta por pagar o cobrar vence hoy."
@@ -5618,6 +5622,10 @@
       "linkedDetail": "Abre Comprobantes para revisarlo o deshacerlo.",
       "review": "Comprobantes que te necesitan: {{number}}",
       "reviewDetail": "Elige la transacción de cada uno."
+    },
+    "lowBalance": {
+      "title": "Saldo insuficiente: {{name}}",
+      "detail": "Faltan {{missing}} para {{bills}}, hasta el {{date}}. Saldo: {{balance}}."
     },
     "bill": {
       "pay": "Vence hoy: {{name}}",

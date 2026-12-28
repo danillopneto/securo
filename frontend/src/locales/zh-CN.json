@@ -5569,6 +5569,10 @@
         "label": "待核对的收据",
         "hint": "队列中的一张收据需要您选择交易。"
       },
+      "low_balance": {
+        "label": "余额不足",
+        "hint": "有账户的余额不够支付明天前到期的款项。"
+      },
       "bill_due": {
         "label": "到期账单",
         "hint": "今天有一笔应付或应收账单到期。"
@@ -5597,6 +5601,10 @@
       "linkedDetail": "打开“收据”进行核对或撤销。",
       "review": "需要您处理的收据：{{number}}",
       "reviewDetail": "请为每张收据选择交易。"
+    },
+    "lowBalance": {
+      "title": "余额不足：{{name}}",
+      "detail": "{{date}}前支付{{bills}}还差{{missing}}。余额：{{balance}}。"
     },
     "bill": {
       "pay": "今天到期：{{name}}",

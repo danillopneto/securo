@@ -5569,6 +5569,10 @@
         "label": "Ellenőrizendő blokkok",
         "hint": "Egy sorban álló blokkhoz ki kell választanod a tranzakciót."
       },
+      "low_balance": {
+        "label": "Alacsony egyenleg",
+        "hint": "Egy számla nem fedezi a holnapig esedékes fizetéseket."
+      },
       "bill_due": {
         "label": "Esedékes számlák",
         "hint": "Ma esedékes egy fizetendő vagy bejövő számla."
@@ -5597,6 +5601,10 @@
       "linkedDetail": "Nyisd meg a Blokkok oldalt az ellenőrzéshez vagy visszavonáshoz.",
       "review": "Rád váró blokkok: {{number}}",
       "reviewDetail": "Válaszd ki mindegyik tranzakcióját."
+    },
+    "lowBalance": {
+      "title": "Alacsony egyenleg: {{name}}",
+      "detail": "{{missing}} hiányzik ehhez: {{bills}}, eddig: {{date}}. Egyenleg: {{balance}}."
     },
     "bill": {
       "pay": "Ma esedékes: {{name}}",

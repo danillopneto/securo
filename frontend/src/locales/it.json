@@ -5588,6 +5588,10 @@
         "label": "Ricevute da controllare",
         "hint": "Per una ricevuta in coda devi scegliere la transazione."
       },
+      "low_balance": {
+        "label": "Saldo insufficiente",
+        "hint": "Un conto non copre i pagamenti previsti entro domani."
+      },
       "bill_due": {
         "label": "Conti in scadenza",
         "hint": "Oggi scade un conto da pagare o da incassare."
@@ -5618,6 +5622,10 @@
       "linkedDetail": "Apri Ricevute per controllare o annullare.",
       "review": "Ricevute che richiedono te: {{number}}",
       "reviewDetail": "Scegli la transazione di ciascuna."
+    },
+    "lowBalance": {
+      "title": "Saldo insufficiente: {{name}}",
+      "detail": "Mancano {{missing}} per {{bills}}, entro il {{date}}. Saldo: {{balance}}."
     },
     "bill": {
       "pay": "Scade oggi: {{name}}",

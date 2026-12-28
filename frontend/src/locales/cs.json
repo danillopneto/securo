@@ -5781,6 +5781,10 @@
         "label": "Účtenky ke kontrole",
         "hint": "U účtenky z fronty je potřeba vybrat transakci."
       },
+      "low_balance": {
+        "label": "Nízký zůstatek",
+        "hint": "Účet nepokryje platby splatné do zítřka."
+      },
       "bill_due": {
         "label": "Splatné platby",
         "hint": "Dnes je splatná platba k úhradě nebo k přijetí."
@@ -5813,6 +5817,10 @@
       "linkedDetail": "Otevřete Účtenky pro kontrolu nebo vrácení.",
       "review": "Účtenky, které vás potřebují: {{number}}",
       "reviewDetail": "U každé vyberte transakci."
+    },
+    "lowBalance": {
+      "title": "Nízký zůstatek: {{name}}",
+      "detail": "Chybí {{missing}} na {{bills}}, do {{date}}. Zůstatek: {{balance}}."
     },
     "bill": {
       "pay": "Splatné dnes: {{name}}",

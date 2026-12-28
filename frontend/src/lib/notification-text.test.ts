@@ -85,3 +85,21 @@ describe('detected recurring records (ADR 0077)', () => {
     expect(notificationTarget(detected(2, true))).toBe('/recurring?source=detected')
   })
 })
+
+it('tells an account that will not cover its bills and opens it', () => {
+  const t = ((key: string, values?: object) => `${key} ${JSON.stringify(values)}`) as unknown as TFunction
+  const item = {
+    id: 'n', notified_at: '', read_at: null, resolved_at: null, kind: 'low_balance',
+    data: {
+      account_id: 'a1', name: 'Itaú', missing: '422.43', balance: '2196.56', currency: 'BRL', date: '2026-03-16',
+      bills: ['Loan', 'Water'], more: 1,
+    },
+  } as AppNotification
+  const text = describeNotification(item, { t, date: (iso) => `day ${iso}`, money: (a, c) => `${c} ${a}` })
+  expect(text.title).toContain('"name":"Itaú"')
+  expect(text.detail).toContain('"missing":"BRL 422.43"')
+  expect(text.detail).toContain('"balance":"BRL 2196.56"')
+  expect(text.detail).toContain('"bills":"Loan, Water (+1)"')
+  expect(text.detail).toContain('"date":"day 2026-03-16"')
+  expect(notificationTarget(item)).toBe('/accounts/a1')
+})

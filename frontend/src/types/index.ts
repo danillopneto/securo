@@ -3312,6 +3312,7 @@ export type AppNotificationKind =
   | 'agent_routine'
   | 'recurring_detected'
   | 'bill_due'
+  | 'low_balance'
   | 'receipt_linked'
   | 'receipt_review'
 
@@ -3404,6 +3405,20 @@ export type AppNotification = {
   // Queued receipts (ADR F0039); the name comes when one was linked and its shop was read.
   | { kind: 'receipt_linked'; data: { count: number; name?: string; amount?: string; currency?: string } }
   | { kind: 'receipt_review'; data: { count: number } }
+  | {
+      // An account that will not cover what leaves it by `date` (ADR F0047); `more` bills are not named.
+      kind: 'low_balance'
+      data: {
+        account_id: string
+        name: string
+        missing: string
+        balance: string
+        currency: string
+        date: string
+        bills: string[]
+        more: number
+      }
+    }
   | {
       // A bill to pay or receive due today (ADR F0019); `amount` is what is still owed.
       kind: 'bill_due'

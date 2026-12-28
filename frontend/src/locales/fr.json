@@ -5588,6 +5588,10 @@
         "label": "Reçus à vérifier",
         "hint": "Un reçu de la file attend que vous choisissiez sa transaction."
       },
+      "low_balance": {
+        "label": "Solde insuffisant",
+        "hint": "Un compte ne couvre pas les paiements prévus d'ici demain."
+      },
       "bill_due": {
         "label": "Factures à échéance",
         "hint": "Une facture à payer ou à recevoir arrive à échéance aujourd'hui."
@@ -5618,6 +5622,10 @@
       "linkedDetail": "Ouvrez Reçus pour vérifier ou annuler.",
       "review": "Reçus à traiter : {{number}}",
       "reviewDetail": "Choisissez la transaction de chacun."
+    },
+    "lowBalance": {
+      "title": "Solde insuffisant : {{name}}",
+      "detail": "Il manque {{missing}} pour {{bills}}, d'ici le {{date}}. Solde : {{balance}}."
     },
     "bill": {
       "pay": "À payer aujourd'hui : {{name}}",

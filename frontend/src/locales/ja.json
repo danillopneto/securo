@@ -5569,6 +5569,10 @@
         "label": "確認するレシート",
         "hint": "待機中のレシートの取引を選択する必要があります。"
       },
+      "low_balance": {
+        "label": "残高不足",
+        "hint": "明日までの支払いに口座の残高が足りません。"
+      },
       "bill_due": {
         "label": "期日の予定",
         "hint": "支払いまたは受け取りの予定が今日期日です。"
@@ -5597,6 +5601,10 @@
       "linkedDetail": "レシート画面で確認または元に戻せます。",
       "review": "確認が必要なレシート: {{number}}",
       "reviewDetail": "それぞれの取引を選択してください。"
+    },
+    "lowBalance": {
+      "title": "残高不足：{{name}}",
+      "detail": "{{date}}までの{{bills}}に{{missing}}足りません。残高：{{balance}}。"
     },
     "bill": {
       "pay": "今日が期日：{{name}}",

@@ -58,7 +58,8 @@ HEADER_MISMATCH = -32020
 UNSUPPORTED_PROTOCOL_VERSION = -32022
 
 # Caching hints required on `server/discover` and `tools/list`. The tool set
-# is fixed per deploy and identical for every caller, so it is `public`; five
+# is fixed per deploy and identical for every caller without a limited token
+# (ADR F0044; those get `private` in main.py), so it is `public`; five
 # minutes keeps a client from re-listing on every turn without pinning a
 # stale list across a release for long.
 LIST_TTL_MS = 300_000

@@ -146,4 +146,5 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [F0041](F0041-an-agent-has-its-own-suggested-questions.md) | An agent has its own suggested questions (this fork's own line) |
 | [F0042](F0042-the-dashboard-shows-the-active-collections-goals.md) | The dashboard shows the active collection's goals (this fork's own line) |
 | [F0043](F0043-a-transactions-photos-are-stored-smaller.md) | A transaction's photos are stored smaller than they were sent (this fork's own line) |
+| [F0044](F0044-a-token-names-the-changes-it-may-make.md) | A token names the changes it may make (this fork's own line) |
 | [0096](0096-closes-trusted-from-the-trades-that-agree.md) | A fill trusts a source's closes back to the trades that agree with them, in date order |

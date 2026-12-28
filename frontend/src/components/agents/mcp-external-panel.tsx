@@ -9,6 +9,8 @@ import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { agents } from '@/lib/api'
 
+import { McpChangeToolsField } from './mcp-change-tools-field'
+
 type Snippet = { label: string; value: string }
 type ClientId = 'claude' | 'openai'
 
@@ -87,10 +89,11 @@ export function McpExternalPanel() {
   const [result, setResult] = useState<{ token: string; expiresInDays: number } | null>(null)
   const [client, setClient] = useState<ClientId>('claude')
   const [allowChanges, setAllowChanges] = useState(false)
+  const [chosen, setChosen] = useState<string[]>([])
   const allowChangesId = useId()
 
   const mintMut = useMutation({
-    mutationFn: () => agents.mcpTokens.create({ read_only: !allowChanges }),
+    mutationFn: () => agents.mcpTokens.create(allowChanges ? { read_only: false, change_tools: chosen } : { read_only: true }),
     onSuccess: (res) => {
       setResult({ token: res.token, expiresInDays: res.expires_in_days })
     },
@@ -161,11 +164,14 @@ export function McpExternalPanel() {
                 </p>
               </div>
             </div>
+            {allowChanges && (
+              <McpChangeToolsField value={chosen} onChange={setChosen} disabled={mintMut.isPending} />
+            )}
             <Button
               size="sm"
               className="gap-1.5 h-8"
               onClick={() => mintMut.mutate()}
-              disabled={mintMut.isPending}
+              disabled={mintMut.isPending || (allowChanges && chosen.length === 0)}
             >
               <KeyRound size={13} />
               {mintMut.isPending

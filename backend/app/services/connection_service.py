@@ -8324,6 +8324,11 @@ async def _drop_settled_scheduled_pending(
     nothing: the stored date can be later, as for a card installment; such a
     row, like one of another feed, still claims a debit that fits it. Only
     debits are judged: a scheduled payment leaves the account.
+
+    A link to a recurring bill does not keep a row: the sync makes it on its
+    own when the scheduled row arrives, and the debit pays that same
+    occurrence. The debit takes the link over, unless it already pays another
+    bill; then which one is right is for a person, and both rows stay.
     """
     if not gone_external_ids or not returned_posted:
         return
@@ -8427,6 +8432,23 @@ async def _drop_settled_scheduled_pending(
     if not settled:
         return
     linked = await _rows_linked_anywhere(session, [tx.id for tx in settled])
+    payers = {
+        row.external_id: row
+        for row in (
+            await session.execute(
+                select(Transaction)
+                .where(
+                    Transaction.account_id == account_id,
+                    Transaction.source == "sync",
+                    Transaction.status == "posted",
+                    Transaction.external_id.in_([fits[tx.id][0] for tx in settled]),
+                    this_feed,
+                )
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).scalars()
+    }
     dropped = 0
     for tx in settled:
         if (
@@ -8438,9 +8460,16 @@ async def _drop_settled_scheduled_pending(
             or tx.amount_account_source == ACCOUNT_AMOUNT_FROM_USER
             # Leaving P&L sets no edit mark either, and the sync never sets it.
             or tx.exclude_from_pnl
-            or _holds_user_work(tx)
+            or _holds_user_work(tx, recurring_link_counts=False)
         ):
             continue
+        if tx.recurring_transaction_id is not None:
+            payer = payers.get(fits[tx.id][0])
+            if payer is None or payer.recurring_transaction_id not in (
+                None, tx.recurring_transaction_id,
+            ):
+                continue
+            payer.recurring_transaction_id = tx.recurring_transaction_id
         await session.delete(tx)
         dropped += 1
     if dropped:
@@ -8580,7 +8609,7 @@ def _differs_from_sync(raw: dict, key: str, value: Optional[uuid.UUID]) -> bool:
     return recorded != (str(value) if value else "")
 
 
-def _holds_user_work(tx: Transaction) -> bool:
+def _holds_user_work(tx: Transaction, *, recurring_link_counts: bool = True) -> bool:
     """Whether a row carries something only the user put there.
 
     A manual entry the sync adopted is the user's whatever its text, and so
@@ -8592,6 +8621,9 @@ def _holds_user_work(tx: Transaction) -> bool:
     payee or notes other than the ones the sync recorded when it stored the
     row (`SYNC_CATEGORY_KEY`, `SYNC_PAYEE_KEY`, `SYNC_NOTES_KEY`), which also
     catches a bulk recategorization and a cleared value.
+
+    ``recurring_link_counts`` is off for a caller that carries the row's link
+    to its recurring bill over to the row that replaces it.
     """
     raw = tx.raw_data if isinstance(tx.raw_data, dict) else {}
     if raw.get(ADOPTED_MANUAL_KEY) or raw.get(USER_EDITED_KEY):
@@ -8605,7 +8637,7 @@ def _holds_user_work(tx: Transaction) -> bool:
     if (
         tx.reporting_date_override is not None
         or tx.effective_bill_date is not None
-        or tx.recurring_transaction_id is not None
+        or (recurring_link_counts and tx.recurring_transaction_id is not None)
     ):
         return True
     if tx.has_category_lines:

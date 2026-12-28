@@ -178,8 +178,8 @@ describe('the result', () => {
   it('shows what was paid before, packs by unit, and uncertain ones apart', async () => {
     current = check({
       past: [{ shop: 'Mercado Girassol', date: '2026-02-01', description: 'OMO LAV PERF 3L', price: '39.90', currency: 'BRL', unit_price: '13.30', unit: 'L', lowest: true }],
-      packs: [listing('Loja P', '90.00', { verdict: 'pack', units: 3, each: '30.00' })],
-      others: [listing('Loja V', '20.00', { verdict: 'variant' }), listing('Loja U', '21.00', { verdict: 'unsure' })],
+      packs: [listing('Loja P', '90.00', { verdict: 'pack', units: 3, each: '30.00', unit_price: '10.00', unit: 'L' })],
+      others: [listing('Loja V', '20.00', { verdict: 'variant', unit_price: '6.67', unit: 'L' }), listing('Loja U', '21.00', { verdict: 'unsure' })],
     })
     open('c-1')
     const past = await screen.findByRole('region', { name: 'You have bought it before' })
@@ -190,6 +190,8 @@ describe('the result', () => {
     expect(screen.getByText('3 units · R$90.00 in total')).toBeInTheDocument()
     expect(screen.getByText('Similar, but different or uncertain (2)')).toBeInTheDocument()
     expect(screen.getByText('another version')).toBeInTheDocument()
+    expect(screen.getByText('Loja P').closest('li')).toHaveTextContent('R$30.00eachR$10.00/L')
+    expect(screen.getByText('Loja V').closest('li')).toHaveTextContent('R$6.67/L')
   })
 
   it('searches again only when asked, as a fresh search', async () => {
@@ -208,13 +210,14 @@ describe('the result', () => {
     expect(client.post.mock.calls[0][1].fresh).toBe(false)
   })
 
-  it('without searches left, keeps past purchases and offers the key', async () => {
+  it('without searches left, says so and offers the key', async () => {
     current = check({ error_code: 'quota_exhausted', same: [], searched_at: null })
     open('c-1')
     expect(await screen.findByRole('alert')).toHaveTextContent('no searches left this month')
     expect(screen.getByRole('heading', { name: 'No online prices yet' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Change my key' })).toBeInTheDocument()
-    expect(screen.getByText('No past purchase of this product was found.')).toBeInTheDocument()
+    // Never bought: nothing is said about it.
+    expect(screen.queryByText('You have bought it before')).not.toBeInTheDocument()
   })
 })
 

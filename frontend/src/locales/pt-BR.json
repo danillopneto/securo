@@ -6350,7 +6350,6 @@
     "past": {
       "title": "Vocês já compraram",
       "hint": "Provavelmente o mesmo produto",
-      "none": "Nenhuma compra anterior deste produto foi encontrada.",
       "lowest": "Menor preço pago"
     },
     "onlineTitle": "Preços online",

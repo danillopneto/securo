@@ -6323,7 +6323,6 @@
     "past": {
       "title": "Schon einmal gekauft",
       "hint": "Wahrscheinlich dasselbe Produkt",
-      "none": "Kein früherer Kauf dieses Produkts gefunden.",
       "lowest": "Niedrigster bezahlter Preis"
     },
     "onlineTitle": "Online-Preise",

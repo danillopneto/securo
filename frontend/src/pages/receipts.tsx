@@ -167,7 +167,7 @@ export default function ReceiptsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader section={t('nav.groupAccounts')} title={t('receipts.title')} />
+      <PageHeader section={t('nav.groupShopping')} title={t('receipts.title')} />
       {notReady ? (
         <p role="status" className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">
           {t(`documentAi.errors.${notReady}`)}

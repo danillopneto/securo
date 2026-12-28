@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
+import { LoadingNotice } from '@/components/loading-notice'
 import { PricePlot } from '@/components/price-plot'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { fetchHistory, formatPoints, rateToneOf, type ChartRange } from '@/lib/market-watch'
 import { formatPercent, toneOf } from '@/lib/stock-market'
@@ -34,7 +34,14 @@ export function HistoryChart({ symbol, range, format, isRate = false, height }: 
     staleTime: STALE_MS,
   })
 
-  if (isPending) return <Skeleton className="w-full rounded-lg" style={{ height }} />
+  if (isPending) {
+    return (
+      <LoadingNotice
+        message={t('common.loadingOnline')} style={{ height }}
+        className="flex items-center justify-center rounded-lg border border-border p-4"
+      />
+    )
+  }
   const points = (data?.points ?? []).map((point) => ({ at: Date.parse(point.at), value: Number(point.price) }))
   if (isError || points.length < 2) {
     return <p className="py-6 text-center text-xs text-muted-foreground">{t('stockMarket.noHistory')}</p>

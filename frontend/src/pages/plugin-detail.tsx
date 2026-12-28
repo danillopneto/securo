@@ -12,6 +12,7 @@ import { PluginStatus, PluginTypes } from '@/components/plugin-meta'
 import { PluginPlanDialog, type PluginTarget } from '@/components/plugin-plan-dialog'
 import { PluginReadme } from '@/components/plugin-readme'
 import { Button } from '@/components/ui/button'
+import { LoadingNotice } from '@/components/loading-notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { plugins as pluginsApi } from '@/lib/api'
@@ -89,7 +90,7 @@ export default function PluginDetailPage() {
             )}
           </div>
         ) : (
-          <div className="space-y-6">
+          <LoadingNotice message={t('common.loadingOnline')} className="space-y-6">
             <div className="flex gap-5">
               <Skeleton className="size-16 rounded-[28%]" />
               <div className="flex-1 space-y-3 pt-1">
@@ -99,7 +100,7 @@ export default function PluginDetailPage() {
               </div>
             </div>
             <Skeleton className="h-64 w-full rounded-xl" />
-          </div>
+          </LoadingNotice>
         )}
       </div>
     )

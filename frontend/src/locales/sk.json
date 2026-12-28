@@ -3294,6 +3294,7 @@
     "back": "Späť",
     "name": "Názov",
     "create": "Vytvoriť",
+    "loadingOnline": "Načítavajú sa aktuálne údaje… môže to trvať niekoľko sekúnd.",
     "loading": "Načítava sa...",
     "retry": "Skúsiť znova",
     "databaseBusy": "Inštancia dosiahla limit databázových pripojení. Skúste to o chvíľu znova.",
@@ -6184,6 +6185,7 @@
     "partialTotal": "Položka bez nákladov, ceny alebo výmenného kurzu v niektorých súčtoch chýba.",
     "empty": "Zatiaľ žiadne akcie, ETF ani burzové fondy s tickerom. Pridajte ich v Aktívach a zobrazia sa tu.",
     "loadError": "Burzu sa nepodarilo načítať.",
+    "loadingTreasury": "Načítavajú sa štátne dlhopisy… prvýkrát to môže trvať o niečo dlhšie.",
     "loadingQuotes": "Načítavajú sa najnovšie kurzy… môže to trvať niekoľko sekúnd."
   },
   "bills": {

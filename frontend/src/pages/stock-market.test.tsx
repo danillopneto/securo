@@ -333,6 +333,30 @@ describe('Stock market page', () => {
     expect(await screen.findByText(t('stockMarket.loadingQuotes'))).toBeVisible()
   })
 
+  it('says what the market tab, the bonds and a chart are waiting for', async () => {
+    answer([SUZB3], 'BRL', [item('sp500', 'index', '6000.00', '0.50')])
+    const answered = client.get.getMockImplementation()!
+    client.get.mockImplementation((url: string, config?: unknown) => (
+      url === '/stock-market/treasury' || url === '/stock-market/intraday' ? new Promise(() => {}) : answered(url, config)
+    ))
+    const user = await openMarket()
+    expect(await screen.findByText(t('stockMarket.loadingTreasury'))).toBeVisible()
+    await user.click(await screen.findByRole('button', { name: t('stockMarket.showIntraday', { name: 'S&P 500' }) }))
+    expect(await screen.findByText(t('common.loadingOnline'))).toBeVisible()
+  })
+
+  it('stops saying the market is loading once it has failed', async () => {
+    answer([SUZB3])
+    const answered = client.get.getMockImplementation()!
+    client.get.mockImplementation((url: string, config?: unknown) => (
+      url === '/stock-market/market' ? Promise.reject(new Error('down')) : answered(url, config)
+    ))
+    const { user } = renderWithProviders(<StockMarketPage />)
+    await user.click(await screen.findByRole('tab', { name: t('stockMarket.marketTab') }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(t('stockMarket.loadError'))
+    expect(screen.queryByText(t('stockMarket.loadingQuotes'))).not.toBeInTheDocument()
+  })
+
   it('filters by type and broker, and adds up only what is left', async () => {
     const etf = { ...SUZB3, asset_id: 'hash', ticker: 'HASH11.SA', type: 'etf' }
     answer([SUZB3, etf, AAPL])

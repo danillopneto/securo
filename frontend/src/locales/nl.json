@@ -3154,6 +3154,7 @@
     "back": "Terug",
     "name": "Naam",
     "create": "Creëer",
+    "loadingOnline": "Actuele gegevens worden opgehaald… dit kan enkele seconden duren.",
     "loading": "Laden...",
     "retry": "Opnieuw proberen",
     "databaseBusy": "De instantie heeft de limiet voor databaseverbindingen bereikt. Probeer het zo opnieuw.",
@@ -5972,6 +5973,7 @@
     "partialTotal": "Een positie zonder kosten, prijs of wisselkoers ontbreekt in sommige totalen.",
     "empty": "Nog geen aandelen, ETF's of beursfondsen met een ticker. Voeg ze toe bij Activa en ze verschijnen hier.",
     "loadError": "De beurs kon niet worden geladen.",
+    "loadingTreasury": "De staatsobligaties worden opgehaald… de eerste keer kan iets langer duren.",
     "loadingQuotes": "De nieuwste koersen worden opgehaald… dit kan enkele seconden duren."
   },
   "bills": {

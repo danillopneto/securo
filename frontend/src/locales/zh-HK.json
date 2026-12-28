@@ -3152,6 +3152,7 @@
     "back": "返回",
     "name": "名稱",
     "create": "建立",
+    "loadingOnline": "正在取得最新資料… 可能需要幾秒鐘。",
     "loading": "載入中…",
     "retry": "重試",
     "databaseBusy": "目前實例已達資料庫連接上限，請稍後再試。",
@@ -5970,6 +5971,7 @@
     "partialTotal": "缺少成本、價格或匯率的持倉未計入部分合計。",
     "empty": "尚未有附代號的股票、ETF 或場內基金。在資產中新增後會顯示在這裡。",
     "loadError": "無法載入股市。",
+    "loadingTreasury": "正在取得國債… 首次可能需要稍長時間。",
     "loadingQuotes": "正在取得最新報價… 可能需要幾秒鐘。"
   },
   "bills": {

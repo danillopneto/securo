@@ -74,6 +74,7 @@ import { CustomBenchmarkDialog } from '@/components/custom-benchmark-dialog'
 import { PerformancePriceHistoryNotice } from '@/components/price-history-fill'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { LoadingNotice } from '@/components/loading-notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Hint } from '@/components/ui/tooltip'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -1717,14 +1718,14 @@ export function PortfolioPerformance({
             )}
           </PerformanceEmptyState>
         ) : performance.isLoading || waitingForInputs ? (
-          <div className="space-y-6" role="status" aria-label={t('common.loading')}>
+          <LoadingNotice message={t('common.loadingOnline')} className="space-y-6">
             <div className="space-y-3">
               <Skeleton className="h-4 w-40" />
               <Skeleton className="h-12 w-52" />
               <Skeleton className="h-4 w-64 max-w-full" />
             </div>
             <Skeleton className="h-72 rounded-xl sm:h-80" />
-          </div>
+          </LoadingNotice>
         ) : performance.isError && !hasData ? (
           <PerformanceEmptyState
             message={apiErrorDetail(performance.error) ?? t('assets.performanceLoadError')}

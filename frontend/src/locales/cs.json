@@ -3310,6 +3310,7 @@
     "back": "Zpět",
     "name": "Název",
     "create": "Vytvořit",
+    "loadingOnline": "Načítání aktuálních dat… může to trvat několik sekund.",
     "loading": "Načítá se...",
     "retry": "Zkusit znovu",
     "databaseBusy": "Instance dosáhla limitu databázových připojení. Zkuste to za chvíli znovu.",
@@ -6200,6 +6201,7 @@
     "partialTotal": "Položka bez nákladů, ceny nebo směnného kurzu v některých součtech chybí.",
     "empty": "Zatím žádné akcie, ETF ani burzovní fondy s tickerem. Přidejte je v Aktivech a objeví se zde.",
     "loadError": "Burzu se nepodařilo načíst.",
+    "loadingTreasury": "Načítání státních dluhopisů… poprvé to může trvat o něco déle.",
     "loadingQuotes": "Načítání nejnovějších kurzů… může to trvat několik sekund."
   },
   "bills": {

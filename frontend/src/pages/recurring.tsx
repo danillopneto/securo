@@ -192,7 +192,7 @@ function RecurringTab() {
   const [deletingRecurring, setDeletingRecurring] = useState<RecurringTransaction | null>(null)
   const [historySeries, setHistorySeries] = useState<RecurringTransaction | null>(null)
 
-  const { data: allRecurring, isError: recurringListFailed } = useQuery({
+  const { data: allRecurring, isPending: recurringPending, isError: recurringListFailed } = useQuery({
     queryKey: ['recurring'],
     queryFn: recurringApi.list,
   })
@@ -518,7 +518,8 @@ function RecurringTab() {
           </table>
         ) : (
           <p className="text-sm text-muted-foreground text-center py-10">
-            {onlyDetected && recurringList && recurringList.length > 0 ? t('recurring.detectedEmpty') : t('recurring.empty')}
+            {t(recurringPending ? 'common.loading'
+              : onlyDetected && recurringList && recurringList.length > 0 ? 'recurring.detectedEmpty' : 'recurring.empty')}
           </p>
         )}
       </SectionCard>

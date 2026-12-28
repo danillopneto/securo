@@ -3152,6 +3152,7 @@
     "back": "Back",
     "name": "Name",
     "create": "Create",
+    "loadingOnline": "Fetching up-to-date data… this can take a few seconds.",
     "loading": "Loading...",
     "retry": "Retry",
     "databaseBusy": "The instance is at its database connection limit. Try again in a moment.",
@@ -5970,6 +5971,7 @@
     "partialTotal": "A holding with no cost, price or exchange rate is missing from some totals.",
     "empty": "No stocks, ETFs or exchange-traded funds with a ticker yet. Add them in Assets and they show up here.",
     "loadError": "The stock market could not be loaded.",
+    "loadingTreasury": "Fetching the Treasury bonds… the first time can take a little longer.",
     "loadingQuotes": "Fetching the latest quotes… this can take a few seconds."
   },
   "bills": {

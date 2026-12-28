@@ -3267,6 +3267,7 @@
     "back": "Wstecz",
     "name": "Nazwa",
     "create": "Utwórz",
+    "loadingOnline": "Pobieranie aktualnych danych… to może potrwać kilka sekund.",
     "loading": "Wczytywanie...",
     "retry": "Ponów",
     "databaseBusy": "Instancja osiągnęła limit połączeń z bazą danych. Spróbuj ponownie za chwilę.",
@@ -6152,6 +6153,7 @@
     "partialTotal": "Pozycji bez kosztu, ceny lub kursu waluty brakuje w niektórych sumach.",
     "empty": "Brak akcji, ETF-ów i funduszy giełdowych z tickerem. Dodaj je w Aktywach, a pojawią się tutaj.",
     "loadError": "Nie udało się wczytać giełdy.",
+    "loadingTreasury": "Pobieranie obligacji skarbowych… za pierwszym razem może to potrwać nieco dłużej.",
     "loadingQuotes": "Pobieranie najnowszych notowań… to może potrwać kilka sekund."
   },
   "bills": {

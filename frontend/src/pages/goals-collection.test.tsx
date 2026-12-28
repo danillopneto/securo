@@ -50,6 +50,16 @@ beforeEach(() => {
 
 afterEach(() => vi.restoreAllMocks())
 
+it('does not say there are no goals while they load', async () => {
+  let answer: (goals: unknown[]) => void = () => {}
+  api.goals.list.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+  renderWithProviders(<GoalsPage />)
+  expect(await screen.findByText(t('common.loading'))).toBeVisible()
+  expect(screen.queryByText(t('goals.empty'))).not.toBeInTheDocument()
+  answer([])
+  expect(await screen.findByText(t('goals.empty'))).toBeVisible()
+})
+
 describe('GoalsPage net worth goals by collection', () => {
   async function openNewGoal() {
     const rendered = renderWithProviders(<GoalsPage />)

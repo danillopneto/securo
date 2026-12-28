@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
-import { Loader2 } from 'lucide-react'
+import { ArrowLeft, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { PageHeader } from '@/components/page-header'
@@ -111,6 +111,14 @@ export default function PriceComparePage() {
     compare.mutate({ id: check.id, product: { ...check.product, name: check.product.name, store_price: check.store_price, fresh } })
   }
 
+  // One step back: from the key or a correction to what was open, from a check to the start.
+  let back: (() => void) | null = null
+  if (reader.enabled) {
+    if (changingKey) back = hasKey ? () => setChangingKey(false) : null
+    else if (correcting && check) back = () => setCorrecting(false)
+    else if (typed !== null || checkId) back = startOver
+  }
+
   let content: React.ReactNode
   if (reader.status && !reader.enabled) {
     content = (
@@ -143,7 +151,7 @@ export default function PriceComparePage() {
         key={typed ?? check?.id} product={product} storePrice={typed !== null ? null : check!.store_price} photoUrl={typed === null ? photoUrl : null}
         busy={compare.isPending}
         onCompare={(confirmed) => compare.mutate({ id: typed !== null ? null : check!.id, product: confirmed })}
-        onCancel={correcting ? () => setCorrecting(false) : startOver}
+        onAnotherPhoto={startOver}
       />
     )
   } else if (check?.product && check.status !== 'read') {
@@ -175,6 +183,14 @@ export default function PriceComparePage() {
 
   return (
     <div className="space-y-6">
+      {back && (
+        <button
+          type="button" onClick={back} disabled={compare.isPending}
+          className="mb-3 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-sm pe-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 sm:min-h-0"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />{t('common.back')}
+        </button>
+      )}
       <PageHeader section={t('nav.groupShopping')} title={t('priceCheck.title')} />
       {content}
     </div>

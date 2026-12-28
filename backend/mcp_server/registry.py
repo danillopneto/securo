@@ -66,7 +66,7 @@ def tool(
     return deco
 
 
-def list_tools(*, legacy: bool = True, read_only: bool = False) -> list[dict[str, Any]]:
+def list_tools(*, legacy: bool = True, ctx: CallContext | None = None) -> list[dict[str, Any]]:
     """MCP tool list payload, in registration order (the spec asks for a
     deterministic order so clients can cache the list).
 
@@ -76,13 +76,13 @@ def list_tools(*, legacy: bool = True, read_only: bool = False) -> list[dict[str
     briefly be one version behind the mcp-server, and it read that field.
     Modern responses leave it out, since `Tool` defines no such property.
 
-    `read_only` leaves out the proposals, which a read-only token can't call.
+    With `ctx`, the proposals its token can't call are left out.
     """
     from mcp_server.protocol import TOOL_META_KEY, tool_annotations
 
     out: list[dict[str, Any]] = []
     for s in REGISTRY.values():
-        if read_only and s.is_proposal:
+        if ctx is not None and not ctx.may_use(s.name, is_proposal=s.is_proposal):
             continue
         extras = {"is_proposal": s.is_proposal, "tags": s.tags}
         item: dict[str, Any] = {
@@ -134,6 +134,8 @@ async def call_tool(
     await _require_tool_module(session, workspace_id, name)
     if ctx.read_only and spec.is_proposal:
         raise ToolAccessDenied("This token can only read, so it can't propose or apply changes.")
+    if not ctx.may_use(name, is_proposal=spec.is_proposal):
+        raise ToolAccessDenied("This token was not given this tool. Its person chooses the tools when creating a token.")
     if ctx.external and (arguments or {}).get("apply") and not ctx.can_write:
         if ctx.suspended:
             raise ToolAccessDenied("This workspace is suspended, so changes can't be applied.")

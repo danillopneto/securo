@@ -157,7 +157,33 @@ async def test_mcp_token_that_can_change_data_is_asked_for(client: AsyncClient, 
     r = await client.post("/api/agents/mcp-tokens", headers=auth_headers, json={"read_only": False})
     assert r.status_code == 201, r.text
     assert r.json()["read_only"] is False
-    assert "ro" not in jwt.decode(r.json()["token"], options={"verify_signature": False})
+    claims = jwt.decode(r.json()["token"], options={"verify_signature": False})
+    assert "ro" not in claims and "chg" not in claims
+
+
+async def test_mcp_token_with_chosen_tools(client: AsyncClient, auth_headers: dict):
+    import jwt
+
+    offered = (await client.get("/api/agents/mcp-tokens/change-tools", headers=auth_headers)).json()["tools"]
+    assert "propose_categorize" in offered and "list_accounts" not in offered
+
+    url = "/api/agents/mcp-tokens"
+    chosen = {"read_only": False, "change_tools": ["propose_categorize"]}
+    r = await client.post(url, headers=auth_headers, json=chosen)
+    assert r.status_code == 201, r.text
+    assert r.json()["change_tools"] == ["propose_categorize"]
+    assert jwt.decode(r.json()["token"], options={"verify_signature": False})["chg"] == ["propose_categorize"]
+
+
+@pytest.mark.parametrize("body", [
+    {"read_only": False, "change_tools": []},
+    {"read_only": False, "change_tools": ["propose_nothing"]},
+    {"read_only": False, "change_tools": ["list_accounts"]},
+    {"read_only": True, "change_tools": ["propose_categorize"]},
+])
+async def test_mcp_token_refuses_a_wrong_choice(client: AsyncClient, auth_headers: dict, body: dict):
+    r = await client.post("/api/agents/mcp-tokens", headers=auth_headers, json=body)
+    assert r.status_code == 422
 
 
 # --- Agent CRUD ------------------------------------------------------------

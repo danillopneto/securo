@@ -272,7 +272,7 @@ def test_read_only_token_verifies_as_read_only():
 
 
 def test_read_only_token_is_not_offered_proposals():
-    offered = {t["name"] for t in list_tools(read_only=True)}
+    offered = {t["name"] for t in list_tools(ctx=CallContext(user_id=uuid.uuid4(), read_only=True))}
     assert offered == {s.name for s in REGISTRY.values() if not s.is_proposal}
     assert "list_accounts" in offered
 
@@ -292,3 +292,60 @@ async def test_read_only_token_never_runs_a_proposal(session, test_user, test_wo
 async def test_read_only_token_reads(session, test_user, test_workspace, test_account):
     ctx = CallContext(user_id=test_user.id, workspace_id=test_workspace.id, external=True, read_only=True)
     assert await call_tool(session, ctx, "list_accounts", {})
+
+
+# --- Tokens with chosen tools (ADR F0044) --------------------------------------
+
+
+def _limited(*names: str, **values: Any) -> CallContext:
+    return CallContext(**({"user_id": uuid.uuid4(), "external": True, "change_tools": frozenset(names)} | values))
+
+
+def test_chosen_tools_travel_in_the_token():
+    user_id = uuid.uuid4()
+    token = mint_token(user_id=user_id, external=True, change_tools=["propose_categorize", "propose_categorize"])
+    assert verify_request(_bearer(token)).change_tools == {"propose_categorize"}
+    # Without the claim there is no limit; an empty one leaves nothing.
+    assert verify_request(_bearer(mint_token(user_id=user_id, external=True))).change_tools is None
+    assert verify_request(_bearer(mint_token(user_id=user_id, change_tools=[]))).change_tools == frozenset()
+
+
+def test_a_tool_list_that_cannot_be_read_is_refused():
+    payload = jwt.decode(mint_token(user_id=uuid.uuid4()), options={"verify_signature": False})
+    from app.agents.mcp.keys import resolve_mcp_jwt_secret
+
+    token = jwt.encode(payload | {"chg": "propose_categorize"}, resolve_mcp_jwt_secret(), algorithm="HS256")
+    with pytest.raises(HTTPException) as exc:
+        verify_request(_bearer(token))
+    assert exc.value.status_code == 401
+
+
+def test_a_limited_token_is_offered_reading_and_its_tools():
+    offered = {t["name"] for t in list_tools(ctx=_limited("propose_categorize"))}
+    assert offered == {s.name for s in REGISTRY.values() if not s.is_proposal} | {"propose_categorize"}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("name", sorted(s.name for s in REGISTRY.values() if s.is_proposal and s.name != "propose_categorize"))
+async def test_a_limited_token_never_runs_another_change(session, test_user, test_workspace, name):
+    ctx = _limited("propose_categorize", user_id=test_user.id, workspace_id=test_workspace.id)
+    with pytest.raises(ToolAccessDenied, match="not given this tool"):
+        await call_tool(session, ctx, name, {"apply": True})
+
+
+@pytest.mark.asyncio
+async def test_a_limited_token_reads_and_applies_its_tool(session, test_user, test_workspace, test_account):
+    ctx = _limited("propose_create_rule", user_id=test_user.id, workspace_id=test_workspace.id)
+    assert await call_tool(session, ctx, "list_accounts", {})
+    result = await call_tool(session, ctx, "propose_create_rule", {**_RULE_ARGS, "apply": True})
+    assert result["applied"] is True
+
+
+@pytest.mark.asyncio
+async def test_a_chosen_tool_does_not_lift_the_role(session, test_user, test_workspace):
+    member = await _membership(session, test_user, test_workspace)
+    member.role = "viewer"
+    await session.commit()
+    ctx = _limited("propose_create_rule", user_id=test_user.id, workspace_id=test_workspace.id)
+    with pytest.raises(ToolAccessDenied, match="role"):
+        await call_tool(session, ctx, "propose_create_rule", {**_RULE_ARGS, "apply": True})

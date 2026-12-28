@@ -43,6 +43,9 @@ class CallContext:
     # The token may only read (ADR F0037): proposal tools are neither listed
     # nor run, whatever the user's role.
     read_only: bool = False
+    # The only proposal tools the token may use (ADR F0044), listed and run.
+    # None is no such limit, as in tokens from before the claim existed.
+    change_tools: Optional[frozenset[str]] = None
     # The caller's role in `workspace_id`, set by `authorize_call` from the
     # database on every tool call. None only when a handler is invoked
     # directly (tests), never on a request that went through the server.
@@ -58,6 +61,12 @@ class CallContext:
     collection_id: Optional[uuid.UUID] = None
     collection: Optional["CollectionScope"] = None
     collection_applied: bool = False
+
+    def may_use(self, name: str, *, is_proposal: bool) -> bool:
+        """Whether the token, whoever holds it, reaches this tool."""
+        if not is_proposal:
+            return True
+        return not self.read_only and (self.change_tools is None or name in self.change_tools)
 
     @property
     def can_write(self) -> bool:
@@ -200,6 +209,10 @@ def verify_request(request: Request) -> CallContext:
     agent_raw = payload.get("agent_id")
     ws_raw = payload.get("ws_id")
     collection_raw = payload.get("col_id")
+    change_raw = payload.get("chg")
+    if change_raw is not None and not isinstance(change_raw, list):
+        # A limit that can't be read is never taken as no limit.
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="bad tool list")
     return CallContext(
         user_id=user_id,
         workspace_id=uuid.UUID(ws_raw) if ws_raw else None,
@@ -207,5 +220,6 @@ def verify_request(request: Request) -> CallContext:
         agent_id=uuid.UUID(agent_raw) if agent_raw else None,
         external=bool(payload.get("ext")),
         read_only=bool(payload.get("ro")),
+        change_tools=None if change_raw is None else frozenset(str(name) for name in change_raw),
         collection_id=uuid.UUID(collection_raw) if collection_raw else None,
     )

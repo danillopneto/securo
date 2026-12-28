@@ -121,6 +121,22 @@ async def test_modern_tools_list_carries_result_type_caching_and_server_info(tes
 
 
 @pytest.mark.asyncio
+async def test_a_limited_tokens_tool_list_is_never_shared_by_a_cache(test_user):
+    """ADR F0044: the list then depends on the token."""
+    headers = _modern_headers(test_user.id, "tools/list")
+    token = mint_token(user_id=test_user.id, external=True, change_tools=["propose_categorize"])
+    async with _client() as cli:
+        r = await cli.post(
+            "/mcp",
+            json={"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {"_meta": _meta()}},
+            headers={k: v for k, v in headers.items() if k.lower() != "authorization"} | {"Authorization": f"Bearer {token}"},
+        )
+    result = r.json()["result"]
+    assert result["cacheScope"] == "private"
+    assert [t["name"] for t in result["tools"] if t["name"].startswith("propose_")] == ["propose_categorize"]
+
+
+@pytest.mark.asyncio
 async def test_every_tool_is_schema_valid_for_2026(test_user):
     """Tool.inputSchema MUST have type "object" at the root, and a modern
     Tool carries no non-standard top-level properties."""

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import time
 import uuid
+from collections.abc import Iterable
 from typing import Optional
 
 import jwt
@@ -33,6 +34,7 @@ def mint_token(
     ttl_seconds: Optional[int] = None,
     external: bool = False,
     read_only: bool = False,
+    change_tools: Optional[Iterable[str]] = None,
     collection_id: Optional[uuid.UUID] = None,
     audience: str = JWT_AUDIENCE,
 ) -> str:
@@ -48,6 +50,9 @@ def mint_token(
     must use `extra_server_audience(name)` so they are useless against it.
 
     `read_only` limits the token to the tools that only read (ADR F0037).
+
+    `change_tools` names the only tools that change data the token may use,
+    besides the ones that read (ADR F0044). None is every one of them.
 
     `collection_id` narrows the tools to the collection active in the app
     (ADR F0038).
@@ -71,6 +76,8 @@ def mint_token(
         payload["ext"] = True
     if read_only:
         payload["ro"] = True
+    if change_tools is not None:
+        payload["chg"] = sorted(set(change_tools))
     if collection_id:
         payload["col_id"] = str(collection_id)
     return jwt.encode(payload, resolve_mcp_jwt_secret(), algorithm=JWT_ALGO)

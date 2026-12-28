@@ -297,8 +297,12 @@ async def test_read_only_token_reads(session, test_user, test_workspace, test_ac
 # --- Tokens with chosen tools (ADR F0044) --------------------------------------
 
 
-def _limited(*names: str, **values: Any) -> CallContext:
-    return CallContext(**({"user_id": uuid.uuid4(), "external": True, "change_tools": frozenset(names)} | values))
+def _limited(
+    *names: str, user_id: uuid.UUID | None = None, workspace_id: uuid.UUID | None = None
+) -> CallContext:
+    return CallContext(
+        user_id=user_id or uuid.uuid4(), workspace_id=workspace_id, external=True, change_tools=frozenset(names)
+    )
 
 
 def test_chosen_tools_travel_in_the_token():

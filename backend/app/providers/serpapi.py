@@ -23,6 +23,11 @@ _MARKET = {
 # Google's own image servers; a browser is sent nowhere else for a picture.
 _THUMBNAIL = re.compile(r"https://encrypted-tbn[0-3]\.gstatic\.com/\S+")
 _LINK_HOSTS = ("www.google.com.br", "www.google.com")
+# eBay sells from abroad. Enjoei sells what people no longer use, and Google
+# only says "used" of it on the listing's own page, which costs a search.
+_SHOPS_LEFT_OUT = ("ebay", "enjoei")
+# "Usado" only as the last word: elsewhere it may say what the product is used for.
+_USED_TITLE = re.compile(r"\b(?:semi[- ]?nov[oa]s?|recondicionad[oa]s?|refurbished)\b|\busad[oa]s?\W*$", re.IGNORECASE)
 _MAX_ADDRESS = 1000
 MAX_LISTINGS = 60
 
@@ -101,10 +106,11 @@ def parse_listing(raw: Any) -> Optional[dict[str, Any]]:
     if not isinstance(raw, dict):
         return None
     title, shop = _text(raw.get("title"), 200), _text(raw.get("source"), 100)
-    # Used items, and eBay's, which are sold from abroad.
-    if not title or not shop or raw.get("second_hand_condition") or "ebay" in shop.lower():
+    if not title or not shop or any(name in shop.lower() for name in _SHOPS_LEFT_OUT):
         return None
-    if not _text(raw.get("price"), 40).startswith("R$"):
+    if raw.get("second_hand_condition") or _USED_TITLE.search(title):
+        return None
+    if not _text(raw.get("price"), 40).startswith("R$") or _sold_abroad(raw):
         return None
     try:
         price = Decimal(str(raw.get("extracted_price"))).quantize(Decimal("0.01"))
@@ -122,6 +128,13 @@ def parse_listing(raw: Any) -> Optional[dict[str, Any]]:
         if isinstance(thumbnail, str) and len(thumbnail) <= _MAX_ADDRESS and _THUMBNAIL.fullmatch(thumbnail)
         else None,
     }
+
+
+def _sold_abroad(raw: dict[str, Any]) -> bool:
+    """Google converts a foreign shop's price to reais, and gives the shop's own beside it."""
+    own = raw.get("alternative_price")
+    price = _text(own.get("price"), 40) if isinstance(own, dict) else ""
+    return bool(price) and not price.startswith("R$")
 
 
 def _is_google(link: Any) -> bool:

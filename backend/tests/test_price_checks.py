@@ -23,7 +23,7 @@ from app.models.transaction import Transaction
 from app.models.user import User
 from app.models.user_provider_credential import UserProviderCredential
 from app.models.workspace import Workspace
-from app.providers.serpapi import SerpApiError, parse_listing, search_shopping
+from app.providers.serpapi import MAX_LISTINGS, SerpApiError, parse_listing, search_shopping
 from app.schemas.price_check import CompareRequest
 from app.services import document_ai_settings_service as ai_settings
 from app.services import price_check_service as service
@@ -126,9 +126,30 @@ async def test_nothing_found_is_not_a_failure(asked):
 @pytest.mark.parametrize("change", [
     {"second_hand_condition": "usado"}, {"source": "eBay - loja"}, {"price": "US$ 10"}, {"extracted_price": None},
     {"extracted_price": 0}, {"extracted_price": "NaN"}, {"title": " "}, {"source": None},
+    {"source": "Enjoei.com"}, {"title": "Tênis Exemplo 40 - Usado"}, {"title": "Mouse (usada)"},
+    {"title": "Celular Exemplo (Recondicionado - 256 GB)"}, {"title": "Celular Exemplo semi-novo 256 GB"},
+    # Sold from abroad: the price in reais is Google's conversion.
+    {"alternative_price": {"price": "US$ 74", "extracted_price": 74, "currency": "US$"}},
+    {"alternative_price": {"price": "AED 743"}},
 ])
 def test_what_cannot_be_compared_is_left_out(change):
     assert parse_listing(raw() | change) is None
+
+
+@pytest.mark.parametrize("title", ["Filtro usado em purificador Exemplo", "Pneu Exemplo Novo", "Creme Causado 50 g"])
+def test_a_title_that_does_not_say_it_is_used_stays(title):
+    assert parse_listing(raw(title=title)) is not None
+
+
+@pytest.mark.parametrize("own", [None, "US$ 74", {}, {"price": None}, {"price": "R$ 39,90", "currency": "R$"}])
+def test_a_shop_that_sells_in_reais_stays(own):
+    assert parse_listing(raw(alternative_price=own)) is not None
+
+
+async def test_foreign_shops_take_no_place_among_the_listings_kept(asked):
+    abroad = [raw(f"Shop {n}", alternative_price={"price": "US$ 7"}) for n in range(MAX_LISTINGS)]
+    asked.reply = httpx.Response(200, json={"shopping_results": [*abroad, raw("Loja B")]})
+    assert [item["shop"] for item in await search_shopping("x", KEY)] == ["Loja B"]
 
 
 @pytest.mark.parametrize("address", [

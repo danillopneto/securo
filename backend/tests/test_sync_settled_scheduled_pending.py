@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.app_clock import app_today
 from app.models.account import Account
 from app.models.bank_connection import BankConnection
+from app.models.recurring_transaction import RecurringTransaction
 from app.models.reimbursement_allocation import ReimbursementAllocation
 from app.models.transaction import Transaction
 from app.providers.base import AccountData, TransactionData
@@ -652,3 +653,114 @@ async def test_a_pending_credit_that_left_the_feed_stays(
                 _provider(listed=[credit], reread=[credit]))
 
     assert set(await _rows(session, account)) == {"sched-1", "credit-1"}
+
+
+def _bill(session, user_id, account, **overrides):
+    """A monthly bill the scheduled row already paid, so past this month."""
+    fields = dict(
+        id=uuid.uuid4(), user_id=user_id, workspace_id=account.workspace_id,
+        account_id=account.id, description="Financiamento", amount=AMOUNT,
+        currency="BRL", type="debit", frequency="monthly",
+        start_date=app_today(), next_occurrence=app_today() + timedelta(days=30),
+        is_active=True,
+    )
+    fields.update(overrides)
+    bill = RecurringTransaction(**fields)
+    session.add(bill)
+    return bill
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("debit_links_itself", [False, True])
+async def test_the_debit_takes_over_the_link_to_the_recurring_bill(
+    session: AsyncSession, test_user, test_workspace, debit_links_itself,
+):
+    # The sync links a scheduled row to its bill on arrival. The debit's text
+    # may not name the bill, so it can arrive with no link of its own.
+    conn, account = await _setup(session, test_user.id)
+    bill = _bill(session, test_user.id, account,
+                 match_keywords="Parcela" if debit_links_itself else None)
+    await session.flush()
+    _scheduled(session, test_user.id, account, source_connection_id=conn.id,
+               recurring_transaction_id=bill.id)
+    await session.commit()
+    bill_id, next_occurrence = bill.id, bill.next_occurrence
+
+    debit = _debit()
+    await _sync(session, conn, test_workspace.id, test_user.id,
+                _provider(listed=[debit], reread=[debit]))
+
+    rows = await _rows(session, account)
+    assert set(rows) == {"debit-1"}
+    assert rows["debit-1"].recurring_transaction_id == bill_id
+    # One payment, one occurrence: the bill does not skip a month.
+    await session.refresh(bill)
+    assert bill.next_occurrence == next_occurrence
+
+
+@pytest.mark.asyncio
+async def test_a_debit_already_stored_takes_over_the_link(
+    session: AsyncSession, test_user, test_workspace,
+):
+    """Both rows left by an earlier sync: the next one settles them."""
+    conn, account = await _setup(session, test_user.id)
+    bill = _bill(session, test_user.id, account)
+    await session.flush()
+    _scheduled(session, test_user.id, account, source_connection_id=conn.id,
+               recurring_transaction_id=bill.id)
+    _scheduled(session, test_user.id, account, "debit-1", description=DEBIT_TEXT,
+               original_description=DEBIT_TEXT, raw_data={}, status="posted",
+               source_connection_id=conn.id)
+    await session.commit()
+    bill_id = bill.id
+
+    await _sync(session, conn, test_workspace.id, test_user.id,
+                _provider(listed=[], reread=[_debit()]))
+
+    rows = await _rows(session, account)
+    assert set(rows) == {"debit-1"}
+    assert rows["debit-1"].recurring_transaction_id == bill_id
+
+
+@pytest.mark.asyncio
+async def test_a_debit_that_pays_another_bill_leaves_both_rows(
+    session: AsyncSession, test_user, test_workspace,
+):
+    conn, account = await _setup(session, test_user.id)
+    bill = _bill(session, test_user.id, account)
+    other = _bill(session, test_user.id, account, description="Consorcio")
+    await session.flush()
+    _scheduled(session, test_user.id, account, source_connection_id=conn.id,
+               recurring_transaction_id=bill.id)
+    _scheduled(session, test_user.id, account, "debit-1", description=DEBIT_TEXT,
+               original_description=DEBIT_TEXT, raw_data={}, status="posted",
+               source_connection_id=conn.id, recurring_transaction_id=other.id)
+    await session.commit()
+    bill_id, other_id = bill.id, other.id
+
+    await _sync(session, conn, test_workspace.id, test_user.id,
+                _provider(listed=[], reread=[_debit()]))
+
+    rows = await _rows(session, account)
+    assert rows["sched-1"].recurring_transaction_id == bill_id
+    assert rows["debit-1"].recurring_transaction_id == other_id
+
+
+@pytest.mark.asyncio
+async def test_a_linked_scheduled_row_the_user_worked_on_stays(
+    session: AsyncSession, test_user, test_workspace,
+):
+    conn, account = await _setup(session, test_user.id)
+    bill = _bill(session, test_user.id, account)
+    await session.flush()
+    _scheduled(session, test_user.id, account, source_connection_id=conn.id,
+               recurring_transaction_id=bill.id, notes="check the contract")
+    await session.commit()
+
+    debit = _debit()
+    await _sync(session, conn, test_workspace.id, test_user.id,
+                _provider(listed=[debit], reread=[debit]))
+
+    rows = await _rows(session, account)
+    assert set(rows) == {"sched-1", "debit-1"}
+    assert rows["debit-1"].recurring_transaction_id is None

@@ -7,6 +7,7 @@ from mcp_server.tools import (  # noqa: F401
     categories,
     payees,
     purchase_items,
+    receipts,
     budgets,
     reports,
     search,

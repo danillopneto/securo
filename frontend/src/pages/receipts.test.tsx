@@ -222,6 +222,14 @@ describe('the receipts screen', () => {
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
   })
 
+  it('shows a receipt another app sent without photos', async () => {
+    serve([receipt({ files: [], merchant: null })])
+    renderWithProviders(<ReceiptsPage />)
+    expect(await screen.findByRole('button', { name: 'Items: 2' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^View/ })).toBeNull()
+    expect(client.get.mock.calls.some(([url]) => url.includes('/files/'))).toBe(false)
+  })
+
   it('gives a viewer nothing to change', async () => {
     workspace.canWrite = false
     serve([receipt({ status: 'review', reason: 'several', candidates: [candidate()] })])

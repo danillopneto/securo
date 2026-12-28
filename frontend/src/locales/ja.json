@@ -4089,6 +4089,7 @@
       "uncheckAll": "すべて解除",
       "toolsFailed": "変更の一覧を読み込めませんでした。",
       "toolNames": {
+        "add_receipt": "レシートをキューに送信",
         "create_manual_account": "手動口座を作成",
         "update_manual_account": "手動口座を編集",
         "create_payee": "支払先を作成",

@@ -4157,6 +4157,7 @@
       "uncheckAll": "Deseleziona tutto",
       "toolsFailed": "Impossibile caricare l’elenco delle modifiche.",
       "toolNames": {
+        "add_receipt": "Invia scontrino in coda",
         "create_manual_account": "Crea conto manuale",
         "update_manual_account": "Modifica conto manuale",
         "create_payee": "Crea beneficiario",

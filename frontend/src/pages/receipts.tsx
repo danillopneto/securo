@@ -28,7 +28,7 @@ type Action = { id: string } & ({ do: 'link'; transactionId: string } | { do: 'r
 function useReceiptName() {
   const { t } = useTranslation()
   return (receipt: QueuedReceipt) =>
-    receipt.merchant ?? (isReceiptReading(receipt) || receipt.status === 'failed' ? receipt.files[0].name : t('receipts.unnamed'))
+    receipt.merchant ?? (isReceiptReading(receipt) || receipt.status === 'failed' ? receipt.files[0]?.name : null) ?? t('receipts.unnamed')
 }
 
 function ReceiptCard({ receipt, canWrite, busy, onAct, onItems, onChoose, onDiscard }: {

@@ -5,9 +5,9 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
-from app.schemas.purchase_items import PurchaseItemsContent
+from app.schemas.purchase_items import PurchaseItemLine, PurchaseItemsContent
 
 ReceiptStatus = Literal["pending", "processing", "failed", "waiting", "review", "linking", "linked"]
 ReceiptReason = Literal["several", "unconfirmed", "has_receipt", "unread", "undone", "not_found"]
@@ -65,6 +65,28 @@ class ReceiptQueueRead(BaseModel):
     receipts: list[QueuedReceiptRead]
     # As many photos as one receipt takes.
     max_photos: int
+
+
+class TypedReceipt(BaseModel):
+    """A receipt another app read, sent without its photos (ADR F0045)."""
+
+    merchant: str = Field(min_length=1, max_length=200)
+    purchased_on: date
+    total: Decimal = Field(gt=0, max_digits=15, decimal_places=2)
+    currency: str = Field(pattern=r"^[A-Z]{3}$")
+    kind: Literal["purchase", "refund"] = "purchase"
+    card_digits: Optional[str] = Field(default=None, pattern=r"^[0-9]{4}$")
+    items: list[PurchaseItemLine] = Field(min_length=1, max_length=400)
+    discount: Decimal = Field(default=Decimal("0"), ge=0, max_digits=15, decimal_places=2)
+    extra: Decimal = Field(default=Decimal("0"), ge=0, max_digits=15, decimal_places=2)
+
+    @field_validator("merchant")
+    @classmethod
+    def _one_line(cls, value: str) -> str:
+        text = " ".join(value.split())
+        if not text:
+            raise ValueError("merchant is required")
+        return text
 
 
 class LinkReceipt(BaseModel):

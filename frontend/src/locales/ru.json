@@ -4148,6 +4148,7 @@
       "uncheckAll": "Снять все отметки",
       "toolsFailed": "Не удалось загрузить список изменений.",
       "toolNames": {
+        "add_receipt": "Отправить чек в очередь",
         "create_manual_account": "Создать ручной счёт",
         "update_manual_account": "Изменить ручной счёт",
         "create_payee": "Создать получателя",

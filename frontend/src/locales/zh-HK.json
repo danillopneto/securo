@@ -4089,6 +4089,7 @@
       "uncheckAll": "全部取消",
       "toolsFailed": "無法載入更改清單。",
       "toolNames": {
+        "add_receipt": "將收據傳送到佇列",
         "create_manual_account": "建立手動帳戶",
         "update_manual_account": "編輯手動帳戶",
         "create_payee": "建立收款方",

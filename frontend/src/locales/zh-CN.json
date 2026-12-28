@@ -4089,6 +4089,7 @@
       "uncheckAll": "全部取消",
       "toolsFailed": "无法加载更改列表。",
       "toolNames": {
+        "add_receipt": "将收据发送到队列",
         "create_manual_account": "创建手动账户",
         "update_manual_account": "编辑手动账户",
         "create_payee": "创建收款方",

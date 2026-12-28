@@ -4090,6 +4090,7 @@
       "uncheckAll": "Alle abwählen",
       "toolsFailed": "Die Liste der Änderungen konnte nicht geladen werden.",
       "toolNames": {
+        "add_receipt": "Beleg in die Warteschlange senden",
         "create_manual_account": "Manuelles Konto erstellen",
         "update_manual_account": "Manuelles Konto bearbeiten",
         "create_payee": "Zahlungsempfänger erstellen",

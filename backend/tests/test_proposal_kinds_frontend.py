@@ -25,7 +25,8 @@ def _backend_kinds() -> dict[str, set[str]]:
     return {
         name: set(re.findall(r'"kind": "(\w+)"', inspect.getsource(tool.handler)))
         for name, tool in REGISTRY.items()
-        if tool.is_proposal
+        # The chat never sees a tool that is only for apps outside Securo.
+        if tool.is_proposal and not tool.external_only
     }
 
 

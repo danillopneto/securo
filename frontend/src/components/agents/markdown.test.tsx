@@ -29,3 +29,33 @@ describe('Markdown securo-chart blocks', () => {
     expect(screen.getByText('{ not json').closest('pre')).not.toBeNull()
   })
 })
+
+describe('Markdown changes an agent marked', () => {
+  const badge = (text: string) => screen.getByText(text).parentElement!
+
+  it('draws a marked gain in green and a marked loss in red, in a table too', () => {
+    renderWithProviders(
+      <Markdown showChanges>
+        {'Today: ▲ +R$ 72,99 (+0,03%), 10 up.\n\n| Asset | Day |\n|---|---|\n| PLPL3 | ▼ -2,31% |\n| HASH11 | **▲ +3,00%** |'}
+      </Markdown>,
+    )
+    expect(badge('+R$ 72,99 (+0,03%)')).toHaveClass('text-emerald-700')
+    expect(badge('+3,00%')).toHaveClass('text-emerald-700')
+    expect(badge('-2,31%')).toHaveClass('text-rose-700')
+    expect(badge('-2,31%').closest('td')).not.toBeNull()
+    // The badge draws its own arrow, and the text around it stays.
+    expect(document.body.textContent).not.toMatch(/[▲▼]/)
+    expect(document.body.textContent).toContain('Today: +R$ 72,99 (+0,03%), 10 up.')
+  })
+
+  it('leaves alone what was not marked, a zero and a mark that contradicts its sign', () => {
+    renderWithProviders(<Markdown showChanges>{'Spending +15%; ▲ 0,00%; ▲ -2,00%; `▲ +1%`; ▲ soon'}</Markdown>)
+    expect(document.querySelector('.text-emerald-700, .text-rose-700')).toBeNull()
+    expect(document.body.textContent).toContain('Spending +15%; ▲ 0,00%; ▲ -2,00%; ▲ +1%; ▲ soon')
+  })
+
+  it('draws no badge in the chat, where the mark was not asked for', () => {
+    renderWithProviders(<Markdown>{'Groceries ▲ +15%'}</Markdown>)
+    expect(screen.getByText('Groceries ▲ +15%')).toBeInTheDocument()
+  })
+})

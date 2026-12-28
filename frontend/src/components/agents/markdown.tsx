@@ -4,6 +4,8 @@ import { cn } from '@/lib/utils'
 import { Component, isValidElement, memo, type ReactNode } from 'react'
 import { AgentChart, type ChartSpec } from '@/components/agents/agent-chart'
 import { ChatLink } from '@/components/agents/app-link'
+import { ChangeBadge } from '@/components/market-marks'
+import { rehypeChanges } from '@/lib/report-changes'
 
 type NodeProps = { children?: ReactNode }
 
@@ -28,6 +30,8 @@ function chartIn(children: ReactNode): ReactNode | null {
 interface Props {
   children: string
   className?: string
+  /** Draw what the agent marked with ▲ or ▼ as a gain or a loss. */
+  showChanges?: boolean
 }
 
 /**
@@ -42,12 +46,22 @@ interface Props {
  * keystroke in the chat input — they were causing Recharts to fully
  * reanimate per character typed.
  */
-function _Markdown({ children, className }: Props) {
+function _Markdown({ children, className, showChanges = false }: Props) {
   return (
     <div className={cn('text-sm leading-relaxed [&>:first-child]:mt-0 [&>:last-child]:mb-0', className)}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
+        rehypePlugins={showChanges ? [rehypeChanges] : []}
         components={{
+          span: ({ children, ...props }: NodeProps & { 'data-change'?: string }) => {
+            const change = props['data-change']
+            if (!change) return <span>{children}</span>
+            return (
+              <ChangeBadge value={change === 'up' ? 1 : -1}>
+                <span dir="ltr" className="whitespace-nowrap tabular-nums">{children}</span>
+              </ChangeBadge>
+            )
+          },
           p: ({ children }: NodeProps) => <p className="my-2 whitespace-pre-wrap">{children}</p>,
           ul: ({ children }: NodeProps) => <ul className="my-2 list-disc ps-5 space-y-0.5">{children}</ul>,
           ol: ({ children }: NodeProps) => <ol className="my-2 list-decimal ps-5 space-y-0.5">{children}</ol>,
@@ -133,7 +147,7 @@ function _Markdown({ children, className }: Props) {
  *  same. Critical for chats that contain a recharts figure (Recharts
  *  treats new prop refs as new data and re-runs its enter animations). */
 export const Markdown = memo(_Markdown, (prev, next) =>
-  prev.children === next.children && prev.className === next.className,
+  prev.children === next.children && prev.className === next.className && prev.showChanges === next.showChanges,
 )
 
 

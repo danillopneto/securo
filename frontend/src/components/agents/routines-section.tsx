@@ -298,7 +298,7 @@ function ReportDialog({ runId, lang, tz, onClose, onAsk }: { runId: string; lang
           ) : run.report && NOTHING_NEW.test(run.report) ? (
             <p className="text-muted-foreground">{t('agents.routines.status.silent')}</p>
           ) : run.report ? (
-            <Markdown>{run.report}</Markdown>
+            <Markdown showChanges>{run.report}</Markdown>
           ) : (
             <p className="text-muted-foreground">{t(`agents.routines.status.${run.status}`)}</p>
           )}

@@ -778,7 +778,7 @@ describe('PortfolioPerformance', () => {
     )
     writeBenchmarkSelections(workspaceId, benchmarks.slice(0, 2))
     const { user } = renderPerformance()
-    expect(screen.getByRole('status', { name: 'Loading...' })).toBeInTheDocument()
+    expect(screen.getByText(i18n.t('common.loadingOnline'))).toBeInTheDocument()
     await waitFor(() => expect(info.get).toHaveBeenCalled())
     expect(assets.performance).not.toHaveBeenCalled()
 
@@ -1184,7 +1184,7 @@ describe('PortfolioPerformance', () => {
     await user.click(screen.getByRole('button', { name: '3M' }))
 
     expect(screen.getByText('+12.50%')).toBeInTheDocument()
-    expect(screen.queryByRole('status', { name: 'Loading...' })).not.toBeInTheDocument()
+    expect(screen.queryByText(i18n.t('common.loadingOnline'))).not.toBeInTheDocument()
     await act(async () => resolve({ ...performanceData, portfolio_return: 3 }))
     expect(await screen.findByText('+3.00%')).toBeInTheDocument()
   })
@@ -1398,7 +1398,7 @@ describe('PortfolioPerformance', () => {
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent(i18n.t('assets.performanceLoadError'))
-    expect(screen.queryByRole('status', { name: 'Loading...' })).not.toBeInTheDocument()
+    expect(screen.queryByText(i18n.t('common.loadingOnline'))).not.toBeInTheDocument()
     await user.click(within(alert).getByRole('button', { name: i18n.t('common.retry') }))
     expect(onRetryInventory).toHaveBeenCalledTimes(1)
     // Without the inventory, the custom selection is not sent.
@@ -1413,7 +1413,7 @@ describe('PortfolioPerformance', () => {
       period: '1y',
     })
     const { loadInventory } = renderPerformance({ inventory: null })
-    expect(screen.getByRole('status', { name: 'Loading...' })).toBeInTheDocument()
+    expect(screen.getByText(i18n.t('common.loadingOnline'))).toBeInTheDocument()
     await waitFor(() => expect(info.get).toHaveBeenCalled())
     expect(assets.performance).not.toHaveBeenCalled()
 

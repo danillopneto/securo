@@ -13,6 +13,7 @@ import logging
 import uuid
 from collections.abc import Iterable
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from typing import Any, Optional
 
 from pydantic import ValidationError
@@ -20,6 +21,7 @@ from sqlalchemy import and_, delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.app_clock import app_today
 from app.core.config import get_settings
 from app.models.account import Account
 from app.models.purchase_item import PurchaseItem, PurchaseItemRead, PurchaseReceipt
@@ -34,6 +36,7 @@ from app.schemas.receipt_queue import (
     ReceiptFile,
     ReceiptQueueRead,
     ReceiptTransaction,
+    TypedReceipt,
 )
 from app.schemas.transaction import TransactionCreate
 from app.services import attachment_service, notification_service, purchase_item_service
@@ -108,6 +111,23 @@ def _is_stuck(receipt: QueuedReceipt) -> bool:
 # --- Sending -----------------------------------------------------------------------
 
 
+async def _check_room(session: AsyncSession, workspace_id: uuid.UUID) -> None:
+    waiting = await session.scalar(
+        select(func.count()).where(QueuedReceipt.workspace_id == workspace_id, QueuedReceipt.status != "linked")
+    )
+    if (waiting or 0) >= MAX_OPEN:
+        raise ReceiptQueueError("queue_full", f"The queue holds at most {MAX_OPEN} receipts.", 409)
+
+
+async def _check_new(session: AsyncSession, workspace_id: uuid.UUID, fingerprint: str) -> None:
+    if await session.scalar(
+        select(QueuedReceipt.id).where(
+            QueuedReceipt.workspace_id == workspace_id, QueuedReceipt.fingerprint == fingerprint
+        ).limit(1)
+    ):
+        raise ReceiptQueueError("already_queued", "This receipt was already sent.", 409)
+
+
 async def add_receipt(
     session: AsyncSession, workspace_id: uuid.UUID, user_id: uuid.UUID, uploads: list[tuple[str, bytes]]
 ) -> QueuedReceipt:
@@ -144,19 +164,10 @@ async def add_receipt(
     if (await ai_settings.vision_for(resolved)).vision == "no":
         raise ReceiptQueueError("vision_required", f"The model {resolved.model} does not read images.", 409)
 
-    waiting = await session.scalar(
-        select(func.count()).where(QueuedReceipt.workspace_id == workspace_id, QueuedReceipt.status != "linked")
-    )
-    if (waiting or 0) >= MAX_OPEN:
-        raise ReceiptQueueError("queue_full", f"The queue holds at most {MAX_OPEN} receipts.", 409)
+    await _check_room(session, workspace_id)
     hashes = sorted(hashlib.sha256(content).hexdigest() for _, _, content in checked)
     fingerprint = hashlib.sha256("".join(hashes).encode()).hexdigest()
-    if await session.scalar(
-        select(QueuedReceipt.id).where(
-            QueuedReceipt.workspace_id == workspace_id, QueuedReceipt.fingerprint == fingerprint
-        ).limit(1)
-    ):
-        raise ReceiptQueueError("already_queued", "This receipt was already sent.", 409)
+    await _check_new(session, workspace_id, fingerprint)
 
     receipt_id = uuid.uuid4()
     storage = get_storage_provider()
@@ -183,6 +194,65 @@ async def add_receipt(
         await session.rollback()
         await attachment_service.delete_storage_files([file["key"] for file in files])
         raise
+    return receipt
+
+
+def typed_items(data: TypedReceipt) -> dict[str, Any]:
+    """The items as a read leaves them."""
+    content = data.model_dump(mode="json", include={"currency", "total", "discount", "extra", "items"})
+    lines = sum((line.amount for line in data.items if line.amount is not None), Decimal("0"))
+    if lines == data.total:
+        # Already in the prices, as in `clean_answer`: nothing to take off or add.
+        content["discount"] = content["extra"] = "0"
+    return content
+
+
+def _typed_fingerprint(data: TypedReceipt) -> str:
+    # What the paper says, whatever the app wrote differently the second time.
+    lines = sorted(str(line.amount.quantize(Decimal("0.01"))) for line in data.items if line.amount is not None)
+    parts = [data.purchased_on.isoformat(), str(data.total.quantize(Decimal("0.01"))), data.currency, data.kind, *lines]
+    return hashlib.sha256("|".join(["typed", *parts]).encode()).hexdigest()
+
+
+async def check_typed(session: AsyncSession, workspace_id: uuid.UUID, data: TypedReceipt) -> None:
+    """Refuse what `add_typed` would, before the person is asked."""
+    if not ai_settings.document_ai_available():
+        raise ReceiptQueueError("not_available", "This Securo has no receipts queue.", 404)
+    # The rule the reader follows: a day further off is a misread one.
+    today = app_today()
+    if not today - timedelta(days=400) <= data.purchased_on <= today + timedelta(days=1):
+        raise ReceiptQueueError("invalid_date", "The receipt's date is in the future or more than 400 days ago.")
+    await _check_room(session, workspace_id)
+    await _check_new(session, workspace_id, _typed_fingerprint(data))
+
+
+async def look_alikes(session: AsyncSession, workspace_id: uuid.UUID, data: TypedReceipt) -> int:
+    """How many receipts of the same day and total are here already, perhaps this one's photos."""
+    return await session.scalar(
+        select(func.count()).where(
+            QueuedReceipt.workspace_id == workspace_id,
+            QueuedReceipt.purchased_on == data.purchased_on,
+            QueuedReceipt.total == data.total,
+        )
+    ) or 0
+
+
+async def add_typed(
+    session: AsyncSession, workspace_id: uuid.UUID, user_id: uuid.UUID, data: TypedReceipt
+) -> QueuedReceipt:
+    """Keep a receipt another app read, for the caller to queue the search.
+
+    It has no photos. Its items are a read like any other: kept with the
+    purchase when they add up, left there as a proposal when they don't."""
+    await check_typed(session, workspace_id, data)
+    receipt = QueuedReceipt(
+        id=uuid.uuid4(), workspace_id=workspace_id, user_id=user_id, status="waiting", files=[],
+        fingerprint=_typed_fingerprint(data), merchant=data.merchant, purchased_on=data.purchased_on,
+        total=data.total, currency=data.currency, kind=data.kind, card_digits=data.card_digits,
+        items=typed_items(data),
+    )
+    session.add(receipt)
+    await session.commit()
     return receipt
 
 

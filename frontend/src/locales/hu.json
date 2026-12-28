@@ -4089,6 +4089,7 @@
       "uncheckAll": "Összes törlése",
       "toolsFailed": "A módosítások listája nem tölthető be.",
       "toolNames": {
+        "add_receipt": "Blokk küldése a várólistára",
         "create_manual_account": "Kézi számla létrehozása",
         "update_manual_account": "Kézi számla szerkesztése",
         "create_payee": "Kedvezményezett létrehozása",

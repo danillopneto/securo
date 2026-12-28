@@ -4157,6 +4157,7 @@
       "uncheckAll": "Desmarcar todo",
       "toolsFailed": "No se pudo cargar la lista de cambios.",
       "toolNames": {
+        "add_receipt": "Enviar recibo a la cola",
         "create_manual_account": "Crear cuenta manual",
         "update_manual_account": "Editar cuenta manual",
         "create_payee": "Crear beneficiario",

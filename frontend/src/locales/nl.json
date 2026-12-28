@@ -4091,6 +4091,7 @@
       "uncheckAll": "Alles uitvinken",
       "toolsFailed": "De lijst met wijzigingen kon niet worden geladen.",
       "toolNames": {
+        "add_receipt": "Bon naar de wachtrij sturen",
         "create_manual_account": "Handmatige rekening aanmaken",
         "update_manual_account": "Handmatige rekening bewerken",
         "create_payee": "Begunstigde aanmaken",

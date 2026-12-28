@@ -4089,6 +4089,7 @@
       "uncheckAll": "सभी हटाएँ",
       "toolsFailed": "बदलावों की सूची लोड नहीं हो सकी।",
       "toolNames": {
+        "add_receipt": "रसीद कतार में भेजें",
         "create_manual_account": "मैन्युअल खाता बनाएँ",
         "update_manual_account": "मैन्युअल खाता संपादित करें",
         "create_payee": "प्राप्तकर्ता बनाएँ",

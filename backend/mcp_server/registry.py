@@ -34,6 +34,8 @@ class ToolSpec:
     # Optional. When True, the tool produces a preview (no DB writes); the
     # frontend asks the user to confirm before applying. Drives UI hints.
     is_proposal: bool = False
+    # Only for apps outside Securo: its own chat has no card to apply it from.
+    external_only: bool = False
     tags: list[str] = field(default_factory=list)
 
 
@@ -46,6 +48,7 @@ def tool(
     description: str,
     parameters: dict[str, Any],
     is_proposal: bool = False,
+    external_only: bool = False,
     tags: list[str] | None = None,
 ) -> Callable[[ToolHandler], ToolHandler]:
     """Decorator. The handler must be an async function with signature
@@ -60,6 +63,7 @@ def tool(
             parameters=parameters,
             handler=fn,
             is_proposal=is_proposal,
+            external_only=external_only,
             tags=list(tags or []),
         )
         return fn
@@ -76,12 +80,14 @@ def list_tools(*, legacy: bool = True, ctx: CallContext | None = None) -> list[d
     briefly be one version behind the mcp-server, and it read that field.
     Modern responses leave it out, since `Tool` defines no such property.
 
-    With `ctx`, the proposals its token can't call are left out.
+    With `ctx`, the tools its token can't call are left out.
     """
     from mcp_server.protocol import TOOL_META_KEY, tool_annotations
 
     out: list[dict[str, Any]] = []
     for s in REGISTRY.values():
+        if ctx is not None and s.external_only and not ctx.external:
+            continue
         if ctx is not None and not ctx.may_use(s.name, is_proposal=s.is_proposal):
             continue
         extras = {"is_proposal": s.is_proposal, "tags": s.tags}
@@ -132,6 +138,8 @@ async def call_tool(
     # not prove the user still belongs to the workspace it names.
     workspace_id = await authorize_call(session, ctx)
     await _require_tool_module(session, workspace_id, name)
+    if spec.external_only and not ctx.external:
+        raise ToolAccessDenied("This tool is only for apps outside Securo.")
     if ctx.read_only and spec.is_proposal:
         raise ToolAccessDenied("This token can only read, so it can't propose or apply changes.")
     if not ctx.may_use(name, is_proposal=spec.is_proposal):

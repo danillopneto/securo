@@ -4156,6 +4156,7 @@
       "uncheckAll": "Desmarcar tudo",
       "toolsFailed": "Não foi possível carregar a lista de alterações.",
       "toolNames": {
+        "add_receipt": "Enviar comprovativo para a fila",
         "create_manual_account": "Criar conta manual",
         "update_manual_account": "Editar conta manual",
         "create_payee": "Criar beneficiário",

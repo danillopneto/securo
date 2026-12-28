@@ -4089,6 +4089,7 @@
       "uncheckAll": "Uncheck all",
       "toolsFailed": "Could not load the list of changes.",
       "toolNames": {
+        "add_receipt": "Send receipt to the queue",
         "create_manual_account": "Create manual account",
         "update_manual_account": "Edit manual account",
         "create_payee": "Create payee",

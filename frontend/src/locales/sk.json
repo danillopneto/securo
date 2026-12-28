@@ -4263,6 +4263,7 @@
       "uncheckAll": "Zrušiť výber",
       "toolsFailed": "Zoznam zmien sa nepodarilo načítať.",
       "toolNames": {
+        "add_receipt": "Odoslať doklad do frontu",
         "create_manual_account": "Vytvoriť ručný účet",
         "update_manual_account": "Upraviť ručný účet",
         "create_payee": "Vytvoriť príjemcu",

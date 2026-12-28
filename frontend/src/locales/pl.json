@@ -4280,6 +4280,7 @@
       "uncheckAll": "Odznacz wszystko",
       "toolsFailed": "Nie udało się wczytać listy zmian.",
       "toolNames": {
+        "add_receipt": "Wyślij paragon do kolejki",
         "create_manual_account": "Utwórz konto ręczne",
         "update_manual_account": "Edytuj konto ręczne",
         "create_payee": "Utwórz odbiorcę",

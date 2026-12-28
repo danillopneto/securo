@@ -1,7 +1,7 @@
 // A queued receipt's photos (ADR F0039): the first as a tile, all of them when it opens.
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronLeft, ChevronRight, FileText, Loader2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, FileText, Loader2, ReceiptText } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -47,6 +47,14 @@ export function ReceiptThumbnail({ receipt, name }: { receipt: QueuedReceipt; na
   const [open, setOpen] = useState(false)
   const isImage = receipt.files[0]?.content_type.startsWith('image/')
   const url = useReceiptFileUrl(receipt.id, isImage ? 0 : null)
+  // Sent by another app, which read it and kept the photo (ADR F0045).
+  if (receipt.files.length === 0) {
+    return (
+      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg border bg-muted/50">
+        <ReceiptText size={22} className="text-muted-foreground" aria-hidden="true" />
+      </div>
+    )
+  }
   return (
     <>
       <button

@@ -4148,6 +4148,7 @@
       "uncheckAll": "Зняти всі позначки",
       "toolsFailed": "Не вдалося завантажити список змін.",
       "toolNames": {
+        "add_receipt": "Надіслати чек у чергу",
         "create_manual_account": "Створити ручний рахунок",
         "update_manual_account": "Змінити ручний рахунок",
         "create_payee": "Створити отримувача",

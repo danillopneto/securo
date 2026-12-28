@@ -4122,6 +4122,7 @@
       "uncheckAll": "לבטל את כל הסימונים",
       "toolsFailed": "לא ניתן לטעון את רשימת השינויים.",
       "toolNames": {
+        "add_receipt": "שליחת קבלה לתור",
         "create_manual_account": "יצירת חשבון ידני",
         "update_manual_account": "עריכת חשבון ידני",
         "create_payee": "יצירת מוטב",

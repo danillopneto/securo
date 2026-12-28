@@ -4279,6 +4279,7 @@
       "uncheckAll": "Zrušit výběr",
       "toolsFailed": "Seznam změn se nepodařilo načíst.",
       "toolNames": {
+        "add_receipt": "Odeslat účtenku do fronty",
         "create_manual_account": "Vytvořit ruční účet",
         "update_manual_account": "Upravit ruční účet",
         "create_payee": "Vytvořit příjemce",

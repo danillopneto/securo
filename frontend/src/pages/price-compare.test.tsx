@@ -221,6 +221,49 @@ describe('the result', () => {
   })
 })
 
+describe('going back', () => {
+  const back = () => screen.getByRole('button', { name: 'Back' })
+
+  it('leaves a result for the start, which has nothing to go back to', async () => {
+    recent = [{ id: 'c-1', label: 'Sabão Omo 3 L', cheapest: '34.99', updated_at: '2026-03-10T17:32:00Z' }]
+    const { user } = open('c-1')
+    await screen.findByRole('region', { name: 'Online prices' })
+    await user.click(back())
+    expect(await screen.findByRole('button', { name: /Sabão Omo 3 L/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument()
+  })
+
+  it('leaves a photo still being read', async () => {
+    current = check({ status: 'reading', product: null, same: [], past: null })
+    const { user } = open('c-1')
+    await screen.findByText('Reading the photo…')
+    await user.click(back())
+    expect(await screen.findByRole('button', { name: 'Take a photo' })).toBeInTheDocument()
+  })
+
+  it('leaves a typed product for the start', async () => {
+    const { user } = open()
+    await user.type(await screen.findByLabelText('Or type the product'), 'Omo 3L')
+    await user.click(screen.getByRole('button', { name: 'Continue' }))
+    await user.click(back())
+    expect(await screen.findByRole('button', { name: 'Take a photo' })).toBeInTheDocument()
+    expect(client.post).not.toHaveBeenCalled()
+  })
+
+  it('leaves a correction, and the key, for the result', async () => {
+    current = check({ error_code: 'quota_exhausted' })
+    const { user } = open('c-1')
+    await user.click(await screen.findByRole('button', { name: 'Correct product' }))
+    expect(screen.getByLabelText('Product')).toHaveValue('Sabão líquido')
+    await user.click(back())
+    await user.click(await screen.findByRole('button', { name: 'Change my key' }))
+    expect(screen.getByLabelText('Your key')).toBeInTheDocument()
+    await user.click(back())
+    expect(await screen.findByRole('region', { name: 'Online prices' })).toBeInTheDocument()
+    expect(client.post).not.toHaveBeenCalled()
+  })
+})
+
 it('lets a viewer read, with nothing to search or change', async () => {
   workspace.canWrite = false
   open('c-1')
@@ -229,6 +272,7 @@ it('lets a viewer read, with nothing to search or change', async () => {
     expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
   }
   expect(client.get).not.toHaveBeenCalledWith('/price-checks/key')
+  expect(screen.getAllByRole('button', { name: 'Back' })).toHaveLength(1)
 })
 
 it('says when no reader is set up', async () => {

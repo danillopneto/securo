@@ -160,16 +160,16 @@ export function PriceCheckResult({ check, photoUrl, canWrite, onNew, onCorrect, 
             ))}
           </dl>
         )}
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" className="h-11 flex-1 px-2.5 has-[>svg]:px-2.5 sm:h-9 sm:flex-none" onClick={onNew}>
-            {canWrite && <Camera />}{t(canWrite ? 'priceCheck.newCheck' : 'common.back')}
-          </Button>
-          {canWrite && (
+        {canWrite && (
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" className="h-11 flex-1 px-2.5 has-[>svg]:px-2.5 sm:h-9 sm:flex-none" onClick={onNew}>
+              <Camera />{t('priceCheck.newCheck')}
+            </Button>
             <Button variant="outline" className="h-11 flex-1 px-2.5 has-[>svg]:px-2.5 sm:h-9 sm:flex-none" disabled={comparing} onClick={onCorrect}>
               <Pencil />{t('priceCheck.correct')}
             </Button>
-          )}
-        </div>
+          </div>
+        )}
       </section>
 
       {/* On a phone the past purchases come first; on a wide screen the listings take the left column. */}

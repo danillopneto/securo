@@ -14,13 +14,13 @@ import type { CompareRequest, Product } from '@/lib/price-check'
 
 const FIELDS = [['name', 120], ['brand', 80], ['line', 80], ['size', 40]] as const
 
-export function PriceCheckConfirm({ product, storePrice, photoUrl, busy, onCompare, onCancel }: {
+export function PriceCheckConfirm({ product, storePrice, photoUrl, busy, onCompare, onAnotherPhoto }: {
   product: Product
   storePrice: string | null
   photoUrl: string | null
   busy: boolean
   onCompare: (product: CompareRequest) => void
-  onCancel: () => void
+  onAnotherPhoto: () => void
 }) {
   const { t } = useTranslation()
   const locale = useDisplayLocale()
@@ -77,9 +77,11 @@ export function PriceCheckConfirm({ product, storePrice, photoUrl, busy, onCompa
         <Button type="submit" className="h-11 sm:h-9" disabled={busy || draft.name.trim().length < 2}>
           {busy ? <Loader2 className="animate-spin" /> : <Search />}{t('priceCheck.title')}
         </Button>
-        <Button type="button" variant="outline" className="h-11 sm:h-9" disabled={busy} onClick={onCancel}>
-          {photoUrl && <Camera />}{t(photoUrl ? 'priceCheck.anotherPhoto' : 'common.back')}
-        </Button>
+        {photoUrl && (
+          <Button type="button" variant="outline" className="h-11 sm:h-9" disabled={busy} onClick={onAnotherPhoto}>
+            <Camera />{t('priceCheck.anotherPhoto')}
+          </Button>
+        )}
       </div>
       <p className="text-xs text-muted-foreground">
         {t('priceCheck.spends')}{photoUrl && ` ${t('priceCheck.photoNotKept')}`}

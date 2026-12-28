@@ -179,7 +179,8 @@
     "collapseSidebar": "Zwiń pasek boczny",
     "expandSidebar": "Rozwiń pasek boczny",
     "collections": "Kolekcje",
-    "bills": "Rachunki"
+    "bills": "Rachunki",
+    "priceCompare": "Porównaj ceny"
   },
   "invoices": {
     "title": "Invoices",
@@ -6440,6 +6441,97 @@
       "photo_missing": "Zdjęcie usunięto, zanim zostało odczytane. Wybierz zdjęcia ponownie.",
       "already_reading": "Zdjęcia są już odczytywane.",
       "changed_meanwhile": "Ktoś właśnie zmienił te pozycje. Otwórz je ponownie."
+    }
+  },
+  "priceCheck": {
+    "title": "Porównaj ceny",
+    "hint": "Zrób zdjęcie produktu, razem z ceną, jeśli jest obok. Zdjęcie jest odczytywane raz i usuwane.",
+    "choosePhoto": "Wybierz zdjęcie",
+    "typeLabel": "Albo wpisz produkt",
+    "typePlaceholder": "Marka, produkt i rozmiar",
+    "continue": "Dalej",
+    "searchesLeft": "Pozostałe wyszukiwania w tym miesiącu: {{number}}",
+    "changeKey": "Zmień mój klucz",
+    "recent": "Ostatnie porównania",
+    "recentHint": "Przechowywane 30 dni",
+    "recentNone": "Nie ma jeszcze porównań cen.",
+    "lowestOnline": "najniższa online",
+    "notFoundOnline": "nie znaleziono online",
+    "key": {
+      "title": "Dodaj swój klucz SerpApi",
+      "intro": "Ceny online pochodzą z Google Shopping przez Twoje własne konto SerpApi. Darmowy plan daje 250 wyszukiwań miesięcznie.",
+      "step1": "Załóż darmowe konto na <site>serpapi.com</site>.",
+      "step2": "Skopiuj klucz widoczny w panelu.",
+      "step3": "Wklej go poniżej.",
+      "label": "Twój klucz",
+      "save": "Zapisz klucz",
+      "remove": "Usuń mój klucz",
+      "saved": "Klucz zapisany",
+      "removed": "Klucz usunięty",
+      "invalid": "Zapisanego klucza nie da się już odczytać. Wklej go ponownie.",
+      "privacy": "Klucz należy tylko do Ciebie: jest szyfrowany i nigdy więcej nie jest pokazywany. Każda osoba używa własnego klucza i własnych wyszukiwań."
+    },
+    "reading": "Odczytywanie zdjęcia…",
+    "confirmTitle": "Czy to ten produkt?",
+    "confirmHint": "Sprawdź przed wyszukaniem: im dokładniej, tym lepsze porównanie.",
+    "fields": {
+      "name": "Produkt",
+      "brand": "Marka",
+      "line": "Linia lub wersja",
+      "size": "Rozmiar",
+      "storePrice": "Cena w tym sklepie"
+    },
+    "storePriceHint": "Bez ceny ze sklepu porównywane są tylko wcześniejsze zakupy i ceny online.",
+    "invalidPrice": "Podaj prawidłową cenę lub zostaw puste pole.",
+    "anotherPhoto": "Zrób inne zdjęcie",
+    "spends": "Zużywa jedno z Twoich wyszukiwań w tym miesiącu.",
+    "photoNotKept": "Zdjęcie nie jest przechowywane.",
+    "photoAlt": "Zdjęcie produktu",
+    "conclusion": {
+      "onlineCheaper": "Online jest taniej o {{amount}}",
+      "storeCheaper": "W tym sklepie jest taniej o {{amount}}",
+      "equal": "Cena jest taka sama tutaj i online",
+      "onlineOnly": "Najniższa cena online: {{amount}}",
+      "notFound": "Nie znaleziono pewnej ceny online",
+      "notSearched": "Na razie brak cen online"
+    },
+    "cells": {
+      "inStore": "Ten sklep",
+      "online": "Online",
+      "lastTime": "Ostatnio"
+    },
+    "priceTag": "Etykieta",
+    "newCheck": "Nowe porównanie",
+    "correct": "Popraw produkt",
+    "past": {
+      "title": "Kupiono już wcześniej",
+      "hint": "Prawdopodobnie ten sam produkt",
+      "none": "Nie znaleziono wcześniejszego zakupu tego produktu.",
+      "lowest": "Najniższa zapłacona cena"
+    },
+    "onlineTitle": "Ceny online",
+    "readAt": "Odczytano {{when}}",
+    "cheapest": "Najtaniej",
+    "suspicious": "Podejrzana cena: sprawdź",
+    "showMore": "Pokaż więcej: {{number}}",
+    "searchAgain": "Szukaj ponownie",
+    "searching": "Szukanie cen…",
+    "noneSame": "Żadna oferta nie jest na pewno tym produktem.",
+    "packs": "Zestawy ({{number}}), od {{amount}} za sztukę",
+    "packDetail": "Sztuk: {{number}} · razem {{amount}}",
+    "each": "za sztukę",
+    "others": "Podobne, ale inne lub niepewne ({{number}})",
+    "otherVersion": "inna wersja",
+    "uncertain": "niepewne",
+    "errors": {
+      "key_missing": "Najpierw dodaj swój klucz SerpApi.",
+      "key_rejected": "SerpApi odrzuciło klucz. Sprawdź go i wklej ponownie.",
+      "quota_exhausted": "Na Twoim koncie SerpApi nie ma już wyszukiwań w tym miesiącu.",
+      "search_failed": "Nie udało się wyszukać cen. Spróbuj ponownie za chwilę.",
+      "no_product": "Nie udało się rozpoznać produktu. Spróbuj z ostrzejszym zdjęciem lub wpisz nazwę.",
+      "not_a_photo": "Można odczytać tylko zdjęcia PNG, JPEG i WebP.",
+      "busy": "Ten produkt jest jeszcze sprawdzany.",
+      "too_many": "Zbyt wiele żądań. Poczekaj minutę i spróbuj ponownie."
     }
   }
 }

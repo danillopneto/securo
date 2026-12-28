@@ -122,6 +122,8 @@ ALLOWLIST: dict[tuple[str, str], str] = {
     # and used for their connections in every workspace, like their LLM keys.
     ("PUT", "/api/users/me/provider-credentials/{provider}"): "the requester's own provider credentials",
     ("DELETE", "/api/users/me/provider-credentials/{provider}"): "the requester's own provider credentials",
+    ("PUT", "/api/price-checks/key"): "the requester's own SerpApi key",
+    ("DELETE", "/api/price-checks/key"): "the requester's own SerpApi key",
     # Global, not workspace data: FX rates are shared by the whole instance.
     # The manual refresh is an administrator action since #636 (the provider
     # app id is the instance's, and a success clears the quota pause), and it

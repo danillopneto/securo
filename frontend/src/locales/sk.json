@@ -179,7 +179,8 @@
     "mySubscription": "Moje predplatné",
     "collapseSidebar": "Zbaliť bočný panel",
     "expandSidebar": "Rozbaliť bočný panel",
-    "bills": "Platby"
+    "bills": "Platby",
+    "priceCompare": "Porovnať ceny"
   },
   "invoices": {
     "title": "Faktúry",
@@ -6472,6 +6473,97 @@
       "photo_missing": "Fotka bola vymazaná skôr, ako sa načítala. Vyberte fotky znova.",
       "already_reading": "Fotky sa už načítavajú.",
       "changed_meanwhile": "Niekto iný práve zmenil tieto položky. Otvorte ich znova."
+    }
+  },
+  "priceCheck": {
+    "title": "Porovnať ceny",
+    "hint": "Odfoťte produkt, aj s cenovkou, ak je nablízku. Fotka sa raz prečíta a vymaže.",
+    "choosePhoto": "Vybrať fotku",
+    "typeLabel": "Alebo napíšte produkt",
+    "typePlaceholder": "Značka, produkt a veľkosť",
+    "continue": "Pokračovať",
+    "searchesLeft": "Zostávajúce vyhľadávania tento mesiac: {{number}}",
+    "changeKey": "Zmeniť môj kľúč",
+    "recent": "Nedávne porovnania",
+    "recentHint": "Uchovávajú sa 30 dní",
+    "recentNone": "Zatiaľ žiadne porovnania cien.",
+    "lowestOnline": "najnižšia online",
+    "notFoundOnline": "online nenájdené",
+    "key": {
+      "title": "Pridajte svoj kľúč SerpApi",
+      "intro": "Online ceny pochádzajú z Google Shopping cez váš vlastný účet SerpApi. Bezplatný plán má 250 vyhľadávaní mesačne.",
+      "step1": "Vytvorte si bezplatný účet na <site>serpapi.com</site>.",
+      "step2": "Skopírujte kľúč z prehľadu účtu.",
+      "step3": "Vložte ho nižšie.",
+      "label": "Váš kľúč",
+      "save": "Uložiť kľúč",
+      "remove": "Odstrániť môj kľúč",
+      "saved": "Kľúč uložený",
+      "removed": "Kľúč odstránený",
+      "invalid": "Uložený kľúč sa už nedá prečítať. Vložte ho znova.",
+      "privacy": "Kľúč je len váš: je zašifrovaný a už sa nikdy nezobrazí. Každý používa svoj kľúč a svoje vyhľadávania."
+    },
+    "reading": "Číta sa fotka…",
+    "confirmTitle": "Je to tento produkt?",
+    "confirmHint": "Pred hľadaním skontrolujte: čím presnejšie, tým lepšie porovnanie.",
+    "fields": {
+      "name": "Produkt",
+      "brand": "Značka",
+      "line": "Rad alebo verzia",
+      "size": "Veľkosť",
+      "storePrice": "Cena v tomto obchode"
+    },
+    "storePriceHint": "Bez ceny v obchode sa porovnajú len predošlé nákupy a online ceny.",
+    "invalidPrice": "Zadajte platnú cenu alebo nechajte pole prázdne.",
+    "anotherPhoto": "Odfotiť znova",
+    "spends": "Spotrebuje jedno z vašich vyhľadávaní tento mesiac.",
+    "photoNotKept": "Fotka sa neuchováva.",
+    "photoAlt": "Fotka produktu",
+    "conclusion": {
+      "onlineCheaper": "Online je o {{amount}} lacnejšie",
+      "storeCheaper": "Tento obchod je o {{amount}} lacnejší",
+      "equal": "Cena je tu aj online rovnaká",
+      "onlineOnly": "Najnižšia online cena: {{amount}}",
+      "notFound": "Online sa nenašla istá cena",
+      "notSearched": "Zatiaľ bez online cien"
+    },
+    "cells": {
+      "inStore": "Tento obchod",
+      "online": "Online",
+      "lastTime": "Naposledy"
+    },
+    "priceTag": "Cenovka",
+    "newCheck": "Nové porovnanie",
+    "correct": "Opraviť produkt",
+    "past": {
+      "title": "Už ste to kúpili",
+      "hint": "Pravdepodobne rovnaký produkt",
+      "none": "Nenašiel sa žiadny predošlý nákup tohto produktu.",
+      "lowest": "Najnižšia zaplatená cena"
+    },
+    "onlineTitle": "Online ceny",
+    "readAt": "Načítané {{when}}",
+    "cheapest": "Najlacnejšie",
+    "suspicious": "Podozrivá cena: overte ju",
+    "showMore": "Zobraziť ďalšie: {{number}}",
+    "searchAgain": "Hľadať znova",
+    "searching": "Hľadajú sa ceny…",
+    "noneSame": "Žiadna ponuka nie je s istotou tento produkt.",
+    "packs": "Balenia ({{number}}), od {{amount}} za kus",
+    "packDetail": "Kusov: {{number}} · spolu {{amount}}",
+    "each": "za kus",
+    "others": "Podobné, ale iné alebo neisté ({{number}})",
+    "otherVersion": "iná verzia",
+    "uncertain": "neisté",
+    "errors": {
+      "key_missing": "Najprv pridajte svoj kľúč SerpApi.",
+      "key_rejected": "SerpApi kľúč odmietlo. Skontrolujte ho a vložte znova.",
+      "quota_exhausted": "Vášmu účtu SerpApi tento mesiac nezostali žiadne vyhľadávania.",
+      "search_failed": "Ceny sa nepodarilo vyhľadať. Skúste to o chvíľu znova.",
+      "no_product": "Produkt sa nepodarilo rozpoznať. Skúste ostrejšiu fotku alebo napíšte názov.",
+      "not_a_photo": "Dajú sa čítať len fotky PNG, JPEG a WebP.",
+      "busy": "Tento produkt sa ešte vyhľadáva.",
+      "too_many": "Príliš veľa požiadaviek. Počkajte minútu a skúste to znova."
     }
   }
 }

@@ -179,7 +179,8 @@
     "mySubscription": "Mijn abonnement",
     "collapseSidebar": "Zijbalk inklappen",
     "expandSidebar": "Zijbalk uitklappen",
-    "bills": "Betalingen"
+    "bills": "Betalingen",
+    "priceCompare": "Prijzen vergelijken"
   },
   "invoices": {
     "title": "Invoices",
@@ -6258,6 +6259,97 @@
       "photo_missing": "Een foto is verwijderd voordat die was gelezen. Kies de foto's opnieuw.",
       "already_reading": "De foto's worden al gelezen.",
       "changed_meanwhile": "Iemand anders heeft deze artikelen net gewijzigd. Open ze opnieuw."
+    }
+  },
+  "priceCheck": {
+    "title": "Prijzen vergelijken",
+    "hint": "Fotografeer het product, met het prijskaartje als dat in de buurt is. De foto wordt één keer gelezen en verwijderd.",
+    "choosePhoto": "Foto kiezen",
+    "typeLabel": "Of typ het product",
+    "typePlaceholder": "Merk, product en inhoud",
+    "continue": "Doorgaan",
+    "searchesLeft": "Resterende zoekopdrachten deze maand: {{number}}",
+    "changeKey": "Mijn sleutel wijzigen",
+    "recent": "Recente vergelijkingen",
+    "recentHint": "30 dagen bewaard",
+    "recentNone": "Nog geen prijsvergelijkingen.",
+    "lowestOnline": "laagste online",
+    "notFoundOnline": "online niet gevonden",
+    "key": {
+      "title": "Voeg je SerpApi-sleutel toe",
+      "intro": "Online prijzen komen van Google Shopping, via je eigen SerpApi-account. Het gratis abonnement heeft 250 zoekopdrachten per maand.",
+      "step1": "Maak een gratis account op <site>serpapi.com</site>.",
+      "step2": "Kopieer de sleutel van het dashboard.",
+      "step3": "Plak hem hieronder.",
+      "label": "Jouw sleutel",
+      "save": "Sleutel opslaan",
+      "remove": "Mijn sleutel verwijderen",
+      "saved": "Sleutel opgeslagen",
+      "removed": "Sleutel verwijderd",
+      "invalid": "De opgeslagen sleutel is niet meer leesbaar. Plak hem opnieuw.",
+      "privacy": "De sleutel is alleen van jou: hij wordt versleuteld en nooit meer getoond. Iedereen gebruikt een eigen sleutel en eigen zoekopdrachten."
+    },
+    "reading": "Foto wordt gelezen…",
+    "confirmTitle": "Is dit het product?",
+    "confirmHint": "Controleer het voor je zoekt: hoe preciezer, hoe beter de vergelijking.",
+    "fields": {
+      "name": "Product",
+      "brand": "Merk",
+      "line": "Lijn of versie",
+      "size": "Inhoud",
+      "storePrice": "Prijs in deze winkel"
+    },
+    "storePriceHint": "Zonder de winkelprijs worden alleen eerdere aankopen en online prijzen vergeleken.",
+    "invalidPrice": "Vul een geldige prijs in of laat het leeg.",
+    "anotherPhoto": "Nieuwe foto maken",
+    "spends": "Gebruikt een van je zoekopdrachten van deze maand.",
+    "photoNotKept": "De foto wordt niet bewaard.",
+    "photoAlt": "Foto van het product",
+    "conclusion": {
+      "onlineCheaper": "Online is het {{amount}} goedkoper",
+      "storeCheaper": "Deze winkel is {{amount}} goedkoper",
+      "equal": "De prijs is hier en online gelijk",
+      "onlineOnly": "Laagste online prijs: {{amount}}",
+      "notFound": "Geen zekere prijs online gevonden",
+      "notSearched": "Nog geen online prijzen"
+    },
+    "cells": {
+      "inStore": "Deze winkel",
+      "online": "Online",
+      "lastTime": "Vorige keer"
+    },
+    "priceTag": "Prijskaartje",
+    "newCheck": "Nieuwe vergelijking",
+    "correct": "Product corrigeren",
+    "past": {
+      "title": "Al eerder gekocht",
+      "hint": "Waarschijnlijk hetzelfde product",
+      "none": "Geen eerdere aankoop van dit product gevonden.",
+      "lowest": "Laagste betaalde prijs"
+    },
+    "onlineTitle": "Online prijzen",
+    "readAt": "Gelezen: {{when}}",
+    "cheapest": "Goedkoopste",
+    "suspicious": "Twijfelachtige prijs: controleer",
+    "showMore": "Nog {{number}} tonen",
+    "searchAgain": "Opnieuw zoeken",
+    "searching": "Prijzen zoeken…",
+    "noneSame": "Geen aanbieding is met zekerheid dit product.",
+    "packs": "Verpakkingen ({{number}}), vanaf {{amount}} per stuk",
+    "packDetail": "{{number}} stuks · {{amount}} in totaal",
+    "each": "per stuk",
+    "others": "Vergelijkbaar, maar anders of onzeker ({{number}})",
+    "otherVersion": "andere versie",
+    "uncertain": "onzeker",
+    "errors": {
+      "key_missing": "Voeg eerst je SerpApi-sleutel toe.",
+      "key_rejected": "SerpApi weigerde de sleutel. Controleer hem en plak hem opnieuw.",
+      "quota_exhausted": "Je SerpApi-account heeft deze maand geen zoekopdrachten meer.",
+      "search_failed": "De prijzen konden niet worden gezocht. Probeer het zo opnieuw.",
+      "no_product": "Er kon geen product worden herkend. Probeer een scherpere foto of typ de naam.",
+      "not_a_photo": "Alleen PNG-, JPEG- en WebP-foto’s kunnen worden gelezen.",
+      "busy": "Dit product wordt nog opgezocht.",
+      "too_many": "Te veel verzoeken. Wacht een minuut en probeer het opnieuw."
     }
   }
 }

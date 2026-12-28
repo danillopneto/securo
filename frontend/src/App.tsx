@@ -47,6 +47,7 @@ const StockMarketPage = lazy(() => import('@/pages/stock-market'))
 const PayoutsPage = lazy(() => import('@/pages/payouts'))
 const BillsPage = lazy(() => import('@/pages/bills'))
 const ReceiptsPage = lazy(() => import('@/pages/receipts'))
+const PriceComparePage = lazy(() => import('@/pages/price-compare'))
 const ReportsPage = lazy(() => import('@/pages/reports'))
 const PayeesPage = lazy(() => import('@/pages/payees'))
 const GroupsPage = lazy(() => import('@/pages/groups'))
@@ -157,6 +158,7 @@ function App() {
                   <Route path="/payouts" element={<ModuleRoute module="assets"><PayoutsPage /></ModuleRoute>} />
                   <Route path="/bills" element={<ModuleRoute module="recurring"><BillsPage /></ModuleRoute>} />
                   <Route path="/receipts" element={<ModuleRoute module="transactions"><ReceiptsPage /></ModuleRoute>} />
+                  <Route path="/price-compare" element={<ModuleRoute module="transactions"><PriceComparePage /></ModuleRoute>} />
                   {/* Kept so links minted before the importers were merged keep working. */}
                   <Route path="/assets/import" element={<Navigate to="/import?tab=investments" replace />} />
                   <Route path="/reports" element={<ModuleRoute module="reports"><ReportsPage /></ModuleRoute>} />

@@ -122,6 +122,11 @@ if feature_flag("AGENTS_ENABLED"):
         "task": "app.tasks.receipt_queue_tasks.sweep",
         "schedule": 60 * 60,
     }
+    # Price checks past their 30 days, and photos left behind (ADR F0046).
+    celery_app.conf.beat_schedule["price-checks-tidy-hourly"] = {
+        "task": "app.tasks.price_check_tasks.tidy",
+        "schedule": 60 * 60,
+    }
 
 celery_app.conf.include = [
     "app.tasks.sync_tasks",
@@ -140,6 +145,8 @@ celery_app.conf.include = [
     "app.tasks.purchase_item_tasks",
     # Scheduled and dispatched only with AGENTS_ENABLED (ADR F0039).
     "app.tasks.receipt_queue_tasks",
+    # Scheduled and dispatched only with AGENTS_ENABLED (ADR F0046).
+    "app.tasks.price_check_tasks",
     # Scheduled and dispatched only with AGENTS_ENABLED (ADR 0076).
     "app.tasks.category_fallback_tasks",
     # Optional agents module — registering the import is harmless when

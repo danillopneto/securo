@@ -179,7 +179,8 @@
     "mySubscription": "サブスクリプション",
     "collapseSidebar": "サイドバーを折りたたむ",
     "expandSidebar": "サイドバーを展開する",
-    "bills": "支払い予定"
+    "bills": "支払い予定",
+    "priceCompare": "価格を比較"
   },
   "invoices": {
     "title": "請求書",
@@ -6256,6 +6257,97 @@
       "photo_missing": "読み取る前に写真が削除されました。写真を選び直してください。",
       "already_reading": "写真はすでに読み取り中です。",
       "changed_meanwhile": "ほかの人がこれらの品目を変更しました。開き直してください。"
+    }
+  },
+  "priceCheck": {
+    "title": "価格を比較",
+    "hint": "商品を撮影してください。値札が近くにあれば一緒に写します。写真は一度だけ読み取られ、削除されます。",
+    "choosePhoto": "写真を選ぶ",
+    "typeLabel": "または商品名を入力",
+    "typePlaceholder": "ブランド、商品、サイズ",
+    "continue": "続ける",
+    "searchesLeft": "今月の残り検索回数: {{number}}",
+    "changeKey": "キーを変更",
+    "recent": "最近の比較",
+    "recentHint": "30日間保存",
+    "recentNone": "価格の比較はまだありません。",
+    "lowestOnline": "オンライン最安値",
+    "notFoundOnline": "オンラインで見つかりません",
+    "key": {
+      "title": "SerpApi のキーを追加",
+      "intro": "オンライン価格は、ご自身の SerpApi アカウントを通じて Google ショッピングから取得します。無料プランは月250回検索できます。",
+      "step1": "<site>serpapi.com</site> で無料アカウントを作成します。",
+      "step2": "ダッシュボードに表示されるキーをコピーします。",
+      "step3": "下に貼り付けます。",
+      "label": "あなたのキー",
+      "save": "キーを保存",
+      "remove": "キーを削除",
+      "saved": "キーを保存しました",
+      "removed": "キーを削除しました",
+      "invalid": "保存されたキーを読み取れなくなりました。もう一度貼り付けてください。",
+      "privacy": "キーはあなただけのものです。暗号化され、再び表示されることはありません。各自が自分のキーと検索回数を使います。"
+    },
+    "reading": "写真を読み取り中…",
+    "confirmTitle": "この商品ですか？",
+    "confirmHint": "検索前に確認してください。正確なほど、よい比較になります。",
+    "fields": {
+      "name": "商品",
+      "brand": "ブランド",
+      "line": "シリーズまたは種類",
+      "size": "サイズ",
+      "storePrice": "この店の価格"
+    },
+    "storePriceHint": "店の価格がない場合は、過去の購入とオンライン価格だけを比較します。",
+    "invalidPrice": "正しい価格を入力するか、空のままにしてください。",
+    "anotherPhoto": "別の写真を撮る",
+    "spends": "今月の検索回数を1回使います。",
+    "photoNotKept": "写真は保存されません。",
+    "photoAlt": "商品の写真",
+    "conclusion": {
+      "onlineCheaper": "オンラインの方が {{amount}} 安い",
+      "storeCheaper": "この店の方が {{amount}} 安い",
+      "equal": "ここでもオンラインでも同じ価格です",
+      "onlineOnly": "オンライン最安値: {{amount}}",
+      "notFound": "オンラインで確かな価格が見つかりません",
+      "notSearched": "オンライン価格はまだありません"
+    },
+    "cells": {
+      "inStore": "この店",
+      "online": "オンライン",
+      "lastTime": "前回"
+    },
+    "priceTag": "値札",
+    "newCheck": "新しい比較",
+    "correct": "商品を修正",
+    "past": {
+      "title": "以前に購入しています",
+      "hint": "おそらく同じ商品",
+      "none": "この商品の過去の購入は見つかりませんでした。",
+      "lowest": "支払った最安値"
+    },
+    "onlineTitle": "オンライン価格",
+    "readAt": "取得日時: {{when}}",
+    "cheapest": "最安値",
+    "suspicious": "疑わしい価格: 要確認",
+    "showMore": "さらに {{number}} 件表示",
+    "searchAgain": "もう一度検索",
+    "searching": "価格を検索中…",
+    "noneSame": "確実にこの商品といえる出品はありません。",
+    "packs": "まとめ売り ({{number}})、1個 {{amount}} から",
+    "packDetail": "{{number}} 個 · 合計 {{amount}}",
+    "each": "1個あたり",
+    "others": "似ているが異なる、または不確かな商品 ({{number}})",
+    "otherVersion": "別の種類",
+    "uncertain": "不確か",
+    "errors": {
+      "key_missing": "先に SerpApi のキーを追加してください。",
+      "key_rejected": "SerpApi がキーを拒否しました。確認してもう一度貼り付けてください。",
+      "quota_exhausted": "SerpApi アカウントの今月の検索回数が残っていません。",
+      "search_failed": "価格を検索できませんでした。しばらくしてからもう一度お試しください。",
+      "no_product": "商品を特定できませんでした。より鮮明な写真を使うか、名前を入力してください。",
+      "not_a_photo": "読み取れる写真は PNG、JPEG、WebP のみです。",
+      "busy": "この商品はまだ検索中です。",
+      "too_many": "リクエストが多すぎます。1分待ってからもう一度お試しください。"
     }
   }
 }

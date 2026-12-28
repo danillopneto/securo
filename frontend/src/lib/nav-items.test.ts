@@ -43,10 +43,10 @@ describe('nav catalog', () => {
     expect([...new Set(covered)].sort()).toEqual([...MODULE_IDS].sort())
   })
 
-  it('gives every link a distinct module, except the two other views of assets, the bills and the receipts', () => {
+  it('gives every link a distinct module, except the two other views of assets, the bills, the receipts and the price comparison', () => {
     const covered = navItems
       .filter((i) => i.type === 'link')
-      .filter((i) => !['stockMarket', 'payouts', 'bills', 'receipts'].includes(i.key))
+      .filter((i) => !['stockMarket', 'payouts', 'bills', 'receipts', 'priceCompare'].includes(i.key))
       .map((i) => i.module)
     expect(new Set(covered).size).toBe(covered.length)
   })
@@ -65,6 +65,7 @@ describe('visibleNavItems', () => {
       'assets',
       'stockMarket',
       'payouts',
+      'priceCompare',
       'budgets',
       'goals',
       'recurring',
@@ -107,6 +108,7 @@ describe('visibleNavItems', () => {
 
   it('hides what needs documents read where they are not', () => {
     expect(linkKeys(visibleNavItems(navItems, all, false))).not.toContain('receipts')
+    expect(linkKeys(visibleNavItems(navItems, all, false))).not.toContain('priceCompare')
     expect(linkKeys(visibleNavItems(navItems, all, true))).toContain('receipts')
   })
 

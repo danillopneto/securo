@@ -179,7 +179,8 @@
     "mySubscription": "我的订阅",
     "collapseSidebar": "收起侧边栏",
     "expandSidebar": "展开侧边栏",
-    "bills": "账单"
+    "bills": "账单",
+    "priceCompare": "比较价格"
   },
   "invoices": {
     "title": "发票",
@@ -6256,6 +6257,97 @@
       "photo_missing": "有照片在识别前被删除，请重新选择照片。",
       "already_reading": "照片正在识别中。",
       "changed_meanwhile": "其他人刚刚修改了这些商品，请重新打开。"
+    }
+  },
+  "priceCheck": {
+    "title": "比较价格",
+    "hint": "拍下商品，如果价签在旁边请一并拍入。照片只读取一次，随后删除。",
+    "choosePhoto": "选择照片",
+    "typeLabel": "或输入商品",
+    "typePlaceholder": "品牌、商品和规格",
+    "continue": "继续",
+    "searchesLeft": "本月剩余搜索次数：{{number}}",
+    "changeKey": "更换我的密钥",
+    "recent": "最近的比较",
+    "recentHint": "保留 30 天",
+    "recentNone": "还没有价格比较。",
+    "lowestOnline": "网上最低",
+    "notFoundOnline": "网上未找到",
+    "key": {
+      "title": "添加你的 SerpApi 密钥",
+      "intro": "网上价格来自 Google 购物，通过你自己的 SerpApi 账户获取。免费方案每月 250 次搜索。",
+      "step1": "在 <site>serpapi.com</site> 创建免费账户。",
+      "step2": "复制控制台中显示的密钥。",
+      "step3": "粘贴到下方。",
+      "label": "你的密钥",
+      "save": "保存密钥",
+      "remove": "移除我的密钥",
+      "saved": "密钥已保存",
+      "removed": "密钥已移除",
+      "invalid": "已保存的密钥无法再读取。请重新粘贴。",
+      "privacy": "密钥只属于你：它会被加密，且不再显示。每个人使用自己的密钥和搜索次数。"
+    },
+    "reading": "正在读取照片…",
+    "confirmTitle": "是这件商品吗？",
+    "confirmHint": "搜索前请核对：越准确，比较越好。",
+    "fields": {
+      "name": "商品",
+      "brand": "品牌",
+      "line": "系列或版本",
+      "size": "规格",
+      "storePrice": "本店价格"
+    },
+    "storePriceHint": "没有店内价格时，只比较过往购买和网上价格。",
+    "invalidPrice": "请输入有效价格，或留空。",
+    "anotherPhoto": "重新拍照",
+    "spends": "会用掉你本月的一次搜索。",
+    "photoNotKept": "照片不会保留。",
+    "photoAlt": "商品照片",
+    "conclusion": {
+      "onlineCheaper": "网上便宜 {{amount}}",
+      "storeCheaper": "本店便宜 {{amount}}",
+      "equal": "本店与网上价格相同",
+      "onlineOnly": "网上最低价：{{amount}}",
+      "notFound": "网上未找到确定的价格",
+      "notSearched": "暂无网上价格"
+    },
+    "cells": {
+      "inStore": "本店",
+      "online": "网上",
+      "lastTime": "上次"
+    },
+    "priceTag": "价签",
+    "newCheck": "新的比较",
+    "correct": "更正商品",
+    "past": {
+      "title": "你们以前买过",
+      "hint": "很可能是同一商品",
+      "none": "没有找到此商品的过往购买。",
+      "lowest": "付过的最低价"
+    },
+    "onlineTitle": "网上价格",
+    "readAt": "读取于 {{when}}",
+    "cheapest": "最便宜",
+    "suspicious": "价格可疑：请核实",
+    "showMore": "再显示 {{number}} 个",
+    "searchAgain": "重新搜索",
+    "searching": "正在查找价格…",
+    "noneSame": "没有能确定是此商品的条目。",
+    "packs": "多件装（{{number}}），每件 {{amount}} 起",
+    "packDetail": "{{number}} 件 · 共 {{amount}}",
+    "each": "每件",
+    "others": "相似，但不同或不确定（{{number}}）",
+    "otherVersion": "其他版本",
+    "uncertain": "不确定",
+    "errors": {
+      "key_missing": "请先添加你的 SerpApi 密钥。",
+      "key_rejected": "SerpApi 拒绝了该密钥。请检查后重新粘贴。",
+      "quota_exhausted": "你的 SerpApi 账户本月已没有搜索次数。",
+      "search_failed": "无法搜索价格。请稍后再试。",
+      "no_product": "无法识别商品。请换一张更清晰的照片，或输入名称。",
+      "not_a_photo": "只能读取 PNG、JPEG 和 WebP 照片。",
+      "busy": "此商品仍在查询中。",
+      "too_many": "请求过多。请等一分钟再试。"
     }
   }
 }

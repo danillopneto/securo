@@ -10,6 +10,7 @@ import {
   Receipt,
   ReceiptText,
   Repeat,
+  ScanSearch,
   SlidersHorizontal,
   Split,
   Tag,
@@ -54,6 +55,8 @@ export const navItems: NavItem[] = [
   { type: 'link', key: 'stockMarket', path: '/stock-market', icon: ChartCandlestick, module: 'assets' },
   // What the assets paid (ADR F0012), under the same switch.
   { type: 'link', key: 'payouts', path: '/payouts', icon: HandCoins, module: 'assets' },
+  // Comparing a product's price (ADR F0046): only where documents are read.
+  { type: 'link', key: 'priceCompare', path: '/price-compare', icon: ScanSearch, module: 'transactions', documentReading: true },
   { type: 'separator', labelKey: 'nav.groupSetup' },
   { type: 'link', key: 'budgets', path: '/budgets', icon: PiggyBank, module: 'budgets' },
   { type: 'link', key: 'goals', path: '/goals', icon: Target, module: 'goals' },

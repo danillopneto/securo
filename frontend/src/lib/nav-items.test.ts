@@ -58,14 +58,14 @@ describe('visibleNavItems', () => {
     expect(linkKeys(personal)).toEqual([
       'transactions',
       'bills',
-      'receipts',
       'accounts',
       'import',
+      'priceCompare',
+      'receipts',
       'reports',
       'assets',
       'stockMarket',
       'payouts',
-      'priceCompare',
       'budgets',
       'goals',
       'recurring',
@@ -74,8 +74,8 @@ describe('visibleNavItems', () => {
       'splitGroups',
       'rules',
     ])
-    // All three section headers survive.
-    expect(personal.filter((i) => i.type === 'separator')).toHaveLength(3)
+    // All four section headers survive.
+    expect(personal.filter((i) => i.type === 'separator')).toHaveLength(4)
   })
 
   it('adds invoices for a workspace that has it', () => {
@@ -110,6 +110,9 @@ describe('visibleNavItems', () => {
     expect(linkKeys(visibleNavItems(navItems, all, false))).not.toContain('receipts')
     expect(linkKeys(visibleNavItems(navItems, all, false))).not.toContain('priceCompare')
     expect(linkKeys(visibleNavItems(navItems, all, true))).toContain('receipts')
+    // Both pages of the shopping group need it, so its header goes too.
+    const headers = visibleNavItems(navItems, all, false).filter((i) => i.type === 'separator').map((i) => i.labelKey)
+    expect(headers).not.toContain('nav.groupShopping')
   })
 
   it('drops every header when no module is on', () => {

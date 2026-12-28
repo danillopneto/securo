@@ -175,7 +175,7 @@ export default function PriceComparePage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader section={t('nav.groupAnalysis')} title={t('priceCheck.title')} />
+      <PageHeader section={t('nav.groupShopping')} title={t('priceCheck.title')} />
       {content}
     </div>
   )

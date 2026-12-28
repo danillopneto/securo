@@ -44,10 +44,14 @@ export const navItems: NavItem[] = [
   { type: 'link', key: 'invoices', path: '/invoices', icon: Receipt, module: 'invoices' },
   // Bills to pay and receive (ADR F0019), built on the recurring module.
   { type: 'link', key: 'bills', path: '/bills', icon: CalendarCheck, module: 'recurring' },
-  // Receipts waiting for their transaction (ADR F0039): only where documents are read.
-  { type: 'link', key: 'receipts', path: '/receipts', icon: ReceiptText, module: 'transactions', documentReading: true },
   { type: 'link', key: 'accounts', path: '/accounts', icon: Building2, module: 'accounts' },
   { type: 'link', key: 'import', path: '/import', icon: Upload, module: 'import' },
+  // What is done in a shop, phone in hand: before buying, and after.
+  { type: 'separator', labelKey: 'nav.groupShopping' },
+  // Comparing a product's price (ADR F0046): only where documents are read.
+  { type: 'link', key: 'priceCompare', path: '/price-compare', icon: ScanSearch, module: 'transactions', documentReading: true },
+  // Receipts waiting for their transaction (ADR F0039): only where documents are read.
+  { type: 'link', key: 'receipts', path: '/receipts', icon: ReceiptText, module: 'transactions', documentReading: true },
   { type: 'separator', labelKey: 'nav.groupAnalysis' },
   { type: 'link', key: 'reports', path: '/reports', icon: BarChart3, module: 'reports' },
   { type: 'link', key: 'assets', path: '/assets', icon: Landmark, module: 'assets' },
@@ -55,8 +59,6 @@ export const navItems: NavItem[] = [
   { type: 'link', key: 'stockMarket', path: '/stock-market', icon: ChartCandlestick, module: 'assets' },
   // What the assets paid (ADR F0012), under the same switch.
   { type: 'link', key: 'payouts', path: '/payouts', icon: HandCoins, module: 'assets' },
-  // Comparing a product's price (ADR F0046): only where documents are read.
-  { type: 'link', key: 'priceCompare', path: '/price-compare', icon: ScanSearch, module: 'transactions', documentReading: true },
   { type: 'separator', labelKey: 'nav.groupSetup' },
   { type: 'link', key: 'budgets', path: '/budgets', icon: PiggyBank, module: 'budgets' },
   { type: 'link', key: 'goals', path: '/goals', icon: Target, module: 'goals' },

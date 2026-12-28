@@ -214,6 +214,22 @@ def test_a_price_under_half_the_median_is_doubted_and_never_the_cheapest():
     assert (same[0].price, same[0].cheapest, same[0].suspicious) == (Decimal(10), True, False)
 
 
+def test_amazon_mercado_livre_and_shopee_come_first_and_the_cheapest_is_of_any_shop():
+    def order(verdict):
+        shops = [("Loja A", 50), ("shopee.com.br", 70), ("Amazonas Presentes", 55), ("Amazon.com.br - Seller", 60),
+                 ("Mercado Livre", 65), ("MercadoLivre - Loja", 80), ("Shopee", 10)]
+        units = 2 if verdict == "pack" else None
+        return group_listings([judged(price, verdict, units, shop=shop) for shop, price in shops], None)
+
+    known = ["Amazon.com.br - Seller", "Mercado Livre", "shopee.com.br", "MercadoLivre - Loja"]
+    same, _, _ = order("same")
+    # A doubtful price goes last, whoever's it is.
+    assert [item.shop for item in same] == [*known, "Loja A", "Amazonas Presentes", "Shopee"]
+    assert [item.shop for item in same if item.cheapest] == ["Loja A"]
+    for listed in (order("pack")[1], order("variant")[2]):
+        assert [item.shop for item in listed] == ["Shopee", *known, "Loja A", "Amazonas Presentes"]
+
+
 def test_packs_go_by_what_each_one_costs_and_others_are_never_cheapest():
     same, packs, others = group_listings([
         judged(100, "pack", 2), judged(90, "pack", 3), judged(5, "variant"), judged(4, "unsure"), judged(1, "other"),

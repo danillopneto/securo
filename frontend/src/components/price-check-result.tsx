@@ -1,5 +1,5 @@
 // What a price check found (ADR F0046): the conclusion, what was paid before,
-// and the listings, from the lowest price.
+// and the listings, in the order the server gives them.
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Camera, ChevronDown, ExternalLink, ImageOff, Loader2, Pencil, RotateCcw, TriangleAlert } from 'lucide-react'
@@ -108,6 +108,10 @@ export function PriceCheckResult({ check, photoUrl, canWrite, onNew, onCorrect, 
   const past = check.past ?? []
   const beside = past.length + check.packs.length + check.others.length > 0
   const online = check.same.find((listing) => listing.cheapest)
+  // The cheapest is shown even when other shops come before it.
+  const shown = all ? check.same : check.same.filter((item, index) => index < SHOWN || item.cheapest)
+  const hidden = check.same.length - shown.length
+  const cheapestPack = Math.min(...check.packs.map((pack) => Number(pack.each ?? pack.price)))
   const last = past.at(0)
   const conclusion = conclude(check)
   const headline = 'amount' in conclusion
@@ -210,17 +214,17 @@ export function PriceCheckResult({ check, photoUrl, canWrite, onNew, onCorrect, 
             </div>
           )}
           {check.same.length > 0 ? (
-            <ul className="divide-y">{(all ? check.same : check.same.slice(0, SHOWN)).map(listing)}</ul>
+            <ul className="divide-y">{shown.map(listing)}</ul>
           ) : comparing ? (
             <p className="text-sm text-muted-foreground">{t('priceCheck.searching')}</p>
           ) : check.searched_at && !check.error_code && (
             <p className="text-sm text-muted-foreground">{t('priceCheck.noneSame')}</p>
           )}
-          {(canWrite || check.same.length > SHOWN) && (
+          {(canWrite || hidden > 0) && (
             <div className="flex flex-wrap gap-2">
-              {!all && check.same.length > SHOWN && (
+              {hidden > 0 && (
                 <Button variant="outline" className="h-11 sm:h-9" onClick={() => setAll(true)}>
-                  {t('priceCheck.showMore', { number: check.same.length - SHOWN })}
+                  {t('priceCheck.showMore', { number: hidden })}
                 </Button>
               )}
               {canWrite && !comparing && (
@@ -235,7 +239,7 @@ export function PriceCheckResult({ check, photoUrl, canWrite, onNew, onCorrect, 
         {(check.packs.length > 0 || check.others.length > 0) && (
           <div className="space-y-4 lg:col-start-2">
             {check.packs.length > 0 && (
-              <Folded open title={t('priceCheck.packs', { number: check.packs.length, amount: money(check.packs[0].each ?? check.packs[0].price) })}>
+              <Folded open title={t('priceCheck.packs', { number: check.packs.length, amount: money(cheapestPack) })}>
                 {check.packs.map((pack, index) => (
                   <Row key={index} title={pack.shop} url={pack.url} thumbnail={pack.thumbnail} price={money(pack.each ?? pack.price)}
                     detail={t('priceCheck.packDetail', { number: pack.units, amount: money(pack.price) })} below={[t('priceCheck.each'), perUnit(pack.unit_price, pack.unit)]} />

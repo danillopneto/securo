@@ -23,6 +23,8 @@ _SEVERAL = re.compile(
     r"|\b(?!0*1\b)\d+\s*(?:un|und|unid|unidades?|p[cç]s?|pe[cç]as?|gal[oõ]\w*|frascos?|garrafas?|potes?|latas?|pacotes?|refis)\b",
     re.IGNORECASE,
 )
+# The shops shown before the others, however each writes itself: "Amazon.com.br - Seller".
+_SHOPS_FIRST = re.compile(r"(?:amazon|mercado\s?livre|shopee)\b", re.IGNORECASE)
 # Fewer than this say too little about the usual price.
 MIN_FOR_WARNING = 4
 
@@ -75,10 +77,17 @@ def _listing(raw: dict[str, Any], content: Optional[Content]) -> Listing:
     )
 
 
+def _after_known(listing: Listing) -> bool:
+    return _SHOPS_FIRST.match(listing.shop) is None
+
+
 def group_listings(
     raw: Optional[list[dict[str, Any]]], content: Optional[Content]
 ) -> tuple[list[Listing], list[Listing], list[Listing]]:
-    """The same product, its packs, and what may be neither; each from the lowest price."""
+    """The same product, its packs, and what may be neither.
+
+    In each, Amazon, Mercado Livre and Shopee come before the other shops, and
+    both from the lowest price. The cheapest is the lowest of any shop."""
     listings = [_listing(item, content) for item in raw or []]
     same = [listing for listing in listings if listing.verdict == "same"]
     if len(same) >= MIN_FOR_WARNING:
@@ -86,11 +95,18 @@ def group_listings(
         for listing in same:
             listing.suspicious = listing.price < half
     # A doubtful price goes last, and is never the cheapest.
-    same.sort(key=lambda listing: (listing.suspicious, listing.price))
-    if same and not same[0].suspicious:
-        same[0].cheapest = True
-    packs = sorted((item for item in listings if item.verdict == "pack"), key=lambda item: item.each or item.price)
-    others = sorted((item for item in listings if item.verdict in ("variant", "unsure")), key=lambda item: item.price)
+    same.sort(key=lambda listing: (listing.suspicious, _after_known(listing), listing.price))
+    certain = [listing for listing in same if not listing.suspicious]
+    if certain:
+        min(certain, key=lambda listing: listing.price).cheapest = True
+    packs = sorted(
+        (item for item in listings if item.verdict == "pack"),
+        key=lambda item: (_after_known(item), item.each or item.price),
+    )
+    others = sorted(
+        (item for item in listings if item.verdict in ("variant", "unsure")),
+        key=lambda item: (_after_known(item), item.price),
+    )
     return same, packs, others
 
 

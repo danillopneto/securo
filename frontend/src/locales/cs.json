@@ -6554,7 +6554,6 @@
     "past": {
       "title": "Už jste to koupili",
       "hint": "Pravděpodobně stejný produkt",
-      "none": "Žádný dřívější nákup tohoto produktu nebyl nalezen.",
       "lowest": "Nejnižší zaplacená cena"
     },
     "onlineTitle": "Online ceny",

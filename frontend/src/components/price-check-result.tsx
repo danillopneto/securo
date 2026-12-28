@@ -36,7 +36,8 @@ function Row({ title, url, detail, price, below, badge, thumbnail }: {
   url?: string | null
   detail: string
   price: string
-  below: string | null
+  /** The lines under the price; the empty ones are left out. */
+  below: (string | null)[]
   badge?: React.ReactNode
   /** Undefined for a row that has no picture. */
   thumbnail?: string | null
@@ -58,7 +59,7 @@ function Row({ title, url, detail, price, below, badge, thumbnail }: {
       </div>
       <div className="shrink-0 text-end tabular-nums">
         <p className="text-sm font-semibold">{price}</p>
-        {below && <p className="text-xs text-muted-foreground">{below}</p>}
+        {below.map((line, index) => line && <p key={index} className="text-xs text-muted-foreground">{line}</p>)}
       </div>
     </li>
   )
@@ -104,8 +105,10 @@ export function PriceCheckResult({ check, photoUrl, canWrite, onNew, onCorrect, 
   const day = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString(dateLocale)
   const perUnit = (price: string | null, unit: string | null) => (price && unit ? `${money(price)}/${unit}` : null)
 
+  const past = check.past ?? []
+  const beside = past.length + check.packs.length + check.others.length > 0
   const online = check.same.find((listing) => listing.cheapest)
-  const last = check.past?.[0]
+  const last = past.at(0)
   const conclusion = conclude(check)
   const headline = 'amount' in conclusion
     ? t(`priceCheck.conclusion.${conclusion.kind}`, { amount: money(conclusion.amount) })
@@ -126,7 +129,7 @@ export function PriceCheckResult({ check, photoUrl, canWrite, onNew, onCorrect, 
 
   const listing = (item: Listing, index: number) => (
     <Row key={index} title={item.shop} url={item.url} detail={item.title} price={money(item.price)} thumbnail={item.thumbnail}
-      below={perUnit(item.unit_price, item.unit)}
+      below={[perUnit(item.unit_price, item.unit)]}
       badge={item.cheapest ? <Badge>{t('priceCheck.cheapest')}</Badge>
         : item.suspicious ? <Badge doubtful>{t('priceCheck.suspicious')}</Badge> : null} />
   )
@@ -170,24 +173,22 @@ export function PriceCheckResult({ check, photoUrl, canWrite, onNew, onCorrect, 
       </section>
 
       {/* On a phone the past purchases come first; on a wide screen the listings take the left column. */}
-      <div className="grid items-start gap-4 lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
-        {check.past && (
+      <div className={cn('grid items-start gap-4', beside && 'lg:grid-cols-2 lg:grid-rows-[auto_1fr]')}>
+        {past.length > 0 && (
           <section aria-labelledby="price-check-past" className={cn(CARD, 'space-y-3 lg:col-start-2')}>
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
               <h2 id="price-check-past" className="text-sm font-medium">{t('priceCheck.past.title')}</h2>
-              {check.past.length > 0 && <p className="text-xs text-muted-foreground">{t('priceCheck.past.hint')}</p>}
+              <p className="text-xs text-muted-foreground">{t('priceCheck.past.hint')}</p>
             </div>
-            {check.past.length === 0 ? <p className="text-sm text-muted-foreground">{t('priceCheck.past.none')}</p> : (
-              <ul className="divide-y">
-                {check.past.map((purchase, index) => (
-                  <Row key={index} title={purchase.shop} detail={`${day(purchase.date)} · ${purchase.description}`}
-                    price={mask(money(purchase.price, purchase.currency))}
-                    below={purchase.unit_price && purchase.unit
-                      ? `${mask(money(purchase.unit_price, purchase.currency))}/${purchase.unit}` : null}
-                    badge={purchase.lowest ? <Badge>{t('priceCheck.past.lowest')}</Badge> : null} />
-                ))}
-              </ul>
-            )}
+            <ul className="divide-y">
+              {past.map((purchase, index) => (
+                <Row key={index} title={purchase.shop} detail={`${day(purchase.date)} · ${purchase.description}`}
+                  price={mask(money(purchase.price, purchase.currency))}
+                  below={[purchase.unit_price && purchase.unit
+                    ? `${mask(money(purchase.unit_price, purchase.currency))}/${purchase.unit}` : null]}
+                  badge={purchase.lowest ? <Badge>{t('priceCheck.past.lowest')}</Badge> : null} />
+              ))}
+            </ul>
           </section>
         )}
         <section aria-labelledby="price-check-online" aria-busy={comparing}
@@ -237,7 +238,7 @@ export function PriceCheckResult({ check, photoUrl, canWrite, onNew, onCorrect, 
               <Folded open title={t('priceCheck.packs', { number: check.packs.length, amount: money(check.packs[0].each ?? check.packs[0].price) })}>
                 {check.packs.map((pack, index) => (
                   <Row key={index} title={pack.shop} url={pack.url} thumbnail={pack.thumbnail} price={money(pack.each ?? pack.price)}
-                    detail={t('priceCheck.packDetail', { number: pack.units, amount: money(pack.price) })} below={t('priceCheck.each')} />
+                    detail={t('priceCheck.packDetail', { number: pack.units, amount: money(pack.price) })} below={[t('priceCheck.each'), perUnit(pack.unit_price, pack.unit)]} />
                 ))}
               </Folded>
             )}
@@ -245,7 +246,7 @@ export function PriceCheckResult({ check, photoUrl, canWrite, onNew, onCorrect, 
               <Folded title={t('priceCheck.others', { number: check.others.length })}>
                 {check.others.map((item, index) => (
                   <Row key={index} title={item.shop} url={item.url} thumbnail={item.thumbnail} detail={item.title} price={money(item.price)}
-                    below={t(item.verdict === 'variant' ? 'priceCheck.otherVersion' : 'priceCheck.uncertain')} />
+                    below={[perUnit(item.unit_price, item.unit), t(item.verdict === 'variant' ? 'priceCheck.otherVersion' : 'priceCheck.uncertain')]} />
                 ))}
               </Folded>
             )}

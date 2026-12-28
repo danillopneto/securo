@@ -13,10 +13,16 @@ from app.schemas.price_check import Listing, PastPurchase
 _CENT = Decimal("0.01")
 _UNITS = {
     "kg": ("kg", Decimal(1)), "g": ("kg", Decimal("0.001")), "gr": ("kg", Decimal("0.001")),
-    "l": ("L", Decimal(1)), "lt": ("L", Decimal(1)), "litro": ("L", Decimal(1)), "litros": ("L", Decimal(1)),
+    "l": ("L", Decimal(1)), "lt": ("L", Decimal(1)), "lts": ("L", Decimal(1)), "litro": ("L", Decimal(1)), "litros": ("L", Decimal(1)),
     "ml": ("L", Decimal("0.001")),
 }
-_SIZE = re.compile(r"(?:(\d{1,3})\s*x\s*)?(\d{1,6}(?:[.,]\d{1,3})?)\s*(kg|gr|g|litros?|lt|ml|l)\b", re.IGNORECASE)
+_SIZE = re.compile(r"(?:(\d{1,3})\s*x\s*)?(\d{1,6}(?:[.,]\d{1,3})?)\s*(kg|gr|g|litros?|lts?|ml|l)\b", re.IGNORECASE)
+# Words of a title that sells several, or something else along: its one size isn't all it holds.
+_SEVERAL = re.compile(
+    r"\+|\b(?:kit|combo|pack|fardo|caixa|cx|leve)\b|\bc/\s*\d|\b\d+\s*x\b|\bx\s*\d"
+    r"|\b(?!0*1\b)\d+\s*(?:un|und|unid|unidades?|p[cç]s?|pe[cç]as?|gal[oõ]\w*|frascos?|garrafas?|potes?|latas?|pacotes?|refis)\b",
+    re.IGNORECASE,
+)
 # Fewer than this say too little about the usual price.
 MIN_FOR_WARNING = 4
 
@@ -37,6 +43,17 @@ def parse_size(size: Optional[str]) -> Optional[Content]:
     return Content(amount, unit) if amount > 0 else None
 
 
+def _title_size(title: str, asked: Optional[Content]) -> Optional[Content]:
+    """What a listing that may be another version says it holds, when its title leaves no doubt.
+
+    Only beside a product asked for by weight or volume: the "5G" of a phone is no weight."""
+    if asked is None or _SEVERAL.search(_SIZE.sub(" ", title)):
+        return None
+    sizes = {parse_size(match[0]) for match in _SIZE.finditer(title)}
+    size = sizes.pop() if len(sizes) == 1 else None
+    return size if size and size.unit == asked.unit else None
+
+
 def _cents(value: Decimal) -> Decimal:
     return value.quantize(_CENT, rounding=ROUND_HALF_UP)
 
@@ -49,8 +66,8 @@ def _listing(raw: dict[str, Any], content: Optional[Content]) -> Listing:
     price, units = Decimal(raw["price"]), raw.get("units")
     each = _cents(price / units) if units else None
     verdict = raw.get("verdict") or "unsure"
-    # Another version may hold another amount.
-    known = content if verdict in ("same", "pack") else None
+    # Another version may hold another amount: its own title says how much.
+    known = content if verdict in ("same", "pack") else _title_size(raw["title"], content)
     return Listing(
         title=raw["title"], shop=raw["shop"], price=price, units=units, each=each, verdict=verdict,
         unit_price=per_unit(price / (units or 1), known), unit=known.unit if known else None,

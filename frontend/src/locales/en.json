@@ -6322,7 +6322,6 @@
     "past": {
       "title": "You have bought it before",
       "hint": "Likely the same product",
-      "none": "No past purchase of this product was found.",
       "lowest": "Lowest price paid"
     },
     "onlineTitle": "Online prices",

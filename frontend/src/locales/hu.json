@@ -6322,7 +6322,6 @@
     "past": {
       "title": "Már vettétek korábban",
       "hint": "Valószínűleg ugyanaz a termék",
-      "none": "Nem találtunk korábbi vásárlást ebből a termékből.",
       "lowest": "Legalacsonyabb fizetett ár"
     },
     "onlineTitle": "Online árak",

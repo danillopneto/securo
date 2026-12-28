@@ -6538,7 +6538,6 @@
     "past": {
       "title": "Už ste to kúpili",
       "hint": "Pravdepodobne rovnaký produkt",
-      "none": "Nenašiel sa žiadny predošlý nákup tohto produktu.",
       "lowest": "Najnižšia zaplatená cena"
     },
     "onlineTitle": "Online ceny",

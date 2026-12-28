@@ -204,6 +204,26 @@ def test_packs_go_by_what_each_one_costs_and_others_are_never_cheapest():
     assert not any(item.cheapest or item.unit_price for item in others)
 
 
+@pytest.mark.parametrize("title,asked,unit_price", [
+    ("Sabão Omo Puro Cuidado 3L", "5 L", "10.00"),  # by its own size, not the one asked for
+    ("Omo 5000ml 50 lavagens", "5 L", "6.00"),
+    ("Omo 5L Concentrado 5 litros 1 Unidade", "5 L", "6.00"),
+    ("Refrigerante 6x500ml", "2 L", "10.00"),
+    ("Omo sem tamanho", "5 L", None),
+    ("Omo 3L ou 5L", "5 L", None),
+    ("Kit 2 Omo 5L", "5 L", None),
+    ("Omo 5L C/2", "5 L", None),
+    ("Omo 5L 2 unidades", "5 L", None),
+    ("Omo 5L + Comfort 5L", "5 L", None),
+    ("Omo em pó 1kg", "5 L", None),
+    ("Galaxy A56 5G", "128 GB", None),
+])
+def test_an_uncertain_listing_is_priced_by_its_own_size_when_it_is_plain(title, asked, unit_price):
+    _, _, [other] = group_listings([judged(30, "variant") | {"title": title}], parse_size(asked))
+    assert other.unit_price == (Decimal(unit_price) if unit_price else None)
+    assert (other.unit is None) == (unit_price is None)
+
+
 def test_the_lowest_paid_leaves_out_other_currencies():
     def paid(price, currency="BRL", unit="UN"):
         return {"shop": "s", "date": "2026-01-02", "description": "d", "price": price, "currency": currency, "unit": unit}

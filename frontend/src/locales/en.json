@@ -5569,6 +5569,10 @@
         "label": "Receipts to review",
         "hint": "A receipt from the queue needs you to choose its transaction."
       },
+      "low_balance": {
+        "label": "Balance too low",
+        "hint": "An account will not cover the payments due by tomorrow."
+      },
       "bill_due": {
         "label": "Bills due",
         "hint": "A bill to pay or receive is due today."
@@ -5597,6 +5601,10 @@
       "linkedDetail": "Open Receipts to check, or to undo it.",
       "review": "Receipts that need you: {{number}}",
       "reviewDetail": "Choose the transaction each one belongs to."
+    },
+    "lowBalance": {
+      "title": "Balance too low: {{name}}",
+      "detail": "{{missing}} short for {{bills}}, by {{date}}. Balance: {{balance}}."
     },
     "bill": {
       "pay": "Due today: {{name}}",

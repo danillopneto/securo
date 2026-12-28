@@ -5733,6 +5733,10 @@
         "label": "Paragony do sprawdzenia",
         "hint": "Dla paragonu z kolejki trzeba wybrać transakcję."
       },
+      "low_balance": {
+        "label": "Za niskie saldo",
+        "hint": "Konto nie pokryje płatności przypadających do jutra."
+      },
       "bill_due": {
         "label": "Rachunki w terminie",
         "hint": "Dziś mija termin rachunku do zapłaty lub otrzymania."
@@ -5765,6 +5769,10 @@
       "linkedDetail": "Otwórz Paragony, aby sprawdzić lub cofnąć.",
       "review": "Paragony wymagające decyzji: {{number}}",
       "reviewDetail": "Wybierz transakcję dla każdego z nich."
+    },
+    "lowBalance": {
+      "title": "Za niskie saldo: {{name}}",
+      "detail": "Brakuje {{missing}} na {{bills}}, do {{date}}. Saldo: {{balance}}."
     },
     "bill": {
       "pay": "Termin dziś: {{name}}",

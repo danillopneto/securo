@@ -5587,6 +5587,10 @@
         "label": "Comprovativos a rever",
         "hint": "Um comprovativo da fila precisa que escolha a transação."
       },
+      "low_balance": {
+        "label": "Saldo insuficiente",
+        "hint": "Uma conta não cobre os pagamentos previstos até amanhã."
+      },
       "bill_due": {
         "label": "Contas a vencer",
         "hint": "Uma conta a pagar ou receber vence hoje."
@@ -5617,6 +5621,10 @@
       "linkedDetail": "Abra Comprovativos para verificar ou anular.",
       "review": "Comprovativos que precisam de si: {{number}}",
       "reviewDetail": "Escolha a transação de cada um."
+    },
+    "lowBalance": {
+      "title": "Saldo insuficiente: {{name}}",
+      "detail": "Faltam {{missing}} para {{bills}}, até {{date}}. Saldo: {{balance}}."
     },
     "bill": {
       "pay": "Vence hoje: {{name}}",

@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { ArchiveX, CalendarCheck, CalendarClock, CalendarX, CalendarX2, Flag, Gauge, HandCoins, Link2, Paperclip, PiggyBank, ReceiptText, Repeat, ScanSearch, Sparkles, Unplug, Users, type LucideIcon } from 'lucide-react'
+import { ArchiveX, CalendarCheck, CalendarClock, CalendarX, CalendarX2, Flag, Gauge, HandCoins, Link2, Paperclip, PiggyBank, ReceiptText, Repeat, ScanSearch, Sparkles, Unplug, Users, Wallet, type LucideIcon } from 'lucide-react'
 import { forwardArrow } from '@/lib/format'
 import type { AppNotification, AppNotificationKind, QuotaCounterExcess } from '@/types'
 
@@ -19,6 +19,7 @@ export const NOTIFICATION_ICONS: Record<AppNotificationKind, LucideIcon> = {
   agent_routine: CalendarClock,
   recurring_detected: Repeat,
   bill_due: CalendarCheck,
+  low_balance: Wallet,
   receipt_linked: Paperclip,
   receipt_review: ScanSearch,
 }
@@ -160,6 +161,18 @@ export function describeNotification(
         }),
         detail: t('notifications.bill.detail', { amount: money(item.data.amount, item.data.currency) }),
       }
+    case 'low_balance': {
+      const { name, missing, balance, currency, bills, more } = item.data
+      return {
+        title: t('notifications.lowBalance.title', { name }),
+        detail: t('notifications.lowBalance.detail', {
+          missing: money(missing, currency),
+          balance: money(balance, currency),
+          bills: bills.join(', ') + (more > 0 ? ` (+${more})` : ''),
+          date: date(item.data.date),
+        }),
+      }
+    }
     case 'receipt_linked':
       return {
         title: item.data.count === 1 && item.data.name
@@ -213,6 +226,8 @@ export function notificationTarget(item: AppNotification): string {
       return '/recurring?source=detected'
     case 'bill_due':
       return '/bills'
+    case 'low_balance':
+      return `/accounts/${item.data.account_id}`
     case 'receipt_linked':
     case 'receipt_review':
       return '/receipts'

@@ -5571,6 +5571,10 @@
         "label": "Bonnen om te bekijken",
         "hint": "Voor een bon uit de wachtrij moet je de transactie kiezen."
       },
+      "low_balance": {
+        "label": "Saldo te laag",
+        "hint": "Een rekening dekt de betalingen tot en met morgen niet."
+      },
       "bill_due": {
         "label": "Vervallende rekeningen",
         "hint": "Een rekening te betalen of te ontvangen vervalt vandaag."
@@ -5599,6 +5603,10 @@
       "linkedDetail": "Open Bonnen om te controleren of ongedaan te maken.",
       "review": "Bonnen die je nodig hebben: {{number}}",
       "reviewDetail": "Kies bij elke bon de transactie."
+    },
+    "lowBalance": {
+      "title": "Saldo te laag: {{name}}",
+      "detail": "{{missing}} te weinig voor {{bills}}, uiterlijk {{date}}. Saldo: {{balance}}."
     },
     "bill": {
       "pay": "Vandaag te betalen: {{name}}",

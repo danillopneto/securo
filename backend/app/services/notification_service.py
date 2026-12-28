@@ -63,6 +63,8 @@ AGENT_ROUTINE: NotificationKind = "agent_routine"
 RECURRING_DETECTED: NotificationKind = "recurring_detected"
 # A bill to pay or receive due today (ADR F0019).
 BILL_DUE: NotificationKind = "bill_due"
+# An account that will not cover what leaves it by tomorrow (ADR F0047).
+LOW_BALANCE: NotificationKind = "low_balance"
 # Queued receipts (ADR F0039): some found their transaction, some need a person.
 RECEIPT_LINKED: NotificationKind = "receipt_linked"
 RECEIPT_REVIEW: NotificationKind = "receipt_review"
@@ -111,6 +113,7 @@ _KINDS: dict[NotificationKind, _Kind] = {
     RECURRING_DETECTED: _Kind(ModuleId.RECURRING),
     # A bill due today goes to whoever looks after it, else to the writers.
     BILL_DUE: _Kind(ModuleId.RECURRING, writers=False),
+    LOW_BALANCE: _Kind(ModuleId.RECURRING),
     RECEIPT_LINKED: _Kind(ModuleId.TRANSACTIONS, agents=True),
     RECEIPT_REVIEW: _Kind(ModuleId.TRANSACTIONS, agents=True),
 }
@@ -595,6 +598,35 @@ async def _check_bills(session: AsyncSession, workspace: Workspace) -> None:
                     if user_id is not None
                 ]
     await _reconcile(session, workspace.id, BILL_DUE, wanted)
+
+
+async def _check_low_balance(session: AsyncSession, workspace: Workspace) -> None:
+    """Accounts whose balance does not cover what leaves them by tomorrow (ADR F0047)."""
+    from app.services import bill_service, low_balance_service
+
+    wanted: list[_Wanted] = []
+    if _has(workspace, LOW_BALANCE):
+        if await low_balance_service.local_hour(session, workspace.id) < low_balance_service.FIRST_HOUR:
+            return
+        short = await low_balance_service.shortfalls(session, workspace.id)
+        if short:
+            today = await bill_service.workspace_today(session, workspace.id)
+            people = await _recipients(session, workspace.id, LOW_BALANCE)
+            for item in short:
+                data = {
+                    "account_id": str(item.account_id),
+                    "name": item.account_name,
+                    "missing": str(item.missing),
+                    "balance": str(item.balance),
+                    "currency": item.currency,
+                    "date": item.until.isoformat(),
+                    "bills": item.bills[:3],
+                    "more": max(len(item.bills) - 3, 0),
+                }
+                # The day is in the key: told the day before and again on the day.
+                key = f"{LOW_BALANCE}:{item.account_id}:{today.isoformat()}"
+                wanted += [_Wanted(user_id, key, data) for user_id in people]
+    await _reconcile(session, workspace.id, LOW_BALANCE, wanted)
 
 
 async def _writers(session: AsyncSession, workspace_id: uuid.UUID) -> list[uuid.UUID]:
@@ -1297,6 +1329,7 @@ _CHECKS = (
     _check_connections,
     _check_recurring,
     _check_bills,
+    _check_low_balance,
     _check_budgets,
     _check_flags,
     _check_reconciliation,

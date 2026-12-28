@@ -39,6 +39,8 @@ _TEXTS: dict[str, dict[str, str]] = {
         "bill.pay": "Due today: {name}",
         "bill.receive": "To receive today: {name}",
         "bill.detail": "{amount}. Mark it paid once it is settled.",
+        "lowBalance.title": "Balance too low: {name}",
+        "lowBalance.detail": "{missing} short for {bills}, by {date}. Balance: {balance}.",
         "group.added": "{actor} added {name}",
         "group.changed": "{actor} changed {name}",
         "group.batch": "{actor} added shared expenses: {number}",
@@ -84,6 +86,8 @@ _TEXTS: dict[str, dict[str, str]] = {
         "bill.pay": "Vence hoje: {name}",
         "bill.receive": "A receber hoje: {name}",
         "bill.detail": "{amount}. Marque como paga quando acertar.",
+        "lowBalance.title": "Saldo insuficiente: {name}",
+        "lowBalance.detail": "Faltam {missing} para {bills}, até {date}. Saldo: {balance}.",
         "group.added": "{actor} adicionou {name}",
         "group.changed": "{actor} alterou {name}",
         "group.batch": "{actor} adicionou despesas compartilhadas: {number}",
@@ -215,6 +219,18 @@ def render(kind: str, data: dict[str, Any], locale: Optional[str], app_name: str
                 t("bill.detail", amount=_money(d["amount"], d.get("currency"), lang)),
                 "/bills",
             )
+        if kind == "low_balance":
+            bills = ", ".join(str(name) for name in d["bills"])
+            if d.get("more"):
+                bills += f" (+{int(d['more'])})"
+            detail = t(
+                "lowBalance.detail",
+                missing=_money(d["missing"], d.get("currency"), lang),
+                balance=_money(d["balance"], d.get("currency"), lang),
+                bills=bills,
+                date=_date(d["date"], lang),
+            )
+            return PushText(t("lowBalance.title", name=d["name"]), detail, f"/accounts/{d['account_id']}")
         if kind == "group_expense":
             url = f"/groups/{d['group_id']}"
             if "count" in d:

@@ -175,6 +175,27 @@ describe('the result', () => {
     expect(within(online).getByText('Loja Z').closest('li')).toHaveTextContent('Doubtful price: check it')
   })
 
+  it('keeps the cheapest in sight when other shops come before it', async () => {
+    current = check({
+      same: [
+        ...['Amazon', 'Amazon.com.br', 'Mercado Livre', 'Shopee', 'shopee.com.br'].map((shop, index) => listing(shop, `${40 + index}.00`)),
+        listing('Loja B', '34.99', { cheapest: true }), listing('Loja C', '50.00'),
+      ],
+      packs: [
+        listing('Shopee', '100.00', { verdict: 'pack', units: 2, each: '50.00' }),
+        listing('Loja P', '90.00', { verdict: 'pack', units: 3, each: '30.00' }),
+      ],
+    })
+    const { user } = open('c-1')
+    const online = await screen.findByRole('region', { name: 'Online prices' })
+    const shops = () => within(online).getAllByRole('link').map((link) => link.textContent)
+    expect(shops()).toEqual(['Amazon', 'Amazon.com.br', 'Mercado Livre', 'Shopee', 'shopee.com.br', 'Loja B'])
+    expect(screen.getByText('Packs (2), from R$30.00 each')).toBeInTheDocument()
+    await user.click(within(online).getByRole('button', { name: 'Show 1 more' }))
+    expect(shops()).toHaveLength(7)
+    expect(within(online).queryByRole('button', { name: /more$/ })).not.toBeInTheDocument()
+  })
+
   it('shows what was paid before, packs by unit, and uncertain ones apart', async () => {
     current = check({
       past: [{ shop: 'Mercado Girassol', date: '2026-02-01', description: 'OMO LAV PERF 3L', price: '39.90', currency: 'BRL', unit_price: '13.30', unit: 'L', lowest: true }],

@@ -44,7 +44,7 @@ export function ImportHistory({ entity }: ImportHistoryProps) {
   const userCurrency = user?.preferences?.currency_display ?? 'USD'
   const [deleteTarget, setDeleteTarget] = useState<ImportLog | null>(null)
 
-  const { data: logs = [] } = useQuery({
+  const { data: logs = [], isPending } = useQuery({
     queryKey: ['import-logs'],
     queryFn: importLogsApi.list,
   })
@@ -76,7 +76,7 @@ export function ImportHistory({ entity }: ImportHistoryProps) {
 
       {rows.length === 0 ? (
         <div className="rounded-xl border border-border bg-card p-8 text-center text-muted-foreground">
-          {t('import.noHistory')}
+          {t(isPending ? 'common.loading' : 'import.noHistory')}
         </div>
       ) : (
         <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">

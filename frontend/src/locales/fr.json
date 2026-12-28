@@ -3165,6 +3165,7 @@
     "back": "Retour",
     "name": "Nom",
     "create": "Créer",
+    "loadingOnline": "Récupération des données à jour… cela peut prendre quelques secondes.",
     "loading": "Chargement...",
     "retry": "Réessayer",
     "databaseBusy": "L'instance a atteint sa limite de connexions à la base de données. Réessayez dans un instant.",
@@ -5998,6 +5999,7 @@
     "partialTotal": "Un titre sans coût, prix ou taux de change manque dans certains totaux.",
     "empty": "Aucune action, ETF ou fonds coté avec un symbole pour l’instant. Ajoutez-les dans Actifs et ils apparaîtront ici.",
     "loadError": "Impossible de charger la Bourse.",
+    "loadingTreasury": "Récupération des obligations du Trésor… la première fois peut prendre un peu plus de temps.",
     "loadingQuotes": "Récupération des derniers cours… cela peut prendre quelques secondes."
   },
   "bills": {

@@ -3153,6 +3153,7 @@
     "back": "Zurück",
     "name": "Name",
     "create": "Erstellen",
+    "loadingOnline": "Aktuelle Daten werden abgerufen… das kann einige Sekunden dauern.",
     "loading": "Wird geladen...",
     "retry": "Erneut versuchen",
     "databaseBusy": "Die Instanz hat ihr Datenbankverbindungslimit erreicht. Versuchen Sie es gleich noch einmal.",
@@ -5971,6 +5972,7 @@
     "partialTotal": "Eine Position ohne Kosten, Kurs oder Wechselkurs fehlt in einigen Summen.",
     "empty": "Noch keine Aktien, ETFs oder börsengehandelten Fonds mit Ticker. Füge sie unter Vermögenswerte hinzu, dann erscheinen sie hier.",
     "loadError": "Die Börse konnte nicht geladen werden.",
+    "loadingTreasury": "Staatsanleihen werden abgerufen… beim ersten Mal kann es etwas länger dauern.",
     "loadingQuotes": "Aktuelle Kurse werden abgerufen… das kann einige Sekunden dauern."
   },
   "bills": {

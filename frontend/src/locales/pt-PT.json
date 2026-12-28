@@ -3164,6 +3164,7 @@
     "back": "Voltar",
     "name": "Nome",
     "create": "Criar",
+    "loadingOnline": "A obter dados atualizados… pode demorar alguns segundos.",
     "loading": "A carregar...",
     "retry": "Tentar novamente",
     "databaseBusy": "A instância atingiu o limite de ligações à base de dados. Tente novamente dentro de momentos.",
@@ -5997,6 +5998,7 @@
     "partialTotal": "Um ativo sem custo, preço ou câmbio ficou fora de alguns totais.",
     "empty": "Ainda não há ações, ETF ou fundos cotados em bolsa com ticker. Adicione-os em Património e aparecem aqui.",
     "loadError": "Não foi possível carregar a Bolsa.",
+    "loadingTreasury": "A obter os títulos do Tesouro… a primeira vez pode demorar um pouco mais.",
     "loadingQuotes": "A obter as cotações mais recentes… pode demorar alguns segundos."
   },
   "bills": {

@@ -2,7 +2,7 @@ import { Fragment, lazy, Suspense, useCallback, useId, useMemo, useState } from 
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { ArrowDown, ArrowUp, ChartCandlestick, ChevronDown, ChevronRight, Loader2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChartCandlestick, ChevronDown, ChevronRight } from 'lucide-react'
 
 import { PageHeader } from '@/components/page-header'
 import { ChangeBadge } from '@/components/market-marks'
@@ -11,6 +11,7 @@ import { TreasuryTable } from '@/components/treasury-table'
 import { StockFilterBar } from '@/components/stock-filter-bar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { LoadingNotice } from '@/components/loading-notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow,
@@ -84,7 +85,7 @@ export default function StockMarketPage() {
   // switch off is never asked.
   const flags = useFeatureFlags()
   const benchmarksEnabled = flags.isKnown && flags.benchmarksEnabled
-  const { data: market } = useQuery({
+  const { data: market, isError: marketFailed } = useQuery({
     queryKey: ['stock-market', 'market'],
     queryFn: fetchMarket,
     enabled: benchmarksEnabled,
@@ -138,14 +139,10 @@ export default function StockMarketPage() {
       <PageHeader section={t('nav.groupAnalysis')} title={t('stockMarket.title')} />
 
       {isPending ? (
-        <div className="space-y-2" role="status" aria-label={t('common.loading')}>
-          {/* Quotes the instance has not read in 15 minutes are asked of Yahoo first. */}
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-            {t('stockMarket.loadingQuotes')}
-          </p>
+        // Quotes the instance has not read in 15 minutes are asked of Yahoo first.
+        <LoadingNotice message={t('stockMarket.loadingQuotes')}>
           {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-12 w-full rounded-lg" />)}
-        </div>
+        </LoadingNotice>
       ) : isError && !data ? (
         <div role="alert" className="flex flex-col items-center gap-3 rounded-xl border border-border bg-card p-8 text-center text-sm">
           <span>{t('stockMarket.loadError')}</span>
@@ -308,7 +305,13 @@ export default function StockMarketPage() {
               <TabsContent value="market" className="min-w-0 space-y-4">
                 {market
                   ? <MarketWatch items={marketItems} />
-                  : <Skeleton className="h-64 w-full rounded-xl" />}
+                  : marketFailed
+                    ? <p role="alert" className="rounded-xl border border-border bg-card p-4 text-sm">{t('stockMarket.loadError')}</p>
+                    : (
+                      <LoadingNotice message={t('stockMarket.loadingQuotes')}>
+                        <Skeleton className="h-64 w-full rounded-xl" />
+                      </LoadingNotice>
+                    )}
                 {/* Brazilian bonds, for who keeps their money in reais (ADR F0028). */}
                 {flags.tesouroEnabled && primary === 'BRL' && <TreasuryTable />}
               </TabsContent>

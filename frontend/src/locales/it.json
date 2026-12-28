@@ -3165,6 +3165,7 @@
     "back": "Indietro",
     "name": "Nome",
     "create": "Crea",
+    "loadingOnline": "Recupero dei dati aggiornati… potrebbe richiedere qualche secondo.",
     "loading": "Caricamento...",
     "retry": "Riprova",
     "databaseBusy": "L'istanza ha raggiunto il limite di connessioni al database. Riprova tra un momento.",
@@ -5998,6 +5999,7 @@
     "partialTotal": "Un titolo senza costo, prezzo o cambio manca da alcuni totali.",
     "empty": "Ancora nessuna azione, ETF o fondo quotato con ticker. Aggiungili in Beni e appariranno qui.",
     "loadError": "Impossibile caricare la Borsa.",
+    "loadingTreasury": "Recupero dei titoli del Tesoro… la prima volta potrebbe richiedere un po' più di tempo.",
     "loadingQuotes": "Recupero delle quotazioni più recenti… potrebbe richiedere qualche secondo."
   },
   "bills": {

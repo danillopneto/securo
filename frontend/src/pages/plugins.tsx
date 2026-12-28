@@ -12,6 +12,7 @@ import { PluginPlanDialog, type PluginTarget } from '@/components/plugin-plan-di
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { LoadingNotice } from '@/components/loading-notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { localized } from '@/lib/localized-text'
@@ -264,18 +265,20 @@ export default function PluginsPage() {
               </Button>
             </Empty>
           ) : !entries ? (
-            <div className="divide-y rounded-xl border bg-card">
-              {Array.from({ length: 5 }, (_, i) => (
-                <div key={i} className="flex gap-4 p-5">
-                  <Skeleton className="size-10 rounded-[28%]" />
-                  <div className="flex-1 space-y-2">
-                    <Skeleton className="h-4 w-1/3" />
-                    <Skeleton className="h-3.5 w-2/3" />
-                    <Skeleton className="h-3 w-1/2" />
+            <LoadingNotice message={t('common.loadingOnline')}>
+              <div className="divide-y rounded-xl border bg-card">
+                {Array.from({ length: 5 }, (_, i) => (
+                  <div key={i} className="flex gap-4 p-5">
+                    <Skeleton className="size-10 rounded-[28%]" />
+                    <div className="flex-1 space-y-2">
+                      <Skeleton className="h-4 w-1/3" />
+                      <Skeleton className="h-3.5 w-2/3" />
+                      <Skeleton className="h-3 w-1/2" />
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            </LoadingNotice>
           ) : !entries.length ? (
             <Empty>{t('plugins.catalogEmpty')}</Empty>
           ) : shown.length ? (

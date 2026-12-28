@@ -135,7 +135,7 @@ export default function RulesPage() {
     setDialogOpen(true)
   }
 
-  const { data: rulesList, isFetching: rulesFetching } = useQuery({
+  const { data: rulesList, isPending: rulesPending, isFetching: rulesFetching } = useQuery({
     queryKey: ['rules'],
     queryFn: rulesApi.list,
   })
@@ -756,7 +756,7 @@ export default function RulesPage() {
           </div>
         ) : (
           <p className="text-sm text-muted-foreground text-center py-10">
-            {hasFilters ? t('rules.noFilterResults') : t('rules.empty')}
+            {t(rulesPending ? 'common.loading' : hasFilters ? 'rules.noFilterResults' : 'rules.empty')}
           </p>
         )}
         {/* The rules' "else": what happens when none of them matched. */}

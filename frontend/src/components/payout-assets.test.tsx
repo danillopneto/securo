@@ -54,6 +54,12 @@ beforeEach(() => {
 })
 
 describe('What each asset pays', () => {
+  it('says it is fetching while the dividends are read', async () => {
+    client.get.mockReturnValue(new Promise(() => {}))
+    renderTab()
+    expect(await screen.findByRole('status')).toHaveTextContent(t('common.loadingOnline'))
+  })
+
   it('shows a unit dividend whole, and how the month was worked out', async () => {
     renderTab()
     const fund = await rowOf('ABCD11')

@@ -3152,6 +3152,7 @@
     "back": "Vissza",
     "name": "Név",
     "create": "Létrehozás",
+    "loadingOnline": "Friss adatok lekérése… ez néhány másodpercig tarthat.",
     "loading": "Betöltés...",
     "retry": "Újrapróbálás",
     "databaseBusy": "A példány elérte az adatbázis-kapcsolatok korlátját. Próbálja újra egy pillanat múlva.",
@@ -5970,6 +5971,7 @@
     "partialTotal": "Egy költség, ár vagy átváltási árfolyam nélküli tétel hiányzik egyes összegekből.",
     "empty": "Még nincs tickerrel rendelkező részvény, ETF vagy tőzsdei alap. Add hozzá őket az Eszközökben, és itt megjelennek.",
     "loadError": "A tőzsde betöltése nem sikerült.",
+    "loadingTreasury": "Az állampapírok lekérése… első alkalommal kicsit tovább tarthat.",
     "loadingQuotes": "A legfrissebb árfolyamok lekérése… ez néhány másodpercig tarthat."
   },
   "bills": {

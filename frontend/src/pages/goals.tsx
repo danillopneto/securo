@@ -163,7 +163,7 @@ export default function GoalsPage() {
   const [initialAmountInput, setInitialAmountInput] = useState<string | null>(null)
   const [currentAmountInput, setCurrentAmountInput] = useState<string | null>(null)
 
-  const { data: goalsList } = useQuery({
+  const { data: goalsList, isPending: goalsPending } = useQuery({
     queryKey: ['goals', statusFilter],
     queryFn: () => goalsApi.list(statusFilter || undefined),
   })
@@ -522,7 +522,7 @@ export default function GoalsPage() {
             })}
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground text-center py-10">{t('goals.empty')}</p>
+          <p className="text-sm text-muted-foreground text-center py-10">{t(goalsPending ? 'common.loading' : 'goals.empty')}</p>
         )}
       </SectionCard>
 

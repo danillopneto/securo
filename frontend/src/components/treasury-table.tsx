@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 
+import { LoadingNotice } from '@/components/loading-notice'
 import { BondMark, ChangeBadge } from '@/components/market-marks'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -31,7 +32,14 @@ export function TreasuryTable() {
     refetchInterval: ({ state }) => (state.data?.bonds.length ? REFRESH_MS : EMPTY_REFRESH_MS),
   })
 
-  if (isPending) return <Skeleton className="h-64 w-full rounded-xl" />
+  // The first read of the day brings the bonds' whole history from the Treasury.
+  if (isPending) {
+    return (
+      <LoadingNotice message={t('stockMarket.loadingTreasury')}>
+        <Skeleton className="h-64 w-full rounded-xl" />
+      </LoadingNotice>
+    )
+  }
   const bonds = data?.bonds ?? []
   const title = t('stockMarket.treasury')
   const pricedAt = bonds.reduce((latest, bond) => (bond.priced_at > latest ? bond.priced_at : latest), '')

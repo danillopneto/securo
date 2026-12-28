@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Coins, Layers, User } fr
 
 import { FilterBar } from '@/components/filter-bar'
 import { Button } from '@/components/ui/button'
+import { LoadingNotice } from '@/components/loading-notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Hint } from '@/components/ui/tooltip'
@@ -65,9 +66,10 @@ export function PayoutAssets({ payouts, collection, filter: chosen, onFilter }: 
 
   if (isPending) {
     return (
-      <div className="space-y-2" role="status" aria-label={t('common.loading')}>
+      // Dividends the instance has not read lately are asked of Yahoo, one symbol at a time.
+      <LoadingNotice message={t('common.loadingOnline')}>
         {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-12 w-full rounded-lg" />)}
-      </div>
+      </LoadingNotice>
     )
   }
   if (!data) {

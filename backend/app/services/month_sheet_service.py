@@ -42,7 +42,7 @@ from app.schemas.month_sheet import (
     MonthSheetRow,
     MonthSheetSection,
 )
-from app.services import dashboard_service
+from app.services import bill_card_service, dashboard_service, month_sheet_bills
 from app.services._query_filters import (
     money_back_amount,
     money_back_ids,
@@ -424,6 +424,12 @@ async def _movements(
         card_words, owed, pays_in, start, account_ids is None, currency,
     )
     rows += planned
+    if start >= this_month:
+        bill_rows, bills_outside = await month_sheet_bills.bills_to_come(
+            session, workspace_id, start, end, today, currency, still_open, account_ids is None
+        )
+        rows += bill_rows
+        outside_planned += bills_outside
     sheet = MonthSheet(
         month=start,
         today=app_today(),
@@ -1025,24 +1031,30 @@ async def _projected_rows(
     rows: list[MonthSheetRow] = []
     outside: list[MonthSheetOutside] = []
     rates: dict[str, Optional[Decimal]] = {}
-    projections = await dashboard_service.get_projected_transactions(
-        session, workspace_id, user_id, start, accounting_mode="cash"
+    projections = await month_sheet_bills.projections(
+        session, workspace_id, user_id, start, app_today(), accounting_mode="cash"
     )
     money_back = await money_back_ids(session, [
-        uuid.UUID(str(cid)) for item in projections
+        uuid.UUID(str(cid)) for item, _ in projections
         for cid in [item.category_id, *(line.category_id for line in item.category_lines or [])]
         if cid
     ])
-    for item in projections:
+    for item, ignored in projections:
         if item.account_id not in ledger and not (
             item.account_id is None and include_without_account
         ):
             continue
+        if ignored and item.type == "debit" and _pays_a_card(
+            item.category_name, item.description
+        ) and _named_card(card_words, item.description) is None:
+            continue  # Some card's bill, which is on the sheet already.
         unconverted = item.amount_primary is None and item.currency.upper() != currency.upper()
         whole = abs(Decimal(str(item.amount_primary if item.amount_primary is not None else item.amount)))
         amount = whole
         back = ZERO
-        if item.has_category_lines and item.amount:
+        if ignored:
+            amount = ZERO
+        elif item.has_category_lines and item.amount:
             counted = sum(line.amount for line in item.category_lines if not line.treat_as_transfer)
             amount = whole * Decimal(str(counted)) / abs(Decimal(str(item.amount)))
             returned = sum(
@@ -1148,14 +1160,14 @@ async def _planned_purchases(
     by_id = {str(card.id): card for card in cards}
     today = app_today()
     purchases: dict[uuid.UUID, list[tuple[date, Decimal]]] = defaultdict(list)
-    for item in await dashboard_service.get_projected_transactions(
-        session, workspace_id, user_id, start, accounting_mode="accrual"
+    for item, ignored in await month_sheet_bills.projections(
+        session, workspace_id, user_id, start, today, accounting_mode="accrual"
     ):
         card = by_id.get(item.account_id or "")
         due = date.fromisoformat(item.reporting_date or item.date)
         if card is None or card.is_closed or due < today:
             continue
-        if item.type == "credit" and item.category_treat_as_transfer:
+        if item.type == "credit" and (ignored or item.category_treat_as_transfer):
             continue  # It pays the bill.
         amount = abs(Decimal(str(item.amount)))
         if item.currency.upper() != card.currency.upper():
@@ -1372,7 +1384,10 @@ async def _read_rows(
     """The month's bill of a card with none published for it. ``billed`` says
     whether the card has any published bill."""
     card, today, code = state.card, app_today(), state.card.currency.upper()
-    due, total = await _bill_from_rows(session, card, start, end)
+    due, total = await _bill_from_rows(session, card, start, end, with_ignored=billed)
+    if coming := await bill_card_service.installments_due(session, card, start, end, today, state.previous_due):
+        due = max(due, coming[0]) if due else coming[0]
+        total += coming[1]
     closes: Optional[date] = None
     if not billed:
         # Nothing the bank says: the card's own payments tell what is owed.
@@ -1478,15 +1493,24 @@ async def _spend_credit(
         due, used = await _bill_from_rows(session, card, month, _next_month(month))
         if planned_for is not None and (due is None or due >= app_today()):
             used += sum((amount for _, amount in await planned_for(month)), ZERO)
+        if coming := await bill_card_service.installments_due(
+            session, card, month, _next_month(month), app_today(), last_due
+        ):
+            used += coming[1]
         credit -= min(credit, max(ZERO, used))
         month = _next_month(month)
     return credit
 
 
 async def _bill_from_rows(
-    session: AsyncSession, card: Account, start: date, end: date
+    session: AsyncSession, card: Account, start: date, end: date, *, with_ignored: bool = True
 ) -> tuple[Optional[date], Decimal]:
-    """The due date and total of the bill the card's own rows add up to."""
+    """The due date and total of the bill the card's own rows add up to.
+
+    The bank bills a purchase in an ignored category all the same. A card with
+    no published bills leaves them out (``with_ignored``), as the history its
+    payments are read against does, and so does a month that ended."""
+    with_ignored = with_ignored and end > app_today()
     result = await session.execute(
         select(Transaction, Category)
         .outerjoin(Category, Transaction.category_id == Category.id)
@@ -1495,7 +1519,8 @@ async def _bill_from_rows(
             Transaction.effective_date >= start,
             Transaction.effective_date < end,
             Transaction.source != "opening_balance",
-            is_not_ignored(),
+            Transaction.is_ignored.is_(False),
+            or_(is_not_ignored(), Transaction.type == "debit") if with_ignored else is_not_ignored(),
             or_(Transaction.type == "debit", Transaction.type == "credit"),
         )
     )

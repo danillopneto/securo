@@ -1372,6 +1372,7 @@ async def get_projected_transactions(
     from_date: Optional[date] = None,
     to_date: Optional[date] = None,
     accounting_mode: Optional[str] = None,
+    ignored: bool = False,
 ) -> list[ProjectedTransaction]:
     """Return virtual recurring transaction projections for a month,
     enriched with description and category info for display.
@@ -1388,6 +1389,9 @@ async def get_projected_transactions(
     on a credit card is listed in the month its bill is due, with that due
     date as ``reporting_date`` (#1379). A date range lists occurrences by
     their own date. ``accounting_mode`` overrides the instance's for a month.
+
+    ``ignored`` lists instead the rules in an ignored category, which move a
+    balance all the same (ADR F0032).
     """
     requested_mode, accounting_mode = accounting_mode, "cash"
     if (from_date is None) != (to_date is None):
@@ -1413,7 +1417,7 @@ async def get_projected_transactions(
             RecurringTransaction.workspace_id == workspace_id,
             RecurringTransaction.is_active == True,
             RecurringTransaction.start_date < range_end + timedelta(days=MAX_EFFECTIVE_SHIFT_DAYS),
-            or_(
+            Category.is_ignored.is_(True) if ignored else or_(
                 RecurringTransaction.category_id.is_(None),
                 Category.is_ignored.is_not(True),
             ),

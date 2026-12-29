@@ -86,3 +86,42 @@ async def test_an_account_opened_in_the_month_says_what_it_began_with(add, check
 
     assert _named(result) == [("Opening balance (Company)", None, Decimal("500.00"))]
     assert result.income.total == 0
+
+
+async def test_a_card_payment_the_bank_gave_back_is_not_listed(checking, card, tx, hidden, sheet):  # noqa: F811
+    """Paid, given back and paid again: one payment is the bill's (ADR F0060)."""
+    visa = await card("Visa")
+    await _received(tx, visa, hidden)
+    await tx(checking, date(2026, 11, 4), "300.00", description="Fatura cartão", category_id=hidden.id)
+    await tx(checking, date(2026, 11, 4), "300.00", "credit", description="Estorno - fatura", category_id=hidden.id)
+    await tx(checking, date(2026, 11, 5), "300.00", description="Pagamento fatura", category_id=hidden.id)
+
+    result = await sheet()
+
+    assert result.cards.total == Decimal("300.00")
+    assert (_named(result), result.outside) == ([], 0)
+
+
+@pytest.mark.parametrize("back", [
+    {"amount": "299.00"},
+    {"day": date(2026, 11, 11)},
+    {"day": date(2026, 11, 3)},
+    {"description": "Fatura recebida"},
+])
+async def test_a_credit_that_does_not_undo_the_payment_is_listed(checking, tx, hidden, sheet, back):  # noqa: F811
+    given = {"day": date(2026, 11, 6), "amount": "300.00", "description": "Estorno fatura", **back}
+    await tx(checking, date(2026, 11, 4), "300.00", description="Fatura cartão", category_id=hidden.id)
+    await tx(
+        checking, given["day"], given["amount"], "credit",
+        description=given["description"], category_id=hidden.id,
+    )
+
+    assert len((await sheet()).outside_items) == 2
+
+
+async def test_a_loan_given_back_stays_listed(checking, tx, sheet, lent):  # noqa: F811
+    loans = await lent()
+    await tx(checking, date(2026, 11, 4), "80.00", description="To Ana", category_id=loans.id)
+    await tx(checking, date(2026, 11, 4), "80.00", "credit", description="Estorno Ana", category_id=loans.id)
+
+    assert len((await sheet()).outside_items) == 2

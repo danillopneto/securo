@@ -68,7 +68,7 @@ from app.services.card_bill_status_service import (
     get_credit_for_month,
     get_listed_credits,
 )
-from app.services.card_credits import _CARD_PAYMENT_WORDS, is_card_payment_credit, tx_amount_in_account_currency
+from app.services.card_credits import _CARD_PAYMENT_WORDS, is_card_payment_credit, is_card_refund, tx_amount_in_account_currency
 from app.services.fx_rate_service import convert_or_none
 from app.services.reimbursement_netting import live_allocations_for, reimbursement_share_fractions
 from app.services.text_similarity import normalize_words
@@ -80,6 +80,8 @@ _CENT = Decimal("0.01")
 _CARD_WORDS = frozenset({"card", "cartao", "tarjeta", "fatura"})
 _PAYMENT_WORDS = _CARD_PAYMENT_WORDS | {"bill", "pago", "pay"}
 _NAME_FILLERS = frozenset({"credit", "credito", "crédito", "de", "do", "da", "of", "del", "la"})
+#: How long after a card payment the bank may give it back.
+_GIVEN_BACK_WITHIN = timedelta(days=5)
 #: A balance further ahead than this would be a guess built on guesses.
 _FURTHEST_BALANCE = timedelta(days=366)
 #: What is planned on a card for the bill due in a month: due dates and amounts.
@@ -1003,7 +1005,7 @@ async def _outside_items(
     for tx, _, _, amount in moved.values():
         if tx.transfer_pair_id:
             nets[tx.transfer_pair_id] += amount
-    items = []
+    items: list[tuple[Transaction, MonthSheetOutside]] = []
     for tx, category, payee_name, amount in moved.values():
         side = card_sides.get(tx.transfer_pair_id)
         card = side.account_id if side is not None else None
@@ -1020,12 +1022,38 @@ async def _outside_items(
             if card is not None:
                 amount += paid.take(-amount, card)
         if amount := amount.quantize(_CENT):
-            items.append(MonthSheetOutside(
+            items.append((tx, MonthSheetOutside(
                 name=began.get(tx.id) or _short_name(tx, payee_name),
                 category=category, date=tx.date, amount=amount,
-            ))
-    month_sheet_investments.mark(items)
-    return items
+            )))
+    undone = _undone_card_payments(items)
+    named = [item for tx, item in items if tx.id not in undone]
+    month_sheet_investments.mark(named)
+    return named
+
+
+def _undone_card_payments(items: Sequence[tuple[Transaction, MonthSheetOutside]]) -> set[uuid.UUID]:
+    """The card payments among ``items`` the bank gave back, with what gave
+    them back: together they moved nothing (ADR F0060)."""
+    undone: set[uuid.UUID] = set()
+    for back, item in items:
+        if back.type != "credit" or back.transfer_pair_id or not is_card_refund(back) or not _pays_a_card(
+            item.category, back.description, back.original_description
+        ):
+            continue
+        paid = [
+            tx for tx, other in items
+            if tx.type == "debit"
+            and tx.id not in undone
+            and tx.transfer_pair_id is None
+            and tx.account_id == back.account_id
+            and other.amount == -item.amount
+            and timedelta(0) <= back.date - tx.date <= _GIVEN_BACK_WITHIN
+            and _pays_a_card(other.category, tx.description, tx.original_description)
+        ]
+        if paid:
+            undone |= {back.id, max(paid, key=lambda tx: (tx.date, str(tx.id))).id}
+    return undone
 
 
 def _short_name(tx: Transaction, payee_name: Optional[str]) -> str:

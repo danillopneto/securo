@@ -6,6 +6,7 @@ import { AgentChart, type ChartSpec } from '@/components/agents/agent-chart'
 import { ChatLink } from '@/components/agents/app-link'
 import { ChangeBadge } from '@/components/market-marks'
 import { rehypeChanges } from '@/lib/report-changes'
+import { toneOf } from '@/lib/stock-market'
 
 type NodeProps = { children?: ReactNode }
 
@@ -30,7 +31,8 @@ function chartIn(children: ReactNode): ReactNode | null {
 interface Props {
   children: string
   className?: string
-  /** Draw what the agent marked with ▲ or ▼ as a gain or a loss. */
+  /** For a routine's report: draw what the agent marked with ▲ or ▼ as a gain
+   *  or a loss, and colour the signed amount a listed transaction ends with. */
   showChanges?: boolean
 }
 
@@ -53,7 +55,15 @@ function _Markdown({ children, className, showChanges = false }: Props) {
         remarkPlugins={[remarkGfm]}
         rehypePlugins={showChanges ? [rehypeChanges] : []}
         components={{
-          span: ({ children, ...props }: NodeProps & { 'data-change'?: string }) => {
+          span: ({ children, ...props }: NodeProps & { 'data-change'?: string; 'data-entry'?: string }) => {
+            const entry = props['data-entry']
+            if (entry) {
+              return (
+                <span dir="ltr" className={cn('whitespace-nowrap font-medium tabular-nums', toneOf(entry === 'in' ? 1 : -1))}>
+                  {children}
+                </span>
+              )
+            }
             const change = props['data-change']
             if (!change) return <span>{children}</span>
             return (

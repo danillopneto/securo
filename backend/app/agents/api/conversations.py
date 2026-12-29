@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.schemas.conversation import ConversationRead, MessageRead
-from app.agents.services import agent_service, conversation_service, managed_assistant
+from app.agents.services import agent_service, conversation_service, managed_assistant, routine_service
 from app.core.database import get_async_session
 from app.core.rate_limit import agents_chat_rate_limit
 from app.core.workspace_context import (
@@ -118,7 +118,11 @@ async def list_messages(
     conv = await conversation_service.get_conversation(session, conversation_id, ctx.workspace.id)
     if conv is None:
         raise HTTPException(status_code=404, detail="conversation not found")
-    return await conversation_service.list_messages(session, conversation_id, limit=limit)
+    messages = await conversation_service.list_messages(session, conversation_id, limit=limit)
+    reports = await routine_service.report_message_ids(session, conversation_id, messages)
+    return [
+        MessageRead.model_validate(m).model_copy(update={"routine_report": m.id in reports}) for m in messages
+    ]
 
 
 @router.patch("/conversations/{conversation_id}", response_model=ConversationRead)

@@ -54,6 +54,31 @@ describe('Markdown changes an agent marked', () => {
     expect(document.body.textContent).toContain('Spending +15%; ▲ 0,00%; ▲ -2,00%; ▲ +1%; ▲ soon')
   })
 
+  it('colours the signed amount a listed transaction ends with, without an arrow', () => {
+    renderWithProviders(
+      <Markdown showChanges>
+        {'- Toys | Card (Ana) · 6363 | −R$ 15,50\n- **27/12:** Cashback | Card | +R$ 146,77\n- Rent | Bank | -US$ 1,00'}
+      </Markdown>,
+    )
+    expect(screen.getByText('−R$ 15,50')).toHaveClass('text-rose-700')
+    expect(screen.getByText('-US$ 1,00')).toHaveClass('text-rose-700')
+    expect(screen.getByText('+R$ 146,77')).toHaveClass('text-emerald-700')
+    expect(document.querySelector('svg')).toBeNull()
+    expect(document.body.textContent).toContain('Toys | Card (Ana) · 6363 | −R$ 15,50')
+  })
+
+  it('leaves plain an amount that is not the end of an entry, has no sign or is zero', () => {
+    renderWithProviders(
+      <Markdown showChanges>{'- Spent +R$ 200,00\n- a | +R$ 5,00 more\n- Saved | R$ 90,00\n- b | +R$ 0,00\n- `c | +R$ 1,00`'}</Markdown>,
+    )
+    expect(document.querySelector('.text-emerald-700, .text-rose-700')).toBeNull()
+  })
+
+  it('leaves the amount plain in the chat', () => {
+    renderWithProviders(<Markdown>{'Toys | Card | −R$ 15,50'}</Markdown>)
+    expect(document.querySelector('.text-rose-700')).toBeNull()
+  })
+
   it('draws no badge in the chat, where the mark was not asked for', () => {
     renderWithProviders(<Markdown>{'Groceries ▲ +15%'}</Markdown>)
     expect(screen.getByText('Groceries ▲ +15%')).toBeInTheDocument()

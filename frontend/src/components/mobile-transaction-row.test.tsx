@@ -216,3 +216,33 @@ describe('MobileTransactionRow reporting date indicator', () => {
     expect(screen.queryByText(/^transactions.reportingDate:/)).not.toBeInTheDocument()
   })
 })
+
+describe('a payment the bank announced', () => {
+  // Pending since before its day, which is long past: the bank has not posted it.
+  const announced = makeTx({ source: 'sync', status: 'pending', date: '2026-01-20', created_at: '2026-01-10T15:00:00Z' })
+  const row = (account: Account) => (
+    <MobileTransactionRow
+      tx={announced}
+      account={account}
+      groupName={undefined}
+      selected={false}
+      selectable={false}
+      canWrite={false}
+      highlighted={false}
+      locale="en-US"
+      userCurrency="USD"
+      onSelect={() => {}}
+      onClick={() => {}}
+    />
+  )
+
+  it('reads as projected until the bank posts it', () => {
+    render(row(makeAccount()))
+    expect(screen.getByText('transactions.projected')).toBeInTheDocument()
+  })
+
+  it('does not on a card, whose purchase already happened', () => {
+    render(row({ ...makeAccount(), type: 'credit_card' }))
+    expect(screen.queryByText('transactions.projected')).not.toBeInTheDocument()
+  })
+})

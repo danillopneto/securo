@@ -1560,7 +1560,7 @@ export default function TransactionsPage() {
                 {tx.installment_number}/{tx.total_installments}
               </span>
             )}
-            {isBankScheduled(tx) && <ProjectedTransactionBadge />}
+            {isBankScheduled(tx, tx.account_id ? accountById.get(tx.account_id)?.type : undefined) && <ProjectedTransactionBadge />}
             {shouldShowPendingBadge(tx) && (
               <span
                 title={t('transactions.pending')}

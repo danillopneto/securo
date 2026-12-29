@@ -1,5 +1,5 @@
 import uuid
-from datetime import date as _Date
+from datetime import date as _Date, datetime
 from decimal import Decimal
 from typing import Literal, Optional
 
@@ -359,6 +359,9 @@ class TransactionRead(TransactionBase):
     currency: str = "USD"  # ty: ignore[incompatible-mutable-override]
     source: str
     status: str = "posted"
+    # When the row arrived. A synced one still pending that arrived before its
+    # own date is a payment the bank announced (ADR F0019).
+    created_at: Optional[datetime] = None
     payee: Optional[str] = None
     original_description: Optional[str] = None
     # The category the bank/provider reported for this row, in its own words

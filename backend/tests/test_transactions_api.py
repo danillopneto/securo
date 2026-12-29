@@ -27,6 +27,8 @@ async def test_list_transactions(
     assert len(data["items"]) == 5
     assert data["page"] == 1
     assert data["limit"] == 50
+    # The lists tell a payment the bank announced by when the row arrived.
+    assert all(item["created_at"] for item in data["items"])
 
 
 @pytest.mark.asyncio

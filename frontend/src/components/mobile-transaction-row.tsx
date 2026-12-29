@@ -115,7 +115,7 @@ export function MobileTransactionRow({
   const showRecurringBadge = tx.recurring_transaction_id != null && !virtual
   const showInstallmentBadge = tx.installment_number != null && tx.total_installments != null
   const showPendingBadge = shouldShowPendingBadge(tx)
-  const showBankScheduled = !virtual && isBankScheduled(tx)
+  const showBankScheduled = !virtual && isBankScheduled(tx, account?.type)
   const showAttachmentIcon = (tx.attachment_count ?? 0) > 0
   const hasBadges =
     showGroupBadge ||

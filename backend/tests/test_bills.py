@@ -3,6 +3,7 @@
 import uuid
 from datetime import date, datetime, timezone
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 import pytest
 from httpx import AsyncClient
@@ -74,7 +75,7 @@ async def _transaction(
         type=values.pop("type", "debit"),
         source=values.pop("source", "sync"),
         currency="BRL",
-        created_at=datetime.now(timezone.utc),
+        created_at=values.pop("created_at", datetime.now(timezone.utc)),
         **values,
     )
     session.add(row)
@@ -194,7 +195,7 @@ async def test_a_debit_the_bank_scheduled_for_later_leaves_the_occurrence_schedu
     assert march["status"] == "paid" and march["payments"][0]["scheduled"] is False
 
 
-async def test_a_pending_debit_dated_today_or_before_counts_as_paid(
+async def test_a_pending_debit_that_arrived_after_its_day_counts_as_paid(
     client, auth_headers, session, test_workspace, test_user, test_account
 ):
     rec = await _recurring(session, test_workspace, test_user, test_account)
@@ -205,6 +206,68 @@ async def test_a_pending_debit_dated_today_or_before_counts_as_paid(
     )
     march = _item(await _bills(client, auth_headers), f"r:{rec.id}:2026-03-10")
     assert march["status"] == "paid"
+
+
+@pytest.mark.parametrize("day", [TODAY, date(2026, 3, 11)], ids=["on its day", "days late"])
+async def test_a_debit_announced_before_its_day_stays_scheduled_until_the_bank_posts_it(
+    client, auth_headers, session, test_workspace, test_user, test_account, day
+):
+    rec = await _recurring(session, test_workspace, test_user, test_account)
+    charge = await _transaction(
+        session, test_workspace, test_user, test_account,
+        amount=Decimal("100.00"), date=day, status="pending", recurring_transaction_id=rec.id,
+        is_paid=True, created_at=datetime(2026, 3, 5, 12, tzinfo=timezone.utc),
+    )
+    listing = await _bills(client, auth_headers)
+    march = _item(listing, f"r:{rec.id}:2026-03-10")
+    assert (march["status"], march["overdue"], march["paid_amount"]) == ("scheduled", False, "0")
+    assert listing["totals"][0]["paid"] == "0"
+
+    charge.status = "posted"
+    await session.commit()
+    assert _item(await _bills(client, auth_headers), f"r:{rec.id}:2026-03-10")["status"] == "paid"
+
+
+@pytest.mark.parametrize(
+    ("values", "expected"),
+    [
+        ({}, True),
+        ({"day": date(2026, 3, 16), "account_type": "credit_card", "created_at": None}, True),
+        ({"account_type": "credit_card"}, False),
+        ({"source": "manual"}, False),
+        ({"status": "posted"}, False),
+        ({"day": None}, False),
+        # 01:00 UTC on the 15th is still the 14th in Sao Paulo; 04:00 is not.
+        ({"created_at": datetime(2026, 3, 15, 1, tzinfo=timezone.utc)}, True),
+        ({"created_at": datetime(2026, 3, 15, 1)}, True),
+        ({"created_at": datetime(2026, 3, 15, 4, tzinfo=timezone.utc)}, False),
+    ],
+)
+def test_what_counts_as_scheduled(values, expected):
+    row = {
+        "status": "pending", "day": TODAY, "source": "sync", "account_type": "checking",
+        "created_at": datetime(2026, 3, 8, 12, tzinfo=timezone.utc), **values,
+    }
+    assert bill_service.is_scheduled(**row, today=TODAY, zone=ZoneInfo("America/Sao_Paulo")) is expected
+
+
+async def test_a_one_off_whose_scheduled_debit_reached_its_day_is_still_scheduled(
+    client, auth_headers, session, test_workspace, test_user, test_account
+):
+    bill_id = await _one_off(client, auth_headers)
+    debit = await _transaction(
+        session, test_workspace, test_user, test_account,
+        amount=Decimal("50.00"), date=TODAY, status="pending",
+        created_at=datetime(2026, 3, 5, 12, tzinfo=timezone.utc),
+    )
+    response = await client.post(
+        "/api/bills/payments",
+        json={"transaction_id": str(debit.id), "allocations": [{"bill_id": bill_id}]},
+        headers=auth_headers,
+    )
+    assert response.status_code == 201, response.text
+    assert response.json()[0]["scheduled"] is True
+    assert _item(await _bills(client, auth_headers), f"b:{bill_id}")["status"] == "scheduled"
 
 
 async def test_a_one_off_paid_by_a_scheduled_transaction_is_scheduled(

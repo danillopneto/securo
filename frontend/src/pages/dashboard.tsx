@@ -880,7 +880,7 @@ export default function DashboardPage() {
         categoryColor: tx.category?.color ?? null,
         accountId: tx.account_id ?? null,
         isProjected: false,
-        bankScheduled: isBankScheduled(tx),
+        bankScheduled: isBankScheduled(tx, accountsList?.find((account) => account.id === tx.account_id)?.type),
         attachmentCount: tx.attachment_count ?? 0,
         isShared,
         parentTotal: isShared ? Number(tx.amount) : null,
@@ -935,7 +935,7 @@ export default function DashboardPage() {
     }
     rows.sort((a, b) => txSortDesc ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date))
     return rows
-  }, [currentMonthTxs, projectedTxs, txSortDesc, groupNameById, hideIgnored, activeAccountIds])
+  }, [currentMonthTxs, projectedTxs, txSortDesc, groupNameById, hideIgnored, activeAccountIds, accountsList])
 
   const txTotalPages = Math.ceil(allDisplayRows.length / txPerPage)
   const pagedRows = allDisplayRows.slice((txPage - 1) * txPerPage, txPage * txPerPage)

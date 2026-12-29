@@ -596,6 +596,8 @@ export interface Transaction {
   type: 'debit' | 'credit'
   source: string
   status: 'posted' | 'pending'
+  /** When the row arrived; tells a payment the bank announced (ADR F0019). */
+  created_at?: string | null
   payee: string | null
   payee_id: string | null
   payee_name: string | null

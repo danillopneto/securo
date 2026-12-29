@@ -77,6 +77,8 @@ class PriceCheckRead(BaseModel):
     packs: list[Listing]
     #: Other versions, and the ones the title doesn't settle.
     others: list[Listing]
+    #: Whether the photo can be asked for.
+    has_photo: bool
     created_at: datetime
 
 

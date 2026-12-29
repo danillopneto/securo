@@ -54,6 +54,8 @@ export interface PriceCheck {
   same: Listing[]
   packs: Listing[]
   others: Listing[]
+  /** Whether the server kept its photo. */
+  has_photo: boolean
   created_at: string
 }
 
@@ -81,6 +83,11 @@ const BASE = '/price-checks'
 export const priceCheckApi = {
   recent: async (): Promise<RecentCheck[]> => (await api.get(BASE)).data,
   get: async (id: string): Promise<PriceCheck> => (await api.get(`${BASE}/${id}`)).data,
+  photoUrl: async (id: string): Promise<string> =>
+    URL.createObjectURL((await api.get(`${BASE}/${id}/photo`, { responseType: 'blob' })).data),
+  remove: async (id: string): Promise<void> => {
+    await api.delete(`${BASE}/${id}`)
+  },
   sendPhoto: async (photo: File): Promise<PriceCheck> => {
     const form = new FormData()
     form.append('file', photo)

@@ -1,6 +1,6 @@
 """Comparing a product's price online and with what was paid before (ADR F0046).
 
-A photo is read into a product, the person confirms it, and only then is
+A photo is read into a product and kept small, the person confirms it, and only then is
 anything searched, with that person's own SerpApi key. The past purchases are
 kept first: they cost no search, and stay when the search can't be made.
 """
@@ -26,7 +26,7 @@ from app.providers import get_storage_provider, serpapi
 from app.schemas.price_check import CompareRequest, PriceCheckRead, Product, RecentCheck
 from app.services import attachment_service, serpapi_key_service
 from app.services import document_ai_settings_service as ai_settings
-from app.services.photo_shrink import shrink_photo
+from app.services.photo_shrink import shrink_photo, small_copy
 from app.services.price_check_math import group_listings, parse_size, past_purchases, per_unit
 from app.services.price_check_reader import judge_listings, pick_past, read_product
 from app.services.purchase_item_search import normalize_text
@@ -46,6 +46,10 @@ _PAST_SINCE = timedelta(days=730)
 _PAST_SCANNED = 3000
 _PAST_ASKED = 40
 _PAST_KEPT = 6
+# Enough to know the product again, at some 160 KB.
+_KEPT_SHORT_SIDE = 800
+# A check that isn't among the recent ones can't be deleted by hand: its photo goes by itself.
+_UNLISTED_PHOTO = timedelta(days=1)
 _PHOTO_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
 
 
@@ -113,6 +117,7 @@ def to_read(check: PriceCheck) -> PriceCheckRead:
         "past": past_purchases(check.past, content),
         "searched_at": check.searched_at,
         "same": same, "packs": packs, "others": others,
+        "has_photo": bool(check.photo_key) and check.status not in ("read_pending", "reading"),
         "created_at": check.created_at,
     })
 
@@ -144,6 +149,45 @@ async def list_recent(session: AsyncSession, workspace_id: uuid.UUID) -> list[Re
             id=check.id, label=label_of(check.product), cheapest=cheapest, updated_at=check.updated_at
         )
     return list(recent.values())
+
+
+async def read_photo_file(session: AsyncSession, workspace_id: uuid.UUID, check_id: uuid.UUID) -> bytes:
+    """The small copy kept of the photo, always a JPEG."""
+    check = await _get(session, workspace_id, check_id)
+    if check.photo_key and check.status not in ("read_pending", "reading"):
+        try:
+            return await get_storage_provider().download(check.photo_key)
+        except Exception as exc:  # noqa: BLE001 -- each storage raises its own
+            logger.warning("The photo of price check %s is not there: %s", check_id, exc)
+    raise PriceCheckError("not_found", "This price check has no photo.", 404)
+
+
+async def delete_check(session: AsyncSession, workspace_id: uuid.UUID, check_id: uuid.UUID) -> None:
+    """Delete a check with its photo, and the product's other ones.
+
+    The recent checks name each product once: an older one left behind would
+    take the place of the one just deleted."""
+    check = await _get(session, workspace_id, check_id, lock=True)
+    if check.status in _BUSY and not _is_stuck(check):
+        raise PriceCheckError("busy", "This product is still being looked up.", 409)
+    rows = [check]
+    if check.search_key:
+        others = await session.scalars(
+            select(PriceCheck)
+            .where(
+                PriceCheck.workspace_id == workspace_id, PriceCheck.search_key == check.search_key,
+                PriceCheck.id != check.id,
+                # Someone is waiting for its answer.
+                PriceCheck.status.not_in(_BUSY),
+            )
+            .with_for_update()
+        )
+        rows += others
+    photos = [row.photo_key for row in rows if row.photo_key]
+    for row in rows:
+        await session.delete(row)
+    await session.commit()
+    await attachment_service.delete_storage_files(photos)
 
 
 # --- Asking ----------------------------------------------------------------------------
@@ -265,16 +309,17 @@ async def _claim(
 
 async def _finish(
     session: AsyncSession, workspace_id: uuid.UUID, check_id: uuid.UUID, claimed: str, values: dict[str, Any]
-) -> None:
-    """Record an outcome, unless the check was given up on or asked again meanwhile."""
+) -> bool:
+    """Record an outcome, unless the check was given up on, asked again or deleted meanwhile."""
     await session.rollback()
-    await session.execute(
+    finished = await session.execute(
         update(PriceCheck)
         .where(PriceCheck.id == check_id, PriceCheck.workspace_id == workspace_id, PriceCheck.status == claimed)
         .values(**values, updated_at=_now())
         .execution_options(synchronize_session=False)
     )
     await session.commit()
+    return getattr(finished, "rowcount", 0) == 1
 
 
 def _failure(code: str, message: str = "") -> dict[str, Any]:
@@ -282,13 +327,16 @@ def _failure(code: str, message: str = "") -> dict[str, Any]:
 
 
 async def run_read(session: AsyncSession, workspace_id: uuid.UUID, check_id: uuid.UUID) -> None:
-    """Read the product off the photo, and delete the photo whatever came of it."""
+    """Read the product off the photo, and keep a small copy in the photo's place.
+
+    A photo that could not be read is deleted: there is no check to show it with."""
     from app.services.document_reader import ReaderError
 
     check = await _claim(session, workspace_id, check_id, "read_pending", "reading")
     if check is None:
         return
     photo_key = check.photo_key
+    kept: Optional[str] = None
     values: dict[str, Any]
     try:
         resolved = await _require_model(session, workspace_id)
@@ -298,6 +346,7 @@ async def run_read(session: AsyncSession, workspace_id: uuid.UUID, check_id: uui
         photo = await get_storage_provider().download(photo_key or "")
         read = await read_product(provider, resolved.model, photo)
         values = {"status": "read", "product": read["product"], "store_price": read["price"]}
+        kept = await _keep_small(workspace_id, check_id, photo)
     except (ReaderError, PriceCheckError) as exc:
         logger.warning("The photo of price check %s could not be read: %s", check_id, exc.code)
         values = {"status": "failed", **_failure(exc.code, exc.message)}
@@ -306,7 +355,23 @@ async def run_read(session: AsyncSession, workspace_id: uuid.UUID, check_id: uui
         values = {"status": "failed", **_failure("internal_error", str(exc))}
     if photo_key:
         await attachment_service.delete_storage_files([photo_key])
-    await _finish(session, workspace_id, check_id, "reading", {**values, "photo_key": None})
+    if not await _finish(session, workspace_id, check_id, "reading", {**values, "photo_key": kept}) and kept:
+        await attachment_service.delete_storage_files([kept])
+
+
+async def _keep_small(workspace_id: uuid.UUID, check_id: uuid.UUID, photo: bytes) -> Optional[str]:
+    """Where the small copy was stored. Without one the check is as good, only without its photo."""
+    smaller = await asyncio.to_thread(small_copy, photo, _KEPT_SHORT_SIDE)
+    if smaller is None:
+        return None
+    try:
+        stored = await get_storage_provider().upload(
+            f"{workspace_id}/price-checks/{check_id}/kept.jpg", smaller, "image/jpeg"
+        )
+    except Exception as exc:  # noqa: BLE001 -- each storage raises its own
+        logger.warning("The photo of price check %s was not kept: %s", check_id, exc)
+        return None
+    return stored.storage_key
 
 
 async def run_compare(session: AsyncSession, workspace_id: uuid.UUID, check_id: uuid.UUID, fresh: bool) -> None:
@@ -446,12 +511,28 @@ async def _likely_purchases(session: AsyncSession, workspace_id: uuid.UUID, sear
 
 
 async def tidy(session: AsyncSession) -> int:
-    """Delete checks past 30 days, and the photos a lost worker left behind."""
+    """Delete checks past 30 days, and the photos no recent check shows."""
     old = PriceCheck.updated_at < _now() - KEEP
-    left = PriceCheck.photo_key.is_not(None) & (PriceCheck.updated_at < _now() - STUCK_AFTER)
-    photos = [key for key in await session.scalars(select(PriceCheck.photo_key).where(old | left)) if key]
+    # Sent, and the worker that had it is gone.
+    left = (
+        PriceCheck.photo_key.is_not(None)
+        & PriceCheck.status.in_(("read_pending", "reading"))
+        & (PriceCheck.updated_at < _now() - STUCK_AFTER)
+    )
+    # Read, and never compared.
+    unlisted = (
+        PriceCheck.photo_key.is_not(None)
+        & or_(PriceCheck.status != "done", PriceCheck.searched_at.is_(None))
+        & (PriceCheck.updated_at < _now() - _UNLISTED_PHOTO)
+    )
+    photos = [key for key in await session.scalars(select(PriceCheck.photo_key).where(old | left | unlisted)) if key]
     await session.execute(
         update(PriceCheck).where(left).values(photo_key=None, status="failed", error_code="timeout")
+        .execution_options(synchronize_session=False)
+    )
+    await session.execute(
+        # Its age stays as it was, or it would be kept for longer.
+        update(PriceCheck).where(unlisted).values(photo_key=None, updated_at=PriceCheck.updated_at)
         .execution_options(synchronize_session=False)
     )
     deleted = await session.execute(delete(PriceCheck).where(old).execution_options(synchronize_session=False))

@@ -6273,7 +6273,7 @@
   },
   "priceCheck": {
     "title": "Preise vergleichen",
-    "hint": "Fotografiere das Produkt, mit dem Preisschild, wenn es in der Nähe ist. Das Foto wird einmal gelesen und gelöscht.",
+    "hint": "Fotografiere das Produkt, mit dem Preisschild, wenn es in der Nähe ist. Eine kleine Kopie des Fotos wird mit der Abfrage gespeichert.",
     "choosePhoto": "Foto auswählen",
     "typeLabel": "Oder Produkt eingeben",
     "typePlaceholder": "Marke, Produkt und Größe",
@@ -6283,6 +6283,8 @@
     "recent": "Letzte Vergleiche",
     "recentHint": "30 Tage gespeichert",
     "recentNone": "Noch keine Preisvergleiche.",
+    "deleteTitle": "Diese Abfrage löschen?",
+    "deleteText": "Alle Abfragen zu „{{name}}“ in diesem Arbeitsbereich werden samt Fotos gelöscht. Das lässt sich nicht rückgängig machen.",
     "lowestOnline": "online am günstigsten",
     "notFoundOnline": "online nicht gefunden",
     "key": {
@@ -6313,7 +6315,6 @@
     "invalidPrice": "Gib einen gültigen Preis ein oder lass das Feld leer.",
     "anotherPhoto": "Neues Foto aufnehmen",
     "spends": "Verbraucht eine deiner Suchen in diesem Monat.",
-    "photoNotKept": "Das Foto wird nicht gespeichert.",
     "photoAlt": "Foto des Produkts",
     "conclusion": {
       "onlineCheaper": "Online ist es {{amount}} günstiger",

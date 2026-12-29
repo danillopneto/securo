@@ -52,7 +52,18 @@ def shrink_photo(filename: str, data: bytes) -> tuple[str, bytes]:
     return filename_after, smaller
 
 
-def _encode(data: bytes) -> bytes | None:
+def small_copy(data: bytes, short_side: int) -> bytes | None:
+    """A JPEG no more than `short_side` across, whatever was sent; None when none can be made.
+
+    Decodes the image, so callers run it off the event loop."""
+    try:
+        return _encode(data, short_side)
+    except Exception as exc:  # noqa: BLE001 -- as above
+        logger.warning("No small copy of a photo could be made: %s", exc)
+        return None
+
+
+def _encode(data: bytes, short_side: int = MAX_SHORT_SIDE) -> bytes | None:
     from PIL import Image, ImageOps
 
     with Image.open(io.BytesIO(data), formats=("JPEG", "PNG", "WEBP")) as source:
@@ -63,7 +74,7 @@ def _encode(data: bytes) -> bytes | None:
         # with extras, such as an iPhone's.
         if source.format != "MPO" and getattr(source, "n_frames", 1) > 1:
             return None
-        scale = min(1.0, MAX_SHORT_SIDE / min(width, height))
+        scale = min(1.0, short_side / min(width, height))
         size = (max(1, round(width * scale)), max(1, round(height * scale)))
         # A JPEG can be decoded at a fraction of its size, never below this one.
         source.draft("RGB", size)

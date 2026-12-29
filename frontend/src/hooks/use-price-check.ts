@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
@@ -23,6 +23,27 @@ export function usePriceCheck(id: string | null) {
     queryClient.invalidateQueries({ queryKey: [SEARCH_USAGE_KEY] })
   }, [finished, id, updated, queryClient])
   return query
+}
+
+/** The address of the photo kept with a check, while it is on screen. Undefined until it is known; null without one. */
+export function useKeptPhoto(id: string | null): string | null | undefined {
+  const [loaded, setLoaded] = useState<{ id: string; url: string | null } | null>(null)
+  useEffect(() => {
+    if (!id) return
+    let url: string | null = null
+    let gone = false
+    priceCheckApi.photoUrl(id).then((created) => {
+      if (gone) return URL.revokeObjectURL(created)
+      url = created
+      setLoaded({ id, url })
+    }).catch(() => { if (!gone) setLoaded({ id, url: null }) }) // the check is as good without it
+    return () => {
+      gone = true
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [id])
+  if (!id) return null
+  return loaded?.id === id ? loaded.url : undefined
 }
 
 export function useRecentChecks(enabled: boolean) {

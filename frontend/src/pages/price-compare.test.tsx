@@ -41,7 +41,7 @@ function check(over: Partial<PriceCheck> = {}): PriceCheck {
       ...['Loja C', 'Loja D', 'Loja E', 'Loja F'].map((shop, index) => listing(shop, `${40 + index}.00`)),
       listing('Loja Z', '9.90', { suspicious: true }),
     ],
-    packs: [], others: [], created_at: '2026-03-10T17:30:00Z', ...over,
+    packs: [], others: [], has_photo: false, created_at: '2026-03-10T17:30:00Z', ...over,
   }
 }
 
@@ -63,6 +63,7 @@ beforeEach(() => {
     if (url === '/price-checks') return { data: recent }
     if (url === '/price-checks/key') return { data: key }
     if (url === '/price-checks/key/usage') return { data: { searches_left: 229, error_code: null } }
+    if (url.endsWith('/photo')) return { data: new Blob(['x']) }
     if (url.startsWith('/price-checks/')) return { data: current }
     throw new Error(`unexpected ${url}`)
   })
@@ -154,7 +155,7 @@ describe('starting', () => {
   it('opens a recent check', async () => {
     recent = [{ id: 'c-1', label: 'Sabão Omo 3 L', cheapest: '34.99', updated_at: '2026-03-10T17:32:00Z' }]
     const { user } = open()
-    await user.click(await screen.findByRole('button', { name: /Sabão Omo 3 L/ }))
+    await user.click(await screen.findByRole('button', { name: /^Sabão Omo 3 L/ }))
     expect(await screen.findByRole('heading', { name: 'Online prices' })).toBeInTheDocument()
   })
 })
@@ -242,6 +243,45 @@ describe('the result', () => {
   })
 })
 
+describe('what was kept', () => {
+  it('shows the photo kept with a check opened again', async () => {
+    current = check({ has_photo: true })
+    open('c-1')
+    expect(await screen.findByAltText('Photo of the product')).toHaveAttribute('src', 'blob:photo')
+    expect(client.get).toHaveBeenCalledWith('/price-checks/c-1/photo', { responseType: 'blob' })
+  })
+
+  it('asks for no photo where there is none', async () => {
+    open('c-1')
+    await screen.findByRole('region', { name: 'Online prices' })
+    expect(client.get).not.toHaveBeenCalledWith('/price-checks/c-1/photo', expect.anything())
+  })
+
+  it('deletes a recent check only once it is confirmed', async () => {
+    recent = [{ id: 'c-1', label: 'Sabão Omo 3 L', cheapest: '34.99', updated_at: '2026-03-10T17:32:00Z' }]
+    client.delete.mockImplementation(async () => { recent = []; return {} })
+    const { user } = open()
+    const bin = () => screen.findByRole('button', { name: 'Delete: Sabão Omo 3 L' })
+    await user.click(await bin())
+    expect(screen.getByRole('dialog')).toHaveTextContent('Every check of “Sabão Omo 3 L”')
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(client.delete).not.toHaveBeenCalled()
+    await user.click(await bin())
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(client.delete).toHaveBeenCalledWith('/price-checks/c-1')
+    await waitFor(() => expect(screen.queryByText('Sabão Omo 3 L')).not.toBeInTheDocument())
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('offers no deletion to who only reads', async () => {
+    workspace.canWrite = false
+    recent = [{ id: 'c-1', label: 'Sabão Omo 3 L', cheapest: '34.99', updated_at: '2026-03-10T17:32:00Z' }]
+    open()
+    await screen.findByText('Sabão Omo 3 L')
+    expect(screen.queryByRole('button', { name: /^Delete/ })).not.toBeInTheDocument()
+  })
+})
+
 describe('going back', () => {
   const back = () => screen.getByRole('button', { name: 'Back' })
 
@@ -250,7 +290,7 @@ describe('going back', () => {
     const { user } = open('c-1')
     await screen.findByRole('region', { name: 'Online prices' })
     await user.click(back())
-    expect(await screen.findByRole('button', { name: /Sabão Omo 3 L/ })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /^Sabão Omo 3 L/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument()
   })
 

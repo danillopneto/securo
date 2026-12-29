@@ -6272,7 +6272,7 @@
   },
   "priceCheck": {
     "title": "比较价格",
-    "hint": "拍下商品，如果价签在旁边请一并拍入。照片只读取一次，随后删除。",
+    "hint": "拍下商品，如果价签在旁边请一并拍入。照片的小尺寸副本会随查询一起保存。",
     "choosePhoto": "选择照片",
     "typeLabel": "或输入商品",
     "typePlaceholder": "品牌、商品和规格",
@@ -6282,6 +6282,8 @@
     "recent": "最近的比较",
     "recentHint": "保留 30 天",
     "recentNone": "还没有价格比较。",
+    "deleteTitle": "删除此查询？",
+    "deleteText": "此工作区中“{{name}}”的所有查询及其照片都将被删除，且无法撤销。",
     "lowestOnline": "网上最低",
     "notFoundOnline": "网上未找到",
     "key": {
@@ -6312,7 +6314,6 @@
     "invalidPrice": "请输入有效价格，或留空。",
     "anotherPhoto": "重新拍照",
     "spends": "会用掉你本月的一次搜索。",
-    "photoNotKept": "照片不会保留。",
     "photoAlt": "商品照片",
     "conclusion": {
       "onlineCheaper": "网上便宜 {{amount}}",

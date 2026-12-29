@@ -6272,7 +6272,7 @@
   },
   "priceCheck": {
     "title": "価格を比較",
-    "hint": "商品を撮影してください。値札が近くにあれば一緒に写します。写真は一度だけ読み取られ、削除されます。",
+    "hint": "商品を撮影してください。値札が近くにあれば一緒に写します。写真の小さなコピーが検索結果と一緒に保存されます。",
     "choosePhoto": "写真を選ぶ",
     "typeLabel": "または商品名を入力",
     "typePlaceholder": "ブランド、商品、サイズ",
@@ -6282,6 +6282,8 @@
     "recent": "最近の比較",
     "recentHint": "30日間保存",
     "recentNone": "価格の比較はまだありません。",
+    "deleteTitle": "この検索を削除しますか？",
+    "deleteText": "このワークスペースにある「{{name}}」の検索が、写真も含めてすべて削除されます。元に戻せません。",
     "lowestOnline": "オンライン最安値",
     "notFoundOnline": "オンラインで見つかりません",
     "key": {
@@ -6312,7 +6314,6 @@
     "invalidPrice": "正しい価格を入力するか、空のままにしてください。",
     "anotherPhoto": "別の写真を撮る",
     "spends": "今月の検索回数を1回使います。",
-    "photoNotKept": "写真は保存されません。",
     "photoAlt": "商品の写真",
     "conclusion": {
       "onlineCheaper": "オンラインの方が {{amount}} 安い",

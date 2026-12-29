@@ -6272,7 +6272,7 @@
   },
   "priceCheck": {
     "title": "Árak összehasonlítása",
-    "hint": "Fotózd le a terméket, az árcímkével együtt, ha a közelben van. A fotót egyszer olvassuk be, majd töröljük.",
+    "hint": "Fotózd le a terméket, az árcímkével együtt, ha a közelben van. A fotó kis másolatát a kereséssel együtt megőrizzük.",
     "choosePhoto": "Fotó kiválasztása",
     "typeLabel": "Vagy írd be a terméket",
     "typePlaceholder": "Márka, termék és méret",
@@ -6282,6 +6282,8 @@
     "recent": "Legutóbbi összehasonlítások",
     "recentHint": "30 napig megőrizve",
     "recentNone": "Még nincs ár-összehasonlítás.",
+    "deleteTitle": "Törlöd ezt a keresést?",
+    "deleteText": "A(z) „{{name}}” összes keresése törlődik ebben a munkaterületben, a fotókkal együtt. Ez nem vonható vissza.",
     "lowestOnline": "legalacsonyabb online",
     "notFoundOnline": "online nem található",
     "key": {
@@ -6312,7 +6314,6 @@
     "invalidPrice": "Adj meg érvényes árat, vagy hagyd üresen.",
     "anotherPhoto": "Új fotó készítése",
     "spends": "Felhasznál egyet az e havi kereséseidből.",
-    "photoNotKept": "A fotót nem őrizzük meg.",
     "photoAlt": "A termék fotója",
     "conclusion": {
       "onlineCheaper": "Online {{amount}} összeggel olcsóbb",

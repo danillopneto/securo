@@ -27,7 +27,7 @@ class PriceCheck(Base):
     # read_pending, reading: the photo. read: waits for the person to confirm
     # the product. compare_pending, comparing: the prices. done, failed.
     status: Mapped[str] = mapped_column(String(20))
-    # The photo to be read, only until it has been.
+    # The photo as sent until it is read, then a small copy kept with the check.
     photo_key: Mapped[Optional[str]] = mapped_column(String(400), nullable=True)
     # {name, brand, line, size}: as read, then as the person confirmed it.
     product: Mapped[Optional[dict]] = mapped_column(JSON(none_as_null=True), nullable=True)

@@ -6,7 +6,7 @@ documents are not read. The client polls a check while it is being looked up.
 
 import uuid
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import current_active_user
@@ -18,6 +18,7 @@ from app.models.price_check import PriceCheck
 from app.models.user import User
 from app.providers import serpapi
 from app.schemas.price_check import CompareRequest, KeyStatus, KeyUsage, PriceCheckRead, RecentCheck
+from app.services import attachment_service
 from app.services import price_check_service as service
 from app.services import serpapi_key_service as keys
 from app.services.document_ai_settings_service import document_ai_available
@@ -157,6 +158,31 @@ async def get_check(
 ) -> PriceCheckRead:
     try:
         return await service.read_one(session, ctx.id, check_id)
+    except PriceCheckError as exc:
+        raise _refuse(exc) from exc
+
+
+@router.get("/{check_id}/photo")
+async def get_photo(
+    check_id: uuid.UUID, ctx: WorkspaceContext = Depends(_read), session: AsyncSession = Depends(get_async_session)
+) -> Response:
+    try:
+        content = await service.read_photo_file(session, ctx.id, check_id)
+    except PriceCheckError as exc:
+        raise _refuse(exc) from exc
+    return Response(
+        content=content,
+        media_type=attachment_service.served_content_type("photo.jpg"),
+        headers=attachment_service.served_headers("photo.jpg"),
+    )
+
+
+@router.delete("/{check_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_check(
+    check_id: uuid.UUID, ctx: WorkspaceContext = Depends(_write), session: AsyncSession = Depends(get_async_session)
+) -> None:
+    try:
+        await service.delete_check(session, ctx.id, check_id)
     except PriceCheckError as exc:
         raise _refuse(exc) from exc
 

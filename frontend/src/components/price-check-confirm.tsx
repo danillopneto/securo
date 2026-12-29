@@ -17,7 +17,8 @@ const FIELDS = [['name', 120], ['brand', 80], ['line', 80], ['size', 40]] as con
 export function PriceCheckConfirm({ product, storePrice, photoUrl, busy, onCompare, onAnotherPhoto }: {
   product: Product
   storePrice: string | null
-  photoUrl: string | null
+  /** Undefined while the photo is on its way: its place is held. */
+  photoUrl: string | null | undefined
   busy: boolean
   onCompare: (product: CompareRequest) => void
   onAnotherPhoto: () => void
@@ -50,6 +51,7 @@ export function PriceCheckConfirm({ product, storePrice, photoUrl, busy, onCompa
         if (draft.name.trim().length > 1 && !busy) submit()
       }}
     >
+      {photoUrl === undefined && <div aria-hidden="true" className="h-56 w-full rounded-lg bg-muted" />}
       {photoUrl && (
         <img src={photoUrl} alt={t('priceCheck.photoAlt')} className="h-56 w-full rounded-lg bg-muted object-contain" />
       )}
@@ -77,14 +79,14 @@ export function PriceCheckConfirm({ product, storePrice, photoUrl, busy, onCompa
         <Button type="submit" className="h-11 sm:h-9" disabled={busy || draft.name.trim().length < 2}>
           {busy ? <Loader2 className="animate-spin" /> : <Search />}{t('priceCheck.title')}
         </Button>
-        {photoUrl && (
+        {photoUrl !== null && (
           <Button type="button" variant="outline" className="h-11 sm:h-9" disabled={busy} onClick={onAnotherPhoto}>
             <Camera />{t('priceCheck.anotherPhoto')}
           </Button>
         )}
       </div>
       <p className="text-xs text-muted-foreground">
-        {t('priceCheck.spends')}{photoUrl && ` ${t('priceCheck.photoNotKept')}`}
+        {t('priceCheck.spends')}
       </p>
     </form>
   )

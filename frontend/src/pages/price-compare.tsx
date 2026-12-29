@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Loader2 } from 'lucide-react'
+import { ArrowLeft, Loader2, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { DeleteConfirmationDialog } from '@/components/delete-confirmation-dialog'
 import { PageHeader } from '@/components/page-header'
 import { PriceCheckConfirm } from '@/components/price-check-confirm'
 import { PriceCheckKey } from '@/components/price-check-key'
@@ -14,20 +15,35 @@ import { PriceCheckResult } from '@/components/price-check-result'
 import { PriceCheckStart } from '@/components/price-check-start'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Hint } from '@/components/ui/tooltip'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { useDocumentAiStatus } from '@/hooks/use-document-extraction'
-import { usePriceCheck, useRecentChecks, useSearchesLeft, useSearchKey } from '@/hooks/use-price-check'
+import { useKeptPhoto, usePriceCheck, useRecentChecks, useSearchesLeft, useSearchKey } from '@/hooks/use-price-check'
 import { formatCurrency } from '@/lib/format'
 import {
-  PRICE_CHECK_KEY, priceCheckApi, priceCheckError, priceCheckErrorMessage, type CompareRequest, type PriceCheck,
-  type RecentCheck,
+  PRICE_CHECK_KEY, priceCheckApi, priceCheckError, priceCheckErrorMessage, RECENT_CHECKS_KEY, type CompareRequest,
+  type PriceCheck, type RecentCheck,
 } from '@/lib/price-check'
 
-function RecentChecks({ checks, onOpen }: { checks: RecentCheck[]; onOpen: (id: string) => void }) {
+function RecentChecks({ checks, canWrite, onOpen }: { checks: RecentCheck[]; canWrite: boolean; onOpen: (id: string) => void }) {
   const { t } = useTranslation()
   const locale = useDisplayLocale()
   const dateLocale = useDateLocale()
+  const queryClient = useQueryClient()
+  // Kept after `asking` ends, so its name stays while the dialog closes.
+  const [deleting, setDeleting] = useState<RecentCheck | null>(null)
+  const [asking, setAsking] = useState(false)
+  const remove = useMutation({
+    mutationFn: priceCheckApi.remove,
+    onError: (error) => toast.error(priceCheckError(t, error)),
+    onSettled: async () => {
+      // Also after a refusal: someone else may have deleted it.
+      await queryClient.invalidateQueries({ queryKey: [RECENT_CHECKS_KEY] })
+      queryClient.removeQueries({ queryKey: [PRICE_CHECK_KEY] })
+      setAsking(false)
+    },
+  })
   return (
     <section aria-labelledby="price-checks-recent" className="space-y-2">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -36,9 +52,9 @@ function RecentChecks({ checks, onOpen }: { checks: RecentCheck[]; onOpen: (id: 
       </div>
       <ul className="divide-y overflow-hidden rounded-xl border bg-card">
         {checks.map((check) => (
-          <li key={check.id}>
+          <li key={check.id} className="flex items-stretch">
             <button type="button" onClick={() => onOpen(check.id)}
-              className="flex w-full justify-between gap-3 p-4 text-start transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset">
+              className="flex min-w-0 flex-1 justify-between gap-3 p-4 text-start transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset">
               <span className="min-w-0">
                 <span className="block text-sm font-medium break-words">{check.label}</span>
                 <span className="block text-xs text-muted-foreground">
@@ -52,9 +68,25 @@ function RecentChecks({ checks, onOpen }: { checks: RecentCheck[]; onOpen: (id: 
                 </span>
               </span>
             </button>
+            {canWrite && (
+              <Hint label={t('common.delete')}>
+                <Button variant="ghost" size="icon" aria-label={`${t('common.delete')}: ${check.label}`} onClick={() => { setDeleting(check); setAsking(true) }}
+                  className="me-2 size-11 shrink-0 self-center text-muted-foreground hover:text-destructive sm:size-9">
+                  <Trash2 aria-hidden="true" />
+                </Button>
+              </Hint>
+            )}
           </li>
         ))}
       </ul>
+      <DeleteConfirmationDialog
+        open={asking}
+        title={t('priceCheck.deleteTitle')}
+        description={t('priceCheck.deleteText', { name: deleting?.label })}
+        isPending={remove.isPending}
+        onClose={() => setAsking(false)}
+        onConfirm={() => deleting && remove.mutate(deleting.id)}
+      />
     </section>
   )
 }
@@ -69,7 +101,7 @@ export default function PriceComparePage() {
   const [typed, setTyped] = useState<string | null>(null)
   const [correcting, setCorrecting] = useState(false)
   const [changingKey, setChangingKey] = useState(false)
-  // The browser's own copy: the server deletes its one once read.
+  // The browser's own copy, at once and at its full size: the server keeps a small one.
   const [photo, setPhoto] = useState<{ url: string; checkId: string | null } | null>(null)
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url) }, [photo])
 
@@ -79,7 +111,9 @@ export default function PriceComparePage() {
   const recent = useRecentChecks(reader.available)
   const query = usePriceCheck(reader.available ? checkId : null)
   const check = query.data
-  const photoUrl = photo && photo.checkId === checkId ? photo.url : null
+  const ownPhoto = photo && photo.checkId === checkId ? photo.url : null
+  const keptPhoto = useKeptPhoto(!ownPhoto && check?.has_photo ? check.id : null)
+  const photoUrl = ownPhoto ?? keptPhoto
 
   const show = (found: PriceCheck) => {
     queryClient.setQueryData([PRICE_CHECK_KEY, found.id], found)
@@ -173,7 +207,7 @@ export default function PriceComparePage() {
             onTyped={setTyped} onChangeKey={() => setChangingKey(true)}
           />
         )}
-        {recent.data && recent.data.length > 0 && <RecentChecks checks={recent.data} onOpen={(id) => setParams({ check: id })} />}
+        {recent.data && recent.data.length > 0 && <RecentChecks checks={recent.data} canWrite={canWrite} onOpen={(id) => setParams({ check: id })} />}
         {!canWrite && recent.data?.length === 0 && (
           <p className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">{t('priceCheck.recentNone')}</p>
         )}

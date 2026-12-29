@@ -6272,7 +6272,7 @@
   },
   "priceCheck": {
     "title": "Compare prices",
-    "hint": "Photograph the product, with its price tag if it is near. The photo is read once and deleted.",
+    "hint": "Photograph the product, with its price tag if it is near. A small copy of the photo is kept with the check.",
     "choosePhoto": "Choose a photo",
     "typeLabel": "Or type the product",
     "typePlaceholder": "Brand, product and size",
@@ -6282,6 +6282,8 @@
     "recent": "Recent checks",
     "recentHint": "Kept for 30 days",
     "recentNone": "No price checks yet.",
+    "deleteTitle": "Delete this check?",
+    "deleteText": "Every check of “{{name}}” in this workspace is deleted, with its photo. This can't be undone.",
     "lowestOnline": "lowest online",
     "notFoundOnline": "not found online",
     "key": {
@@ -6312,7 +6314,6 @@
     "invalidPrice": "Enter a valid price, or leave it empty.",
     "anotherPhoto": "Take another photo",
     "spends": "Uses one of your searches this month.",
-    "photoNotKept": "The photo is not kept.",
     "photoAlt": "Photo of the product",
     "conclusion": {
       "onlineCheaper": "Online is {{amount}} cheaper",

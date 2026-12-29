@@ -6301,7 +6301,7 @@
   },
   "priceCheck": {
     "title": "Comparer les prix",
-    "hint": "Photographiez le produit, avec son étiquette de prix si elle est à côté. La photo est lue une fois puis supprimée.",
+    "hint": "Photographiez le produit, avec son étiquette de prix si elle est à côté. Une petite copie de la photo est conservée avec la recherche.",
     "choosePhoto": "Choisir une photo",
     "typeLabel": "Ou saisissez le produit",
     "typePlaceholder": "Marque, produit et format",
@@ -6311,6 +6311,8 @@
     "recent": "Comparaisons récentes",
     "recentHint": "Conservées 30 jours",
     "recentNone": "Aucune comparaison pour l’instant.",
+    "deleteTitle": "Supprimer cette recherche ?",
+    "deleteText": "Toutes les recherches de « {{name}} » dans cet espace sont supprimées, avec leurs photos. Cette action est irréversible.",
     "lowestOnline": "le plus bas en ligne",
     "notFoundOnline": "introuvable en ligne",
     "key": {
@@ -6341,7 +6343,6 @@
     "invalidPrice": "Saisissez un prix valide ou laissez vide.",
     "anotherPhoto": "Prendre une autre photo",
     "spends": "Utilise une de vos recherches de ce mois-ci.",
-    "photoNotKept": "La photo n’est pas conservée.",
     "photoAlt": "Photo du produit",
     "conclusion": {
       "onlineCheaper": "En ligne, c’est {{amount}} moins cher",

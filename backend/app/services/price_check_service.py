@@ -48,6 +48,8 @@ _PAST_ASKED = 40
 _PAST_KEPT = 6
 # Enough to know the product again, at some 160 KB.
 _KEPT_SHORT_SIDE = 800
+# Sharp in the list of recent checks on a phone's dense screen, at a few KB.
+_THUMBNAIL_SHORT_SIDE = 160
 # A check that isn't among the recent ones can't be deleted by hand: its photo goes by itself.
 _UNLISTED_PHOTO = timedelta(days=1)
 _PHOTO_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
@@ -146,19 +148,25 @@ async def list_recent(session: AsyncSession, workspace_id: uuid.UUID) -> list[Re
         same, _, _ = group_listings(check.listings, None)
         cheapest = next((listing.price for listing in same if listing.cheapest), None)
         recent[check.search_key or str(check.id)] = RecentCheck(
-            id=check.id, label=label_of(check.product), cheapest=cheapest, updated_at=check.updated_at
+            id=check.id, label=label_of(check.product), cheapest=cheapest, has_photo=check.photo_key is not None,
+            updated_at=check.updated_at,
         )
     return list(recent.values())
 
 
-async def read_photo_file(session: AsyncSession, workspace_id: uuid.UUID, check_id: uuid.UUID) -> bytes:
-    """The small copy kept of the photo, always a JPEG."""
+async def read_photo_file(
+    session: AsyncSession, workspace_id: uuid.UUID, check_id: uuid.UUID, *, thumbnail: bool = False
+) -> bytes:
+    """The small copy kept of the photo, always a JPEG; `thumbnail` is that copy at a list's size."""
     check = await _get(session, workspace_id, check_id)
     if check.photo_key and check.status not in ("read_pending", "reading"):
         try:
-            return await get_storage_provider().download(check.photo_key)
+            kept = await get_storage_provider().download(check.photo_key)
         except Exception as exc:  # noqa: BLE001 -- each storage raises its own
             logger.warning("The photo of price check %s is not there: %s", check_id, exc)
+        else:
+            smaller = await asyncio.to_thread(small_copy, kept, _THUMBNAIL_SHORT_SIDE) if thumbnail else None
+            return smaller or kept
     raise PriceCheckError("not_found", "This price check has no photo.", 404)
 
 

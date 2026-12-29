@@ -63,6 +63,7 @@ export interface RecentCheck {
   id: string
   label: string
   cheapest: string | null
+  has_photo: boolean
   updated_at: string
 }
 
@@ -83,8 +84,8 @@ const BASE = '/price-checks'
 export const priceCheckApi = {
   recent: async (): Promise<RecentCheck[]> => (await api.get(BASE)).data,
   get: async (id: string): Promise<PriceCheck> => (await api.get(`${BASE}/${id}`)).data,
-  photoUrl: async (id: string): Promise<string> =>
-    URL.createObjectURL((await api.get(`${BASE}/${id}/photo`, { responseType: 'blob' })).data),
+  photoUrl: async (id: string, thumbnail = false): Promise<string> =>
+    URL.createObjectURL((await api.get(`${BASE}/${id}/photo`, { responseType: 'blob', ...(thumbnail && { params: { thumbnail } }) })).data),
   remove: async (id: string): Promise<void> => {
     await api.delete(`${BASE}/${id}`)
   },

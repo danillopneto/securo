@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Loader2, Trash2 } from 'lucide-react'
+import { ArrowLeft, Loader2, ShoppingBasket, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { DeleteConfirmationDialog } from '@/components/delete-confirmation-dialog'
@@ -27,6 +27,16 @@ import {
   PRICE_CHECK_KEY, priceCheckApi, priceCheckError, priceCheckErrorMessage, RECENT_CHECKS_KEY, type CompareRequest,
   type PriceCheck, type RecentCheck,
 } from '@/lib/price-check'
+
+/** The photo beside its product's name, which says it already; a mark where there is none. */
+function RecentPhoto({ check }: { check: RecentCheck }) {
+  const url = useKeptPhoto(check.has_photo ? check.id : null, true)
+  return (
+    <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground">
+      {url ? <img src={url} alt="" className="size-full object-cover" /> : url === null && <ShoppingBasket size={20} />}
+    </span>
+  )
+}
 
 function RecentChecks({ checks, canWrite, onOpen }: { checks: RecentCheck[]; canWrite: boolean; onOpen: (id: string) => void }) {
   const { t } = useTranslation()
@@ -56,17 +66,21 @@ function RecentChecks({ checks, canWrite, onOpen }: { checks: RecentCheck[]; can
         {checks.map((check) => (
           <li key={check.id} className="flex items-stretch">
             <button type="button" onClick={() => onOpen(check.id)}
-              className="flex min-w-0 flex-1 justify-between gap-3 p-4 text-start transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset">
-              <span className="min-w-0">
-                <span className="block text-sm font-medium break-words">{check.label}</span>
-                <span className="block text-xs text-muted-foreground">
-                  {new Date(check.updated_at).toLocaleString(dateLocale, { dateStyle: 'short', timeStyle: 'short' })}
+              className="flex min-w-0 flex-1 items-center gap-3 p-4 text-start transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset">
+              <RecentPhoto check={check} />
+              {/* On a phone the price goes under the name, which needs the width. */}
+              <span className="flex min-w-0 flex-1 flex-col gap-x-3 gap-y-1 sm:flex-row sm:items-center sm:justify-between">
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium break-words">{check.label}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {new Date(check.updated_at).toLocaleString(dateLocale, { dateStyle: 'short', timeStyle: 'short' })}
+                  </span>
                 </span>
-              </span>
-              <span className="shrink-0 text-end tabular-nums">
-                {check.cheapest && <span className="block text-sm font-semibold">{formatCurrency(Number(check.cheapest), 'BRL', locale)}</span>}
-                <span className="block text-xs text-muted-foreground">
-                  {t(check.cheapest ? 'priceCheck.lowestOnline' : 'priceCheck.notFoundOnline')}
+                <span className="flex shrink-0 flex-wrap items-baseline gap-x-1.5 tabular-nums sm:block sm:text-end">
+                  {check.cheapest && <span className="block text-sm font-semibold">{formatCurrency(Number(check.cheapest), 'BRL', locale)}</span>}
+                  <span className="block text-xs text-muted-foreground">
+                    {t(check.cheapest ? 'priceCheck.lowestOnline' : 'priceCheck.notFoundOnline')}
+                  </span>
                 </span>
               </span>
             </button>

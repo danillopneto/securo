@@ -26,13 +26,13 @@ export function usePriceCheck(id: string | null) {
 }
 
 /** The address of the photo kept with a check, while it is on screen. Undefined until it is known; null without one. */
-export function useKeptPhoto(id: string | null): string | null | undefined {
+export function useKeptPhoto(id: string | null, thumbnail = false): string | null | undefined {
   const [loaded, setLoaded] = useState<{ id: string; url: string | null } | null>(null)
   useEffect(() => {
     if (!id) return
     let url: string | null = null
     let gone = false
-    priceCheckApi.photoUrl(id).then((created) => {
+    priceCheckApi.photoUrl(id, thumbnail).then((created) => {
       if (gone) return URL.revokeObjectURL(created)
       url = created
       setLoaded({ id, url })
@@ -41,7 +41,7 @@ export function useKeptPhoto(id: string | null): string | null | undefined {
       gone = true
       if (url) URL.revokeObjectURL(url)
     }
-  }, [id])
+  }, [id, thumbnail])
   if (!id) return null
   return loaded?.id === id ? loaded.url : undefined
 }

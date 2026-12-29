@@ -169,6 +169,17 @@ describe('starting', () => {
     await user.click(await screen.findByRole('button', { name: /^Sabão Omo 3 L/ }))
     expect(await screen.findByRole('heading', { name: 'Online prices' })).toBeInTheDocument()
   })
+
+  it('shows the photo of the recent checks that have one', async () => {
+    const one = { label: 'Sabão Omo 3 L', cheapest: null, has_photo: true, updated_at: '2026-03-10T17:32:00Z' }
+    recent = [{ ...one, id: 'c-1' }, { ...one, id: 'c-2', label: 'Arroz 5 kg', has_photo: false }]
+    open()
+    const row = await screen.findByRole('button', { name: /^Sabão Omo 3 L/ })
+    await waitFor(() => expect(row.querySelector('img')).toHaveAttribute('src', 'blob:photo'))
+    expect(client.get).toHaveBeenCalledWith('/price-checks/c-1/photo', { responseType: 'blob', params: { thumbnail: true } })
+    expect(screen.getByRole('button', { name: /^Arroz 5 kg/ }).querySelector('img')).toBeNull()
+    expect(client.get).not.toHaveBeenCalledWith('/price-checks/c-2/photo', expect.anything())
+  })
 })
 
 describe('the result', () => {

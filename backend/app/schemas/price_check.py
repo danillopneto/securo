@@ -86,6 +86,7 @@ class RecentCheck(BaseModel):
     id: uuid.UUID
     label: str
     cheapest: Optional[Decimal]
+    has_photo: bool
     updated_at: datetime
 
 

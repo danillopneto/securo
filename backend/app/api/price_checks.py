@@ -164,10 +164,13 @@ async def get_check(
 
 @router.get("/{check_id}/photo")
 async def get_photo(
-    check_id: uuid.UUID, ctx: WorkspaceContext = Depends(_read), session: AsyncSession = Depends(get_async_session)
+    check_id: uuid.UUID,
+    thumbnail: bool = False,
+    ctx: WorkspaceContext = Depends(_read),
+    session: AsyncSession = Depends(get_async_session),
 ) -> Response:
     try:
-        content = await service.read_photo_file(session, ctx.id, check_id)
+        content = await service.read_photo_file(session, ctx.id, check_id, thumbnail=thumbnail)
     except PriceCheckError as exc:
         raise _refuse(exc) from exc
     return Response(

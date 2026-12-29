@@ -6523,7 +6523,7 @@
       "name": "Produkt",
       "brand": "Značka",
       "line": "Rad alebo verzia",
-      "size": "Veľkosť",
+      "size": "Veľkosť alebo počet",
       "storePrice": "Cena v tomto obchode"
     },
     "storePriceHint": "Bez ceny v obchode sa porovnajú len predošlé nákupy a online ceny.",

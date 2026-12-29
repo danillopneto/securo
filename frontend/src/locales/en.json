@@ -6307,7 +6307,7 @@
       "name": "Product",
       "brand": "Brand",
       "line": "Line or version",
-      "size": "Size",
+      "size": "Size or quantity",
       "storePrice": "Price in this shop"
     },
     "storePriceHint": "Without the shop's price, only past purchases and online prices are compared.",

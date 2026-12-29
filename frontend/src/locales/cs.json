@@ -6539,7 +6539,7 @@
       "name": "Produkt",
       "brand": "Značka",
       "line": "Řada nebo verze",
-      "size": "Velikost",
+      "size": "Velikost nebo počet",
       "storePrice": "Cena v tomto obchodě"
     },
     "storePriceHint": "Bez ceny v obchodě se porovnají jen dřívější nákupy a online ceny.",

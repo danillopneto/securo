@@ -33,7 +33,7 @@ from app.services import serpapi_key_service as keys
 from app.services.account_closing_service import stored_files
 from app.services.document_reader import ReaderError
 from app.services.photo_shrink import small_copy
-from app.services.price_check_math import group_listings, parse_size, past_purchases
+from app.services.price_check_math import content_of, group_listings, parse_count, parse_size, past_purchases
 from app.services.price_check_reader import clean_product, clean_verdicts
 from app.services.price_check_service import PriceCheckError
 from app.services.purchase_item_search import normalize_text
@@ -264,6 +264,43 @@ def test_an_uncertain_listing_is_priced_by_its_own_size_when_it_is_plain(title, 
     assert (other.unit is None) == (unit_price is None)
 
 
+@pytest.mark.parametrize("text,count", [
+    ("50 unidades", 50), ("Kit 50 Cabides De Veludo Slim", 50), ("Kit com 50 cabides", 50), ("Cabides Veludo Kit 50 un", 50),
+    ("Caixa com 30 cápsulas 500 mg", 30), ("12 rolos 30 m", 12), ("Kit Cabides 50 Peças", 50),
+    # One, none said, or a number in doubt.
+    ("1 unidade", None), ("50", None), ("Tênis Exemplo 42", None), ("Kit 3 em 1", None), ("Kit 50 cabides 10 unidades", None),
+    ("2 potes 60 cápsulas", None), ("2x Kit 50 cabides", None), ("Kit 50 cabides + ganchos", None), ("Kit 5 cm", None),
+    ("128 GB", None), (None, None),
+])
+def test_a_number_of_items_is_read_only_when_plain(text, count):
+    content = parse_count(text)
+    assert (content and (content.amount, content.unit)) == (count and (Decimal(count), "un"))
+
+
+def test_a_bare_number_counts_items_once_two_titles_say_so():
+    kits = [{"title": "Kit 50 Cabides"}, {"title": "Cabides 50 unidades"}]
+    hangers = content_of({"name": "Cabides", "size": "50"}, kits)
+    assert hangers is not None and hangers.amount == 50
+    assert content_of({"name": "Cabides", "size": "50"}, kits[:1]) is None
+    assert content_of({"name": "Tênis", "size": "42"}, [{"title": "Tênis 42"}] * 9) is None
+    # A weight or a volume comes before a number of items.
+    beer = content_of({"name": "Cerveja kit 12", "size": "12 x 350 ml"}, None)
+    assert beer is not None and beer.unit == "L"
+
+
+def test_a_kit_is_priced_by_the_item_beside_the_smaller_ones():
+    same, packs, others = group_listings([
+        judged("61.65") | {"title": "Kit 50 Cabides"}, judged("43.60", "pack", 10) | {"title": "Kit 10 Cabides"},
+        judged(60, "variant") | {"title": "Kit 30 Cabides Infantis"}, judged(9, "variant") | {"title": "Cabide Infantil"},
+    ], parse_count("50 unidades"))
+    assert (same[0].unit_price, same[0].unit) == (Decimal("1.23"), "un")
+    assert (packs[0].each, packs[0].unit_price, packs[0].unit) == (Decimal("4.36"), None, None)
+    assert [(item.unit_price, item.unit) for item in others] == [(None, None), (Decimal("2.00"), "un")]
+    # Too little each to show.
+    tiny, _, _ = group_listings([judged(1)], parse_count("1000 unidades"))
+    assert (tiny[0].unit_price, tiny[0].unit) == (None, None)
+
+
 def test_the_lowest_paid_leaves_out_other_currencies():
     def paid(price, currency="BRL", unit="UN"):
         return {"shop": "s", "date": "2026-01-02", "description": "d", "price": price, "currency": currency, "unit": unit}
@@ -483,6 +520,19 @@ async def test_the_confirmed_product_is_compared(ready, run, search, bought):
     assert [(item.shop, item.price, item.cheapest) for item in result.same] == [
         ("Loja B", Decimal("35.00"), True), ("Loja A", Decimal("40.00"), False)]
     search.assert_awaited_once_with("Sabão líquido Omo Lavagem Perfeita 3 L", KEY)
+
+
+async def test_a_kit_is_judged_and_priced_by_the_item(ready, run, search):
+    search.return_value = [
+        parse_listing(raw(price=60, title="Kit 50 Cabides Veludo")), parse_listing(raw("Loja B", 65, title="Cabides Veludo 50 unidades")),
+    ]
+    result, provider = await run([SAME_BOTH], name="Cabides Veludo", brand=None, line=None, size="50", store_price="34.78")
+    assert "The product asked for is 50 items sold together" in provider.calls[0][0].content
+    assert (result.store_unit_price, result.unit) == (Decimal("0.70"), "un")
+    assert [item.unit_price for item in result.same] == [Decimal("1.20"), Decimal("1.30")]
+    # By volume, nothing is said of items.
+    _, provider = await run()
+    assert "items sold together" not in provider.calls[0][0].content
 
 
 async def test_instructions_in_a_title_stay_data_on_one_line(ready, run, search):

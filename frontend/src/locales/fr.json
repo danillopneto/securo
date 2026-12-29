@@ -6336,7 +6336,7 @@
       "name": "Produit",
       "brand": "Marque",
       "line": "Gamme ou version",
-      "size": "Format",
+      "size": "Format ou quantité",
       "storePrice": "Prix dans ce magasin"
     },
     "storePriceHint": "Sans le prix du magasin, seuls les achats passés et les prix en ligne sont comparés.",

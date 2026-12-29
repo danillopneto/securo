@@ -104,7 +104,9 @@ export function PriceCheckResult({ check, photoUrl, canWrite, onNew, onCorrect, 
   const [all, setAll] = useState(false)
   const comparing = check.status === 'comparing'
   const day = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString(dateLocale)
-  const perUnit = (price: string | null, unit: string | null) => (price && unit ? `${money(price)}/${unit}` : null)
+  // The server's "un" is one item of those the product holds.
+  const byUnit = (amount: string, unit: string) => (unit === 'un' ? `${amount} ${t('priceCheck.each')}` : `${amount}/${unit}`)
+  const perUnit = (price: string | null, unit: string | null) => (price && unit ? byUnit(money(price), unit) : null)
 
   const past = check.past ?? []
   const beside = past.length + check.packs.length + check.others.length > 0
@@ -191,7 +193,7 @@ export function PriceCheckResult({ check, photoUrl, canWrite, onNew, onCorrect, 
                 <Row key={index} title={purchase.shop} detail={`${day(purchase.date)} · ${purchase.description}`}
                   price={mask(money(purchase.price, purchase.currency))}
                   below={[purchase.unit_price && purchase.unit
-                    ? `${mask(money(purchase.unit_price, purchase.currency))}/${purchase.unit}` : null]}
+                    ? byUnit(mask(money(purchase.unit_price, purchase.currency)), purchase.unit) : null]}
                   badge={purchase.lowest ? <Badge>{t('priceCheck.past.lowest')}</Badge> : null} />
               ))}
             </ul>

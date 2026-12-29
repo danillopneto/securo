@@ -6307,7 +6307,7 @@
       "name": "Termék",
       "brand": "Márka",
       "line": "Termékcsalád vagy változat",
-      "size": "Méret",
+      "size": "Méret vagy darabszám",
       "storePrice": "Ár ebben a boltban"
     },
     "storePriceHint": "A bolti ár nélkül csak a korábbi vásárlásokat és az online árakat hasonlítjuk össze.",

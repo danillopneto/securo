@@ -27,7 +27,7 @@ from app.schemas.price_check import CompareRequest, PriceCheckRead, Product, Rec
 from app.services import attachment_service, serpapi_key_service
 from app.services import document_ai_settings_service as ai_settings
 from app.services.photo_shrink import shrink_photo, small_copy
-from app.services.price_check_math import group_listings, parse_size, past_purchases, per_unit
+from app.services.price_check_math import ITEM, content_of, group_listings, past_purchases, per_unit
 from app.services.price_check_reader import judge_listings, pick_past, read_product
 from app.services.purchase_item_search import normalize_text
 from app.services.workspace_status_service import hold_active
@@ -103,7 +103,7 @@ def label_of(product: Optional[dict[str, Any]]) -> str:
 
 def to_read(check: PriceCheck) -> PriceCheckRead:
     product = check.product or {}
-    content = parse_size(product.get("size")) or parse_size(product.get("name"))
+    content = content_of(product, check.listings)
     same, packs, others = group_listings(check.listings, content)
     stuck = _is_stuck(check)
     return PriceCheckRead.model_validate({
@@ -399,7 +399,7 @@ async def run_compare(session: AsyncSession, workspace_id: uuid.UUID, check_id: 
 
 async def _compare(session: AsyncSession, check: PriceCheck, fresh: bool) -> None:
     workspace_id, check_id, label = check.workspace_id, check.id, label_of(check.product)
-    search_key, user_id = check.search_key or "", check.user_id
+    search_key, user_id, product = check.search_key or "", check.user_id, check.product or {}
 
     async def keep(**values: Any) -> None:
         await _finish(session, workspace_id, check_id, "comparing", values)
@@ -428,7 +428,9 @@ async def _compare(session: AsyncSession, check: PriceCheck, fresh: bool) -> Non
     # Kept before it is judged: should the model fail, the search isn't spent again.
     await keep(listings=listings, searched_at=searched_at)
     if listings and any(listing.get("verdict") is None for listing in listings):
-        verdicts = await judge_listings(provider, resolved.model, label, listings)
+        content = content_of(product, listings)
+        items = int(content.amount) if content and content.unit == ITEM else None
+        verdicts = await judge_listings(provider, resolved.model, label, listings, items)
         await keep(listings=[{**listing, **verdict} for listing, verdict in zip(listings, verdicts, strict=True)])
 
 

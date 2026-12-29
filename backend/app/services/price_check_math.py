@@ -23,6 +23,17 @@ _SEVERAL = re.compile(
     r"|\b(?!0*1\b)\d+\s*(?:un|und|unid|unidades?|p[cç]s?|pe[cç]as?|gal[oõ]\w*|frascos?|garrafas?|potes?|latas?|pacotes?|refis)\b",
     re.IGNORECASE,
 )
+# Single items: "50 unidades", "Kit 50", "Caixa com 30". Not "Kit 3 em 1".
+ITEM = "un"
+_COUNT = re.compile(
+    r"\b(?:kit|pack|pacote|caixa|cx|conjunto|jogo|fardo)\s*(?:com\b|de\b|c/)?\s*(\d{1,4})\b(?!\s*(?:em|x|cm|mm|m|v|w|gb|%)\b|[.,]\d)"
+    r"|(?<![\d.,])\b(\d{1,4})\s*(?:un|und|unids?|unidades?|p[cç]s?|pe[cç]as?|itens|pares|rolos?|folhas?|fraldas?|c[aá]psulas?|comprimidos?|sach[eê]s?)\b",
+    re.IGNORECASE,
+)
+# Beside a count, what says it isn't the whole: "2 potes 60 cápsulas".
+_TIMES = re.compile(
+    r"\+|\b\d+\s*x\b|\bx\s*\d|\b(?!0*1\b)\d+\s*(?:kits?|packs?|caixas?|pacotes?|potes?|frascos?|cartelas?|fardos?)\b", re.IGNORECASE
+)
 # The shops shown before the others, however each writes itself: "Amazon.com.br - Seller".
 _SHOPS_FIRST = re.compile(r"(?:amazon|mercado\s?livre|shopee)\b", re.IGNORECASE)
 # Fewer than this say too little about the usual price.
@@ -45,10 +56,35 @@ def parse_size(size: Optional[str]) -> Optional[Content]:
     return Content(amount, unit) if amount > 0 else None
 
 
+def parse_count(text: Optional[str]) -> Optional[Content]:
+    """"50 unidades" or "Kit 50" as 50 items. None for one, or when the text leaves the number in doubt."""
+    plain = _SIZE.sub(" ", text or "")
+    counts = {int(match[1] or match[2]) for match in _COUNT.finditer(plain)}
+    if len(counts) != 1 or _TIMES.search(_COUNT.sub(" ", plain)):
+        return None
+    count = counts.pop()
+    return Content(Decimal(count), ITEM) if count > 1 else None
+
+
+def content_of(product: dict[str, Any], listings: Optional[list[dict[str, Any]]]) -> Optional[Content]:
+    """What the product holds: a weight or a volume, or else a number of items.
+
+    A bare "50" may be a number of items or a shoe's size: it counts items once two titles say so."""
+    size, name = (product.get("size") or "").strip(), product.get("name")
+    content = parse_size(size) or parse_count(size)
+    if content is None and size.isdecimal():
+        said = [parse_count(listing["title"]) for listing in listings or []]
+        bare = Content(Decimal(size), ITEM)
+        content = bare if said.count(bare) > 1 else None
+    return content or parse_size(name) or parse_count(name)
+
+
 def _title_size(title: str, asked: Optional[Content]) -> Optional[Content]:
     """What a listing that may be another version says it holds, when its title leaves no doubt.
 
     Only beside a product asked for by weight or volume: the "5G" of a phone is no weight."""
+    if asked is not None and asked.unit == ITEM:
+        return parse_count(title)
     if asked is None or _SEVERAL.search(_SIZE.sub(" ", title)):
         return None
     sizes = {parse_size(match[0]) for match in _SIZE.finditer(title)}
@@ -61,7 +97,8 @@ def _cents(value: Decimal) -> Decimal:
 
 
 def per_unit(price: Decimal, content: Optional[Content]) -> Optional[Decimal]:
-    return _cents(price / content.amount) if content else None
+    # Under half a cent there is nothing to show.
+    return (_cents(price / content.amount) or None) if content else None
 
 
 def _listing(raw: dict[str, Any], content: Optional[Content]) -> Listing:
@@ -70,9 +107,12 @@ def _listing(raw: dict[str, Any], content: Optional[Content]) -> Listing:
     verdict = raw.get("verdict") or "unsure"
     # Another version may hold another amount: its own title says how much.
     known = content if verdict in ("same", "pack") else _title_size(raw["title"], content)
+    if verdict == "pack" and known and known.unit == ITEM:
+        known = None  # its units are the items: `each` says it
+    unit_price = per_unit(price / (units or 1), known)
     return Listing(
         title=raw["title"], shop=raw["shop"], price=price, units=units, each=each, verdict=verdict,
-        unit_price=per_unit(price / (units or 1), known), unit=known.unit if known else None,
+        unit_price=unit_price, unit=known.unit if known and unit_price else None,
         url=raw.get("url"), thumbnail=raw.get("thumbnail"), cheapest=False, suspicious=False,
     )
 

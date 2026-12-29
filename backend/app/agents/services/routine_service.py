@@ -23,6 +23,7 @@ import logging
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING, Any, Optional, Sequence
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
@@ -30,7 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.models.agent import Agent
 from app.agents.models.routine import AgentRoutine, AgentRoutineRun
-from app.agents.services import routine_schedule
+from app.agents.services import routine_news_service, routine_schedule
 from app.agents.services.routine_schedule import ScheduleError
 from app.core.app_clock import workspace_timezone
 from app.models.workspace import Workspace
@@ -332,12 +333,11 @@ async def run_now(session: AsyncSession, routine: AgentRoutine) -> AgentRoutineR
 # --- running --------------------------------------------------------------------
 
 
-def _when(value: Optional[datetime]) -> str:
+def _when(value: Optional[datetime], tz: str) -> str:
+    """A time as the workspace's clock shows it: "today" in a report is that day."""
     if value is None:
         return "never"
-    if value.tzinfo is None:
-        value = value.replace(tzinfo=timezone.utc)
-    return value.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    return f"{_aware(value).astimezone(ZoneInfo(tz)).strftime('%Y-%m-%d %H:%M')} ({tz})"
 
 
 async def _context(session: AsyncSession, routine: AgentRoutine, run: AgentRoutineRun) -> str:
@@ -348,11 +348,12 @@ async def _context(session: AsyncSession, routine: AgentRoutine, run: AgentRouti
         .order_by(AgentRoutineRun.created_at.desc())
         .limit(PAST_REPORTS)
     )).all())
+    tz = await _tz(session, routine.workspace_id)
     lines = [
         "## This is a routine run",
         f'You are running the routine "{routine.name}" on your own: no one is watching this conversation now.',
         "Do the work in its instructions now, using your tools. Do not schedule it again.",
-        f"It is now {_when(datetime.now(timezone.utc))}. The routine last ran {_when(routine.last_run_at)}; "
+        f"It is now {_when(datetime.now(timezone.utc), tz)}. The routine last ran {_when(routine.last_run_at, tz)}; "
         "cover what changed since then.",
         "Write the result as a short report for the person who set this routine up: "
         "the first line is a title of a few words, then what you found, in their language.",
@@ -368,7 +369,7 @@ async def _context(session: AsyncSession, routine: AgentRoutine, run: AgentRouti
     )
     for item in past:
         lines.append(
-            f"\n### Your report of {_when(item.created_at)}\n{(item.report_title or '').strip()}\n"
+            f"\n### Your report of {_when(item.created_at, tz)}\n{(item.report_title or '').strip()}\n"
             f"{(item.report or '')[:PAST_REPORT_CHARS]}"
         )
     return "\n".join(lines)
@@ -466,6 +467,7 @@ async def execute(session: AsyncSession, run_id: uuid.UUID) -> AgentRoutineRun:
             channel=CHANNEL, title=routine.name[:120],
         )
         run.conversation_id = conv.id
+        await routine_news_service.note_seen(session, run)
         await session.commit()
         context = await _context(session, routine, run)
         failure: Optional[str] = None

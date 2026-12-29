@@ -5,6 +5,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.services import routine_news_service
 from app.models.group import GroupMember
 from app.services import transaction_service
 from app.services._query_filters import reporting_date_value
@@ -110,6 +111,7 @@ def _normalize_tx_type(tx_type: str | None) -> str | None:
             "uncategorized": {"type": "boolean", "default": False, "description": "Only transactions without a category"},
             "exclude_transfers": {"type": "boolean", "default": False, "description": "Exclude transfers between user's own accounts"},
             "include_opening_balance": {"type": "boolean", "default": False, "description": "Include synthetic opening_balance rows in items and `total`. Excluded by default."},
+            "new_since_last_report": {"type": "boolean", "default": False, "description": "Only in a routine's run: just the transactions that arrived since the routine's last report, whatever their date. Every row it returns is new, so there is no need to compare with past reports."},
             "tags": {"type": "array", "items": {"type": "string"}, "description": "Match any of these tags"},
             "sort_by": {
                 "type": "string",
@@ -157,6 +159,7 @@ async def list_transactions(
     uncategorized: bool = False,
     exclude_transfers: bool = False,
     include_opening_balance: bool | None = False,
+    new_since_last_report: bool | None = False,
     tags: list[str] | None = None,
     sort_by: str = "transaction_date",
     sort_dir: str = "desc",
@@ -182,11 +185,20 @@ async def list_transactions(
     accounts = account_filter(ctx, account_ids)
     if accounts == []:
         accounts = [NO_ROW]
+    arrived = None
+    if parse_bool(new_since_last_report, field="new_since_last_report", default=False):
+        try:
+            arrived = await routine_news_service.arrived_since_last_report(session, ws_id, ctx.conversation_id)
+        except routine_news_service.NotARoutineRun:
+            raise ToolInputError("new_since_last_report only works in a routine's run") from None
+        if arrived == []:
+            arrived = [NO_ROW]
     txs, total, _ = await transaction_service.get_transactions(
         session,
         ws_id,
         ctx.user_id,
         account_ids=accounts,
+        transaction_ids=arrived,
         account_types=account_types or None,
         category_ids=parse_uuid_list(category_ids),
         payee_id=parse_uuid(payee_id) if payee_id else None,

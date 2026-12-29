@@ -22,6 +22,9 @@
   --accent-foreground: #4F46E5;
   --destructive: #F43F5E;
   --destructive-foreground: #FFFFFF;
+  /* Behind white text, in both themes: --destructive is too light for it. */
+  --destructive-solid: #E11D48;
+  --destructive-solid-hover: #C9153E;
   --border: #E8ECF1;
   --input: #E8ECF1;
   --ring: #6366F1;
@@ -109,6 +112,8 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-solid: var(--destructive-solid);
+  --color-destructive-solid-hover: var(--destructive-solid-hover);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);

@@ -167,7 +167,7 @@ export function ImportHistory({ entity }: ImportHistoryProps) {
             <button
               onClick={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}
               disabled={deleteMutation.isPending}
-              className="rounded-lg bg-rose-500 px-4 py-2 text-sm text-white hover:bg-rose-600 disabled:opacity-50"
+              className="rounded-lg bg-destructive-solid px-4 py-2 text-sm text-white hover:bg-destructive-solid-hover disabled:opacity-50"
             >
               {deleteMutation.isPending ? t('import.deleting') : t('import.deleteAll')}
             </button>

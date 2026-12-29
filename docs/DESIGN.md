@@ -39,8 +39,11 @@ How Securo's screens behave, for anyone changing the frontend. This is a living 
   |------|-------|------|
   | `--muted-foreground` on `--card` | 4.76:1 | 5.53:1 |
   | `--primary` on `--card` | 4.47:1 | 5.98:1 |
+  | `--destructive-solid` on `--card` | 4.70:1 | 3.80:1 |
+  | `--destructive-solid-hover` on `--card` | 5.74:1 | 3.11:1 |
 
 - Text follows WCAG's text contrast (4.5:1 for body text).
+- **A destructive button has white text on `--destructive-solid`, in both themes** (4.70:1, and 5.74:1 on hover). `--destructive` is for text, icons and tints: white on it is only 3.67:1. Use the button's `destructive` variant and do not recolour it per dialog.
 - **Outlined controls keep the theme's light border.** Buttons, inputs, selects, date and month pickers draw their boundary with `--input` / `--border`, as the shared kit sets it; do not recolor it to `--muted-foreground` to reach 3:1. The dark outline changed the look of every screen that uses the shared controls and was reverted.
 
 ## Responding to a click

@@ -1028,9 +1028,9 @@ async def test_credit_is_not_walked_past_the_furthest_balance(card, add, tx, she
     walked = []
     real = month_sheet_service._bill_from_rows
 
-    async def counting(session, card, start, end):
+    async def counting(session, card, start, end, **kwargs):
         walked.append(start)
-        return await real(session, card, start, end)
+        return await real(session, card, start, end, **kwargs)
 
     monkeypatch.setattr(month_sheet_service, "_bill_from_rows", counting)
 

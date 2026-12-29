@@ -254,6 +254,20 @@ async def _installments_to_come(
     return total.quantize(Decimal("0.01"))
 
 
+async def installments_due(
+    session: AsyncSession, card: Account, start: date, end: date, today: date, published: Optional[date]
+) -> Optional[tuple[date, Decimal]]:
+    """The due date and sum of the installments still to be reported for the
+    card's open cycle due in ``[start, end)``. ``published`` is when its last
+    published bill was due, which may be that very cycle's, moved by the bank."""
+    for _, close, due, _ in _cycles(card, start, end):
+        if close <= today or (published is not None and abs((published - due).days) <= 20):
+            continue
+        if amount := await _installments_to_come(session, card, due, today):
+            return due, amount
+    return None
+
+
 async def card_bills(
     session: AsyncSession, workspace_id: uuid.UUID, start: date, end: date, today: date
 ) -> list[BillRead]:

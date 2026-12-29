@@ -37,11 +37,14 @@ export function PriceCheckStart({ sending, searchesLeft, onPhoto, onTyped, onCha
       <input ref={picker} type="file" className="hidden" accept={PRODUCT_PHOTO_TYPES.join(',')}
         aria-label={t('priceCheck.choosePhoto')} onChange={(event) => pick(event.target)} />
       <div className="flex flex-wrap gap-2">
-        <Button className="h-11 flex-1 sm:h-9 sm:flex-none" disabled={sending} onClick={() => camera.current?.click()}>
+        {/* A computer has no camera for `capture`: it would open the same file picker. */}
+        <Button className="h-11 flex-1 pointer-fine:hidden sm:h-9 sm:flex-none" disabled={sending} onClick={() => camera.current?.click()}>
           {sending ? <Loader2 className="animate-spin" /> : <Camera />}{t('documentAi.receipt.takePhoto')}
         </Button>
         <Button variant="outline" className="h-11 flex-1 sm:h-9 sm:flex-none" disabled={sending} onClick={() => picker.current?.click()}>
-          <ImagePlus />{t('priceCheck.choosePhoto')}
+          {/* Without the camera's button, this one shows that the photo is on its way. */}
+          {sending ? <><Loader2 className="hidden animate-spin pointer-fine:block" /><ImagePlus className="pointer-fine:hidden" /></> : <ImagePlus />}
+          {t('priceCheck.choosePhoto')}
         </Button>
       </div>
       <form

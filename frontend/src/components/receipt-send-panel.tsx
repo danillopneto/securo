@@ -68,7 +68,8 @@ export function ReceiptSendPanel({ maxPhotos }: { maxPhotos: number }) {
         <Button variant="outline" className="h-11 sm:h-9" disabled={sending} onClick={() => picker.current?.click()}>
           <ImagePlus />{t('receipts.choose')}
         </Button>
-        <Button variant="outline" className="h-11 sm:h-9" disabled={sending} onClick={() => camera.current?.click()}>
+        {/* A computer has no camera for `capture`: it would open the same file picker. */}
+        <Button variant="outline" className="h-11 pointer-fine:hidden sm:h-9" disabled={sending} onClick={() => camera.current?.click()}>
           <Camera />{t('documentAi.receipt.takePhoto')}
         </Button>
       </div>

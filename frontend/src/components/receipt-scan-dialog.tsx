@@ -168,14 +168,15 @@ export function ReceiptScanDialog({ open, onOpenChange }: { open: boolean; onOpe
         )}
 
         {!extraction && !doc.reading && (
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 sm:not-pointer-fine:grid-cols-2">
             <Button variant="outline" className="h-20 flex-col gap-1.5" onClick={() => fileRef.current?.click()}>
               <Paperclip size={18} />
               <span className="text-xs">{t('documentAi.receipt.chooseFile')}</span>
             </Button>
+            {/* A computer has no camera for `capture`: it would open the same file picker. */}
             <Button
               variant="outline"
-              className="h-20 flex-col gap-1.5"
+              className="h-20 flex-col gap-1.5 pointer-fine:hidden"
               disabled={status?.vision === 'no'}
               onClick={() => cameraRef.current?.click()}
             >

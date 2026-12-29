@@ -317,9 +317,20 @@ async def test_asking_about_a_report_makes_it_an_ordinary_conversation(
     await client.post(f"/api/agents/{test_agent.id}/chat",
                       json={"content": "Tell me more", "conversation_id": str(run.conversation_id)}, headers=auth_headers)
     conversation_id = run.conversation_id
+    assert conversation_id is not None
     session.expire_all()
     conv = await session.get(Conversation, conversation_id)
     assert conv is not None and conv.channel == "web"
+
+    # Only what the run wrote is the report; an answer about it is not.
+    for role, content in (("user", "Tell me more"), ("assistant", "Sure.")):
+        await conversation_service.append_message(session, conversation_id=conversation_id, role=role, content=content)
+    await session.commit()
+    url = f"/api/agents/conversations/{conversation_id}/messages"
+    messages = (await client.get(url, headers=auth_headers)).json()
+    flagged = [m["content"] for m in messages if m["routine_report"]]
+    assert any("Details." in text for text in flagged) and "Sure." not in flagged
+    assert all(m["role"] == "assistant" for m in messages if m["routine_report"])
 
 
 # --- the agent proposes one ------------------------------------------------------

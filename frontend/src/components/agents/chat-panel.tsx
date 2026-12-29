@@ -902,6 +902,7 @@ function HistoryView({ agent, history }: { agent: Agent; history: AgentMessage[]
         const rounds: Round[] = turn.messages.map((m) => ({
           key: m.id,
           text: m.content?.trim() ?? '',
+          isReport: m.routine_report,
           tools: (m.tool_calls ?? []).map((tc) => {
             const tres = resultsById[tc.id]
             return {
@@ -973,7 +974,7 @@ function AssistantRounds({ agent, rounds, cursor = false, proposalId, timesBefor
             )}
             {round.text && (
               <AssistantBubble avatar={r === lastText}>
-                <Markdown>{round.text + (cursor && isLast ? ' ▍' : '')}</Markdown>
+                <Markdown showChanges={round.isReport}>{round.text + (cursor && isLast ? ' ▍' : '')}</Markdown>
               </AssistantBubble>
             )}
             {(cards.length > 0 || (calls.length > 0 && !managedInstance)) && (

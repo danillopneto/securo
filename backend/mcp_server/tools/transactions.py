@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.group import GroupMember
 from app.services import transaction_service
 from app.services._query_filters import reporting_date_value
+from app.services.transaction_account_label import account_labels
 from mcp_server.auth import CallContext
 from mcp_server.tools._collection import NO_ROW, account_filter
 from mcp_server.registry import ToolInputError, tool
@@ -64,6 +65,9 @@ def _normalize_tx_type(tx_type: str | None) -> str | None:
         "amount, share_pct}. Reports count each part in its own category. "
         "Filtering by a category returns a split row when any part matches, "
         "and `matched_amount` is the part inside that filter. "
+        "`account_label` names the account and the card that made the charge, "
+        "and tells accounts of the same name apart: when you show the "
+        "account, copy it as it comes. "
         "Synthetic opening_balance rows are excluded from items and `total` "
         "by default; set include_opening_balance=true to include them."
     ),
@@ -262,6 +266,7 @@ async def list_transactions(
             "members": items,
         }
 
+    labels = await account_labels(session, ws_id, txs)
     items = [
         {
             "id": str(t.id),
@@ -289,7 +294,8 @@ async def list_transactions(
             "category_id": str(t.category_id) if t.category_id else None,
             "category_name": t.category.name if t.category else None,
             "account_id": str(t.account_id) if t.account_id else None,
-            "account_name": t.account.name if getattr(t, "account", None) else None,
+            "account_name": t.account.shown_name if getattr(t, "account", None) else None,
+            "account_label": labels.get(t.id),
             "payee_id": str(t.payee_id) if getattr(t, "payee_id", None) else None,
             "payee_name": t.payee_entity.name if t.payee_entity else None,
             "tags": getattr(t, "tags", None),

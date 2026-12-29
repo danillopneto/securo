@@ -3242,6 +3242,8 @@ export interface AgentMessage {
   input_tokens: number | null
   output_tokens: number | null
   created_at: string
+  /** Part of the report a routine wrote here, not of a later answer. */
+  routine_report?: boolean
 }
 
 export interface AgentToolHandle {

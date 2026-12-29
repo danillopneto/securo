@@ -150,4 +150,5 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [F0045](F0045-an-outside-ai-app-sends-a-receipt-it-read.md) | An outside AI app sends a receipt it read (this fork's own line) |
 | [F0046](F0046-prices-compared-from-a-products-photo.md) | Prices compared from a product's photo (this fork's own line) |
 | [F0047](F0047-an-account-that-will-not-cover-its-bills.md) | An account that will not cover its bills (this fork's own line) |
+| [F0048](F0048-a-report-names-the-account-and-colours-the-amount.md) | A report names the account and colours the amount (this fork's own line) |
 | [0096](0096-closes-trusted-from-the-trades-that-agree.md) | A fill trusts a source's closes back to the trades that agree with them, in date order |

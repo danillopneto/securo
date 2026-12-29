@@ -22,7 +22,7 @@ import asyncio
 import logging
 import uuid
 from datetime import datetime, timedelta, timezone
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Any, Optional, Sequence
 
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
@@ -34,6 +34,9 @@ from app.agents.services import routine_schedule
 from app.agents.services.routine_schedule import ScheduleError
 from app.core.app_clock import workspace_timezone
 from app.models.workspace import Workspace
+
+if TYPE_CHECKING:
+    from app.agents.models.conversation import Message
 
 logger = logging.getLogger(__name__)
 
@@ -524,6 +527,27 @@ async def _write_refusal(session: AsyncSession, routine: AgentRoutine, member: A
     if workspace is None or user is None:
         return "its workspace or its creator is gone"
     return write_hold(workspace, user) or account_write_refusal(user)
+
+
+async def report_message_ids(
+    session: AsyncSession, conversation_id: uuid.UUID, messages: Sequence[Message]
+) -> set[uuid.UUID]:
+    """The messages a routine's run wrote in this conversation: the agent's,
+    up to the first question someone asked about the report."""
+    run = await session.scalar(
+        select(AgentRoutineRun.id).where(AgentRoutineRun.conversation_id == conversation_id).limit(1)
+    )
+    if run is None:
+        return set()
+    found: set[uuid.UUID] = set()
+    questions = 0
+    for message in messages:
+        questions += message.role == "user"
+        if questions > 1:
+            break
+        if message.role == "assistant":
+            found.add(message.id)
+    return found
 
 
 async def _last_answer(session: AsyncSession, conversation_id: uuid.UUID) -> str:

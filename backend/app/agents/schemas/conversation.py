@@ -22,6 +22,8 @@ class MessageRead(BaseModel):
     input_tokens: Optional[int]
     output_tokens: Optional[int]
     created_at: datetime
+    # Part of the report a routine wrote here, not of a later answer about it.
+    routine_report: bool = False
 
 
 class ConversationRead(BaseModel):

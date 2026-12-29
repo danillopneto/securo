@@ -6,6 +6,8 @@ export type ToolResult = { ok?: boolean; data?: unknown; text?: string | null }
 export interface Round {
   key: string
   text: string
+  /** Part of a routine's report, drawn with its colours. */
+  isReport?: boolean
   tools: { key: string; name: string; args: Record<string, unknown>; result: ToolResult | null }[]
 }
 

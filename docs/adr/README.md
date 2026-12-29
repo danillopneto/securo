@@ -169,3 +169,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [F0053](F0053-what-an-investment-pays-is-not-a-recurring-record.md) | What an investment pays is not a recurring record (this fork's own line) |
 | [F0054](F0054-the-month-sheet-agrees-with-the-bills-page.md) | The month sheet agrees with the bills page (this fork's own line) |
 | [F0055](F0055-a-card-payment-in-an-ignored-category-counts-in-its-month.md) | A card payment in an ignored category counts in its month (this fork's own line) |
+| [F0056](F0056-investments-are-a-group-of-the-month-sheet.md) | Investments are a group of the month sheet (this fork's own line) |

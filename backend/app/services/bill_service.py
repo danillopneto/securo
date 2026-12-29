@@ -10,9 +10,9 @@ each comes from two places:
   that occurrence in full: a bill whose amount varies is still paid;
 - payments recorded here, by hand or as shares of a transaction.
 
-A transaction the bank reports as still to happen (pending and dated after
-today, such as a scheduled debit) makes its share *scheduled*, not paid: a
-bill covered that way reads "scheduled" until the bank posts it.
+A transaction the bank reports as still to happen (pending and announced
+before its day, such as a scheduled debit) makes its share *scheduled*, not
+paid: a bill covered that way reads "scheduled" until the bank posts it.
 
 Nothing here creates, changes or deletes a transaction. A recurring
 definition is changed in one way only: a series numbered with a total ends on
@@ -22,9 +22,10 @@ its last installment (`bill_installments`).
 import uuid
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Optional, cast
+from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException, status
 from sqlalchemy import delete, func, or_, select
@@ -172,22 +173,53 @@ def _occurrences(rec: RecurringTransaction, start: date, end: date) -> list[date
     )
 
 
-def is_scheduled(transaction_status: Optional[str], transaction_date: Optional[date], today: date) -> bool:
-    """A transaction the bank has yet to carry out: pending and dated after today."""
-    return transaction_status == "pending" and transaction_date is not None and transaction_date > today
+def is_scheduled(
+    *,
+    status: Optional[str],
+    day: Optional[date],
+    source: Optional[str],
+    created_at: Optional[datetime],
+    account_type: Optional[str],
+    today: date,
+    zone: ZoneInfo,
+) -> bool:
+    """A transaction the bank has yet to carry out.
+
+    Pending and dated after today; or, once its day came, a synced one that
+    arrived before that day: the bank announced it and has not posted it yet.
+    A pending row that arrived on its day or later already happened, and so
+    did a card's purchase. The same rule as `frontend/src/lib/bank-scheduled.ts`.
+    """
+    if status != "pending" or day is None:
+        return False
+    if day > today:
+        return True
+    if source != "sync" or account_type == "credit_card" or created_at is None:
+        return False
+    # SQLite hands the stored UTC time back without its zone.
+    arrived = created_at if created_at.tzinfo is not None else created_at.replace(tzinfo=timezone.utc)
+    return arrived.astimezone(zone).date() < day
 
 
 async def _recorded_payments(
     session: AsyncSession, workspace_id: uuid.UUID, today: date, *conditions
 ) -> list[tuple[BillPayment, BillPaymentRead]]:
+    zone = await get_workspace_timezone(session, workspace_id)
     rows = await session.execute(
-        select(BillPayment, Transaction.description, Transaction.status, Transaction.date)
+        select(
+            BillPayment, Transaction.description, Transaction.status, Transaction.date,
+            Transaction.source, Transaction.created_at, Account.type,
+        )
         .outerjoin(Transaction, BillPayment.transaction_id == Transaction.id)
+        .outerjoin(Account, Transaction.account_id == Account.id)
         .where(BillPayment.workspace_id == workspace_id, *conditions)
     )
     return [
-        (payment, _payment_read(payment, description, is_scheduled(tx_status, tx_date, today)))
-        for payment, description, tx_status, tx_date in rows.all()
+        (payment, _payment_read(payment, description, is_scheduled(
+            status=tx_status, day=tx_date, source=source, created_at=created_at,
+            account_type=account_type, today=today, zone=zone,
+        )))
+        for payment, description, tx_status, tx_date, source, created_at, account_type in rows.all()
     ]
 
 
@@ -283,9 +315,12 @@ async def _recurring_entries(
     shared = select(BillPayment.transaction_id).where(
         BillPayment.workspace_id == workspace_id, BillPayment.transaction_id.is_not(None)
     )
+    zone = await get_workspace_timezone(session, workspace_id)
     linked = (
         await session.execute(
-            select(Transaction).where(
+            select(Transaction, Account.type)
+            .join(Account, Transaction.account_id == Account.id)
+            .where(
                 Transaction.workspace_id == workspace_id,
                 Transaction.recurring_transaction_id.in_(ids),
                 Transaction.is_paid.is_(True),
@@ -294,11 +329,11 @@ async def _recurring_entries(
                 Transaction.id.not_in(shared),
             )
         )
-    ).scalars().all()
-    charges: dict[uuid.UUID, list[Transaction]] = defaultdict(list)
-    for charge in linked:
+    ).tuples().all()
+    charges: dict[uuid.UUID, list[tuple[Transaction, str]]] = defaultdict(list)
+    for charge, account_type in linked:
         assert charge.recurring_transaction_id is not None
-        charges[charge.recurring_transaction_id].append(charge)
+        charges[charge.recurring_transaction_id].append((charge, account_type))
 
     entries: list[_Entry] = []
     for rec in recs:
@@ -306,7 +341,7 @@ async def _recurring_entries(
         # The occurrences around the range take their own charges first.
         around = _occurrences(rec, start - timedelta(days=widest), end + timedelta(days=widest))
         automatic: dict[date, list[BillPaymentRead]] = defaultdict(list)
-        for charge in charges.get(rec.id, []):
+        for charge, account_type in charges.get(rec.id, []):
             fits = [
                 day for day in around
                 if day - timedelta(days=before) <= charge.date <= day + timedelta(days=after)
@@ -321,7 +356,10 @@ async def _recurring_entries(
                     transaction_id=charge.id,
                     transaction_description=charge.description,
                     automatic=True,
-                    scheduled=is_scheduled(charge.status, charge.date, today),
+                    scheduled=is_scheduled(
+                        status=charge.status, day=charge.date, source=charge.source,
+                        created_at=charge.created_at, account_type=account_type, today=today, zone=zone,
+                    ),
                 )
             )
         detail = details.get(rec.id)
@@ -746,7 +784,11 @@ async def pay(session: AsyncSession, ctx: WorkspaceContext, data: BillPaymentWri
     await session.commit()
     description = transaction.description if transaction is not None else None
     scheduled = transaction is not None and is_scheduled(
-        transaction.status, transaction.date, await workspace_today(session, ctx.id)
+        status=transaction.status, day=transaction.date, source=transaction.source,
+        created_at=transaction.created_at,
+        account_type=await session.scalar(select(Account.type).where(Account.id == transaction.account_id)),
+        today=await workspace_today(session, ctx.id),
+        zone=await get_workspace_timezone(session, ctx.id),
     )
     return [_payment_read(row, description, scheduled) for row in rows]
 

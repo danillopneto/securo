@@ -82,9 +82,10 @@ def read(session, client, auth_headers, test_workspace):
         await session.commit()
         assert await payout_income_service.refresh(session, test_workspace.id) == 0
         body = (await client.get("/api/payouts", headers=auth_headers)).json()
-        return tuple(
+        items, doubts = (
             [(row["source"], row["amount"]) for row in body[key]] for key in ("items", "to_review")
         )
+        return items, doubts
 
     return run
 

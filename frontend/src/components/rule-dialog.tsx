@@ -5,15 +5,22 @@ import { useTranslation } from 'react-i18next'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { getAccountName, sortAccountsByDisplayName } from '@/lib/account-utils'
 import {
+  assetLinkValue,
   assignedConditionPayeeIds,
   availableConditionPayees,
+  groupShareValue,
+  isInvalidAssetLinkAction,
   isInvalidDescriptionAction,
   isInvalidGroupShareAction,
+  NEW_ASSET_LINK,
   parseRulePriority,
   previewableActions,
 } from '@/lib/rule-form-utils'
 import { groups as groupsApi, rules as rulesApi } from '@/lib/api'
-import { formatSignedAmount } from '@/lib/format'
+import { formatCurrency, formatSignedAmount } from '@/lib/format'
+import { useHasModule } from '@/contexts/workspace-context'
+import { AssetLinkChip } from '@/components/asset-income'
+import { AssetLinkFields } from '@/components/asset-link-fields'
 import { useDisplayLocale, useDateLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { Input } from '@/components/ui/input'
@@ -40,6 +47,7 @@ import type {
   RuleCondition,
   RuleConditionNode,
   RuleAction,
+  RulePreviewItem,
 } from '@/types'
 
 function defaultValueForField(field: string) {
@@ -223,6 +231,28 @@ function ConditionRow({
   )
 }
 
+/** What a "Link to holding" action does to one previewed credit, on a line of
+ * its own under the description: the link it would make with the payout's
+ * figures, or why it would make none. */
+function PreviewLink({ item }: { item: RulePreviewItem }) {
+  const { t } = useTranslation()
+  const locale = useDisplayLocale()
+  const { mask } = usePrivacyMode()
+  const { link } = item
+  if (!link) {
+    return item.link_skip ? <div className="mt-0.5 text-[11px]">{t(`rules.previewLinkSkip.${item.link_skip}`)}</div> : null
+  }
+  const money = (value: number) => mask(formatCurrency(value, link.currency, locale))
+  return (
+    <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px] text-muted-foreground tabular-nums">
+      <AssetLinkChip links={[link]} />
+      {link.gross != null && link.tax_withheld != null
+        ? t('rules.previewLinkFigures', { gross: money(link.gross), tax: money(link.tax_withheld) })
+        : t('rules.previewLinkNoRate', { currency: link.currency })}
+    </div>
+  )
+}
+
 /** Rows per preview request. Each one re-evaluates the whole ledger, so the
  * page is large enough that reading through a broad rule's matches is a few
  * requests rather than dozens. The API caps it at 100. */
@@ -347,6 +377,7 @@ function RulePreviewPanel({
               <p className="text-xs text-muted-foreground">
                 {t('rules.previewSummary', { matched: data.matched, changed: data.will_change })}
                 {!!data.will_share && <> · {t('rules.previewShared', { shared: data.will_share })}</>}
+                {!!data.will_link && <> · {t('rules.previewLinked', { linked: data.will_link })}</>}
                 {!data.will_apply && (
                   <> · <span className="font-medium text-amber-600 dark:text-amber-400">
                     {isActive ? t('rules.previewNotAppliedToExisting') : t('rules.previewInactive')}
@@ -372,13 +403,16 @@ function RulePreviewPanel({
                         <td className="whitespace-nowrap py-1.5 pe-2 tabular-nums">
                           {new Date(item.date + 'T00:00:00').toLocaleDateString(dateLocale)}
                         </td>
-                        <td className="max-w-[22rem] truncate py-1.5 pe-2" title={item.description}>
-                          {item.description}
-                          {item.will_share && (
-                            <span className="ms-1.5 rounded-full bg-primary/10 px-1.5 text-[10px] font-semibold text-primary">
-                              {t('splitGroups.sharedShortBadge')}
-                            </span>
-                          )}
+                        <td className="max-w-[22rem] py-1.5 pe-2">
+                          <div className="truncate" title={item.description}>
+                            {item.description}
+                            {item.will_share && (
+                              <span className="ms-1.5 rounded-full bg-primary/10 px-1.5 text-[10px] font-semibold text-primary">
+                                {t('splitGroups.sharedShortBadge')}
+                              </span>
+                            )}
+                          </div>
+                          <PreviewLink item={item} />
                         </td>
                         <td className={cn(
                           'whitespace-nowrap py-1.5 pe-2 text-end tabular-nums',
@@ -391,6 +425,11 @@ function RulePreviewPanel({
                             // A rule never recategorizes a split row; it can
                             // still change its payee or notes.
                             <span className="truncate">{t('categoryLines.badgeShort')}</span>
+                          ) : item.will_change && (item.link || item.will_share) && item.new_category_id === item.current_category_id ? (
+                            // Only linked or shared: the category stays.
+                            <span className="truncate">
+                              {item.current_category_name ?? t('transactions.uncategorized')}
+                            </span>
                           ) : item.will_change ? (
                             <span className="flex items-center gap-1">
                               <span className="truncate">
@@ -577,6 +616,7 @@ export function RuleDialog({
   initialData?: RuleDialogInitialData
 }) {
   const { t } = useTranslation()
+  const hasModule = useHasModule()
   const sortedAccounts = useMemo(() => sortAccountsByDisplayName(accounts), [accounts])
 
   const defaultConditions: RuleConditionNode[] = initialData?.conditions ?? rule?.conditions ?? [newCondition()]
@@ -590,6 +630,9 @@ export function RuleDialog({
   const [actions, setActions] = useState<RuleAction[]>(
     defaultActions.length ? defaultActions : [{ op: 'set_category', value: '' }]
   )
+  // One key per action row, so removing a row or changing what it does keeps
+  // the others' fields and the focus.
+  const [actionKeys, setActionKeys] = useState<number[]>(() => actions.map((_, i) => i))
   const [priority, setPriority] = useState(String(rule?.priority ?? 0))
   // Read, never written here: the row owns the switch. Kept so an edit
   // preserves the rule's own state instead of resetting it to on, and so
@@ -719,17 +762,21 @@ export function RuleDialog({
     setActions(prev => prev.map((a, idx) => {
       if (idx !== i) return a
       const next = { ...a, [field]: val }
-      if (field === 'op') next.value = ''
+      if (field === 'op') {
+        next.value = val === 'link_to_asset' ? NEW_ASSET_LINK : ''
+      }
       return next
     }))
   }
 
   function removeAction(i: number) {
     setActions(prev => prev.filter((_, idx) => idx !== i))
+    setActionKeys(prev => prev.filter((_, idx) => idx !== i))
   }
 
   function addAction() {
     setActions(prev => [...prev, { op: 'set_category', value: '' }])
+    setActionKeys(prev => [...prev, Math.max(-1, ...prev) + 1])
   }
 
   // A blank condition value matches every transaction, so the rule would apply
@@ -737,6 +784,7 @@ export function RuleDialog({
   const hasBlankCondition = flattenConditions(conditions).some(c => String(c.value ?? '').trim() === '')
   const hasInvalidDescriptionAction = actions.some(isInvalidDescriptionAction)
   const hasInvalidGroupShareAction = actions.some(isInvalidGroupShareAction)
+  const hasInvalidAssetLinkAction = actions.some(isInvalidAssetLinkAction)
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -745,7 +793,7 @@ export function RuleDialog({
     // this the submit would also reach the transaction form wrapping this
     // dialog and trigger an unrelated save of it.
     e.stopPropagation()
-    if (hasBlankCondition || hasInvalidDescriptionAction || hasInvalidGroupShareAction) return
+    if (hasBlankCondition || hasInvalidDescriptionAction || hasInvalidGroupShareAction || hasInvalidAssetLinkAction) return
     onSave({
       name,
       conditions_op: conditionsOp,
@@ -925,10 +973,13 @@ export function RuleDialog({
               {actions.map((action, i) => {
                 const invalidDescription = isInvalidDescriptionAction(action)
                 return (
-                  <div key={i} className="space-y-1">
-                    <div className="relative grid min-w-0 gap-2 pe-7 sm:flex sm:items-center sm:pe-0">
+                  <div key={actionKeys[i]} className="space-y-1">
+                    <div className={cn(
+                      'relative grid min-w-0 gap-2 pe-7 sm:flex sm:pe-0',
+                      action.op === 'link_to_asset' ? 'sm:items-start' : 'sm:items-center',
+                    )}>
                       <select
-                        className={`${SELECT_CLASS} w-full sm:w-40 sm:shrink-0`}
+                        className={`${SELECT_CLASS} w-full sm:w-auto sm:shrink-0`}
                         value={action.op}
                         onChange={(e) => updateAction(i, 'op', e.target.value)}
                       >
@@ -937,17 +988,35 @@ export function RuleDialog({
                         <option value="set_payee">{t('rules.setPayee')}</option>
                         <option value="append_notes">{t('rules.appendNotes')}</option>
                         <option value="ignore">{t('rules.ignoreAction')}</option>
+                        <option value="hide_from_dashboard">{t('rules.hideFromDashboardAction')}</option>
                         <option value="add_to_group">{t('transactions.addToGroup')}</option>
+                        {(action.op === 'link_to_asset' ||
+                          (hasModule('assets') && !actions.some((a) => a.op === 'link_to_asset'))) && (
+                          <option value="link_to_asset">{t('assetIncome.linkAction')}</option>
+                        )}
                       </select>
                       {action.op === 'ignore' ? (
                         <span className="min-w-0 text-sm italic text-muted-foreground sm:w-0 sm:flex-1">
                           {t('rules.ignoreActionHint')}
                         </span>
+                      ) : action.op === 'hide_from_dashboard' ? (
+                        <span className="min-w-0 text-sm italic text-muted-foreground sm:w-0 sm:flex-1">
+                          {t('rules.hideFromDashboardActionHint')}
+                        </span>
                       ) : action.op === 'add_to_group' ? (
                         <GroupShareFields
-                          value={typeof action.value === 'object' ? action.value : null}
+                          value={groupShareValue(action)}
                           onChange={(val) => updateAction(i, 'value', val)}
                         />
+                      ) : action.op === 'link_to_asset' ? (
+                        <div className="w-full min-w-0 space-y-2 sm:w-0 sm:flex-1">
+                          <AssetLinkFields
+                            id={`action-${i}-link`}
+                            value={assetLinkValue(action) ?? NEW_ASSET_LINK}
+                            onChange={(val) => updateAction(i, 'value', val)}
+                          />
+                          <p className="text-xs text-muted-foreground">{t('rules.linkHint')}</p>
+                        </div>
                       ) : action.op === 'set_category' ? (
                         <div className="w-full min-w-0 sm:w-0 sm:flex-1">
                           <CategorySelect
@@ -1066,7 +1135,7 @@ export function RuleDialog({
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
-            <Button type="submit" disabled={loading || hasBlankCondition || hasInvalidGroupShareAction}>
+            <Button type="submit" disabled={loading || hasBlankCondition || hasInvalidGroupShareAction || hasInvalidAssetLinkAction}>
               {loading ? t('common.loading') : t('common.save')}
             </Button>
           </DialogFooter>

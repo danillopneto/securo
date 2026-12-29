@@ -31,7 +31,7 @@ MODE="${1:-quick}"
 export MSYS_NO_PATHCONV=1
 
 # Kept in step with .github/workflows/ci.yml.
-PY_IMAGE="ghcr.io/astral-sh/uv:0.13.15-python3.14-trixie"
+PY_IMAGE="ghcr.io/astral-sh/uv:0.14.0-python3.14-trixie"
 NODE_IMAGE="node:22"
 PG_IMAGE="pgvector/pgvector:pg16"
 NET="securo-ci-local"

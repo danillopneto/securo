@@ -34,6 +34,7 @@ Securo's promise is that a person's financial data stays on their own infrastruc
 - Extended by [0080](0080-filled-in-holding-values.md), which reads a symbol's daily closes from Yahoo Finance when someone fills in a holding's days before it was added; that click is its only trigger.
 - Extended by [0076](0076-an-agent-for-what-the-rules-miss.md), which sends an uncategorized transaction's description, payee, amount and date to the provider of the agent a workspace picked for what the rules miss.
 - Extended by [0026](0026-plugin-icons-outside-the-catalog.md), which also fetches the plugin index when Connect Bank or Accounts shows an installed plugin's avatar.
+- Extended by [0098](0098-plugins-raise-notifications.md), which also fetches the plugin index when the bell, the notifications page or its preferences show a plugin's avatar.
 - Extended by [0046](0046-email-provider-and-templates.md), which adds the hosted email API as the second path behind `EMAIL_ENABLED`, next to the instance's SMTP relay.
 - Extended by [0074](0074-plugin-readme-images-from-the-pinned-commit.md), which lets the browser load a plugin README's images from `raw.githubusercontent.com`, only from the plugin's own repository at its pinned commit, when someone opens the plugin's page.
 - Extended by [0081](0081-synced-holdings-priced-by-a-market-ticker.md), which also asks Yahoo Finance during a bank sync to confirm a ticker the provider reports for a holding.
@@ -43,6 +44,7 @@ Securo's promise is that a person's financial data stays on their own infrastruc
 - Extended by [F0022](F0022-the-ifix-from-b3.md), which reads the IFIX from B3's public quote pages (`cotacao.b3.com.br`, `sistemaswebb3-listados.b3.com.br`) on the same terms: behind `PERFORMANCE_BENCHMARKS_ENABLED`, the quote and the day at most every 15 minutes, a year's closes once a day.
 - Extended by [F0028](F0028-periods-and-treasury-bonds-on-the-stock-market-page.md), which asks Yahoo Finance (B3 for the IFIX) for a symbol's prices over the period chosen on its chart, and reads the Treasury bonds on sale from `www.tesourodireto.com.br`, behind `TESOURO_DIRETO_ENABLED`, at most every 15 minutes while someone has the market tab open.
 - Extended by [F0046](F0046-prices-compared-from-a-products-photo.md), which sends the words of a product a person confirmed to SerpApi (`serpapi.com`), with that person's own key, and the product's photo, listings and similar past items to the workspace's document reading provider. The browser then loads the listings' thumbnails from Google's image servers.
+- Extended by [0103](0103-splits-suggested-from-price-jumps.md), which also reads a symbol's daily closes and splits from Yahoo Finance when a price refresh sees a holding's price move by 1.4x or more.
 - The browser makes three requests of its own: the GitHub releases API to show the update banner (every 6 hours, can be turned off per browser), Google Fonts from `frontend/index.html`, and institution favicons from Google (the backend only builds the URL).
 
 ## Consequences

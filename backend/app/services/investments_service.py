@@ -126,7 +126,7 @@ async def get_investments(
         positions.append(
             InvestmentPosition(
                 asset_id=asset.id,
-                name=asset.name,
+                name=asset.display_label,
                 ticker=asset.ticker,
                 asset_class=asset_class,
                 type=kind,

@@ -16,7 +16,7 @@ On a copy of the live data, Itaú's texts that carry a date of their own ("PIX T
 - **`bank_day` in `backend/app/providers/pluggy.py` reads a moment by its day in São Paulo**, for a transaction's date, an installment's purchase date and a holding's value date. The zone is the banks', not the workspace's: every bank Pluggy reaches is Brazilian.
 - **Midnight UTC names the day itself**, and so does a value with no time or no zone. Nubank sends its adjustments at `00:00:00.001Z`, so the comparison stops at the second. A real purchase in that one second (21:00:00) is read a day late.
 - Due, issue and payment dates keep the day as written: the bank sends them at midnight, UTC or Brasília's. So do investment trades, whose moments are not stored, so nothing shows how their banks fill them.
-- **A sync never rewrites a stored date**, as before. While older rows keep the UTC day, the twin matching accepts it: two payloads naming one UTC day, stored at most a day apart, are of the same day (`_same_listed_day` in `backend/app/services/connection_service.py`), and an installment also matches the older purchase date (`_purchase_dates`).
+- **A sync never rewrites a stored date**, as before. While older rows keep the UTC day, the twin matching accepts it: two payloads naming one UTC day, stored at most a day apart, are of the same day if they name one day in Brazil or either only stands for a day, midnight or the last second (`names_a_day`), so equal purchases on both sides of midnight stay two (`_same_listed_day` in `backend/app/services/connection_service.py`), and an installment also matches the older purchase date (`_purchase_dates`).
 - **Stored rows are corrected by a script someone runs**, `backend/scripts/correct_pluggy_days.py`: a dry run by default, with a journal that undoes it. It moves only a date the older parser gave, so one the person changed stays. It is not a migration: it moves months already looked at.
 
 ## Consequences
@@ -27,4 +27,4 @@ On a copy of the live data, Itaú's texts that carry a date of their own ("PIX T
 
 ## Enforced by
 
-`backend/tests/test_pluggy_bank_day.py`.
+`backend/tests/test_pluggy_bank_day.py`, and upstream's `backend/tests/test_pluggy_transaction_day.py`. Upstream fixed the same fault its own way (#2719); this rule stands in for it, with its choice of the equal purchase nearest in time.

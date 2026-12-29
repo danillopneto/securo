@@ -273,7 +273,7 @@ def _position(
 
     return StockPosition(
         asset_id=asset.id,
-        name=asset.name,
+        name=asset.display_label,
         ticker=asset.ticker or "",
         type=asset.type,
         logo_url=asset.logo_url,

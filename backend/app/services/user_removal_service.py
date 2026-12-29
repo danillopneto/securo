@@ -62,6 +62,7 @@ AUTHORED_TABLES = (
     "accounts",
     "agent_knowledge_docs",
     "agents",
+    "asset_classes",
     "asset_groups",
     "assets",
     "bank_connections",

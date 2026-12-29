@@ -96,6 +96,13 @@ async def test_values_a_holding_at_the_quote_with_todays_change(session, test_us
     assert provider.asked == [["SUZB3.SA", "USDBRL=X"]]
 
 
+async def test_a_renamed_holding_shows_the_name_the_person_gave(session, test_user, test_workspace):
+    await _holding(session, test_user, test_workspace, "PETR4.SA", display_name="My oil")
+    provider = FakeQuotes({"PETR4.SA": ("12", "10")})
+    [position] = (await _read(session, test_workspace, provider)).positions
+    assert position.name == "My oil"
+
+
 async def test_reading_writes_nothing_to_the_holding(session, test_user, test_workspace):
     asset = await _holding(session, test_user, test_workspace, "SUZB3.SA")
     await session.commit()

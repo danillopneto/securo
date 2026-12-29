@@ -27,6 +27,7 @@ vi.mock('@/lib/api', () => ({
 vi.mock('@/contexts/auth-context', () => ({ useAuth: () => ({ user: { preferences: { currency_display: 'USD' } } }) }))
 vi.mock('@/contexts/workspace-context', () => ({
   useWorkspace: () => ({ canWrite: true, hasModule: () => true }),
+  useHasModule: () => () => true,
   WorkspaceContext: createContext<{ canWrite: boolean } | undefined>({ canWrite: true }),
 }))
 vi.mock('@/contexts/collection-filter-context', () => ({

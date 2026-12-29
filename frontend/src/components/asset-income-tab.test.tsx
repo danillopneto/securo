@@ -109,6 +109,14 @@ describe('AssetIncomeTab', () => {
     expect(usco).toHaveTextContent('USCO Inc · $10.00')
   })
 
+  it('says which payouts are here and links to the page with all of them', async () => {
+    show()
+
+    expect(screen.getByText(t('assetIncome.payoutsNote', { page: t('nav.payouts') }))).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: t('assetIncome.openPayouts') })).toHaveAttribute('href', '/payouts')
+    await screen.findByText('R$150.00')
+  })
+
   it('stacks each month by holding, then by type', async () => {
     const { user } = show()
 

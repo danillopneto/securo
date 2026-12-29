@@ -69,6 +69,11 @@ class AssetIncome(Base):
             " AND date IS NULL)",
             name="ck_asset_incomes_cash_link",
         ),
+        # This fork's (ADR F0051): one row per payout and holding.
+        UniqueConstraint("payout_id", "asset_id", name="uq_asset_incomes_payout_asset"),
+        CheckConstraint(
+            "payout_id IS NULL OR cash_transaction_id IS NULL", name="ck_asset_incomes_one_origin"
+        ),
         CheckConstraint(f"cash_basis IN ({_in(CASH_BASES)})", name="ck_asset_incomes_cash_basis"),
     )
 
@@ -91,6 +96,13 @@ class AssetIncome(Base):
     cash_amount: Mapped[Optional[Decimal]] = mapped_column(Numeric(precision=15, scale=2), nullable=True)
     cash_basis: Mapped[str] = mapped_column(String(5), default="net", server_default="net")
     notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # The record on the payouts page this row was written from; only
+    # `payout_income_service` writes such a row (ADR F0051).
+    payout_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("payouts.id", ondelete="CASCADE", name="fk_asset_incomes_payout_id"),
+        nullable=True,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
     )

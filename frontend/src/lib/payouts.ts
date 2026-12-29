@@ -1,6 +1,7 @@
 // Payouts (ADR F0012): dividends, interest and other money investments paid.
 // Kept in its own file, types and requests included, so the fork's page stays
 // out of the shared `api.ts` and `types/index.ts`.
+import type { QueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { bucketOf, bucketsOf, type PeriodInterval } from '@/lib/period-bar'
 import type { PeriodWindow } from '@/lib/report-period'
@@ -335,4 +336,11 @@ export function sortPayoutAssets(items: PayoutAsset[], { key, direction }: Payou
     if (first == null || second == null) return Number(first == null) - Number(second == null) || byCode(a, b)
     return sign * (Number(first) - Number(second)) || byCode(a, b)
   })
+}
+
+/** After a payout changed: its own pages, and the holdings' returns it counts in (ADR F0051). */
+export function invalidatePayoutQueries(queryClient: QueryClient) {
+  for (const key of ['payouts', 'asset-incomes', 'assets', 'asset-performance']) {
+    void queryClient.invalidateQueries({ queryKey: [key] })
+  }
 }

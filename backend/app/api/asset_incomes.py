@@ -173,6 +173,8 @@ async def delete_asset_income(
         await asset_income_service.delete_income(session, ctx.workspace.id, income_id)
     except LookupError as e:
         raise _not_found(e)
+    except asset_income_service.IncomeLinkError as e:
+        raise _invalid(e)
     await session.commit()
 
 

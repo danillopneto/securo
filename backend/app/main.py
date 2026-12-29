@@ -256,6 +256,18 @@ def _dispatch_rule_pack_refresh() -> None:
         logger.exception("Startup: failed to dispatch the rule pack refresh")
 
 
+def _dispatch_payout_income_refresh() -> None:
+    """Count the payouts already recorded in the holdings' returns (ADR F0051).
+
+    Beat repeats it hourly; this spares the first hour after an update."""
+    try:
+        from app.worker import celery_app  # noqa: F811
+
+        celery_app.send_task("app.tasks.payout_income_tasks.refresh_payout_incomes")
+    except Exception:
+        logger.exception("Startup: failed to dispatch the payout refresh")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Agents on means the API mints MCP tokens and the MCP server accepts
@@ -280,6 +292,7 @@ async def lifespan(app: FastAPI):
 
     await _dispatch_startup_sync()
     _dispatch_rule_pack_refresh()
+    _dispatch_payout_income_refresh()
     # Background pre-warm of the Tesouro cache (non-blocking; gated to BRL
     # instances inside the helper). Kept on app.state so it isn't GC'd.
     app.state.tesouro_warm_task = asyncio.create_task(_warm_tesouro_cache())

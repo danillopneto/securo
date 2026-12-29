@@ -29,7 +29,7 @@ import { investmentClassName } from '@/lib/investments'
 import { monthLabel } from '@/lib/month-utils'
 import { pickPeriod, wholeSpan, windowOf, type Period } from '@/lib/period-bar'
 import type { PeriodWindow } from '@/lib/report-period'
-import {
+import { invalidatePayoutQueries,
   currentPayoutFilter, deletePayout, fetchPayouts, filterPayouts, firstPayoutDay, groupByMonth, NO_PAYOUT_FILTER,
   payoutBuckets, payoutName, payoutsBetween, payoutTotal,
   type Payout, type PayoutFilter,
@@ -119,7 +119,7 @@ export default function PayoutsPage() {
     mutationFn: (payout: Payout) => deletePayout(payout.id),
     onSuccess: () => {
       setDeleting(null)
-      void queryClient.invalidateQueries({ queryKey: ['payouts'] })
+      invalidatePayoutQueries(queryClient)
       toast.success(t('payouts.deleted'))
     },
     onError: (error) => toast.error(extractApiError(error, t('common.error'))),

@@ -652,6 +652,16 @@ describe('AssetIncomeSection', () => {
     )
   })
 
+  it('sends one from the payouts page there instead of changing it here', async () => {
+    vi.mocked(assets.incomes).mockResolvedValue(list([{ ...payout, payout_id: 'record' }]))
+    renderWithProviders(<AssetIncomeSection asset={acme} canWrite mask={(v) => v} />)
+
+    const link = await screen.findByRole('link', { name: t('assetIncome.fromPayouts', { page: t('nav.payouts') }) })
+    expect(link).toHaveAttribute('href', '/payouts')
+    expect(screen.queryByRole('button', { name: t('common.edit') })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: t('common.delete') })).not.toBeInTheDocument()
+  })
+
   it('marks a payout whose credit has not been received yet', async () => {
     vi.mocked(assets.incomes).mockResolvedValue(
       list([{ ...linkedPayout, is_received: false }], { received_gross: null, received_net: null }),

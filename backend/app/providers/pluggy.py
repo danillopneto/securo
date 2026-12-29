@@ -7,10 +7,11 @@ import logging
 import re
 import time
 import unicodedata
-from datetime import date
+from datetime import date, datetime, timezone
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Literal, NamedTuple, Optional
 from urllib.parse import parse_qs, urlparse
+from zoneinfo import ZoneInfo
 
 import httpx
 
@@ -64,6 +65,9 @@ _PLUGGY_REFRESH_USER_ACTION_CODES = {
 }
 
 PLUGGY_API_BASE = "https://api.pluggy.ai"
+
+# Pluggy's banks are Brazilian, and their days are Brasília's.
+_BANK_ZONE = ZoneInfo("America/Sao_Paulo")
 
 
 def _compe_from_transfer_number(transfer_number) -> Optional[str]:
@@ -305,7 +309,42 @@ def _consolidated_credit_balance_group(
     return None
 
 
+def bank_day(value: str) -> date:
+    """The day in Brazil of a moment Pluggy sends (ADR F0050).
+
+    ``2026-12-29T02:59:59.999Z`` is 23:59:59 of the 28th there. A plain day,
+    and one written as midnight UTC, name the day itself: Nubank sends its
+    adjustments at ``00:00:00.001Z``, so what comes after the second is not
+    looked at. Raises ``ValueError`` when no day can be read.
+    """
+    named = date.fromisoformat(value[:10])
+    try:
+        moment = datetime.fromisoformat(value)
+    except ValueError:
+        return named
+    if moment.tzinfo is None:
+        return named
+    utc = moment.astimezone(timezone.utc)
+    if (utc.hour, utc.minute, utc.second) == (0, 0, 0):
+        return utc.date()
+    try:
+        return moment.astimezone(_BANK_ZONE).date()
+    except OverflowError:  # the first day a date can hold, sent for "none"
+        return named
+
+
+def _bank_day_or_none(value) -> Optional[date]:
+    if not value:
+        return None
+    try:
+        return bank_day(str(value))
+    except ValueError:
+        return None
+
+
 def _date_or_none(value) -> Optional[date]:
+    """The day written in a value that names a day: due, issue and payment
+    dates come at midnight, UTC or Brasília's. For a moment, `bank_day`."""
     if not value:
         return None
     try:
@@ -583,7 +622,7 @@ def _build_holding_data(inv: dict) -> HoldingData:
         ticker_quotable=ticker is not None,
         asset_type=asset_type,
         maturity_date=_date_or_none(inv.get("dueDate")),
-        value_date=_date_or_none(inv.get("date")),
+        value_date=_bank_day_or_none(inv.get("date")),
         is_withdrawn=is_withdrawn,
         metadata=metadata or None,
     )
@@ -2015,7 +2054,7 @@ class PluggyProvider(BankProvider):
         txn_type = _direction(txn, account_type)
         legacy_type = _direction(txn, None)
 
-        txn_date = date.fromisoformat(txn["date"][:10])
+        txn_date = bank_day(txn["date"])
 
         # Pending vs booked status
         status = "pending" if txn.get("status") == "PENDING" else "posted"
@@ -2037,12 +2076,8 @@ class PluggyProvider(BankProvider):
         inst_total = cc_meta.get("totalInstallments")
         inst_total_amount = cc_meta.get("totalAmount")
         inst_purchase_date_raw = cc_meta.get("purchaseDate")
-        inst_purchase_date: Optional[date] = None
-        if inst_purchase_date_raw:
-            try:
-                inst_purchase_date = date.fromisoformat(str(inst_purchase_date_raw)[:10])
-            except ValueError:
-                inst_purchase_date = None
+        inst_purchase_date = _bank_day_or_none(inst_purchase_date_raw)
+        older_purchase_date = _date_or_none(inst_purchase_date_raw)
         # Mercado Pago reports every installment not billed yet
         # with the purchase timestamp as its date, so a 10x
         # purchase lands whole in the month it was made. The
@@ -2108,6 +2143,9 @@ class PluggyProvider(BankProvider):
             total_installments=inst_total if isinstance(inst_total, int) else None,
             installment_total_amount=inst_total_amount_dec,
             installment_purchase_date=inst_purchase_date,
+            previous_installment_purchase_date=(
+                older_purchase_date if older_purchase_date != inst_purchase_date else None
+            ),
             bill_external_id=bill_external_id,
             card_masked_number=card_masked_number,
         )

@@ -13,7 +13,7 @@ On a copy of the live data, Itaú's texts that carry a date of their own ("PIX T
 
 ## Decision
 
-- **`bank_day` in `backend/app/providers/pluggy.py` reads a moment by its day in `America/Sao_Paulo`**, for a transaction's date, an installment's purchase date and a holding's value date. The zone is the banks', not the workspace's: every bank Pluggy reaches is Brazilian.
+- **`bank_day` in `backend/app/providers/pluggy.py` reads a moment by its day in São Paulo**, for a transaction's date, an installment's purchase date and a holding's value date. The zone is the banks', not the workspace's: every bank Pluggy reaches is Brazilian.
 - **Midnight UTC names the day itself**, and so does a value with no time or no zone. Nubank sends its adjustments at `00:00:00.001Z`, so the comparison stops at the second. A real purchase in that one second (21:00:00) is read a day late.
 - Due, issue and payment dates keep the day as written: the bank sends them at midnight, UTC or Brasília's. So do investment trades, whose moments are not stored, so nothing shows how their banks fill them.
 - **A sync never rewrites a stored date**, as before. While older rows keep the UTC day, the twin matching accepts it: two payloads naming one UTC day, stored at most a day apart, are of the same day (`_same_listed_day` in `backend/app/services/connection_service.py`), and an installment also matches the older purchase date (`_purchase_dates`).

@@ -6473,7 +6473,9 @@
     "search": "Tranzakciók keresése",
     "searchHint": "Név vagy összeg szerint, a blokk előtti vagy utáni 60 napban.",
     "noCandidates": "Nincs ilyen összegű tranzakció e dátum körül. Keress név szerint, vagy hozd létre.",
+    "queueTab": "A sorban",
     "empty": "Nincs blokk a sorban.",
+    "linkedEmpty": "Nincs mostanában csatolt blokk.",
     "linkedHint": "A csatolás 30 napig vonható vissza. Utána a blokk lekerül a listáról, és a tranzakciónál marad.",
     "groups": {
       "review": "Rád várnak",

@@ -265,7 +265,7 @@ def render(kind: str, data: dict[str, Any], locale: Optional[str], app_name: str
             count = int(d["count"])
             one = count == 1 and d.get("name")
             title = t("receipt.linked_one", name=d["name"]) if one else t("receipt.linked_other", count=count)
-            return PushText(title, t("receipt.linkedDetail"), "/receipts")
+            return PushText(title, t("receipt.linkedDetail"), "/receipts?tab=linked")
         if kind == "receipt_review":
             return PushText(t("receipt.review", number=d["count"]), t("receipt.reviewDetail"), "/receipts")
         if kind == "push_test":

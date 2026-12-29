@@ -6711,7 +6711,9 @@
     "search": "Hledat transakce",
     "searchHint": "Podle názvu nebo částky, do 60 dnů před účtenkou nebo po ní.",
     "noCandidates": "Kolem tohoto data není transakce s touto částkou. Hledejte podle názvu, nebo ji vytvořte.",
+    "queueTab": "Ve frontě",
     "empty": "Ve frontě nejsou žádné účtenky.",
+    "linkedEmpty": "Žádné nedávno připojené účtenky.",
     "linkedHint": "Propojení lze vrátit 30 dní. Potom účtenka z tohoto seznamu zmizí a zůstane u transakce.",
     "groups": {
       "review": "Potřebují vás",

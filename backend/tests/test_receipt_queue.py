@@ -707,6 +707,6 @@ async def test_a_closed_account_takes_the_queues_files(session, test_workspace, 
 
 def test_what_the_phone_shows():
     one = push_text("receipt_linked", {"count": 1, "name": SHOP}, "pt-BR", "Securo")
-    assert (one.title, one.url) == (f"Comprovante anexado: {SHOP}", "/receipts")
+    assert (one.title, one.url) == (f"Comprovante anexado: {SHOP}", "/receipts?tab=linked")
     assert push_text("receipt_linked", {"count": 1, "name": ""}, "en", "Securo").title.endswith("transactions: 1")
     assert "3" in push_text("receipt_review", {"count": 3}, "en", "Securo").title

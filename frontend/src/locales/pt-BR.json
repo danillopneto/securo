@@ -6504,7 +6504,9 @@
     "search": "Buscar transações",
     "searchHint": "Por nome ou valor, até 60 dias antes ou depois do comprovante.",
     "noCandidates": "Nenhuma transação com este valor perto desta data. Busque pelo nome ou crie a transação.",
+    "queueTab": "Na fila",
     "empty": "Nenhum comprovante na fila.",
+    "linkedEmpty": "Nenhum comprovante anexado recentemente.",
     "linkedHint": "O vínculo pode ser desfeito por 30 dias. Depois disso, o comprovante sai desta lista e continua na transação.",
     "groups": {
       "review": "Precisam de você",

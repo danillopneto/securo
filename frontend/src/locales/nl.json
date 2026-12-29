@@ -6475,7 +6475,9 @@
     "search": "Transacties zoeken",
     "searchHint": "Op naam of bedrag, tot 60 dagen voor of na de bon.",
     "noCandidates": "Geen transactie met dit bedrag rond deze datum. Zoek op naam of maak er een.",
+    "queueTab": "In de wachtrij",
     "empty": "Geen bonnen in de wachtrij.",
+    "linkedEmpty": "Geen onlangs toegevoegde bonnen.",
     "linkedHint": "Een koppeling kan 30 dagen ongedaan worden gemaakt. Daarna verdwijnt de bon uit deze lijst en blijft hij bij de transactie.",
     "groups": {
       "review": "Hebben je nodig",

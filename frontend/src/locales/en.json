@@ -6473,7 +6473,9 @@
     "search": "Search transactions",
     "searchHint": "By name or amount, up to 60 days before or after the receipt.",
     "noCandidates": "No transaction has this amount near this date. Search by name, or create it.",
+    "queueTab": "In the queue",
     "empty": "No receipts in the queue.",
+    "linkedEmpty": "No receipts attached lately.",
     "linkedHint": "A link can be undone for 30 days. After that the receipt leaves this list and stays on the transaction.",
     "groups": {
       "review": "Need you",

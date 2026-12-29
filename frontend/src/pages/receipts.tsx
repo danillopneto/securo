@@ -1,8 +1,9 @@
-// Receipts sent before their transaction arrives (ADR F0039): what needs the
-// person first, then what waits by itself, then what was linked lately.
+// Receipts sent before their transaction arrives (ADR F0039): in the queue, what needs
+// the person first, then what waits by itself; what was linked lately has its own tab.
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router-dom'
 import { Link2, Loader2, RotateCcw, Search, ShoppingBasket, Trash2, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -15,6 +16,7 @@ import { CandidateList, ReceiptResolveDialog } from '@/components/receipt-resolv
 import { ReceiptSendPanel } from '@/components/receipt-send-panel'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { useDocumentAiStatus } from '@/hooks/use-document-extraction'
@@ -142,6 +144,8 @@ export default function ReceiptsPage() {
   const { data, isLoading, isError, refetch } = useReceiptQueue(reader.available)
   const changed = useReceiptsChanged()
   const nameOf = useReceiptName()
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('tab') === 'linked' ? 'linked' : 'queue'
   const [showing, setShowing] = useState<QueuedReceipt | null>(null)
   const [choosing, setChoosing] = useState<string | null>(null)
   const [discarding, setDiscarding] = useState<string | null>(null)
@@ -163,6 +167,18 @@ export default function ReceiptsPage() {
 
   const receipts = data?.receipts ?? []
   const groups = groupReceipts(receipts)
+  const list = (group: QueuedReceipt[]) => (
+    <ul className="divide-y rounded-xl border bg-card">
+      {group.map((receipt) => (
+        <ReceiptCard
+          key={receipt.id} receipt={receipt} canWrite={canWrite} busy={act.isPending} onAct={act.mutate}
+          onItems={() => setShowing(receipt)}
+          onChoose={() => setChoosing(receipt.id)} onDiscard={() => setDiscarding(receipt.id)}
+        />
+      ))}
+    </ul>
+  )
+  const none = (text: string) => <p className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">{text}</p>
   const notReady = reader.status && !reader.enabled ? 'not_configured' : reader.status?.vision === 'no' ? 'vision_required' : null
 
   return (
@@ -180,26 +196,32 @@ export default function ReceiptsPage() {
           {t('common.error')}
           <Button variant="outline" size="sm" onClick={() => refetch()}>{t('common.retry')}</Button>
         </div>
-      ) : receipts.length === 0 ? (
-        <p className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">{t('receipts.empty')}</p>
       ) : (
-        (['review', 'waiting', 'linked'] as const).map((group) => groups[group].length > 0 && (
-          <section key={group} aria-labelledby={`receipts-${group}`} className="space-y-2">
-            <h2 id={`receipts-${group}`} className="text-sm font-medium">
-              {t(`receipts.groups.${group}`)} <span className="text-muted-foreground tabular-nums">{groups[group].length}</span>
-            </h2>
-            <ul className="divide-y rounded-xl border bg-card">
-              {groups[group].map((receipt) => (
-                <ReceiptCard
-                  key={receipt.id} receipt={receipt} canWrite={canWrite} busy={act.isPending} onAct={act.mutate}
-                  onItems={() => setShowing(receipt)}
-                  onChoose={() => setChoosing(receipt.id)} onDiscard={() => setDiscarding(receipt.id)}
-                />
-              ))}
-            </ul>
-            {group === 'linked' && <p className="text-xs text-muted-foreground">{t('receipts.linkedHint')}</p>}
-          </section>
-        ))
+        <Tabs value={tab} onValueChange={(value) => setParams(value === 'linked' ? { tab: value } : {}, { replace: true })} className="gap-4">
+          <TabsList variant="line" aria-label={t('receipts.title')} className="h-11! sm:h-9!">
+            {([['queue', groups.review.length + groups.waiting.length], ['linked', groups.linked.length]] as const).map(([value, count]) => (
+              <TabsTrigger key={value} value={value} className="flex-none cursor-pointer px-3 after:bg-primary">
+                {t(value === 'queue' ? 'receipts.queueTab' : 'receipts.groups.linked')}
+                <span className="text-muted-foreground tabular-nums">{count}</span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          <TabsContent value="queue" className="min-w-0 space-y-6">
+            {(['review', 'waiting'] as const).map((group) => groups[group].length > 0 && (
+              <section key={group} aria-labelledby={`receipts-${group}`} className="space-y-2">
+                <h2 id={`receipts-${group}`} className="text-sm font-medium">
+                  {t(`receipts.groups.${group}`)} <span className="text-muted-foreground tabular-nums">{groups[group].length}</span>
+                </h2>
+                {list(groups[group])}
+              </section>
+            ))}
+            {!groups.review.length && !groups.waiting.length && none(t('receipts.empty'))}
+          </TabsContent>
+          <TabsContent value="linked" className="min-w-0 space-y-2">
+            {groups.linked.length ? list(groups.linked) : none(t('receipts.linkedEmpty'))}
+            <p className="text-xs text-muted-foreground">{t('receipts.linkedHint')}</p>
+          </TabsContent>
+        </Tabs>
       )}
       <ReceiptItemsDialog
         receipt={showing?.transaction ? null : showing}

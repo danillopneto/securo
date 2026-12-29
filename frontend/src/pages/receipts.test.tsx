@@ -83,20 +83,36 @@ beforeEach(() => {
 })
 
 describe('the receipts screen', () => {
-  it('puts what needs the person first', async () => {
+  it('puts what needs the person first, and what was attached on its own tab', async () => {
     serve([
       receipt({ id: 'w' }),
       receipt({ id: 'l', status: 'linked', linked_by: 'auto', transaction: candidate(), items_state: 'saved' }),
       receipt({ id: 'f', status: 'failed', error_code: 'not_a_receipt', merchant: null }),
     ])
-    renderWithProviders(<ReceiptsPage />)
+    const { user } = renderWithProviders(<ReceiptsPage />)
     await screen.findByRole('heading', { name: /Need you/ })
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
-      'Need you 1', 'Waiting for the transaction 1', 'Attached 1',
+      'Need you 1', 'Waiting for the transaction 1',
     ])
     expect(screen.getByText('No receipt could be read from the photo. Try a sharper one.')).toBeInTheDocument()
+    expect(screen.queryByText(/Attached automatically/)).toBeNull()
+    expect(screen.getByRole('tab', { name: /In the queue/ })).toHaveTextContent('2')
+    await user.click(screen.getByRole('tab', { name: /Attached/ }))
     expect(screen.getByText(/Attached automatically to GIRASSOL · 3\/10\/2026 · Card/)).toBeInTheDocument()
     expect(screen.getByText('The items were saved with the purchase.')).toBeInTheDocument()
+  })
+
+  it('says so when a tab has nothing', async () => {
+    serve([receipt({ status: 'linked', linked_by: 'auto', transaction: candidate() })])
+    renderWithProviders(<ReceiptsPage />)
+    expect(await screen.findByText('No receipts in the queue.')).toBeInTheDocument()
+  })
+
+  it('opens on the attached ones from their notification', async () => {
+    serve([])
+    renderWithProviders(<ReceiptsPage />, { route: '/receipts?tab=linked' })
+    expect(await screen.findByText('No receipts attached lately.')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /Attached/ })).toHaveAttribute('aria-selected', 'true')
   })
 
   it('attaches the candidate that is picked', async () => {
@@ -155,8 +171,10 @@ describe('the receipts screen', () => {
       receipt({ id: 'f', status: 'failed', error_code: 'provider_error' }),
     ])
     const { user } = renderWithProviders(<ReceiptsPage />)
+    await user.click(await screen.findByRole('tab', { name: /Attached/ }))
     await user.click(await screen.findByRole('button', { name: 'Undo' }))
     expect(client.post).toHaveBeenCalledWith('/receipt-queue/l/undo')
+    await user.click(screen.getByRole('tab', { name: /In the queue/ }))
     await waitFor(() => expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled())
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(client.post).toHaveBeenCalledWith('/receipt-queue/f/retry')
@@ -198,6 +216,7 @@ describe('the receipts screen', () => {
   it('opens the items of the transaction once attached', async () => {
     serve([receipt({ status: 'linked', linked_by: 'auto', transaction: candidate() })])
     const { user } = renderWithProviders(<ReceiptsPage />)
+    await user.click(await screen.findByRole('tab', { name: /Attached/ }))
     await user.click(await screen.findByRole('button', { name: 'Items' }))
     await screen.findByRole('dialog')
     await waitFor(() => expect(client.get).toHaveBeenCalledWith('/purchase-items/tx-1'))

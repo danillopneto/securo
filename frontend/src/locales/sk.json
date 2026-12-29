@@ -6695,7 +6695,9 @@
     "search": "Hľadať transakcie",
     "searchHint": "Podľa názvu alebo sumy, do 60 dní pred účtenkou alebo po nej.",
     "noCandidates": "Okolo tohto dátumu nie je transakcia s touto sumou. Hľadajte podľa názvu alebo ju vytvorte.",
+    "queueTab": "V rade",
     "empty": "V rade nie sú žiadne účtenky.",
+    "linkedEmpty": "Žiadne nedávno pripojené účtenky.",
     "linkedHint": "Prepojenie možno vrátiť 30 dní. Potom účtenka z tohto zoznamu zmizne a zostane pri transakcii.",
     "groups": {
       "review": "Potrebujú vás",

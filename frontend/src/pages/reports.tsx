@@ -1430,7 +1430,7 @@ export default function ReportsPage() {
                       tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }}
                       axisLine={false}
                       tickLine={false}
-                      width={compact ? 52 : 64}
+                      width={64}
                       tickCount={5}
                     />
                     <Tooltip
@@ -1530,7 +1530,7 @@ export default function ReportsPage() {
                   tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }}
                   axisLine={false}
                   tickLine={false}
-                  width={compact ? 52 : 64}
+                  width={64}
                   tickCount={5}
                 />
                 <Tooltip
@@ -1585,7 +1585,7 @@ export default function ReportsPage() {
                   tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }}
                   axisLine={false}
                   tickLine={false}
-                  width={compact ? 56 : 88}
+                  width={compact ? 64 : 88}
                   tickCount={5}
                 />
                 <Tooltip

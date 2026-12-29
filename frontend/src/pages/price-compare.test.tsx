@@ -127,6 +127,13 @@ describe('starting', () => {
     expect(screen.getByAltText('Photo of the product')).toBeInTheDocument()
   })
 
+  it('leaves the camera to touch screens, where it opens one', async () => {
+    open()
+    // jsdom applies no style sheet: the class is what hides it on a computer.
+    expect(await screen.findByRole('button', { name: 'Take a photo' })).toHaveClass('pointer-fine:hidden')
+    expect(screen.getByRole('button', { name: 'Choose a photo' })).not.toHaveClass('pointer-fine:hidden')
+  })
+
   it('refuses a file that is no photo without sending it', async () => {
     open()
     fireEvent.change(await screen.findByLabelText('Choose a photo', { selector: 'input' }), {

@@ -5,7 +5,8 @@ import type { Listing, PriceCheck } from '@/lib/price-check'
 import PriceComparePage from '@/pages/price-compare'
 import { renderWithProviders } from '@/test/utils'
 
-const { client, reader, toast, workspace } = vi.hoisted(() => ({
+const { client, flags, reader, toast, workspace } = vi.hoisted(() => ({
+  flags: { isLoading: false },
   client: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
   reader: { available: true, enabled: true, status: { enabled: true, vision: 'yes' }, isLoading: false },
   toast: { success: vi.fn(), error: vi.fn() },
@@ -18,6 +19,7 @@ vi.mock('@/hooks/use-document-extraction', async (original) => ({
   ...(await original<typeof import('@/hooks/use-document-extraction')>()),
   useDocumentAiStatus: () => reader,
 }))
+vi.mock('@/hooks/use-feature-flags', () => ({ useFeatureFlags: () => flags }))
 vi.mock('@/hooks/use-display-locale', () => ({ useDisplayLocale: () => 'en-US', useDateLocale: () => 'en-US' }))
 vi.mock('@/hooks/use-privacy-mode', () => ({ usePrivacyMode: () => ({ mask: (value: string) => value }) }))
 vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => workspace }))
@@ -54,6 +56,8 @@ beforeEach(() => {
   vi.clearAllMocks()
   workspace.canWrite = true
   reader.enabled = true
+  reader.isLoading = false
+  flags.isLoading = false
   current = check()
   key = { has_key: true, invalid: false, can_store_secrets: true }
   recent = []
@@ -334,6 +338,26 @@ it('lets a viewer read, with nothing to search or change', async () => {
   }
   expect(client.get).not.toHaveBeenCalledWith('/price-checks/key')
   expect(screen.getAllByRole('button', { name: 'Back' })).toHaveLength(1)
+})
+
+describe('while it loads', () => {
+  const never = (address: string) => {
+    const answer = client.get.getMockImplementation()!
+    client.get.mockImplementation((url: string) => (url === address ? new Promise(() => {}) : answer(url)))
+  }
+
+  it.each([
+    ['the key', undefined, () => never('/price-checks/key')],
+    ['a check', 'c-1', () => never('/price-checks/c-1')],
+    ['the recent checks of who only reads', undefined, () => { workspace.canWrite = false; never('/price-checks') }],
+    ['the reader', undefined, () => { reader.isLoading = true }],
+    ['the features', undefined, () => { flags.isLoading = true }],
+  ])('says so, and offers nothing yet: %s', async (_, id, hold) => {
+    hold()
+    open(id)
+    expect(await screen.findByRole('status')).toHaveTextContent('Loading...')
+    expect(screen.queryByRole('button', { name: 'Take a photo' })).not.toBeInTheDocument()
+  })
 })
 
 it('says when no reader is set up', async () => {

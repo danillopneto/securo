@@ -8,6 +8,7 @@ import { ArrowLeft, Loader2, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { DeleteConfirmationDialog } from '@/components/delete-confirmation-dialog'
+import { LoadingNotice } from '@/components/loading-notice'
 import { PageHeader } from '@/components/page-header'
 import { PriceCheckConfirm } from '@/components/price-check-confirm'
 import { PriceCheckKey } from '@/components/price-check-key'
@@ -19,6 +20,7 @@ import { Hint } from '@/components/ui/tooltip'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { useDocumentAiStatus } from '@/hooks/use-document-extraction'
+import { useFeatureFlags } from '@/hooks/use-feature-flags'
 import { useKeptPhoto, usePriceCheck, useRecentChecks, useSearchesLeft, useSearchKey } from '@/hooks/use-price-check'
 import { formatCurrency } from '@/lib/format'
 import {
@@ -95,6 +97,7 @@ export default function PriceComparePage() {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const { canWrite } = useWorkspace()
+  const flags = useFeatureFlags()
   const reader = useDocumentAiStatus()
   const [params, setParams] = useSearchParams()
   const checkId = params.get('check')
@@ -153,13 +156,17 @@ export default function PriceComparePage() {
     else if (typed !== null || checkId) back = startOver
   }
 
+  // Nothing is offered before it is known what this person can do here.
+  const loading = flags.isLoading || reader.isLoading || (canWrite && key.isLoading)
+    || (checkId ? query.isLoading : !canWrite && recent.isLoading)
+
   let content: React.ReactNode
   if (reader.status && !reader.enabled) {
     content = (
       <p role="status" className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">{t('documentAi.errors.not_configured')}</p>
     )
-  } else if ((canWrite && key.isLoading) || (checkId && query.isLoading)) {
-    content = <Skeleton className="h-48 rounded-xl" />
+  } else if (loading) {
+    content = <LoadingNotice message={t('common.loading')}><Skeleton className="h-48 rounded-xl" /></LoadingNotice>
   } else if (canWrite && key.isError) {
     content = (
       <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4 text-sm">

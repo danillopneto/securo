@@ -19,8 +19,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.asset import Asset
 from app.models.asset_income import AssetIncome
 from app.models.asset_transaction import AssetTransaction
-from app.models.payout import Payout
+from app.models.payout import Payout, counted
 from app.models.workspace import Workspace
+from app.services import payout_bank_service
 from app.services.asset_income_service import paid_on, with_credit
 from app.services.asset_transaction_service import _replay_order, _units_after_split
 from app.services.payout_service import _SAME_PAYOUT_DAYS, _asset_codes, class_of
@@ -135,7 +136,7 @@ async def _wanted(session: AsyncSession, workspace_id: uuid.UUID) -> dict[_Key, 
     payouts = list(
         await session.scalars(
             select(Payout)
-            .where(Payout.workspace_id == workspace_id, Payout.is_dismissed.is_(False))
+            .where(Payout.workspace_id == workspace_id, counted())
             .order_by(Payout.date, Payout.id)
         )
     )
@@ -224,13 +225,15 @@ def _take_same(
 
 async def refresh(session: AsyncSession, workspace_id: uuid.UUID) -> int:
     """Make the workspace's rows what its payouts and holdings say now, and
-    return how many changed. The caller commits."""
+    return how many changed. The bank's credits come first (ADR F0052): they
+    are payouts too. The caller commits."""
     await session.flush()
     # One at a time. Not a plain FOR UPDATE, which every insert that points at
     # the workspace would wait for.
     await session.execute(
         select(Workspace.id).where(Workspace.id == workspace_id).with_for_update(key_share=True)
     )
+    changed = await payout_bank_service.refresh(session, workspace_id)
     wanted = await _wanted(session, workspace_id)
     stored: dict[_Key, tuple[uuid.UUID, _Income]] = {}
     for row in await session.execute(
@@ -246,7 +249,7 @@ async def refresh(session: AsyncSession, workspace_id: uuid.UUID) -> int:
     gone = [income_id for key, (income_id, _) in stored.items() if key not in wanted]
     for start in range(0, len(gone), 500):
         await session.execute(delete(AssetIncome).where(AssetIncome.id.in_(gone[start : start + 500])))
-    changed = len(gone)
+    changed += len(gone)
     for key, income in wanted.items():
         values = {
             "income_type": income.income_type, "currency": income.currency,

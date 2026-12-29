@@ -6108,10 +6108,17 @@
     "emptyCollection": "Ebben a gyűjteményben nincs kifizetés.",
     "loadError": "A kifizetéseket nem sikerült betölteni.",
     "actions": "Műveletek",
+    "reviewTitle": "Ellenőrizendő: {{total}}",
+    "reviewHint": "Ezek a banki jóváírások kifizetésnek tűnnek, de nem egyeznek azzal, ami már itt van. Amíg nem válaszolsz, egyik összegben sincsenek benne.",
+    "reviewNear": "Már itt van: {{amount}}, {{date}}.",
+    "reviewMissing": "Az importált kivonat lefedi ezt a napot, de ez nincs benne.",
+    "reviewCount": "Beszámítás",
+    "reviewIgnore": "Nem kifizetés",
     "saved": "Kifizetés mentve",
     "deleted": "Kifizetés törölve",
     "deleteTitle": "Törlöd ezt a kifizetést?",
     "deleteImportedHint": "Törölve marad, ha ugyanazt a kivonatot újra importálod.",
+    "deleteBankHint": "A banki jóváírás nem hozza vissza. Egy kivonat, amelyben szerepel, igen.",
     "importTitle": "Kifizetések importálása",
     "importHint": "A B3 „Movimentação” táblázata (.xlsx) vagy az Inter amerikai számlájának havi PDF-je. Több fájlt is választhatsz.",
     "importPerson": "Kié a kivonat?",
@@ -6143,7 +6150,8 @@
     "sources": {
       "manual": "Kézzel",
       "b3": "B3",
-      "inter_us": "Inter USA"
+      "inter_us": "Inter USA",
+      "bank": "Bank"
     },
     "errors": {
       "unknown_format": "Ezt a kivonatot az oldal nem tudja beolvasni.",

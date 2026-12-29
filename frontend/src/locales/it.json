@@ -6139,10 +6139,17 @@
     "emptyCollection": "Nessun provento in questa collezione.",
     "loadError": "Impossibile caricare i tuoi proventi.",
     "actions": "Azioni",
+    "reviewTitle": "Da controllare: {{total}}",
+    "reviewHint": "Questi accrediti bancari sembrano proventi, ma non corrispondono a ciò che è già qui. Non entrano in nessun totale finché non rispondi.",
+    "reviewNear": "Già qui: {{amount}} il {{date}}.",
+    "reviewMissing": "L’estratto che hai importato copre questo giorno e non lo contiene.",
+    "reviewCount": "Conta",
+    "reviewIgnore": "Non è un provento",
     "saved": "Provento salvato",
     "deleted": "Provento eliminato",
     "deleteTitle": "Eliminare questo provento?",
     "deleteImportedHint": "Resta eliminato se importi di nuovo lo stesso estratto.",
+    "deleteBankHint": "L’accredito bancario non lo riporta. Un estratto che lo contiene, sì.",
     "importTitle": "Importa proventi",
     "importHint": "Il foglio \"Movimentação\" di B3 (.xlsx) o il PDF mensile del conto USA di Inter. Puoi scegliere più file.",
     "importPerson": "Di chi è l'estratto?",
@@ -6174,7 +6181,8 @@
     "sources": {
       "manual": "A mano",
       "b3": "B3",
-      "inter_us": "Inter USA"
+      "inter_us": "Inter USA",
+      "bank": "Banca"
     },
     "errors": {
       "unknown_format": "Non è un estratto che questa pagina sa leggere.",

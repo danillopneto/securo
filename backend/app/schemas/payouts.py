@@ -12,7 +12,7 @@ from app.schemas.investments import AssetClass
 PayoutKind = Literal[
     "dividend", "interest_on_equity", "yield", "interest", "reimbursement", "fraction", "other"
 ]
-PayoutSource = Literal["manual", "b3", "inter_us"]
+PayoutSource = Literal["manual", "b3", "inter_us", "bank"]
 
 
 class PayoutRead(BaseModel):
@@ -50,6 +50,9 @@ class PayoutsRead(BaseModel):
     primary_currency: str
     people: list[PayoutPerson]
     items: list[PayoutRead]
+    # Bank credits the statement seems to contradict. They count nowhere until
+    # the person confirms them (ADR F0052).
+    to_review: list[PayoutRead] = []
 
 
 class PayoutWrite(BaseModel):

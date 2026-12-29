@@ -866,6 +866,13 @@ def receipt_search_queue():
 
 
 @pytest.fixture(autouse=True)
+def payout_refresh_queue():
+    """And for credits that are payouts (ADR F0052)."""
+    with patch("app.tasks.payout_income_tasks.refresh_workspace_payouts.delay") as delay:
+        yield delay
+
+
+@pytest.fixture(autouse=True)
 def _reset_provider_registry():
     """Reset the provider registry so local env config doesn't leak into tests."""
     from app.providers import _PROVIDERS

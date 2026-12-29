@@ -130,6 +130,16 @@ def _queue_receipt_search(workspace_id: uuid.UUID) -> None:
         queue_search(workspace_id)
 
 
+def _queue_payout_refresh(workspace_id: uuid.UUID) -> None:
+    """New credits may be payouts (ADR F0052). Never raises: the hourly run covers it."""
+    try:
+        from app.tasks.payout_income_tasks import refresh_workspace_payouts
+
+        refresh_workspace_payouts.delay(str(workspace_id))
+    except Exception:
+        logger.exception("Could not queue the payouts refresh of workspace %s", workspace_id)
+
+
 def queue_detection(
     workspace_id: uuid.UUID,
     account_ids: list[uuid.UUID] | set[uuid.UUID],
@@ -140,6 +150,7 @@ def queue_detection(
     new transactions landed. Never raises: the caller's work is done and
     stays done whatever happens here."""
     _queue_receipt_search(workspace_id)
+    _queue_payout_refresh(workspace_id)
     try:
         from app.tasks.recurring_tasks import detect_recurring_on_new_transactions
 

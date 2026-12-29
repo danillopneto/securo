@@ -6110,10 +6110,17 @@
     "emptyCollection": "Geen uitkeringen in deze collectie.",
     "loadError": "Je uitkeringen konden niet worden geladen.",
     "actions": "Acties",
+    "reviewTitle": "Te controleren: {{total}}",
+    "reviewHint": "Deze bijschrijvingen lijken op uitkeringen, maar komen niet overeen met wat hier al staat. Ze tellen in geen enkel totaal mee tot je antwoordt.",
+    "reviewNear": "Staat hier al: {{amount}} op {{date}}.",
+    "reviewMissing": "Het geïmporteerde afschrift dekt deze dag en bevat ze niet.",
+    "reviewCount": "Meetellen",
+    "reviewIgnore": "Geen uitkering",
     "saved": "Uitkering opgeslagen",
     "deleted": "Uitkering verwijderd",
     "deleteTitle": "Deze uitkering verwijderen?",
     "deleteImportedHint": "Ze blijft verwijderd als je hetzelfde afschrift opnieuw importeert.",
+    "deleteBankHint": "De bijschrijving brengt ze niet terug. Een afschrift waar ze op staat wel.",
     "importTitle": "Uitkeringen importeren",
     "importHint": "Het werkblad \"Movimentação\" van B3 (.xlsx) of de maandelijkse pdf van de Amerikaanse rekening van Inter. Je kunt meerdere bestanden kiezen.",
     "importPerson": "Van wie is het afschrift?",
@@ -6145,7 +6152,8 @@
     "sources": {
       "manual": "Zelf ingevoerd",
       "b3": "B3",
-      "inter_us": "Inter VS"
+      "inter_us": "Inter VS",
+      "bank": "Bank"
     },
     "errors": {
       "unknown_format": "Dit is geen afschrift dat deze pagina kan lezen.",

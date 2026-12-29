@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.asset import Asset
-from app.models.payout import Payout
+from app.models.payout import Payout, counted
 from app.schemas.investments import InvestmentPosition
 from app.schemas.stock_market import StockPosition
 from app.services.fx_rate_service import convert_or_none
@@ -32,9 +32,7 @@ async def add_payouts(
         return
     payouts = (
         await session.scalars(
-            select(Payout).where(
-                Payout.workspace_id == workspace_id, Payout.is_dismissed.is_(False)
-            )
+            select(Payout).where(Payout.workspace_id == workspace_id, counted())
         )
     ).all()
     assets = {

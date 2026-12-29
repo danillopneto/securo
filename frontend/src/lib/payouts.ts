@@ -10,7 +10,7 @@ export const PAYOUT_KINDS = [
   'dividend', 'interest_on_equity', 'yield', 'interest', 'reimbursement', 'fraction', 'other',
 ] as const
 export type PayoutKind = (typeof PAYOUT_KINDS)[number]
-export type PayoutSource = 'manual' | 'b3' | 'inter_us'
+export type PayoutSource = 'manual' | 'b3' | 'inter_us' | 'bank'
 export type DuplicateChoice = 'keep_manual' | 'replace_manual' | 'keep_both'
 
 /** Decimal amounts arrive as strings. */
@@ -47,6 +47,8 @@ export interface Payouts {
   primary_currency: string
   people: PayoutPerson[]
   items: Payout[]
+  /** Bank credits the statement seems to contradict; they count nowhere yet (ADR F0052). */
+  to_review: Payout[]
 }
 
 /** One person's holding of one asset, and what it pays (ADR F0013). What is
@@ -140,6 +142,11 @@ export async function savePayout(id: string | null, payout: PayoutInput): Promis
 
 export async function deletePayout(id: string): Promise<void> {
   await api.delete(`/payouts/${id}`)
+}
+
+/** Count a bank credit that was waiting for an answer. */
+export async function confirmPayout(id: string): Promise<void> {
+  await api.post(`/payouts/${id}/confirm`)
 }
 
 function upload(userId: string, files: File[]): FormData {
@@ -251,6 +258,17 @@ export function groupByMonth(items: Payout[]): { month: string; items: Payout[] 
     else groups.set(monthOf(item), [item])
   }
   return [...groups].map(([month, rows]) => ({ month, items: rows }))
+}
+
+const NEAR_DAYS = 5
+
+/** The payout a doubtful one looks like: of the same asset and kind, at most five days away. */
+export function nearestPayout(item: Payout, others: Payout[]): Payout | null {
+  const away = (other: Payout) => Math.abs(Date.parse(other.date) - Date.parse(item.date)) / 86_400_000
+  return others
+    .filter((other) => other.id !== item.id && other.user_id === item.user_id && other.code === item.code
+      && other.kind === item.kind && away(other) <= NEAR_DAYS)
+    .sort((a, b) => away(a) - away(b))[0] ?? null
 }
 
 /** "HGLG11 - A FUND" without the code it starts with. */

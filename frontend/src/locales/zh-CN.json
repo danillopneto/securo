@@ -6108,10 +6108,17 @@
     "emptyCollection": "此合集中没有派息。",
     "loadError": "无法加载您的收益。",
     "actions": "操作",
+    "reviewTitle": "待核对：{{total}}",
+    "reviewHint": "这些银行入账看起来像收益，但与这里已有的记录不符。在你答复之前，它们不计入任何合计。",
+    "reviewNear": "这里已有：{{date}} 的 {{amount}}。",
+    "reviewMissing": "你导入的对账单涵盖这一天，但没有这笔。",
+    "reviewCount": "计入",
+    "reviewIgnore": "不是收益",
     "saved": "收益已保存",
     "deleted": "收益已删除",
     "deleteTitle": "删除这笔收益？",
     "deleteImportedHint": "再次导入同一对账单时，它仍会保持删除状态。",
+    "deleteBankHint": "银行入账不会让它恢复，包含它的对账单会。",
     "importTitle": "导入收益",
     "importHint": "B3 的“Movimentação”表格 (.xlsx) 或 Inter 美国账户的月度 PDF。可以选择多个文件。",
     "importPerson": "这是谁的对账单？",
@@ -6143,7 +6150,8 @@
     "sources": {
       "manual": "手动",
       "b3": "B3",
-      "inter_us": "Inter 美国"
+      "inter_us": "Inter 美国",
+      "bank": "银行"
     },
     "errors": {
       "unknown_format": "此页面无法读取这种对账单。",

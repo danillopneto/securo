@@ -6139,10 +6139,17 @@
     "emptyCollection": "No hay rentas en esta colección.",
     "loadError": "No se pudieron cargar tus rentas.",
     "actions": "Acciones",
+    "reviewTitle": "Por revisar: {{total}}",
+    "reviewHint": "Estos abonos del banco parecen rentas, pero no coinciden con lo que ya hay aquí. No entran en ningún total hasta que respondas.",
+    "reviewNear": "Ya está aquí: {{amount}} el {{date}}.",
+    "reviewMissing": "El extracto que importaste cubre este día y no lo incluye.",
+    "reviewCount": "Contar",
+    "reviewIgnore": "No es una renta",
     "saved": "Renta guardada",
     "deleted": "Renta eliminada",
     "deleteTitle": "¿Eliminar esta renta?",
     "deleteImportedHint": "Seguirá eliminada si importas el mismo extracto otra vez.",
+    "deleteBankHint": "El abono del banco no la recupera. Un extracto que la incluya, sí.",
     "importTitle": "Importar rentas",
     "importHint": "La hoja \"Movimentação\" de B3 (.xlsx) o el PDF mensual de la cuenta de EE. UU. de Inter. Puedes elegir varios archivos.",
     "importPerson": "¿De quién es el extracto?",
@@ -6174,7 +6181,8 @@
     "sources": {
       "manual": "A mano",
       "b3": "B3",
-      "inter_us": "Inter EE. UU."
+      "inter_us": "Inter EE. UU.",
+      "bank": "Banco"
     },
     "errors": {
       "unknown_format": "No es un extracto que esta página pueda leer.",

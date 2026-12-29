@@ -22,7 +22,7 @@ from app.core.app_clock import app_today
 from app.core.workspace_context import WorkspaceContext
 from app.models.asset import Asset
 from app.models.collection import Collection
-from app.models.payout import Payout
+from app.models.payout import CONFIRMED, PENDING, Payout
 from app.models.workspace import Workspace
 from app.schemas.investments import AssetClass
 from app.schemas.payouts import (
@@ -242,10 +242,13 @@ async def list_payouts(
     assets = await _load_assets(session, ctx.id)
     if collection_id is not None:
         rows = await _in_collection(session, ctx, collection_id, list(rows), assets)
+    waiting = {row.id for row in rows if row.review == PENDING}
+    items = await _present(session, list(rows), assets, ctx.user.primary_currency)
     return PayoutsRead(
         primary_currency=ctx.user.primary_currency,
         people=await _people(session, ctx.id),
-        items=await _present(session, list(rows), assets, ctx.user.primary_currency),
+        items=[item for item in items if item.id not in waiting],
+        to_review=[item for item in items if item.id in waiting],
     )
 
 
@@ -374,6 +377,17 @@ async def update_payout(
         raise HTTPException(status_code=409, detail="An imported payout can't be edited")
     await _apply(session, ctx, row, data)
     await _commit(session, ctx)
+    return await _read_one(session, ctx, row)
+
+
+async def confirm_payout(
+    session: AsyncSession, ctx: WorkspaceContext, payout_id: uuid.UUID
+) -> PayoutRead:
+    """The person says a doubtful bank credit is a payout of its own (ADR F0052)."""
+    row = await _get(session, ctx, payout_id)
+    if row.review == PENDING:
+        row.review = CONFIRMED
+        await _commit(session, ctx)
     return await _read_one(session, ctx, row)
 
 

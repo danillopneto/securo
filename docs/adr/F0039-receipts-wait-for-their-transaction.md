@@ -12,7 +12,7 @@ A receipt is at hand when the purchase is made; its transaction arrives with a s
 
 ## Decision
 
-- **A receipt can be sent before its transaction exists.** It waits in `queued_receipts`, with up to as many photos as a transaction takes files. The Receipts page (`frontend/src/pages/receipts.tsx`) shows what needs a person, what waits and what was attached.
+- **A receipt can be sent before its transaction exists.** It waits in `queued_receipts`, with up to as many photos as a transaction takes files. The Receipts page (`frontend/src/pages/receipts.tsx`) shows what needs a person and what waits; what was attached lately is on a tab of its own, which its notification opens.
 - **It is read once, when sent**: the shop, the day, the total, the card's last digits and the items, by the workspace's document reading connection. Looking for the transaction asks no model.
 - **It is looked for after the read, after every sync or import that lands rows, and every hour** (`backend/app/services/receipt_queue_matching.py`): the same amount, currency and direction, from 3 days before the receipt to 10 days after. Ignored rows, opening balances, a recurring item's expected row and transactions another receipt took are left out.
 - **A purchase in installments is found by its first one**: marked 1/N by the bank, with an amount that is the receipt's total divided by N, give or take the cents that don't divide. The receipt goes on that first installment, under the same conditions as any other. One that fits by its amount alone gives way to a transaction of the whole total.

@@ -6505,7 +6505,9 @@
     "search": "Cerca transazioni",
     "searchHint": "Per nome o importo, fino a 60 giorni prima o dopo la ricevuta.",
     "noCandidates": "Nessuna transazione con questo importo vicino a questa data. Cerca per nome o creala.",
+    "queueTab": "In coda",
     "empty": "Nessuna ricevuta in coda.",
+    "linkedEmpty": "Nessuna ricevuta allegata di recente.",
     "linkedHint": "Un collegamento può essere annullato per 30 giorni. Poi la ricevuta esce da questa lista e resta nella transazione.",
     "groups": {
       "review": "Richiedono te",

@@ -6663,7 +6663,9 @@
     "search": "Szukaj transakcji",
     "searchHint": "Według nazwy lub kwoty, do 60 dni przed paragonem lub po nim.",
     "noCandidates": "Brak transakcji o tej kwocie w pobliżu tej daty. Szukaj po nazwie albo ją utwórz.",
+    "queueTab": "W kolejce",
     "empty": "Brak paragonów w kolejce.",
+    "linkedEmpty": "Brak ostatnio dołączonych paragonów.",
     "linkedHint": "Powiązanie można cofnąć przez 30 dni. Potem paragon znika z tej listy i zostaje przy transakcji.",
     "groups": {
       "review": "Wymagają twojej decyzji",

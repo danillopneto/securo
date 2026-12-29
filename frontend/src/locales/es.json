@@ -6504,7 +6504,9 @@
     "search": "Buscar transacciones",
     "searchHint": "Por nombre o importe, hasta 60 días antes o después del comprobante.",
     "noCandidates": "Ninguna transacción tiene este importe cerca de esta fecha. Busca por nombre o créala.",
+    "queueTab": "En la cola",
     "empty": "No hay comprobantes en la cola.",
+    "linkedEmpty": "Ningún comprobante adjuntado recientemente.",
     "linkedHint": "El vínculo se puede deshacer durante 30 días. Después, el comprobante sale de esta lista y sigue en la transacción.",
     "groups": {
       "review": "Te necesitan",

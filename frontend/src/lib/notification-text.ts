@@ -252,6 +252,7 @@ export function notificationTarget(item: AppNotification): string {
     case 'low_balance':
       return `/accounts/${item.data.account_id}`
     case 'receipt_linked':
+      return '/receipts?tab=linked'
     case 'receipt_review':
       return '/receipts'
     // A kind newer than this bundle.

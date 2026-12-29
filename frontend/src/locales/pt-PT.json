@@ -6503,7 +6503,9 @@
     "search": "Procurar transações",
     "searchHint": "Por nome ou valor, até 60 dias antes ou depois do comprovativo.",
     "noCandidates": "Nenhuma transação com este valor perto desta data. Procure pelo nome ou crie-a.",
+    "queueTab": "Na fila",
     "empty": "Nenhum comprovativo na fila.",
+    "linkedEmpty": "Nenhum comprovativo anexado recentemente.",
     "linkedHint": "A ligação pode ser anulada durante 30 dias. Depois, o comprovativo sai desta lista e fica na transação.",
     "groups": {
       "review": "Precisam de si",

@@ -6505,7 +6505,9 @@
     "search": "Rechercher des transactions",
     "searchHint": "Par nom ou montant, jusqu'à 60 jours avant ou après le reçu.",
     "noCandidates": "Aucune transaction de ce montant vers cette date. Cherchez par nom ou créez-la.",
+    "queueTab": "En attente",
     "empty": "Aucun reçu en attente.",
+    "linkedEmpty": "Aucun reçu joint récemment.",
     "linkedHint": "Un lien peut être annulé pendant 30 jours. Ensuite, le reçu quitte cette liste et reste dans la transaction.",
     "groups": {
       "review": "À traiter",

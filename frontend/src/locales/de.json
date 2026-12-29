@@ -6474,7 +6474,9 @@
     "search": "Transaktionen suchen",
     "searchHint": "Nach Name oder Betrag, bis zu 60 Tage vor oder nach dem Beleg.",
     "noCandidates": "Keine Transaktion mit diesem Betrag um dieses Datum. Suche nach dem Namen oder erstelle sie.",
+    "queueTab": "In der Warteschlange",
     "empty": "Keine Belege in der Warteschlange.",
+    "linkedEmpty": "Keine kürzlich angehängten Belege.",
     "linkedHint": "Eine Verknüpfung lässt sich 30 Tage lang rückgängig machen. Danach verlässt der Beleg diese Liste und bleibt an der Transaktion.",
     "groups": {
       "review": "Brauchen dich",

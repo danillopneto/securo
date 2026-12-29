@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils'
 import type { MonthSheet, MonthSheetRow } from '@/types'
 
 const SECTIONS = ['income', 'fixed', 'cards', 'variable'] as const
-type GroupKey = (typeof SECTIONS)[number] | 'outside'
+type GroupKey = (typeof SECTIONS)[number] | 'investments' | 'outside'
 
 // Each group keeps one colour in the filter and beside its rows. They differ in
 // lightness too, not only in hue.
@@ -29,8 +29,12 @@ const COLORS: Record<GroupKey, string> = {
   fixed: 'bg-indigo-800 dark:bg-indigo-600',
   cards: 'bg-indigo-400 dark:bg-indigo-300',
   variable: 'bg-amber-600 dark:bg-amber-500',
+  investments: 'bg-fuchsia-700 dark:bg-fuchsia-500',
   outside: 'bg-slate-400 dark:bg-slate-500',
 }
+
+/** The words for a group, as a translation key. */
+const groupLabel = (key: GroupKey) => (key === 'investments' ? 'reports.investments' : `widgets.monthSheet.${key}`)
 
 const STATUS_ICONS = {
   settled: CheckCircle2,
@@ -195,7 +199,7 @@ function listMovements(sheet: MonthSheet, unnamed: string): Movement[] {
   }))
   const outside = [...sheet.outside_items, ...sheet.outside_ahead].map((item, index): Movement => ({
     key: `outside-${index}`,
-    group: 'outside',
+    group: item.investment ? 'investments' : 'outside',
     name: item.name ?? unnamed,
     date: item.date,
     amount: Number(item.amount),
@@ -271,7 +275,7 @@ function BalanceLine({ sheet, movements, money }: { sheet: MonthSheet; movements
       }
     }
     const main = [...groups].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]
-    return main ? t(`widgets.monthSheet.${main[0]}`) : dayLabel(isoOf(day))
+    return main ? t(groupLabel(main[0])) : dayLabel(isoOf(day))
   }
   const signed = (value: number) => `${value > 0 ? '+' : '−'}${money(Math.abs(value))}`
   const notes = [
@@ -383,14 +387,21 @@ function Movements({ sheet, movements, money }: { sheet: MonthSheet; movements: 
     onError: (error) => toast.error(extractApiError(error)),
   })
   // A category names the group better when there is only one.
-  const categories = new Set([...sheet.outside_items, ...sheet.outside_ahead].map((item) => item.category))
+  const outside = [...sheet.outside_items, ...sheet.outside_ahead]
+  const invested = sum(outside.filter((item) => item.investment).map((item) => Number(item.amount)))
+  const categories = new Set(outside.filter((item) => !item.investment).map((item) => item.category))
   const outsideName = categories.size === 1 ? [...categories][0] : null
-  const groups = ([...SECTIONS, 'outside'] as const)
+  const total = (key: GroupKey) => {
+    if (key === 'investments') return invested
+    if (key === 'outside') return Number(sheet.outside) + sum(sheet.outside_ahead.map((item) => Number(item.amount))) - invested
+    return Number(sheet[key].total)
+  }
+  const groups = ([...SECTIONS, 'investments', 'outside'] as const)
     .filter((key) => movements.some((item) => item.group === key))
     .map((key) => ({
       key,
-      name: (key === 'outside' && outsideName) || t(`widgets.monthSheet.${key}`),
-      total: key === 'outside' ? Number(sheet.outside) + sum(sheet.outside_ahead.map((item) => Number(item.amount))) : Number(sheet[key].total),
+      name: (key === 'outside' && outsideName) || t(groupLabel(key)),
+      total: total(key),
     }))
   // The month can change under the filter, and leave its group empty.
   const chosen = groups.some((item) => item.key === group) ? group : null

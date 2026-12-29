@@ -42,7 +42,13 @@ from app.schemas.month_sheet import (
     MonthSheetRow,
     MonthSheetSection,
 )
-from app.services import bill_card_service, dashboard_service, month_sheet_bills, month_sheet_card_payments
+from app.services import (
+    bill_card_service,
+    dashboard_service,
+    month_sheet_bills,
+    month_sheet_card_payments,
+    month_sheet_investments,
+)
 from app.services._query_filters import (
     money_back_amount,
     money_back_ids,
@@ -445,6 +451,7 @@ async def _movements(
         outside_items=reimbursed,
         outside_ahead=sorted(outside + outside_planned, key=lambda item: (item.date or start, item.name or "")),
     )
+    month_sheet_investments.mark(sheet.outside_ahead)
     return sheet, paid, owed
 
 
@@ -1006,6 +1013,7 @@ async def _outside_items(
             items.append(MonthSheetOutside(
                 name=_short_name(tx, payee_name), category=category, date=tx.date, amount=amount,
             ))
+    month_sheet_investments.mark(items)
     return items
 
 

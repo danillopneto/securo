@@ -50,6 +50,8 @@ class MonthSheetOutside(BaseModel):
     category: Optional[str] = None
     date: Optional[_date] = None
     amount: Decimal
+    #: In the Investments category (ADR F0056), listed in a group of its own.
+    investment: bool = False
 
 
 class MonthSheetDay(BaseModel):

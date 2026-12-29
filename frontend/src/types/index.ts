@@ -3768,6 +3768,8 @@ export interface MonthSheetOutside {
   category: string | null
   date: string | null
   amount: string
+  /** In the Investments category, listed in a group of its own. */
+  investment?: boolean
 }
 
 export interface MonthSheet {

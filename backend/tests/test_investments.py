@@ -163,3 +163,12 @@ async def test_endpoint_is_open_to_a_viewer_and_closed_without_a_session(
     assert response.status_code == 200, response.text
     assert response.json()["positions"][0]["asset_class"] == "fixed_income"
     assert anonymous.status_code == 401
+
+
+async def test_a_renamed_holding_shows_the_name_the_person_gave(session, test_user, test_workspace):
+    """The bank's name still says what kind of bond it is (ADR 0092)."""
+    await _asset(session, test_user, test_workspace, "CDB - BANCO X", value="100", display_name="Reserva")
+
+    [position] = (await _read(session, test_workspace)).values()
+
+    assert (position.name, position.asset_class, position.type) == ("Reserva", "fixed_income", "CDB")

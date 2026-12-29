@@ -183,7 +183,7 @@ def _row(
         asset_id=asset.id,
         user_id=asset.user_id,
         code=code,
-        name=asset.name,
+        name=asset.display_label,
         asset_class=class_of(asset, code, asset.name),
         currency=asset.currency,
         value=_sum([position.value for position in positions]),

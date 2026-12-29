@@ -103,7 +103,18 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0087](0087-plugin-pie-and-donut-drawn-as-bars.md) | A plugin's pie or donut is drawn as ranked bars; both stay in the contract |
 | [0088](0088-a-removed-payee-is-recorded-on-the-synced-row.md) | A removed payee is recorded on the synced row, so a newer parser links only rows nobody emptied |
 | [0089](0089-plugin-catalog-offers-the-newest-release-that-runs.md) | The plugin catalog offers the newest release this Securo can run |
+| [0090](0090-holding-period-returns.md) | Holding period returns come from the portfolio performance engine |
+| [0091](0091-asset-classes-are-independent-of-wallets.md) | Asset classes and allocation targets are independent of wallets |
+| [0092](0092-provider-name-and-user-display-name-are-separate.md) | Provider names keep syncing; a separate user display name survives syncs |
 | [0093](0093-reserved-balances-as-assets.md) | A connection can count its reserved balances as assets |
+| [0094](0094-asset-payouts-in-their-own-table.md) | A holding's payouts live in their own table and can be linked to the credits that brought them in |
+| [0096](0096-closes-trusted-from-the-trades-that-agree.md) | A fill trusts a source's closes back to the trades that agree with them, in date order |
+| [0097](0097-recurring-payee-and-followed-amount.md) | Recurring bills can require a payee and follow confirmed amounts |
+| [0098](0098-plugins-raise-notifications.md) | A plugin raises notifications of its own, declared in its manifest and returned by its calls |
+| [0099](0099-rules-link-credits-to-holdings.md) | A rule can link a credit to a holding |
+| [0100](0100-returns-count-payouts.md) | Returns count what a holding paid out, on its ex-date and before tax |
+| [0102](0102-a-read-can-ask-for-the-other-card-accounting-mode.md) | A read can ask for the other card accounting mode |
+| [0103](0103-splits-suggested-from-price-jumps.md) | A price jump a split explains is suggested to the person, and never applied by itself |
 | [F0001](F0001-a-member-can-only-track-an-account.md) | A member can only track an account, without it counting in their totals (this fork's own line; superseded by F0006) |
 | [F0003](F0003-a-person-can-use-their-own-provider-account.md) | A person can use their own provider account, in every workspace (this fork's own line) |
 | [F0004](F0004-a-category-report-counts-every-account.md) | A report of chosen categories by month counts every account (this fork's own line) |
@@ -153,4 +164,3 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [F0048](F0048-a-report-names-the-account-and-colours-the-amount.md) | A report names the account and colours the amount (this fork's own line) |
 | [F0049](F0049-a-routine-lists-what-arrived-since-its-last-report.md) | A routine lists what arrived since its last report (this fork's own line) |
 | [F0050](F0050-pluggys-moments-are-read-by-brazils-day.md) | Pluggy's moments are read by Brazil's day (this fork's own line) |
-| [0096](0096-closes-trusted-from-the-trades-that-agree.md) | A fill trusts a source's closes back to the trades that agree with them, in date order |

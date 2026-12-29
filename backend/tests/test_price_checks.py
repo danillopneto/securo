@@ -660,8 +660,26 @@ async def test_recent_checks_name_each_product_once(session, test_workspace, rea
     search.side_effect = SerpApiError("quota_exhausted")
     await run([], name="Outro produto")  # nothing was searched: it has no price to show
     recent = await service.list_recent(session, test_workspace.id)
-    assert [(item.id, item.label, item.cheapest) for item in recent] == [
-        (latest.id, "Sabão líquido Omo Lavagem Perfeita 3 L", Decimal("35.00"))]
+    assert [(item.id, item.label, item.cheapest, item.has_photo) for item in recent] == [
+        (latest.id, "Sabão líquido Omo Lavagem Perfeita 3 L", Decimal("35.00"), False)]
+    await session.execute(update(PriceCheck).values(photo_key="k"))
+    await session.commit()
+    assert [item.has_photo for item in await service.list_recent(session, test_workspace.id)] == [True]
+
+
+async def test_the_list_gets_a_thumbnail_of_the_photo(client, auth_headers, session, ready, run, storage):
+    check, _ = await run()
+    kept = io.BytesIO()
+    Image.new("RGB", (800, 1067), "red").save(kept, "JPEG")
+    storage.files["k"] = kept.getvalue()
+    await session.execute(update(PriceCheck).values(photo_key="k"))
+    await session.commit()
+    url = f"{URL}/{check.id}/photo"
+    small = await client.get(url, headers=auth_headers, params={"thumbnail": "true"})
+    assert (Image.open(io.BytesIO(small.content)).size, small.headers["content-type"]) == ((160, 213), "image/jpeg")
+    assert (await client.get(url, headers=auth_headers)).content == kept.getvalue()
+    storage.files["k"] = b"no image"  # one that can't be made smaller goes as it is
+    assert (await client.get(url, headers=auth_headers, params={"thumbnail": "true"})).content == b"no image"
 
 
 async def test_old_checks_and_forgotten_photos_are_deleted(session, test_workspace, test_user, ready, run, storage):

@@ -6296,10 +6296,17 @@
     "emptyCollection": "Brak wypłat w tej kolekcji.",
     "loadError": "Nie udało się wczytać wypłat.",
     "actions": "Działania",
+    "reviewTitle": "Do sprawdzenia: {{total}}",
+    "reviewHint": "Te wpływy z banku wyglądają na wypłaty, ale nie pasują do tego, co już tu jest. Nie wchodzą do żadnej sumy, dopóki nie odpowiesz.",
+    "reviewNear": "Już tu jest: {{amount}}, {{date}}.",
+    "reviewMissing": "Zaimportowany wyciąg obejmuje ten dzień i jej nie zawiera.",
+    "reviewCount": "Uwzględnij",
+    "reviewIgnore": "To nie wypłata",
     "saved": "Wypłata zapisana",
     "deleted": "Wypłata usunięta",
     "deleteTitle": "Usunąć tę wypłatę?",
     "deleteImportedHint": "Pozostanie usunięta, jeśli ponownie zaimportujesz ten sam wyciąg.",
+    "deleteBankHint": "Wpływ z banku jej nie przywróci. Wyciąg, który ją zawiera, tak.",
     "importTitle": "Importuj wypłaty",
     "importHint": "Arkusz „Movimentação” z B3 (.xlsx) lub miesięczny PDF z amerykańskiego konta Inter. Możesz wybrać kilka plików.",
     "importPerson": "Czyj to wyciąg?",
@@ -6331,7 +6338,8 @@
     "sources": {
       "manual": "Ręcznie",
       "b3": "B3",
-      "inter_us": "Inter USA"
+      "inter_us": "Inter USA",
+      "bank": "Bank"
     },
     "errors": {
       "unknown_format": "To nie jest wyciąg, który ta strona potrafi odczytać.",

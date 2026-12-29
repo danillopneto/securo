@@ -120,6 +120,16 @@ async def update_payout(
     return await payout_service.update_payout(session, ctx, payout_id, data)
 
 
+@router.post("/{payout_id}/confirm", response_model=PayoutRead)
+async def confirm_payout(
+    payout_id: uuid.UUID,
+    ctx: WorkspaceContext = Depends(current_writable_workspace),
+    session: AsyncSession = Depends(get_async_session),
+) -> PayoutRead:
+    """Count a bank credit that was waiting for an answer."""
+    return await payout_service.confirm_payout(session, ctx, payout_id)
+
+
 @router.delete("/{payout_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_payout(
     payout_id: uuid.UUID,

@@ -6108,10 +6108,17 @@
     "emptyCollection": "このコレクションには支払いがありません。",
     "loadError": "受取を読み込めませんでした。",
     "actions": "操作",
+    "reviewTitle": "確認が必要: {{total}}",
+    "reviewHint": "これらの銀行入金は受取のようですが、すでにある記録と一致しません。回答するまで、どの合計にも含まれません。",
+    "reviewNear": "すでにあります: {{date}} の {{amount}}。",
+    "reviewMissing": "インポートした明細はこの日を含みますが、この入金は載っていません。",
+    "reviewCount": "含める",
+    "reviewIgnore": "受取ではない",
     "saved": "受取を保存しました",
     "deleted": "受取を削除しました",
     "deleteTitle": "この受取を削除しますか？",
     "deleteImportedHint": "同じ明細をもう一度インポートしても、削除されたままです。",
+    "deleteBankHint": "銀行の入金からは復元されません。載っている明細をインポートすると復元されます。",
     "importTitle": "受取をインポート",
     "importHint": "B3 の「Movimentação」スプレッドシート (.xlsx)、または Inter の米国口座の月次 PDF。複数のファイルを選べます。",
     "importPerson": "誰の明細ですか？",
@@ -6143,7 +6150,8 @@
     "sources": {
       "manual": "手入力",
       "b3": "B3",
-      "inter_us": "Inter 米国"
+      "inter_us": "Inter 米国",
+      "bank": "銀行"
     },
     "errors": {
       "unknown_format": "このページで読み取れる明細ではありません。",

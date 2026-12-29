@@ -6139,10 +6139,17 @@
     "emptyCollection": "Nenhum provento nesta coleção.",
     "loadError": "Não foi possível carregar seus proventos.",
     "actions": "Ações",
+    "reviewTitle": "Para conferir: {{total}}",
+    "reviewHint": "Estes créditos do banco parecem proventos, mas não batem com o que já está aqui. Não entram em nenhum total até você responder.",
+    "reviewNear": "Já está aqui: {{amount}} em {{date}}.",
+    "reviewMissing": "O extrato que você importou cobre este dia e não traz este valor.",
+    "reviewCount": "Contar",
+    "reviewIgnore": "Não é provento",
     "saved": "Provento salvo",
     "deleted": "Provento excluído",
     "deleteTitle": "Excluir este provento?",
     "deleteImportedHint": "Ele continua excluído se você importar o mesmo extrato de novo.",
+    "deleteBankHint": "O crédito do banco não o traz de volta. Um extrato que o tenha, sim.",
     "importTitle": "Importar proventos",
     "importHint": "A planilha \"Movimentação\" da B3 (.xlsx) ou o PDF mensal da conta dos EUA do Inter. Você pode escolher vários arquivos.",
     "importPerson": "De quem é o extrato?",
@@ -6174,7 +6181,8 @@
     "sources": {
       "manual": "Na mão",
       "b3": "B3",
-      "inter_us": "Inter EUA"
+      "inter_us": "Inter EUA",
+      "bank": "Banco"
     },
     "errors": {
       "unknown_format": "Não é um extrato que esta página sabe ler.",

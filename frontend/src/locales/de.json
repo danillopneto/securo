@@ -6109,10 +6109,17 @@
     "emptyCollection": "Keine Ausschüttungen in dieser Sammlung.",
     "loadError": "Deine Ausschüttungen konnten nicht geladen werden.",
     "actions": "Aktionen",
+    "reviewTitle": "Zu prüfen: {{total}}",
+    "reviewHint": "Diese Bankgutschriften sehen wie Ausschüttungen aus, passen aber nicht zu dem, was schon hier ist. Sie zählen in keiner Summe, bis du antwortest.",
+    "reviewNear": "Schon hier: {{amount}} am {{date}}.",
+    "reviewMissing": "Der importierte Auszug deckt diesen Tag ab und enthält sie nicht.",
+    "reviewCount": "Mitzählen",
+    "reviewIgnore": "Keine Ausschüttung",
     "saved": "Ausschüttung gespeichert",
     "deleted": "Ausschüttung gelöscht",
     "deleteTitle": "Diese Ausschüttung löschen?",
     "deleteImportedHint": "Sie bleibt gelöscht, wenn du denselben Auszug erneut importierst.",
+    "deleteBankHint": "Die Bankgutschrift bringt sie nicht zurück. Ein Auszug, der sie enthält, schon.",
     "importTitle": "Ausschüttungen importieren",
     "importHint": "Die Tabelle „Movimentação“ der B3 (.xlsx) oder das monatliche PDF des US-Kontos von Inter. Du kannst mehrere Dateien wählen.",
     "importPerson": "Wessen Auszug ist es?",
@@ -6144,7 +6151,8 @@
     "sources": {
       "manual": "Von Hand",
       "b3": "B3",
-      "inter_us": "Inter USA"
+      "inter_us": "Inter USA",
+      "bank": "Bank"
     },
     "errors": {
       "unknown_format": "Diesen Auszug kann die Seite nicht lesen.",

@@ -6108,10 +6108,17 @@
     "emptyCollection": "此合集中沒有派息。",
     "loadError": "無法載入您的收益。",
     "actions": "操作",
+    "reviewTitle": "待核對：{{total}}",
+    "reviewHint": "這些銀行入賬看似收益，但與這裡已有的記錄不符。在你答覆之前，它們不計入任何合計。",
+    "reviewNear": "這裡已有：{{date}} 的 {{amount}}。",
+    "reviewMissing": "你匯入的結單涵蓋這一天，但沒有這筆。",
+    "reviewCount": "計入",
+    "reviewIgnore": "不是收益",
     "saved": "收益已儲存",
     "deleted": "收益已刪除",
     "deleteTitle": "刪除這筆收益？",
     "deleteImportedHint": "再次匯入同一結單時，它仍會保持刪除狀態。",
+    "deleteBankHint": "銀行入賬不會讓它恢復，包含它的結單會。",
     "importTitle": "匯入收益",
     "importHint": "B3 的「Movimentação」試算表 (.xlsx) 或 Inter 美國戶口的每月 PDF。可以選擇多個檔案。",
     "importPerson": "這是誰的結單？",
@@ -6143,7 +6150,8 @@
     "sources": {
       "manual": "手動",
       "b3": "B3",
-      "inter_us": "Inter 美國"
+      "inter_us": "Inter 美國",
+      "bank": "銀行"
     },
     "errors": {
       "unknown_format": "此頁面無法讀取這種結單。",

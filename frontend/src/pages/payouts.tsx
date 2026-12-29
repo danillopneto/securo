@@ -11,6 +11,7 @@ import { PeriodBar } from '@/components/period-bar'
 import { PayoutAssets } from '@/components/payout-assets'
 import { PayoutDialog } from '@/components/payout-dialog'
 import { PayoutImportDialog } from '@/components/payout-import-dialog'
+import { PayoutReview } from '@/components/payout-review'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -201,6 +202,13 @@ export default function PayoutsPage() {
           <Button variant="outline" size="sm" onClick={() => void refetch()}>{t('common.retry')}</Button>
         </div>
       ) : (
+        <>
+        <PayoutReview
+          waiting={data?.to_review ?? []}
+          payouts={items}
+          personName={people.length > 1 ? personName : null}
+          canWrite={canWrite}
+        />
         <Tabs defaultValue="assets" className="gap-4">
           <TabsList variant="line" aria-label={t('stockMarket.views')}>
             <TabsTrigger value="assets" className="flex-none cursor-pointer px-3 after:bg-primary">{t('payouts.assetsTab')}</TabsTrigger>
@@ -373,6 +381,7 @@ export default function PayoutsPage() {
             )}
           </TabsContent>
         </Tabs>
+        </>
       )}
 
       {data && (
@@ -395,7 +404,7 @@ export default function PayoutsPage() {
                 <DialogTitle>{t('payouts.deleteTitle')}</DialogTitle>
                 <DialogDescription>
                   {deleting.code} · {day(deleting.date)} · {money(deleting.amount, deleting.currency)}
-                  {deleting.source !== 'manual' && <span className="mt-2 block">{t('payouts.deleteImportedHint')}</span>}
+                  {deleting.source !== 'manual' && <span className="mt-2 block">{t(deleting.source === 'bank' ? 'payouts.deleteBankHint' : 'payouts.deleteImportedHint')}</span>}
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>

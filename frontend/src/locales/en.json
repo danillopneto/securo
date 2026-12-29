@@ -6108,10 +6108,17 @@
     "emptyCollection": "This collection has no payouts.",
     "loadError": "Your payouts could not be loaded.",
     "actions": "Actions",
+    "reviewTitle": "To check: {{total}}",
+    "reviewHint": "These bank credits look like payouts, but do not match what is already here. They are in no total until you answer.",
+    "reviewNear": "Already here: {{amount}} on {{date}}.",
+    "reviewMissing": "The statement you imported covers this day and does not have it.",
+    "reviewCount": "Count it",
+    "reviewIgnore": "Not a payout",
     "saved": "Payout saved",
     "deleted": "Payout deleted",
     "deleteTitle": "Delete this payout?",
     "deleteImportedHint": "It stays deleted if you import the same statement again.",
+    "deleteBankHint": "The bank credit does not bring it back. A statement that has it does.",
     "importTitle": "Import payouts",
     "importHint": "B3's \"Movimentação\" spreadsheet (.xlsx) or the monthly PDF of Inter's US account. You can pick several files.",
     "importPerson": "Whose statement is it?",
@@ -6143,7 +6150,8 @@
     "sources": {
       "manual": "By hand",
       "b3": "B3",
-      "inter_us": "Inter US"
+      "inter_us": "Inter US",
+      "bank": "Bank"
     },
     "errors": {
       "unknown_format": "Not a statement this page can read.",

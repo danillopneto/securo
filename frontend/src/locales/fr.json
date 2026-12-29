@@ -6139,10 +6139,17 @@
     "emptyCollection": "Aucun revenu dans cette collection.",
     "loadError": "Impossible de charger vos revenus.",
     "actions": "Actions",
+    "reviewTitle": "À vérifier : {{total}}",
+    "reviewHint": "Ces crédits bancaires ressemblent à des revenus, mais ne correspondent pas à ce qui est déjà ici. Ils ne comptent dans aucun total tant que vous n’avez pas répondu.",
+    "reviewNear": "Déjà ici : {{amount}} le {{date}}.",
+    "reviewMissing": "Le relevé que vous avez importé couvre ce jour et ne le contient pas.",
+    "reviewCount": "Compter",
+    "reviewIgnore": "Pas un revenu",
     "saved": "Revenu enregistré",
     "deleted": "Revenu supprimé",
     "deleteTitle": "Supprimer ce revenu ?",
     "deleteImportedHint": "Il reste supprimé si vous importez à nouveau le même relevé.",
+    "deleteBankHint": "Le crédit bancaire ne le fait pas revenir. Un relevé qui le contient, si.",
     "importTitle": "Importer des revenus",
     "importHint": "La feuille « Movimentação » de B3 (.xlsx) ou le PDF mensuel du compte américain d'Inter. Vous pouvez choisir plusieurs fichiers.",
     "importPerson": "À qui est ce relevé ?",
@@ -6174,7 +6181,8 @@
     "sources": {
       "manual": "À la main",
       "b3": "B3",
-      "inter_us": "Inter US"
+      "inter_us": "Inter US",
+      "bank": "Banque"
     },
     "errors": {
       "unknown_format": "Ce n'est pas un relevé que cette page sait lire.",

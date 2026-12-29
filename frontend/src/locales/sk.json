@@ -6328,10 +6328,17 @@
     "emptyCollection": "V tejto zbierke nie sú žiadne výplaty.",
     "loadError": "Výnosy sa nepodarilo načítať.",
     "actions": "Akcie",
+    "reviewTitle": "Na kontrolu: {{total}}",
+    "reviewHint": "Tieto bankové príjmy vyzerajú ako výnosy, ale nezodpovedajú tomu, čo tu už je. Kým neodpoviete, nie sú v žiadnom súčte.",
+    "reviewNear": "Už je tu: {{amount}}, {{date}}.",
+    "reviewMissing": "Importovaný výpis tento deň pokrýva a výnos v ňom nie je.",
+    "reviewCount": "Započítať",
+    "reviewIgnore": "Nie je to výnos",
     "saved": "Výnos uložený",
     "deleted": "Výnos odstránený",
     "deleteTitle": "Odstrániť tento výnos?",
     "deleteImportedHint": "Zostane odstránený, aj keď rovnaký výpis importujete znova.",
+    "deleteBankHint": "Bankový príjem ho nevráti. Výpis, ktorý ho obsahuje, áno.",
     "importTitle": "Importovať výnosy",
     "importHint": "Tabuľka „Movimentação“ z B3 (.xlsx) alebo mesačné PDF amerického účtu Inter. Môžete vybrať viac súborov.",
     "importPerson": "Čí je výpis?",
@@ -6363,7 +6370,8 @@
     "sources": {
       "manual": "Ručne",
       "b3": "B3",
-      "inter_us": "Inter USA"
+      "inter_us": "Inter USA",
+      "bank": "Banka"
     },
     "errors": {
       "unknown_format": "Tento výpis stránka nevie prečítať.",

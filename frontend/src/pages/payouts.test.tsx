@@ -42,9 +42,9 @@ const PREVIEW = {
   unread: [{ kind: 'New Event', count: 1, total: '5' }], duplicates: [], year_gaps: [],
 }
 
-const answer = (items: unknown[], people = PEOPLE) =>
+const answer = (items: unknown[], people = PEOPLE, to_review: unknown[] = []) =>
   client.get.mockImplementation((url: string) => Promise.resolve({
-    data: url === '/payouts' ? { primary_currency: 'BRL', people, items }
+    data: url === '/payouts' ? { primary_currency: 'BRL', people, items, to_review }
       : url === '/payouts/assets' ? { primary_currency: 'BRL', people, items: [] } : [],
   }))
 const rowOf = async (code: string) => (await screen.findByText(code)).closest('tr') as HTMLElement
@@ -270,5 +270,54 @@ describe('Payouts page', () => {
     const dialog = await pickFile()
     expect(await within(dialog).findByText(t('payouts.errors.unknown_format'))).toBeVisible()
     expect(within(dialog).getByRole('button', { name: t('payouts.import') })).toBeDisabled()
+  })
+
+  describe('a bank credit the statement seems to contradict', () => {
+    const DOUBT = { ...FUND, id: 'p9', date: `${now}-02`, amount: '10.40', source: 'bank', institution: 'Bank X' }
+    const section = async () => screen.findByRole('region', { name: t('payouts.reviewTitle', { total: 1 }) })
+
+    it('waits outside the list, next to what it looks like, until the person counts it', async () => {
+      client.post.mockResolvedValue({ data: DOUBT })
+      answer([FUND], PEOPLE, [DOUBT])
+      renderWithProviders(<PayoutsPage />)
+      const waiting = await section()
+      expect(within(waiting).getByText('R$10.40')).toBeVisible()
+      expect(within(waiting).getByText(/Already here: R\$10\.50/)).toBeVisible()
+
+      await userEvent.click(within(waiting).getByRole('button', { name: new RegExp(t('payouts.reviewCount')) }))
+
+      expect(client.post).toHaveBeenCalledWith('/payouts/p9/confirm')
+      expect(client.delete).not.toHaveBeenCalled()
+    })
+
+    it('can be told it is not one', async () => {
+      client.delete.mockResolvedValue({})
+      answer([], PEOPLE, [DOUBT])
+      renderWithProviders(<PayoutsPage />)
+      const waiting = await section()
+      expect(within(waiting).getByText(t('payouts.reviewMissing'))).toBeVisible()
+
+      await userEvent.click(within(waiting).getByRole('button', { name: new RegExp(t('payouts.reviewIgnore')) }))
+
+      expect(client.delete).toHaveBeenCalledWith('/payouts/p9')
+    })
+
+    it('is only shown to who cannot change it', async () => {
+      workspace.canWrite = false
+      answer([FUND], PEOPLE, [DOUBT])
+      renderWithProviders(<PayoutsPage />)
+      expect(within(await section()).queryByRole('button')).toBeNull()
+    })
+  })
+
+  it('says where a payout read from the bank came from, and that its credit will not bring it back', async () => {
+    answer([{ ...FUND, source: 'bank' }])
+    await renderHistory()
+    const row = await rowOf('ABCD11')
+    expect(within(row).getByText(new RegExp(t('payouts.sources.bank')))).toBeVisible()
+    expect(within(row).queryByRole('button', { name: new RegExp(t('common.edit')) })).toBeNull()
+
+    await userEvent.click(within(row).getByRole('button', { name: new RegExp(t('common.delete')) }))
+    expect(await screen.findByText(t('payouts.deleteBankHint'))).toBeVisible()
   })
 })

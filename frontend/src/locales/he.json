@@ -6164,10 +6164,17 @@
     "emptyCollection": "אין תשלומים באוסף הזה.",
     "loadError": "לא ניתן לטעון את התקבולים.",
     "actions": "פעולות",
+    "reviewTitle": "לבדיקה: {{total}}",
+    "reviewHint": "הזיכויים האלה מהבנק נראים כמו תקבולים, אבל אינם תואמים למה שכבר נמצא כאן. הם לא נכללים באף סכום עד שתענו.",
+    "reviewNear": "כבר נמצא כאן: {{amount}} בתאריך {{date}}.",
+    "reviewMissing": "הדוח שייבאתם מכסה את היום הזה והתקבול אינו מופיע בו.",
+    "reviewCount": "לכלול",
+    "reviewIgnore": "לא תקבול",
     "saved": "התקבול נשמר",
     "deleted": "התקבול נמחק",
     "deleteTitle": "למחוק את התקבול הזה?",
     "deleteImportedHint": "הוא יישאר מחוק גם אם תייבאו שוב את אותו דוח.",
+    "deleteBankHint": "הזיכוי מהבנק לא יחזיר אותו. דוח שכולל אותו כן יחזיר.",
     "importTitle": "ייבוא תקבולים",
     "importHint": "גיליון \"Movimentação\" של B3 (.xlsx) או ה-PDF החודשי של חשבון ארה\"ב של Inter. אפשר לבחור כמה קבצים.",
     "importPerson": "של מי הדוח?",
@@ -6199,7 +6206,8 @@
     "sources": {
       "manual": "ידני",
       "b3": "B3",
-      "inter_us": "Inter ארה\"ב"
+      "inter_us": "Inter ארה\"ב",
+      "bank": "בנק"
     },
     "errors": {
       "unknown_format": "זה לא דוח שהדף הזה יודע לקרוא.",

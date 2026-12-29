@@ -149,11 +149,10 @@ async def get_month_sheet(
     sheet.days = await _days(session, workspace_id, account_ids, start, until, sheet.balance, cash)
     sheet.outside_items += await _outside_items(
         session, workspace_id, account_ids, start, until, currency, paid,
+        await month_sheet_card_payments.ignored_card_payments(
+            session, workspace_id, account_ids, start, until, currency, today
+        ),
     )
-    for card_id, amount in await month_sheet_card_payments.ignored_card_payments(
-        session, workspace_id, account_ids, start, until, currency, today
-    ):
-        paid.take(amount, card_id)
     # What no payment in the month accounts for did not leave in it.
     for row in sheet.cards.rows:
         if not row.unconverted_currency:
@@ -947,11 +946,13 @@ async def _outside_items(
     until: date,
     currency: str,
     paid: _Owed,
+    ignored_payments: Mapping[uuid.UUID, tuple[uuid.UUID, Decimal]],
 ) -> list[MonthSheetOutside]:
     """The movements behind `outside` that have a name: transfers that leave
-    the cash accounts, loans, investments, and card payments beyond what
-    ``paid`` says the sheet's bills took in the month. What they take is
-    removed from ``paid``."""
+    the cash accounts, loans, investments, what is in an ignored category and
+    the balance an account began with (ADR F0059), and card payments beyond what ``paid`` says the sheet's bills
+    took in the month. What they take is removed from ``paid``.
+    ``ignored_payments`` is what `ignored_card_payments` found."""
     viewer = await viewer_currency(session, currency)
     part = func.abs(line_primary_or_amount(viewer))
     net = func.sum(case((Transaction.type == "credit", part), else_=-part))
@@ -968,10 +969,13 @@ async def _outside_items(
             Account.type.in_(dashboard_service._CASH_ACCOUNT_TYPES),
             Transaction.date >= start,
             Transaction.date <= until,
-            Transaction.source != "opening_balance",
-            is_not_ignored(),
-            or_(Category.id.is_(None), Category.is_ignored.is_(False)),
-            or_(Transaction.transfer_pair_id.is_not(None), Category.treat_as_transfer.is_(True)),
+            Transaction.is_ignored.is_(False),
+            or_(
+                Transaction.source == "opening_balance",
+                Transaction.transfer_pair_id.is_not(None),
+                Category.treat_as_transfer.is_(True),
+                Category.is_ignored.is_(True),
+            ),
             *filters,
         )
         .group_by(Transaction.id, Account.id, Category.id, Category.name, Payee.name)
@@ -979,10 +983,13 @@ async def _outside_items(
     )
     today = app_today()
     moved: dict[uuid.UUID, tuple[Transaction, Optional[str], Optional[str], Decimal]] = {}
+    began: dict[uuid.UUID, str] = {}
     for tx, account, category, payee_name, total in result.unique().all():
         if _in_balance(tx, account, today):
             _, first, _, before = moved.get(tx.id, (tx, category, payee_name, ZERO))
             moved[tx.id] = (tx, first, payee_name, before + Decimal(str(total or 0)))
+            if tx.source == "opening_balance":
+                began[tx.id] = f"{tx.description} ({account.shown_name})"
     cards = list(await session.scalars(
         select(Account).where(Account.workspace_id == workspace_id, Account.type == "credit_card")
     ))
@@ -1000,7 +1007,10 @@ async def _outside_items(
     for tx, category, payee_name, amount in moved.values():
         side = card_sides.get(tx.transfer_pair_id)
         card = side.account_id if side is not None else None
-        if card is None and tx.transfer_pair_id and legs[tx.transfer_pair_id] > 1:
+        if tx.id in ignored_payments:
+            card, worth = ignored_payments[tx.id]
+            amount = paid.take(worth, card) - worth
+        elif card is None and tx.transfer_pair_id and legs[tx.transfer_pair_id] > 1:
             amount = nets[tx.transfer_pair_id] if tx.type == "debit" else ZERO
         elif tx.type == "debit":
             if card is None and tx.transfer_pair_id is None and _pays_a_card(
@@ -1011,7 +1021,8 @@ async def _outside_items(
                 amount += paid.take(-amount, card)
         if amount := amount.quantize(_CENT):
             items.append(MonthSheetOutside(
-                name=_short_name(tx, payee_name), category=category, date=tx.date, amount=amount,
+                name=began.get(tx.id) or _short_name(tx, payee_name),
+                category=category, date=tx.date, amount=amount,
             ))
     month_sheet_investments.mark(items)
     return items

@@ -33,8 +33,9 @@ async def ignored_card_payments(
     until: date,
     currency: str,
     today: date,
-) -> list[tuple[uuid.UUID, Decimal]]:
-    """The card each payment in an ignored category paid, and how much left.
+) -> dict[uuid.UUID, tuple[uuid.UUID, Decimal]]:
+    """The card each payment in an ignored category paid, and how much left, by
+    the payment's id.
 
     The card is the other side of the payment's pair, else the one that
     received the same amount within a few days, one payment for one credit,
@@ -64,7 +65,7 @@ async def ignored_card_payments(
     ).unique().tuples().all()
     debits = [row for row in found if sheet._in_balance(row[0], row[1], today)]
     if not debits:
-        return []
+        return {}
     cards = {
         card.id: card
         for card in await session.scalars(
@@ -125,8 +126,8 @@ async def ignored_card_payments(
             if named is not None:
                 paid_card[tx.id] = named
     rates: dict[str, Optional[Decimal]] = {}
-    return [
-        (paid_card[tx.id], await sheet._cash_worth(session, tx, account, currency, rates))
+    return {
+        tx.id: (paid_card[tx.id], await sheet._cash_worth(session, tx, account, currency, rates))
         for tx, account, _ in debits
         if tx.id in paid_card
-    ]
+    }

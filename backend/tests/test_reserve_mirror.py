@@ -106,6 +106,66 @@ async def test_a_line_that_is_not_the_other_side_counts(session, bank, changes):
     assert not other.is_ignored and not left.is_ignored
 
 
+@pytest.mark.parametrize("released, received", [("2.16", "2.14"), ("152.35", "149.41"), ("5.00", "5.00")])
+async def test_the_release_that_pays_a_purchase_is_ignored(session, bank, released, received):
+    """Its amount is a little above what reaches the account (ADR F0057)."""
+    conn, account = bank
+    release = await _line(session, account, "Liberação de dinheiro", "debit", amount=released)
+    back = await _line(
+        session, account, "Dinheiro retirado Cofrinho Mercado Livre", "credit", amount=received, ms=209,
+    )
+
+    assert await ignore_mirrored_reserve_lines(session, conn, [release.id, back.id]) == {account.id}
+    assert release.is_ignored and not back.is_ignored
+
+
+async def test_a_release_may_come_in_a_later_sync(session, bank):
+    conn, account = bank
+    back = await _line(
+        session, account, "Dinheiro retirado Cofrinho Mercado Livre", "credit", amount="149.41", ms=209,
+    )
+    release = await _line(session, account, "Liberação de dinheiro", "debit", amount="152.35")
+
+    assert await ignore_mirrored_reserve_lines(session, conn, [release.id]) == {account.id}
+    assert release.is_ignored and not back.is_ignored
+
+
+@pytest.mark.parametrize("release, back", [
+    # Less than what came back, or far more: another movement.
+    ({"amount": "99.00"}, {}),
+    ({"amount": "106.00"}, {}),
+    ({"amount": "102.00", "ms": -1500}, {}),
+    # Money a sale releases comes in, and it is money of its own.
+    ({"amount": "102.00", "kind": "credit"}, {}),
+    ({"amount": "102.00"}, {"words": "Pix recebido"}),
+    # Only a release may differ in amount.
+    ({"amount": "102.00", "words": "Dinheiro retirado"}, {}),
+])
+async def test_a_release_without_its_withdrawal_counts(session, bank, release, back):
+    conn, account = bank
+    out = {"words": "Liberação de dinheiro", "kind": "debit", **release}
+    into = {"words": "Dinheiro retirado Cofrinho Mercado Livre", "kind": "credit", "ms": 100, **back}
+    one = await _line(session, account, out.pop("words"), out.pop("kind"), **out)
+    two = await _line(session, account, into.pop("words"), into.pop("kind"), **into)
+
+    assert await ignore_mirrored_reserve_lines(session, conn, [one.id, two.id]) == set()
+    assert not one.is_ignored and not two.is_ignored
+
+
+async def test_two_releases_seconds_apart_keep_their_own_withdrawals(session, bank):
+    conn, account = bank
+    rows = []
+    for ms, released, received in ((0, "152.35", "149.41"), (14650, "5.00", "4.90")):
+        rows.append(await _line(session, account, "Liberação de dinheiro", "debit", amount=released, ms=ms))
+        rows.append(await _line(
+            session, account, "Dinheiro retirado Cofrinho Mercado Livre", "credit", amount=received, ms=ms + 209,
+        ))
+
+    await ignore_mirrored_reserve_lines(session, conn, [row.id for row in rows])
+
+    assert [row.is_ignored for row in rows] == [True, False, True, False]
+
+
 async def test_each_line_is_in_one_pair_at_most(session, bank):
     conn, account = bank
     left = await _line(session, account, "Dinheiro reservado Cofrinho 120", "debit")

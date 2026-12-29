@@ -84,7 +84,7 @@ async def test_what_goes_into_and_out_of_investments_is_marked(checking, categor
     assert result.outside == Decimal("-200.00")
 
 
-async def test_other_movements_and_what_nothing_names_are_not_marked(checking, category, tx, sheet):
+async def test_other_movements_are_not_marked(checking, category, tx, sheet):
     transfers = await category("Transferências")
     hidden = await category("Empréstimo a terceiros", treat_as_transfer=False, is_ignored=True)
     await tx(checking, date(2026, 11, 4), "50.00", category_id=transfers.id)
@@ -93,15 +93,15 @@ async def test_other_movements_and_what_nothing_names_are_not_marked(checking, c
     result = await sheet()
 
     assert [(item.name, item.amount, item.investment) for item in result.outside_items] == [
-        ("Row", Decimal("-50.00"), False), (None, Decimal("-30.00"), False),
+        ("Row", Decimal("-50.00"), False), ("Row", Decimal("-30.00"), False),
     ]
 
 
-async def test_an_ignored_investments_category_stays_hidden(checking, category, tx, sheet):
+async def test_an_ignored_investments_category_is_marked_too(checking, category, tx, sheet):
     investments = await category("Investimentos", is_ignored=True)
     await tx(checking, date(2026, 11, 4), "50.00", category_id=investments.id)
 
-    assert [(item.name, item.investment) for item in (await sheet()).outside_items] == [(None, False)]
+    assert [(item.name, item.investment) for item in (await sheet()).outside_items] == [("Row", True)]
 
 
 @pytest.mark.parametrize("month", [NOVEMBER, date(2026, 12, 1)])

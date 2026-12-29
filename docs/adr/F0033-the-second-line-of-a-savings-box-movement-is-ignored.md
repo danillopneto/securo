@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-23
 - Origin: this fork (on the fork's own line, like F0001)
-- Relates to: ADR 0093 (reserved balances as assets), ADR F0032 (an ignored category leaves reports, not balances)
+- Relates to: ADR 0093 (reserved balances as assets), ADR F0032 (an ignored category leaves reports, not balances), ADR F0057 (the line of a withdrawal that pays a purchase)
 
 ## Context
 

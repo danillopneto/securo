@@ -3154,6 +3154,7 @@
     "name": "Name",
     "create": "Erstellen",
     "loadingOnline": "Aktuelle Daten werden abgerufen… das kann einige Sekunden dauern.",
+    "loadingSlow": "Wird noch geladen… es dauert länger als üblich.",
     "loading": "Wird geladen...",
     "retry": "Erneut versuchen",
     "databaseBusy": "Die Instanz hat ihr Datenbankverbindungslimit erreicht. Versuchen Sie es gleich noch einmal.",

@@ -3153,6 +3153,7 @@
     "name": "Name",
     "create": "Create",
     "loadingOnline": "Fetching up-to-date data… this can take a few seconds.",
+    "loadingSlow": "Still loading… it is taking longer than usual.",
     "loading": "Loading...",
     "retry": "Retry",
     "databaseBusy": "The instance is at its database connection limit. Try again in a moment.",

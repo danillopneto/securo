@@ -3166,6 +3166,7 @@
     "name": "Nome",
     "create": "Criar",
     "loadingOnline": "Buscando dados atualizados… isso pode levar alguns segundos.",
+    "loadingSlow": "Ainda carregando… está demorando mais que o normal.",
     "loading": "Carregando...",
     "retry": "Tentar novamente",
     "databaseBusy": "A instância atingiu o limite de conexões com o banco de dados. Tente de novo em instantes.",

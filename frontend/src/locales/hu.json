@@ -3153,6 +3153,7 @@
     "name": "Név",
     "create": "Létrehozás",
     "loadingOnline": "Friss adatok lekérése… ez néhány másodpercig tarthat.",
+    "loadingSlow": "Még mindig tölt… a szokásosnál tovább tart.",
     "loading": "Betöltés...",
     "retry": "Újrapróbálás",
     "databaseBusy": "A példány elérte az adatbázis-kapcsolatok korlátját. Próbálja újra egy pillanat múlva.",

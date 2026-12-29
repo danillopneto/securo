@@ -3153,6 +3153,7 @@
     "name": "名稱",
     "create": "建立",
     "loadingOnline": "正在取得最新資料… 可能需要幾秒鐘。",
+    "loadingSlow": "仍在載入… 所需時間比平常長。",
     "loading": "載入中…",
     "retry": "重試",
     "databaseBusy": "目前實例已達資料庫連接上限，請稍後再試。",

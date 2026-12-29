@@ -3295,6 +3295,7 @@
     "name": "Názov",
     "create": "Vytvoriť",
     "loadingOnline": "Načítavajú sa aktuálne údaje… môže to trvať niekoľko sekúnd.",
+    "loadingSlow": "Stále sa načítava… trvá to dlhšie ako zvyčajne.",
     "loading": "Načítava sa...",
     "retry": "Skúsiť znova",
     "databaseBusy": "Inštancia dosiahla limit databázových pripojení. Skúste to o chvíľu znova.",

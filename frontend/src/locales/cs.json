@@ -3311,6 +3311,7 @@
     "name": "Název",
     "create": "Vytvořit",
     "loadingOnline": "Načítání aktuálních dat… může to trvat několik sekund.",
+    "loadingSlow": "Stále se načítá… trvá to déle než obvykle.",
     "loading": "Načítá se...",
     "retry": "Zkusit znovu",
     "databaseBusy": "Instance dosáhla limitu databázových připojení. Zkuste to za chvíli znovu.",

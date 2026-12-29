@@ -11,7 +11,7 @@ export function LoadingNotice({ message, className, style, children }: {
   children?: React.ReactNode
 }) {
   return (
-    <div role="status" className={cn('space-y-2', className)} style={style}>
+    <div role="status" data-loading-notice="" className={cn('space-y-2', className)} style={style}>
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
         <Loader2 size={16} className="shrink-0 animate-spin" aria-hidden="true" />
         {message}

@@ -309,6 +309,52 @@ def settle_bills(
     return settlements
 
 
+def _paid_as_it_closed(
+    closes: Sequence[tuple[date, CreditCardBill]], payments: Sequence[Payment]
+) -> dict[uuid.UUID, list[Payment]]:
+    """The payments made on the very day a bill closed that are for that bill,
+    by bill id (ADR F0058). ``closes`` are the bills of one currency, in order.
+
+    By its date alone such a payment is for the bill before. It is for the one
+    that closed when the bank lists it there and either the bill before is
+    paid without it, or it is exactly the closed bill's total and not what the
+    one before is short of: a late payment stays with the older debt.
+    """
+    taken: dict[uuid.UUID, list[Payment]] = {}
+    for index, (close, bill) in enumerate(closes):
+        listed = _listed_payments([bill]).get(bill.currency.upper(), [])
+        own: list[Payment] = []
+        for payment in payments:
+            twin = next(
+                (
+                    p for p in listed
+                    if p.amount == payment.amount
+                    and abs((p.date - payment.date).days) <= _SAME_PAYMENT_DAYS
+                ),
+                None,
+            ) if payment.date == close else None
+            if twin is not None:
+                listed.remove(twin)
+                own.append(payment)
+        if not own:
+            continue
+        if index:
+            opened, before = closes[index - 1]
+            ids = {id(p) for p in own}
+            short = settle(
+                before.due_date,
+                Decimal(before.total_amount),
+                before.currency,
+                [p for p in payments if opened < p.date <= close and id(p) not in ids]
+                + taken.get(before.id, []),
+            ).remaining_amount
+            amount = sum((p.amount for p in own), ZERO)
+            if short > 0 and (amount != Decimal(bill.total_amount) or amount == short):
+                continue
+        taken[bill.id] = own
+    return taken
+
+
 def _settle_one_currency(
     account: Account, bills: Sequence[CreditCardBill], payments: Sequence[Payment], today: date
 ) -> dict[uuid.UUID, Settlement]:
@@ -320,19 +366,23 @@ def _settle_one_currency(
         ),
         key=lambda pair: (pair[0], pair[1].due_date),
     )
+    as_closed = _paid_as_it_closed(closes, payments)
+    elsewhere = {id(p) for own in as_closed.values() for p in own}
     settlements: dict[uuid.UUID, Settlement] = {}
     for index, (close, bill) in enumerate(closes):
         if close > today:
             break
         # A payment on the close day is for the bill before: cards that close
-        # on their due day receive it then. Until the bank publishes the next
+        # on their due day receive it then. `_paid_as_it_closed` tells the ones
+        # that are for the bill closing. Until the bank publishes the next
         # bill, the newest one takes what arrives: the debt is the same.
         until = closes[index + 1][0] if index + 1 < len(closes) else date.max
         settlements[bill.id] = settle(
             bill.due_date,
             Decimal(bill.total_amount),
             bill.currency,
-            [p for p in payments if close < p.date <= until],
+            [p for p in payments if close < p.date <= until and id(p) not in elsewhere]
+            + as_closed.get(bill.id, []),
             up_to_total=True,
         )
     return settlements
@@ -969,7 +1019,9 @@ async def get_shared_line_bills(
         for account_id, bill in open_bills.items()
     }
     known = [close for close in closes.values() if close is not None]
-    credits = await _payment_credits(session, cards, min(known)) if known else {}
+    # The bill before says whose a payment made on the close day is.
+    since = min(known) - timedelta(days=RECENT_BILL_DAYS) if known else today
+    credits = await _payment_credits(session, cards, since) if known else {}
 
     owed: dict[str, Optional[Decimal]] = {}
     for group, members in groups.items():
@@ -997,10 +1049,23 @@ async def get_shared_line_bills(
                 elif credit.currency not in own and credit.account_amount > 0:
                     received.append(Payment(credit.account_amount, credit.date, credit.pending))
         listed = _listed_payments(bill for card in members for bill in recent[card.id])
+        merged = merge_payments(listed.get(currency, []), received)
+        as_closed: set[int] = set()
+        for card, bill in zip(members, line_bills):
+            card_closes = sorted(
+                (
+                    (close, own_bill)
+                    for own_bill in recent[card.id]
+                    if own_bill.currency.upper() == currency
+                    and (close := _closed_on(own_bill, card.statement_close_day)) is not None
+                ),
+                key=lambda pair: (pair[0], pair[1].due_date),
+            )
+            as_closed |= {id(p) for p in _paid_as_it_closed(card_closes, merged).get(bill.id, [])}
         payments = [
             payment
-            for payment in merge_payments(listed.get(currency, []), received)
-            if closed < payment.date <= today
+            for payment in merged
+            if closed < payment.date <= today or (payment.date == closed and id(payment) in as_closed)
         ]
         settlement = settle(
             min(bill.due_date for bill in line_bills),

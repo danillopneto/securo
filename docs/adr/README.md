@@ -170,3 +170,6 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [F0054](F0054-the-month-sheet-agrees-with-the-bills-page.md) | The month sheet agrees with the bills page (this fork's own line) |
 | [F0055](F0055-a-card-payment-in-an-ignored-category-counts-in-its-month.md) | A card payment in an ignored category counts in its month (this fork's own line) |
 | [F0056](F0056-investments-are-a-group-of-the-month-sheet.md) | Investments are a group of the month sheet (this fork's own line) |
+| [F0057](F0057-the-release-that-pays-a-purchase-is-ignored.md) | The release that pays a purchase from a savings box is ignored (this fork's own line) |
+| [F0058](F0058-a-bill-paid-on-the-day-it-closes.md) | A bill paid on the day it closes is paid (this fork's own line) |
+| [F0059](F0059-the-month-sheet-names-what-ignored-categories-moved.md) | The month sheet names what ignored categories moved (this fork's own line) |

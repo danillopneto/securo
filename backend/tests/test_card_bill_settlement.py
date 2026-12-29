@@ -263,6 +263,61 @@ async def test_payment_on_the_due_day_of_a_card_that_closes_that_day(card, sessi
     assert _state((await card.bills())["2026-12-12"]) == ("paid", 1000, 0, 0)
 
 
+async def _paid_as_closed(card, *, before="500", november=True):
+    """Each bill is paid on the day it closes, and the bank lists it there."""
+    await card.bill(before, date(2026, 11, 12), payments=(
+        [_listed("500.00", "2026-11-03", "p-nov")] if november else []
+    ))
+    await card.bill(payments=[_listed("1000.00", "2026-12-03", "p-dec")])
+    await card.pay("1000", date(2026, 12, 3), status="pending")
+
+
+async def test_a_bill_paid_on_the_day_it_closes_is_paid(card, today):
+    """ADR F0058. By its date alone the payment is for the bill before."""
+    today["today"] = date(2026, 12, 20)
+    await _paid_as_closed(card)
+    current = await card.current()
+    assert _state(current) == ("paid", 1000, 0, 0)
+    assert (current["due_date"], current["last_payment_date"]) == ("2026-12-12", "2026-12-03")
+    assert _state((await card.bills())["2026-11-12"]) == ("paid", 500, 0, 0)
+
+
+async def test_a_bill_paid_as_it_closes_does_not_need_the_one_before_paid(card):
+    """The bank listed no payment for November: December's is still its own."""
+    await _paid_as_closed(card, november=False)
+    bills = await card.bills()
+    assert _state(bills["2026-11-12"]) == ("open", 0, 0, 500)
+    assert _state(bills["2026-12-12"]) == ("paid", 1000, 0, 0)
+
+
+@pytest.mark.parametrize("amount", ["300", "1000"])
+async def test_a_late_payment_on_the_close_day_stays_with_the_older_bill(card, amount):
+    """The bank lists it on the bill that was open when the money arrived."""
+    await card.bill(amount, date(2026, 11, 12))
+    await card.bill(payments=[_listed(f"{amount}.00", "2026-12-03")])
+    bills = await card.bills()
+    assert _state(bills["2026-11-12"]) == ("paid", int(amount), 0, 0)
+    assert _state(bills["2026-12-12"]) == ("open", 0, 0, 1000)
+
+
+async def test_a_payment_on_the_close_day_the_bank_does_not_list_is_for_the_bill_before(card):
+    await card.bill("500", date(2026, 11, 12), payments=[_listed("500.00", "2026-11-08")])
+    await card.bill()
+    await card.pay("1000", date(2026, 12, 3))
+    assert _state(await card.current()) == ("open", 0, 0, 1000)
+
+
+async def test_a_card_alone_on_its_line_paid_as_it_closes_is_not_overdue(card, session, today, monkeypatch):
+    monkeypatch.setattr("app.services.account_service.app_today", lambda: today["today"])
+    card.account.shared_balance_group = "line"
+    await session.commit()
+    await _paid_as_closed(card)
+    owed = await card_bill_status_service.get_shared_line_bills(session, [card.account])
+    assert owed == {"line": Decimal("0")}
+    today["today"] = date(2026, 12, 20)
+    assert _state(await card.current()) == ("paid", 1000, 0, 0)
+
+
 async def test_the_banks_closing_date_comes_before_the_close_day(card):
     await card.bill(raw_data={"billClosingDate": "2026-12-06"})
     await card.pay("1000", date(2026, 12, 5))

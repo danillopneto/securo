@@ -3166,6 +3166,7 @@
     "name": "Nombre",
     "create": "Crear",
     "loadingOnline": "Buscando datos actualizados… puede tardar unos segundos.",
+    "loadingSlow": "Sigue cargando… está tardando más de lo normal.",
     "loading": "Cargando...",
     "retry": "Reintentar",
     "databaseBusy": "La instancia alcanzó su límite de conexiones a la base de datos. Inténtalo de nuevo en un momento.",

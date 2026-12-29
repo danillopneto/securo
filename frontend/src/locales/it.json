@@ -3166,6 +3166,7 @@
     "name": "Nome",
     "create": "Crea",
     "loadingOnline": "Recupero dei dati aggiornati… potrebbe richiedere qualche secondo.",
+    "loadingSlow": "Caricamento ancora in corso… sta richiedendo più tempo del solito.",
     "loading": "Caricamento...",
     "retry": "Riprova",
     "databaseBusy": "L'istanza ha raggiunto il limite di connessioni al database. Riprova tra un momento.",

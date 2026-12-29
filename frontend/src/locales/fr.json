@@ -3166,6 +3166,7 @@
     "name": "Nom",
     "create": "Créer",
     "loadingOnline": "Récupération des données à jour… cela peut prendre quelques secondes.",
+    "loadingSlow": "Chargement toujours en cours… c’est plus long que d’habitude.",
     "loading": "Chargement...",
     "retry": "Réessayer",
     "databaseBusy": "L'instance a atteint sa limite de connexions à la base de données. Réessayez dans un instant.",

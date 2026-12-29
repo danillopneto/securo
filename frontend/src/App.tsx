@@ -16,6 +16,7 @@ import { AgentsRoute } from '@/components/agents-route'
 import { PluginsRoute } from '@/components/plugins-route'
 import { ModuleRoute } from '@/components/module-route'
 import { AppLayout } from '@/components/app-layout'
+import { SlowLoadingNotice } from '@/components/slow-loading-notice'
 import { lazyWithPreload } from '@/lib/lazy-with-preload'
 
 const SetupPage = lazy(() => import('@/pages/setup'))
@@ -183,6 +184,7 @@ function App() {
               </Routes>
             </Suspense>
             <Toaster />
+            <SlowLoadingNotice />
             </WorkspaceProvider>
           </AuthProvider>
         </BrowserRouter>

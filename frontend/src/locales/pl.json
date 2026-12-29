@@ -3268,6 +3268,7 @@
     "name": "Nazwa",
     "create": "Utwórz",
     "loadingOnline": "Pobieranie aktualnych danych… to może potrwać kilka sekund.",
+    "loadingSlow": "Wciąż się wczytuje… trwa to dłużej niż zwykle.",
     "loading": "Wczytywanie...",
     "retry": "Ponów",
     "databaseBusy": "Instancja osiągnęła limit połączeń z bazą danych. Spróbuj ponownie za chwilę.",

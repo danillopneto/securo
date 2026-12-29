@@ -3155,6 +3155,7 @@
     "name": "Naam",
     "create": "Creëer",
     "loadingOnline": "Actuele gegevens worden opgehaald… dit kan enkele seconden duren.",
+    "loadingSlow": "Nog aan het laden… het duurt langer dan normaal.",
     "loading": "Laden...",
     "retry": "Opnieuw proberen",
     "databaseBusy": "De instantie heeft de limiet voor databaseverbindingen bereikt. Probeer het zo opnieuw.",

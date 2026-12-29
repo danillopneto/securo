@@ -42,7 +42,7 @@ from app.schemas.month_sheet import (
     MonthSheetRow,
     MonthSheetSection,
 )
-from app.services import bill_card_service, dashboard_service, month_sheet_bills
+from app.services import bill_card_service, dashboard_service, month_sheet_bills, month_sheet_card_payments
 from app.services._query_filters import (
     money_back_amount,
     money_back_ids,
@@ -144,6 +144,10 @@ async def get_month_sheet(
     sheet.outside_items += await _outside_items(
         session, workspace_id, account_ids, start, until, currency, paid,
     )
+    for card_id, amount in await month_sheet_card_payments.ignored_card_payments(
+        session, workspace_id, account_ids, start, until, currency, today
+    ):
+        paid.take(amount, card_id)
     # What no payment in the month accounts for did not leave in it.
     for row in sheet.cards.rows:
         if not row.unconverted_currency:

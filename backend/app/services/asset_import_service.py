@@ -1607,7 +1607,10 @@ async def undo_import(
             select(AssetTransaction.id).where(AssetTransaction.asset_id == asset_id).limit(1)
         )
         paid = await session.execute(
-            select(AssetIncome.id).where(AssetIncome.asset_id == asset_id).limit(1)
+            select(AssetIncome.id)
+            # Those written from the payouts page don't keep a holding (ADR F0051).
+            .where(AssetIncome.asset_id == asset_id, AssetIncome.payout_id.is_(None))
+            .limit(1)
         )
         # A synced holding is its provider's, whatever this import added to it.
         if (

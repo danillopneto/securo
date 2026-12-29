@@ -164,3 +164,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [F0048](F0048-a-report-names-the-account-and-colours-the-amount.md) | A report names the account and colours the amount (this fork's own line) |
 | [F0049](F0049-a-routine-lists-what-arrived-since-its-last-report.md) | A routine lists what arrived since its last report (this fork's own line) |
 | [F0050](F0050-pluggys-moments-are-read-by-brazils-day.md) | Pluggy's moments are read by Brazil's day (this fork's own line) |
+| [F0051](F0051-payouts-count-in-the-holdings-returns.md) | Payouts count in the holdings' returns (this fork's own line) |

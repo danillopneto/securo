@@ -301,6 +301,7 @@ def _read(income: AssetIncome, credit: Optional[Transaction], received: bool) ->
         cash_amount=Decimal(str(income.cash_amount)) if income.cash_amount is not None else None,
         cash_currency=credit.currency if credit is not None else None,
         cash_description=credit.description if credit is not None else None,
+        payout_id=income.payout_id,
     )
 
 
@@ -351,6 +352,10 @@ async def _lock_income(
     ).first()
     if row is None:
         raise LookupError("Income not found")
+    if row[0].payout_id is not None:
+        raise IncomeLinkError(
+            "asset_income_from_payout", "Change this payout on the Payouts page"
+        )
     return row[0]
 
 

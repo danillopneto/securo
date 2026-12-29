@@ -2215,6 +2215,8 @@ export interface AssetIncome {
   /** Paid out already: a linked payout once its credit is posted, not
    * ignored and not in the future; an entered one once its date has come. */
   is_received: boolean
+  /** Written from this record of the payouts page, where it is changed. */
+  payout_id?: string | null
 }
 
 /** A holding's payouts and what it has received, in the holding's currency. */

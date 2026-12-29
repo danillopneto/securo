@@ -18,7 +18,7 @@ import { extractApiError } from '@/lib/api-errors'
 import { localDateString } from '@/lib/date-utils'
 import { readAmount, unreadableAmount } from '@/lib/amount-bounds'
 import { formatAmountInput } from '@/lib/format'
-import { PAYOUT_KINDS, savePayout, type Payout, type PayoutKind, type PayoutPerson } from '@/lib/payouts'
+import { invalidatePayoutQueries, PAYOUT_KINDS, savePayout, type Payout, type PayoutKind, type PayoutPerson } from '@/lib/payouts'
 
 interface PayoutDialogProps {
   /** A payout to change, or 'new'. */
@@ -83,7 +83,7 @@ function PayoutForm({ payout, people, currentUserId, primaryCurrency, onClose }:
       notes: notes.trim() || null,
     }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['payouts'] })
+      invalidatePayoutQueries(queryClient)
       toast.success(t('payouts.saved'))
       onClose()
     },

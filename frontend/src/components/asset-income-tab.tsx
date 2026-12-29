@@ -1,5 +1,6 @@
 import { useState, type ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { AlertTriangle, Coins } from 'lucide-react'
@@ -346,6 +347,12 @@ export function AssetIncomeTab({
           </ul>
         </div>
       )}
+      <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground sm:px-6">
+        {t('assetIncome.payoutsNote', { page: t('nav.payouts') })}{' '}
+        <Link to="/payouts" className="font-medium text-primary hover:underline">
+          {t('assetIncome.openPayouts')}
+        </Link>
+      </p>
     </section>
   )
 }

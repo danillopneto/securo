@@ -84,6 +84,11 @@ celery_app.conf.beat_schedule = {
         "task": "app.tasks.rule_pack_tasks.refresh_installed_rule_packs",
         "schedule": 60 * 60,
     },
+    # Also sent at startup. Two or three reads for a workspace with payouts (ADR F0051).
+    "refresh-payout-incomes-hourly": {
+        "task": "app.tasks.payout_income_tasks.refresh_payout_incomes",
+        "schedule": 60 * 60,
+    },
 }
 
 if notification_channels.external():
@@ -139,6 +144,8 @@ celery_app.conf.include = [
     "app.tasks.plugin_tasks",
     # Dispatched once at startup (ADR 0079).
     "app.tasks.rule_pack_tasks",
+    # Dispatched at startup and hourly (ADR F0051).
+    "app.tasks.payout_income_tasks",
     # Dispatched only by the document routes (DOCUMENT_AI_ENABLED).
     "app.tasks.document_tasks",
     # Dispatched only by the purchase items route (ADR F0035).

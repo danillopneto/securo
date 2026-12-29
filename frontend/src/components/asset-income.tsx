@@ -1,9 +1,10 @@
 import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { isAxiosError } from 'axios'
-import { CheckIcon, ChevronDownIcon, Coins, Eye, HelpCircle, Link2, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react'
+import { CheckIcon, ChevronDownIcon, Coins, Eye, HandCoins, HelpCircle, Link2, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -719,7 +720,18 @@ export function AssetIncomeSection({
               >
                 {mask(formatCurrency(Number(row.net_amount), row.currency, locale))}
               </span>
-              {canWrite && (
+              {row.payout_id && (
+                <Hint label={t('assetIncome.fromPayouts', { page: t('nav.payouts') })}>
+                  <Link
+                    to="/payouts"
+                    aria-label={t('assetIncome.fromPayouts', { page: t('nav.payouts') })}
+                    className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                  >
+                    <HandCoins size={12} />
+                  </Link>
+                </Hint>
+              )}
+              {canWrite && !row.payout_id && (
                 <>
                   <Hint label={t('common.edit')}>
                     <button

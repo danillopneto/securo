@@ -1,6 +1,7 @@
 """What investments paid (ADR F0012): the record, typing it in, importing it.
 
-Payouts stand on their own: nothing here writes a transaction or an asset.
+Payouts stand on their own: nothing here writes a transaction or an asset. Each
+change is followed in the holdings' returns by `payout_income_service` (F0051).
 """
 
 import asyncio
@@ -298,6 +299,15 @@ async def _read_one(session: AsyncSession, ctx: WorkspaceContext, row: Payout) -
 # --- Typing one in ----------------------------------------------------------
 
 
+async def _commit(session: AsyncSession, ctx: WorkspaceContext) -> None:
+    """Commit a change to payouts with what it does to the holdings' returns."""
+    # Imported here: that module reads this one's rules on which asset paid.
+    from app.services import payout_income_service
+
+    await payout_income_service.refresh(session, ctx.id)
+    await session.commit()
+
+
 async def _require_member(session: AsyncSession, ctx: WorkspaceContext, user_id: uuid.UUID) -> None:
     if user_id not in {user.id for _, user in await list_members(session, ctx.id)}:
         raise HTTPException(status_code=404, detail="Member not found")
@@ -341,7 +351,7 @@ async def create_payout(
     row = Payout(id=uuid.uuid4(), workspace_id=ctx.id, source=MANUAL, is_dismissed=False)
     await _apply(session, ctx, row, data)
     session.add(row)
-    await session.commit()
+    await _commit(session, ctx)
     return await _read_one(session, ctx, row)
 
 
@@ -363,7 +373,7 @@ async def update_payout(
     if row.source != MANUAL:
         raise HTTPException(status_code=409, detail="An imported payout can't be edited")
     await _apply(session, ctx, row, data)
-    await session.commit()
+    await _commit(session, ctx)
     return await _read_one(session, ctx, row)
 
 
@@ -373,7 +383,7 @@ async def delete_payout(session: AsyncSession, ctx: WorkspaceContext, payout_id:
         await session.delete(row)
     else:
         row.is_dismissed = True
-    await session.commit()
+    await _commit(session, ctx)
 
 
 # --- Importing --------------------------------------------------------------
@@ -564,7 +574,7 @@ async def import_payouts(
             institution=payout.institution, is_dismissed=False,
         ))
         created += 1
-    await session.commit()
+    await _commit(session, ctx)
     return PayoutImportResult(
         import_id=import_id if created else None, created=created, existing=plan.existing
     )
@@ -600,4 +610,4 @@ async def undo_import(session: AsyncSession, ctx: WorkspaceContext, import_id: u
     )
     if not removed.all():
         raise HTTPException(status_code=404, detail="Import not found")
-    await session.commit()
+    await _commit(session, ctx)

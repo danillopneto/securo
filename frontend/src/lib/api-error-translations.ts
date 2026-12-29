@@ -213,6 +213,7 @@ const KNOWN_CODES: Record<string, string> = {
   asset_income_gross_too_large: 'assetIncome.errors.grossTooLarge',
   asset_income_linked_amount: 'assetIncome.errors.linkedAmount',
   asset_income_linked_date: 'assetIncome.errors.linkedDate',
+  asset_income_from_payout: 'assetIncome.errors.fromPayout',
   asset_income_other_workspace: 'assetIncome.errors.otherWorkspace',
   asset_income_asset_not_found: 'assetIncome.errors.holdingNotFound',
   asset_income_edit_direction: 'assetIncome.errors.unlinkBeforeDirection',

@@ -12,7 +12,7 @@ import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { extractApiError } from '@/lib/api-errors'
 import { formatCurrency } from '@/lib/format'
-import {
+import { invalidatePayoutQueries,
   fetchPayoutImports, importPayouts, previewPayoutImport, undoPayoutImport,
   type DuplicateChoice, type PayoutImport, type PayoutPerson,
 } from '@/lib/payouts'
@@ -63,7 +63,7 @@ function ImportForm({ people, onClose }: { people: PayoutPerson[]; onClose: () =
     mutationFn: () => importPayouts(userId, files, duplicates),
     onSuccess: ({ created }) => {
       onClose()
-      void queryClient.invalidateQueries({ queryKey: ['payouts'] })
+      invalidatePayoutQueries(queryClient)
       toast.success(t('payouts.imported', { total: created }))
     },
     onError: (error) => toast.error(extractApiError(error, t('common.error'))),
@@ -231,7 +231,7 @@ function PastImports({ people, day }: { people: PayoutPerson[]; day: (value: str
     mutationFn: undoPayoutImport,
     onSuccess: () => {
       setAsking(null)
-      void queryClient.invalidateQueries({ queryKey: ['payouts'] })
+      invalidatePayoutQueries(queryClient)
       toast.success(t('payouts.undone'))
     },
     onError: (error) => toast.error(extractApiError(error, t('common.error'))),

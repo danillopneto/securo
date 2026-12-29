@@ -75,6 +75,8 @@ class AssetIncomeRead(BaseModel):
     cash_amount: Optional[Decimal] = None
     cash_currency: Optional[str] = None
     cash_description: Optional[str] = None
+    # Written from this record of the payouts page: it changes there, not here.
+    payout_id: Optional[uuid.UUID] = None
 
 
 class AssetIncomeList(BaseModel):

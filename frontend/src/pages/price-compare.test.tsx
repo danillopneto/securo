@@ -119,8 +119,8 @@ describe('starting', () => {
     expect(await screen.findByLabelText('Product', undefined, { timeout: 4000 })).toHaveValue('Sabão líquido')
     expect(screen.getByAltText('Photo of the product')).toHaveAttribute('src', 'blob:photo')
     expect(screen.getByLabelText('Price in this shop')).toHaveValue('44.90')
-    await user.clear(screen.getByLabelText('Size'))
-    await user.type(screen.getByLabelText('Size'), '5 L')
+    await user.clear(screen.getByLabelText('Size or quantity'))
+    await user.type(screen.getByLabelText('Size or quantity'), '5 L')
     await user.click(screen.getByRole('button', { name: 'Compare prices' }))
     expect(client.post).toHaveBeenLastCalledWith('/price-checks/c-1/compare', { ...PRODUCT, size: '5 L', store_price: '44.90' })
     expect(await screen.findByRole('heading', { name: 'Online is R$9.91 cheaper' })).toBeInTheDocument()
@@ -178,6 +178,15 @@ describe('the result', () => {
     expect(within(online).queryByText('Loja Z')).not.toBeInTheDocument()
     await user.click(within(online).getByRole('button', { name: 'Show 1 more' }))
     expect(within(online).getByText('Loja Z').closest('li')).toHaveTextContent('Doubtful price: check it')
+  })
+
+  it('says what each item of a kit costs', async () => {
+    current = check({ store_price: '34.78', store_unit_price: '0.70', unit: 'un',
+      same: [listing('Loja B', '61.65', { cheapest: true, unit_price: '1.23', unit: 'un' })] })
+    open('c-1')
+    const online = await screen.findByRole('region', { name: 'Online prices' })
+    expect(online).toHaveTextContent('R$1.23 each')
+    expect(screen.getByText('R$0.70 each')).toBeInTheDocument()
   })
 
   it('keeps the cheapest in sight when other shops come before it', async () => {

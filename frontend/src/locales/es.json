@@ -6335,7 +6335,7 @@
       "name": "Producto",
       "brand": "Marca",
       "line": "Línea o versión",
-      "size": "Tamaño",
+      "size": "Tamaño o cantidad",
       "storePrice": "Precio en esta tienda"
     },
     "storePriceHint": "Sin el precio de la tienda, solo se comparan las compras anteriores y los precios en línea.",

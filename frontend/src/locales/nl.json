@@ -6309,7 +6309,7 @@
       "name": "Product",
       "brand": "Merk",
       "line": "Lijn of versie",
-      "size": "Inhoud",
+      "size": "Inhoud of aantal",
       "storePrice": "Prijs in deze winkel"
     },
     "storePriceHint": "Zonder de winkelprijs worden alleen eerdere aankopen en online prijzen vergeleken.",

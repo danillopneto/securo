@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label'
 import { useDisplayLocale } from '@/hooks/use-display-locale'
 import { formatAmountInput, parseAmountInput } from '@/lib/format'
 import type { CompareRequest, Product } from '@/lib/price-check'
+import { cn } from '@/lib/utils'
 
 const FIELDS = [['name', 120], ['brand', 80], ['line', 80], ['size', 40]] as const
 
@@ -61,14 +62,15 @@ export function PriceCheckConfirm({ product, storePrice, photoUrl, busy, onCompa
       </div>
       <div className="grid grid-cols-2 gap-3">
         {FIELDS.map(([field, limit]) => (
-          <div key={field} className={field === 'name' ? 'col-span-2 space-y-2' : 'space-y-2'}>
+          // On a phone a label may take two lines: the boxes of a row stay level.
+          <div key={field} className={cn('flex flex-col justify-end gap-2', field === 'name' && 'col-span-2')}>
             <Label htmlFor={`price-check-${field}`}>{t(`priceCheck.fields.${field}`)}</Label>
             <Input id={`price-check-${field}`} className="h-11 sm:h-9" maxLength={limit} value={draft[field]}
               required={field === 'name'} disabled={busy}
               onChange={(event) => setDraft({ ...draft, [field]: event.target.value })} />
           </div>
         ))}
-        <div className="space-y-2">
+        <div className="flex flex-col justify-end gap-2">
           <Label htmlFor="price-check-price">{t('priceCheck.fields.storePrice')}</Label>
           <Input id="price-check-price" className="h-11 sm:h-9" inputMode="decimal" maxLength={16} value={price}
             disabled={busy} onChange={(event) => setPrice(event.target.value)} />

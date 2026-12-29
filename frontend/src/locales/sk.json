@@ -6532,6 +6532,8 @@
     "anotherPhoto": "Použiť inú fotku",
     "spends": "Spotrebuje jedno z vašich vyhľadávaní tento mesiac.",
     "photoAlt": "Fotka produktu",
+    "zoom": "Priblížiť",
+    "zoomHint": "Ťuknite na miesto, ktoré chcete priblížiť.",
     "conclusion": {
       "onlineCheaper": "Online je o {{amount}} lacnejšie",
       "storeCheaper": "Tento obchod je o {{amount}} lacnejší",

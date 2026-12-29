@@ -6500,6 +6500,8 @@
     "anotherPhoto": "Użyj innego zdjęcia",
     "spends": "Zużywa jedno z Twoich wyszukiwań w tym miesiącu.",
     "photoAlt": "Zdjęcie produktu",
+    "zoom": "Powiększ",
+    "zoomHint": "Dotknij miejsca, aby je powiększyć.",
     "conclusion": {
       "onlineCheaper": "Online jest taniej o {{amount}}",
       "storeCheaper": "W tym sklepie jest taniej o {{amount}}",

@@ -6318,6 +6318,8 @@
     "anotherPhoto": "Andere foto gebruiken",
     "spends": "Gebruikt een van je zoekopdrachten van deze maand.",
     "photoAlt": "Foto van het product",
+    "zoom": "Inzoomen",
+    "zoomHint": "Tik op een punt om het te vergroten.",
     "conclusion": {
       "onlineCheaper": "Online is het {{amount}} goedkoper",
       "storeCheaper": "Deze winkel is {{amount}} goedkoper",

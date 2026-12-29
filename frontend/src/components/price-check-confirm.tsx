@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Camera, Loader2, Search } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { PriceCheckPhoto } from '@/components/price-check-photo'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -53,9 +54,7 @@ export function PriceCheckConfirm({ product, storePrice, photoUrl, busy, onCompa
       }}
     >
       {photoUrl === undefined && <div aria-hidden="true" className="h-56 w-full rounded-lg bg-muted" />}
-      {photoUrl && (
-        <img src={photoUrl} alt={t('priceCheck.photoAlt')} className="h-56 w-full rounded-lg bg-muted object-contain" />
-      )}
+      {photoUrl && <PriceCheckPhoto url={photoUrl} className="h-56 w-full" imageClassName="object-contain" />}
       <div className="space-y-1">
         <h2 id="price-check-confirm" className="text-sm font-medium">{t('priceCheck.confirmTitle')}</h2>
         <p className="text-sm text-muted-foreground">{t('priceCheck.confirmHint')}</p>

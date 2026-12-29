@@ -6316,6 +6316,8 @@
     "anotherPhoto": "Másik fotó használata",
     "spends": "Felhasznál egyet az e havi kereséseidből.",
     "photoAlt": "A termék fotója",
+    "zoom": "Nagyítás",
+    "zoomHint": "Koppintson egy pontra a nagyításához.",
     "conclusion": {
       "onlineCheaper": "Online {{amount}} összeggel olcsóbb",
       "storeCheaper": "Ebben a boltban {{amount}} összeggel olcsóbb",

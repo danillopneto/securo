@@ -6316,6 +6316,8 @@
     "anotherPhoto": "使用其他相片",
     "spends": "會用掉你本月的一次搜尋。",
     "photoAlt": "商品相片",
+    "zoom": "放大",
+    "zoomHint": "輕觸某處即可放大。",
     "conclusion": {
       "onlineCheaper": "網上平 {{amount}}",
       "storeCheaper": "本店平 {{amount}}",

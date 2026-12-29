@@ -6370,6 +6370,8 @@
     "anotherPhoto": "שימוש בתמונה אחרת",
     "spends": "משתמש באחד החיפושים שלכם החודש.",
     "photoAlt": "תמונת המוצר",
+    "zoom": "הגדלה",
+    "zoomHint": "הקישו על נקודה כדי להגדיל אותה.",
     "conclusion": {
       "onlineCheaper": "ברשת זול יותר ב-{{amount}}",
       "storeCheaper": "בחנות הזו זול יותר ב-{{amount}}",

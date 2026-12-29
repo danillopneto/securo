@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Camera, ChevronDown, ExternalLink, ImageOff, Loader2, Pencil, RotateCcw, TriangleAlert } from 'lucide-react'
 
+import { PriceCheckPhoto } from '@/components/price-check-photo'
 import { Button } from '@/components/ui/button'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
@@ -146,7 +147,7 @@ export function PriceCheckResult({ check, photoUrl, canWrite, onNew, onCorrect, 
       <section aria-labelledby="price-check-conclusion" className={cn(CARD, 'space-y-4')}>
         <div className="flex items-center gap-3">
           {photoUrl === undefined && <span aria-hidden="true" className="size-22 shrink-0 rounded-lg bg-muted" />}
-          {photoUrl && <img src={photoUrl} alt={t('priceCheck.photoAlt')} className="size-22 shrink-0 rounded-lg bg-muted object-cover" />}
+          {photoUrl && <PriceCheckPhoto url={photoUrl} className="size-22 shrink-0" imageClassName="object-cover" />}
           <div className="min-w-0 space-y-1" aria-live="polite">
             <p className="text-sm break-words text-muted-foreground">{productLabel(check.product)}</p>
             <h2 id="price-check-conclusion" className="flex items-center gap-2 text-lg font-semibold tracking-tight">

@@ -459,8 +459,19 @@ async def _create_from_patterns(
         # Charges already linked to a record are that record's.
         exclude_recurring_ids={record.id for record in existing},
     )
+    # Imported here: it reaches the sync and import services, which import this one.
+    from app.services import payout_bank_service
+
+    # Fork (ADR F0053): what a fund pays each month is not an agreed amount.
+    payouts = (
+        await payout_bank_service.credit_ids(session, workspace_id)
+        if any(item.direction == FlowDirectionEnum.INFLOW for item in detected)
+        else set()
+    )
     created: list[uuid.UUID] = []
     for item in detected:
+        if payouts.intersection(item.sample_transaction_ids):
+            continue
         frequency = CADENCE_TO_FREQUENCY.get(item.cadence)
         if frequency is None:
             continue

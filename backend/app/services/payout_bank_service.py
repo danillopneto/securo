@@ -151,6 +151,31 @@ class _Doubts:
         )
 
 
+async def _names(
+    session: AsyncSession, workspace_id: uuid.UUID, recorded: list[Payout]
+) -> dict[uuid.UUID, dict[str, str]]:
+    """What each person's assets are called, by code, sold ones included; the
+    statement's name last, as it is the one the page shows."""
+    names: dict[uuid.UUID, dict[str, str]] = defaultdict(dict)
+    for asset in await session.scalars(
+        select(Asset).where(Asset.workspace_id == workspace_id).order_by(Asset.id)
+    ):
+        names[asset.user_id].update(dict.fromkeys(_asset_codes(asset), asset.name[:255]))
+    for payout in recorded:
+        names[payout.user_id][payout.code.upper()] = payout.name
+    return names
+
+
+async def credit_ids(session: AsyncSession, workspace_id: uuid.UUID) -> set[uuid.UUID]:
+    """The transactions that say they are a payout, on record or not."""
+    recorded = await session.scalars(
+        select(Payout).where(Payout.workspace_id == workspace_id, Payout.source != BANK)
+    )
+    names = await _names(session, workspace_id, list(recorded))
+    found = await _credits(session, workspace_id, {user: set(of) for user, of in names.items()})
+    return {credit.transaction_id for credit in found}
+
+
 async def refresh(session: AsyncSession, workspace_id: uuid.UUID) -> int:
     """Make the bank's payouts what its credits and the statements say now, and
     return how many changed. The caller holds the workspace's lock and commits."""
@@ -162,16 +187,7 @@ async def refresh(session: AsyncSession, workspace_id: uuid.UUID) -> int:
     recorded = [payout for payout in payouts if payout.source != BANK]
     stored = {payout.transaction_id: payout for payout in payouts if payout.source == BANK}
 
-    # What each person's assets are called, sold ones included; the statement's
-    # name last, as it is the one the page shows.
-    names: dict[uuid.UUID, dict[str, str]] = defaultdict(dict)
-    for asset in await session.scalars(
-        select(Asset).where(Asset.workspace_id == workspace_id).order_by(Asset.id)
-    ):
-        names[asset.user_id].update(dict.fromkeys(_asset_codes(asset), asset.name[:255]))
-    for payout in recorded:
-        names[payout.user_id][payout.code.upper()] = payout.name
-
+    names = await _names(session, workspace_id, recorded)
     credits = await _credits(session, workspace_id, {user: set(of) for user, of in names.items()})
     on_record = _on_record(credits, recorded)
     doubts = _Doubts(recorded)

@@ -166,3 +166,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [F0050](F0050-pluggys-moments-are-read-by-brazils-day.md) | Pluggy's moments are read by Brazil's day (this fork's own line) |
 | [F0051](F0051-payouts-count-in-the-holdings-returns.md) | Payouts count in the holdings' returns (this fork's own line) |
 | [F0052](F0052-payouts-are-read-from-the-banks-credits.md) | Payouts are read from the bank's credits until a statement brings them (this fork's own line) |
+| [F0053](F0053-what-an-investment-pays-is-not-a-recurring-record.md) | What an investment pays is not a recurring record (this fork's own line) |

@@ -6316,6 +6316,8 @@
     "anotherPhoto": "別の写真を撮る",
     "spends": "今月の検索回数を1回使います。",
     "photoAlt": "商品の写真",
+    "zoom": "拡大",
+    "zoomHint": "拡大したい場所をタップしてください。",
     "conclusion": {
       "onlineCheaper": "オンラインの方が {{amount}} 安い",
       "storeCheaper": "この店の方が {{amount}} 安い",

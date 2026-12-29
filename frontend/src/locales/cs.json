@@ -6548,6 +6548,8 @@
     "anotherPhoto": "Vyfotit znovu",
     "spends": "Spotřebuje jedno z vašich hledání tento měsíc.",
     "photoAlt": "Fotka produktu",
+    "zoom": "Přiblížit",
+    "zoomHint": "Klepněte na místo, které chcete přiblížit.",
     "conclusion": {
       "onlineCheaper": "Online je o {{amount}} levnější",
       "storeCheaper": "Tento obchod je o {{amount}} levnější",

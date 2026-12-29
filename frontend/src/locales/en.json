@@ -6316,6 +6316,8 @@
     "anotherPhoto": "Take another photo",
     "spends": "Uses one of your searches this month.",
     "photoAlt": "Photo of the product",
+    "zoom": "Zoom in",
+    "zoomHint": "Tap a point to bring it closer.",
     "conclusion": {
       "onlineCheaper": "Online is {{amount}} cheaper",
       "storeCheaper": "This shop is {{amount}} cheaper",

@@ -264,6 +264,21 @@ describe('what was kept', () => {
     expect(client.get).toHaveBeenCalledWith('/price-checks/c-1/photo', { responseType: 'blob' })
   })
 
+  it('opens the photo large, closer at a click and back at another', async () => {
+    current = check({ has_photo: true })
+    const { user } = open('c-1')
+    await user.click(await screen.findByRole('button', { name: 'View: Photo of the product' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Photo of the product' })
+    const zoom = within(dialog).getByRole('button', { name: 'Zoom in' })
+    expect(within(zoom).getByRole('img')).toHaveAttribute('src', 'blob:photo')
+    for (const pressed of ['true', 'false']) {
+      await user.click(zoom)
+      expect(zoom).toHaveAttribute('aria-pressed', pressed)
+    }
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
   it('asks for no photo where there is none', async () => {
     open('c-1')
     await screen.findByRole('region', { name: 'Online prices' })

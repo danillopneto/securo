@@ -6343,6 +6343,8 @@
     "anotherPhoto": "Tirar outra foto",
     "spends": "Usa uma das suas pesquisas deste mês.",
     "photoAlt": "Foto do produto",
+    "zoom": "Ampliar",
+    "zoomHint": "Toque num ponto para ampliar.",
     "conclusion": {
       "onlineCheaper": "Online está {{amount}} mais barato",
       "storeCheaper": "Esta loja está {{amount}} mais barata",

@@ -6316,6 +6316,8 @@
     "anotherPhoto": "重新拍照",
     "spends": "会用掉你本月的一次搜索。",
     "photoAlt": "商品照片",
+    "zoom": "放大",
+    "zoomHint": "点按某处即可放大。",
     "conclusion": {
       "onlineCheaper": "网上便宜 {{amount}}",
       "storeCheaper": "本店便宜 {{amount}}",

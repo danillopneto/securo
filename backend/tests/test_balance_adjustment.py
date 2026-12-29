@@ -238,7 +238,8 @@ async def test_the_difference_is_taken_from_the_balance_the_account_shows(
 
     body = (await _adjust(client, auth_headers, account["id"])).json()
 
-    assert body["adjustment"] == -70
+    # The row in an ignored category counts in the balance (ADR F0032).
+    assert body["adjustment"] == -51
     assert (await _read(client, auth_headers, account["id"]))["current_balance"] == 230
     assert (await _summary(client, auth_headers, account["id"]))["current_balance"] == 230
 

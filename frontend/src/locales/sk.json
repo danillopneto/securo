@@ -6488,7 +6488,7 @@
   },
   "priceCheck": {
     "title": "Porovnať ceny",
-    "hint": "Odfoťte produkt, aj s cenovkou, ak je nablízku. Fotka sa raz prečíta a vymaže.",
+    "hint": "Odfoťte produkt, aj s cenovkou, ak je nablízku. Malá kópia fotky sa uchová spolu s vyhľadávaním.",
     "choosePhoto": "Vybrať fotku",
     "typeLabel": "Alebo napíšte produkt",
     "typePlaceholder": "Značka, produkt a veľkosť",
@@ -6498,6 +6498,8 @@
     "recent": "Nedávne porovnania",
     "recentHint": "Uchovávajú sa 30 dní",
     "recentNone": "Zatiaľ žiadne porovnania cien.",
+    "deleteTitle": "Vymazať toto vyhľadávanie?",
+    "deleteText": "Všetky vyhľadávania „{{name}}“ v tomto priestore sa vymažú aj s fotkami. Túto akciu nemožno vrátiť.",
     "lowestOnline": "najnižšia online",
     "notFoundOnline": "online nenájdené",
     "key": {
@@ -6528,7 +6530,6 @@
     "invalidPrice": "Zadajte platnú cenu alebo nechajte pole prázdne.",
     "anotherPhoto": "Odfotiť znova",
     "spends": "Spotrebuje jedno z vašich vyhľadávaní tento mesiac.",
-    "photoNotKept": "Fotka sa neuchováva.",
     "photoAlt": "Fotka produktu",
     "conclusion": {
       "onlineCheaper": "Online je o {{amount}} lacnejšie",

@@ -3,6 +3,7 @@
 No test reaches SerpApi or a model. Shops, prices and purchases are made up;
 the titles have the shape of the ones the source test brought."""
 
+import io
 import json
 import logging
 import uuid
@@ -13,7 +14,8 @@ from unittest.mock import AsyncMock, patch
 import httpx
 import pytest
 import pytest_asyncio
-from sqlalchemy import func, select, update
+from PIL import Image
+from sqlalchemy import delete, func, select, update
 
 from app.agents.providers.base import LLMAuthError
 from app.core.app_clock import app_today
@@ -30,6 +32,7 @@ from app.services import price_check_service as service
 from app.services import serpapi_key_service as keys
 from app.services.account_closing_service import stored_files
 from app.services.document_reader import ReaderError
+from app.services.photo_shrink import small_copy
 from app.services.price_check_math import group_listings, parse_size, past_purchases
 from app.services.price_check_reader import clean_product, clean_verdicts
 from app.services.price_check_service import PriceCheckError
@@ -360,7 +363,7 @@ def run(session, test_workspace, test_user):
     return go
 
 
-async def test_the_photo_is_read_for_the_person_to_confirm_and_deleted(session, test_workspace, test_user, ready, storage, search):
+async def test_the_photo_is_read_for_the_person_to_confirm_and_kept_small(session, test_workspace, test_user, ready, storage, search):
     check = await service.add_photo(session, test_workspace.id, test_user.id, png_bytes())
     assert [key.split("/")[:2] for key in storage.files] == [[str(test_workspace.id), "price-checks"]]
     assert await stored_files(session, [test_workspace.id]) == list(storage.files)
@@ -373,8 +376,87 @@ async def test_the_photo_is_read_for_the_person_to_confirm_and_deleted(session, 
     assert read.product is not None
     assert read.product.model_dump() == SOAP
     assert len(provider.calls) == 1 and len(provider.calls[0][1].images) == 1
-    assert storage.files == {}
+    # Only the small copy is left, and closing an account finds it.
+    assert list(storage.files) == [f"{test_workspace.id}/price-checks/{check.id}/kept.jpg"]
+    assert await stored_files(session, [test_workspace.id]) == list(storage.files)
+    kept = Image.open(io.BytesIO(await service.read_photo_file(session, test_workspace.id, check.id)))
+    assert (kept.format, read.has_photo) == ("JPEG", True)
     search.assert_not_called()  # nothing is searched before the person confirms
+
+
+def test_the_copy_kept_is_small_upright_and_says_nothing_of_the_place():
+    photo, exif = io.BytesIO(), Image.Exif()
+    exif[0x0112], exif[0x010F] = 6, "Phone"  # on its side
+    Image.new("RGB", (2400, 1800), "red").save(photo, "JPEG", exif=exif)
+    copy = small_copy(photo.getvalue(), 800)
+    assert copy is not None
+    image = Image.open(io.BytesIO(copy))
+    assert (image.size, dict(image.getexif())) == ((800, 1067), {})
+    assert small_copy(b"no image", 800) is None
+
+
+async def test_a_photo_that_cannot_be_kept_does_not_lose_the_read(session, test_workspace, test_user, ready, storage):
+    check = await service.add_photo(session, test_workspace.id, test_user.id, png_bytes())
+    with (
+        patch.object(ai_settings, "build_provider", return_value=FakeProvider([{**SOAP, "price": None}])),
+        patch.object(storage, "upload", AsyncMock(side_effect=OSError("full"))),
+    ):
+        await service.run_read(session, test_workspace.id, check.id)
+    read = await service.read_one(session, test_workspace.id, check.id)
+    assert (read.status, read.has_photo, storage.files) == ("read", False, {})
+
+
+async def test_a_check_deleted_while_its_photo_is_read_leaves_no_photo(session, test_workspace, test_user, ready, storage):
+    check = await service.add_photo(session, test_workspace.id, test_user.id, png_bytes())
+    check_id, small = check.id, service._keep_small
+
+    async def gone_meanwhile(*args):
+        await session.execute(delete(PriceCheck))
+        await session.commit()
+        return await small(*args)
+
+    with (
+        patch.object(ai_settings, "build_provider", return_value=FakeProvider([{**SOAP, "price": None}])),
+        patch.object(service, "_keep_small", gone_meanwhile),
+    ):
+        await service.run_read(session, test_workspace.id, check_id)
+    assert storage.files == {}
+
+
+async def test_deleting_a_check_takes_the_products_others_and_their_photos(session, test_workspace, ready, run, storage):
+    workspace_id = test_workspace.id
+    first, _ = await run()
+    latest, _ = await run([])
+    other, _ = await run(name="Outro produto")
+    busy, _ = await run([])
+    await session.execute(update(PriceCheck).where(PriceCheck.id == busy.id).values(status="comparing"))
+    for check in (first, other):
+        storage.files[f"{check.id}.jpg"] = b"x"
+        await session.execute(update(PriceCheck).where(PriceCheck.id == check.id).values(photo_key=f"{check.id}.jpg"))
+    await session.commit()
+    with pytest.raises(PriceCheckError) as refused:
+        await service.delete_check(session, workspace_id, busy.id)
+    assert refused.value.code == "busy"
+    await session.rollback()
+    await service.delete_check(session, workspace_id, latest.id)
+    assert set(await session.scalars(select(PriceCheck.id))) == {other.id, busy.id}
+    assert list(storage.files) == [f"{other.id}.jpg"]
+
+
+async def test_only_the_photos_of_listed_checks_are_kept_past_a_day(session, test_workspace, test_user, ready, run, storage):
+    listed, _ = await run()
+    unlisted = await service.compare(session, test_workspace.id, test_user.id, CompareRequest(**{**SOAP, "name": "Outro"}))
+    unlisted_id, two_days = unlisted.id, datetime.now(timezone.utc) - timedelta(days=2)
+    storage.files.update({"listed": b"x", "unlisted": b"x"})
+    await session.execute(update(PriceCheck).where(PriceCheck.id == listed.id).values(photo_key="listed", updated_at=two_days))
+    await session.execute(
+        update(PriceCheck).where(PriceCheck.id == unlisted_id).values(photo_key="unlisted", status="read", updated_at=two_days))
+    await session.commit()
+    await service.tidy(session)
+    assert list(storage.files) == ["listed"]
+    left = await service._get(session, test_workspace.id, unlisted_id)
+    assert (left.status, left.photo_key) == ("read", None)
+    assert service._aware(left.updated_at) == two_days  # still goes on its 30th day
 
 
 async def test_the_photo_is_deleted_when_it_cannot_be_read_too(session, test_workspace, test_user, ready, storage):
@@ -621,6 +703,32 @@ async def test_a_viewer_reads_but_does_not_search(client, viewer_auth_headers, s
     assert (await client.get(f"{URL}/{check.id}", headers=viewer_auth_headers)).status_code == 200
     assert (await client.post(URL, headers=viewer_auth_headers, json=SOAP)).status_code == 403
     assert (await client.post(f"{URL}/{check.id}/compare", headers=viewer_auth_headers, json=SOAP)).status_code == 403
+
+
+async def test_a_check_and_its_photo_by_the_routes(
+    client, auth_headers, viewer_auth_headers, session, test_user, ready, run, storage
+):
+    check, _ = await run()
+    url = f"{URL}/{check.id}"
+    assert (await client.get(f"{url}/photo", headers=auth_headers)).status_code == 404  # typed, not photographed
+    storage.files["k"] = b"jpeg"
+    await session.execute(update(PriceCheck).values(photo_key="k"))
+    await session.commit()
+    photo = await client.get(f"{url}/photo", headers=viewer_auth_headers)
+    assert (photo.content, photo.headers["content-type"]) == (b"jpeg", "image/jpeg")
+    assert photo.headers["x-content-type-options"] == "nosniff"
+    other = Workspace(id=uuid.uuid4(), name="Other", created_by_user_id=test_user.id)
+    session.add(other)
+    await session.commit()
+    for refused in (service.read_photo_file(session, other.id, check.id), service.delete_check(session, other.id, check.id)):
+        with pytest.raises(PriceCheckError) as error:
+            await refused
+        assert error.value.status == 404
+    assert (await client.delete(url, headers=viewer_auth_headers)).status_code == 403
+    assert (await client.delete(url, headers=auth_headers)).status_code == 204
+    assert (await client.delete(url, headers=auth_headers)).status_code == 404
+    assert (await client.get(URL, headers=auth_headers)).json() == []
+    assert storage.files == {}
 
 
 async def test_a_product_needs_a_name(client, auth_headers, ready):

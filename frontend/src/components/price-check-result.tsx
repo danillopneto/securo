@@ -88,7 +88,8 @@ function Folded({ title, open = false, children }: { title: string; open?: boole
 
 export function PriceCheckResult({ check, photoUrl, canWrite, onNew, onCorrect, onSearch, onChangeKey }: {
   check: PriceCheck
-  photoUrl: string | null
+  /** Undefined while the photo is on its way: its place is held. */
+  photoUrl: string | null | undefined
   canWrite: boolean
   onNew: () => void
   onCorrect: () => void
@@ -142,6 +143,7 @@ export function PriceCheckResult({ check, photoUrl, canWrite, onNew, onCorrect, 
     <div className="space-y-4">
       <section aria-labelledby="price-check-conclusion" className={cn(CARD, 'space-y-4')}>
         <div className="flex items-center gap-3">
+          {photoUrl === undefined && <span aria-hidden="true" className="size-22 shrink-0 rounded-lg bg-muted" />}
           {photoUrl && <img src={photoUrl} alt={t('priceCheck.photoAlt')} className="size-22 shrink-0 rounded-lg bg-muted object-cover" />}
           <div className="min-w-0 space-y-1" aria-live="polite">
             <p className="text-sm break-words text-muted-foreground">{productLabel(check.product)}</p>

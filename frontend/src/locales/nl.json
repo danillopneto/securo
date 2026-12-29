@@ -6274,7 +6274,7 @@
   },
   "priceCheck": {
     "title": "Prijzen vergelijken",
-    "hint": "Fotografeer het product, met het prijskaartje als dat in de buurt is. De foto wordt één keer gelezen en verwijderd.",
+    "hint": "Fotografeer het product, met het prijskaartje als dat in de buurt is. Een kleine kopie van de foto wordt bij de zoekopdracht bewaard.",
     "choosePhoto": "Foto kiezen",
     "typeLabel": "Of typ het product",
     "typePlaceholder": "Merk, product en inhoud",
@@ -6284,6 +6284,8 @@
     "recent": "Recente vergelijkingen",
     "recentHint": "30 dagen bewaard",
     "recentNone": "Nog geen prijsvergelijkingen.",
+    "deleteTitle": "Deze zoekopdracht verwijderen?",
+    "deleteText": "Alle zoekopdrachten naar ‘{{name}}’ in deze werkruimte worden verwijderd, met de foto's. Dit kan niet ongedaan worden gemaakt.",
     "lowestOnline": "laagste online",
     "notFoundOnline": "online niet gevonden",
     "key": {
@@ -6314,7 +6316,6 @@
     "invalidPrice": "Vul een geldige prijs in of laat het leeg.",
     "anotherPhoto": "Nieuwe foto maken",
     "spends": "Gebruikt een van je zoekopdrachten van deze maand.",
-    "photoNotKept": "De foto wordt niet bewaard.",
     "photoAlt": "Foto van het product",
     "conclusion": {
       "onlineCheaper": "Online is het {{amount}} goedkoper",

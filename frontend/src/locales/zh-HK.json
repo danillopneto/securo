@@ -6272,7 +6272,7 @@
   },
   "priceCheck": {
     "title": "比較價格",
-    "hint": "拍下商品，如價錢牌在旁邊請一併拍入。相片只會讀取一次，隨後刪除。",
+    "hint": "拍下商品，如價錢牌在旁邊請一併拍入。相片的小尺寸副本會連同查詢一併保存。",
     "choosePhoto": "選擇相片",
     "typeLabel": "或輸入商品",
     "typePlaceholder": "品牌、商品和容量",
@@ -6282,6 +6282,8 @@
     "recent": "最近的比較",
     "recentHint": "保留 30 日",
     "recentNone": "尚未有價格比較。",
+    "deleteTitle": "刪除此查詢？",
+    "deleteText": "此工作區中「{{name}}」的所有查詢及其相片都會被刪除，且無法還原。",
     "lowestOnline": "網上最低",
     "notFoundOnline": "網上找不到",
     "key": {
@@ -6312,7 +6314,6 @@
     "invalidPrice": "請輸入有效價格，或留空。",
     "anotherPhoto": "重新拍照",
     "spends": "會用掉你本月的一次搜尋。",
-    "photoNotKept": "相片不會保留。",
     "photoAlt": "商品相片",
     "conclusion": {
       "onlineCheaper": "網上平 {{amount}}",

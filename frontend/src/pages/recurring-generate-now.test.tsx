@@ -46,6 +46,11 @@ vi.mock('@/contexts/workspace-context', async (importOriginal) => {
   return { ...actual, useWorkspace: () => workspace }
 })
 
+vi.mock('@/contexts/collection-filter-context', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/contexts/collection-filter-context')>(),
+  useCollectionFilter: () => ({ activeAccountIds: null, activeWalletIds: null }),
+}))
+
 const electricity: RecurringTransaction = {
   id: 'rt-electricity',
   user_id: 'u1',

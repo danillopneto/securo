@@ -124,6 +124,21 @@ describe('Stock market page', () => {
 
   })
 
+  it('shows the wallet under the quantity, and the full name of a long one in a hint', async () => {
+    const long = 'Conta de investimentos da família'
+    answer([SUZB3, { ...AAPL, wallet_name: long }, { ...SUZB3, asset_id: 'loose', ticker: 'VALE3.SA', wallet_name: null }])
+    const { user } = renderWithProviders(<StockMarketPage />)
+    const quantity = async (ticker: string) => within(await rowOf(ticker)).getAllByRole('cell')[1]
+
+    expect(screen.queryByRole('columnheader', { name: t('assets.wallet') })).not.toBeInTheDocument()
+    // Named for a screen reader, now that no header says it.
+    expect(await quantity('SUZB3')).toHaveTextContent(`400${t('assets.wallet')}:XP`)
+    expect(await quantity('VALE3')).toHaveTextContent(/^400$/)
+
+    await user.hover(within(await quantity('AAPL')).getByText(long))
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(long)
+  })
+
   it("opens with today's highest change first, and can go back to the order of the assets page", async () => {
     const steady = { ...SUZB3, asset_id: 'bova', ticker: 'BOVA11.SA', day_change_pct: '0.50' }
     answer([steady, SUZB3, AAPL])
@@ -560,7 +575,7 @@ describe('Stock market page', () => {
     const { user } = renderWithProviders(<StockMarketPage />)
 
     const cells = async (ticker: string) =>
-      within(await rowOf(ticker)).getAllByRole('cell').map((cell) => cell.textContent).filter((_, i) => i === 3 || i === 9)
+      within(await rowOf(ticker)).getAllByRole('cell').map((cell) => cell.textContent).filter((_, i) => i === 2 || i === 8)
     const price = (now: string, average: string, adjusted?: string) =>
       now + t('stockMarket.averageLine', { price: average })
         + (adjusted ? t('stockMarket.adjustedLine', { price: adjusted }) : '')
@@ -637,7 +652,7 @@ describe('Stock market page', () => {
     answer([SUZB3, { ...AAPL, average_price: null }])
     renderWithProviders(<StockMarketPage />)
 
-    const price = async (ticker: string) => within(await rowOf(ticker)).getAllByRole('cell')[3]
+    const price = async (ticker: string) => within(await rowOf(ticker)).getAllByRole('cell')[2]
     expect(await price('SUZB3')).toHaveTextContent(`R$48.57${t('stockMarket.averageLine', { price: 'R$50.38' })}`)
     expect(await price('AAPL')).toHaveTextContent(`$200.00${t('stockMarket.averageLine', { price: '—' })}`)
   })

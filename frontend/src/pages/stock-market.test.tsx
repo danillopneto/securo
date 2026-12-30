@@ -124,14 +124,14 @@ describe('Stock market page', () => {
 
   })
 
-  it('opens with the highest profit percentage first, and can go back to the order of the assets page', async () => {
-    const steady = { ...SUZB3, asset_id: 'bova', ticker: 'BOVA11.SA', profit_pct: '10.00' }
+  it("opens with today's highest change first, and can go back to the order of the assets page", async () => {
+    const steady = { ...SUZB3, asset_id: 'bova', ticker: 'BOVA11.SA', day_change_pct: '0.50' }
     answer([steady, SUZB3, AAPL])
     const { user } = renderWithProviders(<StockMarketPage />)
     await rowOf('SUZB3')
 
     const tickers = () => screen.getAllByText(/^(SUZB3|AAPL|BOVA11)$/).map((el) => el.textContent)
-    const header = screen.getByRole('columnheader', { name: t('stockMarket.colProfitPct') })
+    const header = screen.getByRole('columnheader', { name: t('stockMarket.colDayChange') })
     expect(header).toHaveAttribute('aria-sort', 'descending')
     expect(tickers()).toEqual(['AAPL', 'BOVA11', 'SUZB3'])
 
@@ -646,14 +646,16 @@ describe('Stock market page', () => {
     const { user } = renderWithProviders(<StockMarketPage />)
     await rowOf('SUZB3')
     const order = () => screen.getAllByText(/^(SUZB3|AAPL)$/).map((el) => el.textContent)
-    const header = screen.getByRole('button', { name: t('stockMarket.colDayChange') })
+    const header = screen.getByRole('button', { name: t('stockMarket.colValue') })
 
     await user.click(header)
-    expect(order()).toEqual(['AAPL', 'SUZB3'])
+    expect(order()).toEqual(['SUZB3', 'AAPL'])
     expect(header.closest('th')).toHaveAttribute('aria-sort', 'descending')
     await user.click(header)
+    expect(order()).toEqual(['AAPL', 'SUZB3'])
     await user.click(header)
     expect(order()).toEqual(['SUZB3', 'AAPL'])
+    expect(header.closest('th')).toHaveAttribute('aria-sort', 'none')
   })
 
   it('marks a saved price when there is no quote', async () => {

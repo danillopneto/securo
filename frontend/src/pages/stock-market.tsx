@@ -69,7 +69,7 @@ export default function StockMarketPage() {
   const dateLocale = useDateLocale()
   const { mask } = usePrivacyMode()
   const { activeWalletIds } = useCollectionFilter()
-  const [sort, setSort] = useState<StockSort>({ key: 'profitPct', direction: 'desc' })
+  const [sort, setSort] = useState<StockSort>({ key: 'dayChange', direction: 'desc' })
   const [chosenFilter, setFilter] = useState<StockFilter>(NO_STOCK_FILTER)
   const [chartView, setChartView] = useState<StockChartView>({ group: 'type', unit: 'amount', measure: 'profit' })
   const [expandedId, setExpandedId] = useState<string | null>(null)

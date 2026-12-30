@@ -99,11 +99,12 @@ describe('What each asset pays', () => {
   })
 
   it('filters by currency, the received cards too', async () => {
+    client.get.mockResolvedValue({ data: { primary_currency: 'BRL', people: PEOPLE, items: [{ ...FUND, payout_ids: ['p0'] }, { ...ETF, payout_ids: ['usd'] }] } })
     renderTab({ currency: ['USD'] }, [...PAYOUTS, { ...PAYOUTS[0], id: 'usd', currency: 'USD', amount: '1.40', amount_primary: '7.00' }])
     await rowOf('XYZ')
     expect(codes()).toEqual(['XYZ'])
     expect(donut()).toHaveTextContent('R$10.00')
-    expect(card(`${t('payouts.received')} · ${t('payouts.allTime')}`)).toHaveTextContent('R$7.00')
+    expect(card(`${t('payouts.received')} · ${t('payouts.currentHoldings')}`)).toHaveTextContent('R$7.00')
   })
 
   it('says when a dividend could not be read', async () => {
@@ -138,7 +139,7 @@ describe('What each asset pays', () => {
     expect(within(list).getAllByRole('listitem')).toHaveLength(10)
   })
 
-  it('shows what the last whole month paid, closed positions included', async () => {
+  it('shows what the last whole month paid, of the rows only', async () => {
     const last = shiftMonth(currentMonth(), -1)
     const payouts = [
       { ...PAYOUTS[0], id: 'now', date: `${currentMonth()}-01`, amount_primary: '1000.00' },
@@ -147,10 +148,13 @@ describe('What each asset pays', () => {
       { ...PAYOUTS[0], id: 'sold', code: 'SOLD11', asset_id: null, date: `${last}-28`, amount_primary: '2.00' },
     ]
     const label = `${t('payouts.received')} · ${monthLabel(last, 'en')}`
+    client.get.mockResolvedValue({ data: {
+      primary_currency: 'BRL', people: PEOPLE, items: [{ ...FUND, payout_ids: ['now', 'a'] }, { ...ETF, payout_ids: ['b'] }],
+    } })
     const { unmount } = renderTab({}, payouts)
     await rowOf('XYZ')
-    expect(card(label)).toHaveTextContent('R$37.00')
-    expect(card(`${t('payouts.received')} · ${t('payouts.allTime')}`)).toHaveTextContent('R$1,037.00')
+    expect(card(label)).toHaveTextContent('R$35.00')
+    expect(card(`${t('payouts.received')} · ${t('payouts.currentHoldings')}`)).toHaveTextContent('R$1,035.00')
     unmount()
     renderTab({ person: ['bia'] }, payouts)
     await rowOf('XYZ')

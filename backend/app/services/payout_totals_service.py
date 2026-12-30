@@ -1,4 +1,6 @@
-"""What each open holding has paid so far (ADR F0014), for the pages that show profit."""
+"""What each open holding has paid (ADR F0014), for the pages that show profit.
+
+Which payouts are its own is one rule for every page (ADR F0061)."""
 
 import uuid
 from collections import defaultdict
@@ -10,12 +12,11 @@ from typing import Optional
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.asset import Asset
 from app.models.payout import Payout, counted
 from app.schemas.investments import InvestmentPosition
 from app.schemas.stock_market import StockPosition
 from app.services.fx_rate_service import convert_or_none
-from app.services.payout_service import _asset_codes, _is_held
+from app.services.payout_holdings import load_placement
 
 _CENT = Decimal("0.01")
 
@@ -35,16 +36,7 @@ async def add_payouts(
             select(Payout).where(Payout.workspace_id == workspace_id, counted())
         )
     ).all()
-    assets = {
-        asset.id: asset
-        for asset in await session.scalars(select(Asset).where(Asset.workspace_id == workspace_id))
-    }
-    held: dict[tuple[uuid.UUID, str], list[Asset]] = defaultdict(list)
-    for asset in assets.values():
-        if _is_held(asset):
-            for code in _asset_codes(asset):
-                held[(asset.user_id, code)].append(asset)
-
+    placed = await load_placement(session, workspace_id)
     rates: dict[tuple[str, str, date], Optional[Decimal]] = {}
 
     async def converted(payout: Payout, currency: str) -> Optional[Decimal]:
@@ -60,13 +52,7 @@ async def add_payouts(
     own: dict[uuid.UUID, Optional[Decimal]] = defaultdict(Decimal)
     primary: dict[uuid.UUID, Optional[Decimal]] = defaultdict(Decimal)
     for payout in payouts:
-        chosen = assets.get(payout.asset_id) if payout.asset_id is not None else None
-        payers = (
-            [chosen]
-            if chosen is not None
-            else held.get((payout.user_id, payout.code.upper()), [])
-        )
-        for asset, share in _shares(payers):
+        for asset, share in placed.payers.get(payout.id, []):
             for sums, currency in ((own, asset.currency), (primary, primary_currency)):
                 amount, so_far = await converted(payout, currency), sums[asset.id]
                 sums[asset.id] = (
@@ -77,13 +63,3 @@ async def add_payouts(
         received, in_primary = own[position.asset_id], primary[position.asset_id]
         position.payouts = None if received is None else received.quantize(_CENT)
         position.payouts_primary = None if in_primary is None else in_primary.quantize(_CENT)
-
-
-def _shares(assets: list[Asset]) -> list[tuple[Asset, Decimal]]:
-    """One ticker at two brokers: a statement does not say which one paid, so each
-    gets its part by units, or the same part when those are not all known."""
-    units = [Decimal(asset.units or 0) for asset in assets]
-    total = sum(units)
-    if any(count <= 0 for count in units):
-        return [(asset, Decimal(1) / len(assets)) for asset in assets]
-    return [(asset, count / total) for asset, count in zip(assets, units, strict=True)]

@@ -13,6 +13,9 @@ BANK = "bank"
 # `Payout.review`: a doubtful credit waits, and the person said it is a payout.
 PENDING = "pending"
 CONFIRMED = "confirmed"
+# And whether an imported one is of the holding here or of units kept apart (ADR F0061).
+IN_HOLDING = "in_asset"
+NOT_IN_HOLDING = "not_asset"
 
 
 class Payout(Base):
@@ -54,7 +57,8 @@ class Payout(Base):
     # The upload that wrote the row, so one made for the wrong person can be undone.
     import_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True, index=True)
     # The credit a "bank" row was read from, and what the person was asked about
-    # it: null (nothing), pending or confirmed (ADR F0052).
+    # it: null (nothing), pending or confirmed (ADR F0052). On an imported row,
+    # the answer to which units it was paid for (ADR F0061).
     transaction_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True), ForeignKey("transactions.id", ondelete="CASCADE"), nullable=True, unique=True
     )

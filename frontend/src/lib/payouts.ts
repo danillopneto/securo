@@ -49,6 +49,8 @@ export interface Payouts {
   items: Payout[]
   /** Bank credits the statement seems to contradict; they count nowhere yet (ADR F0052). */
   to_review: Payout[]
+  /** Also in `items`: not known to be of the holding here or of units kept apart (ADR F0061). */
+  to_place: Payout[]
 }
 
 /** One person's holding of one asset, and what it pays (ADR F0013). What is
@@ -147,6 +149,11 @@ export async function deletePayout(id: string): Promise<void> {
 /** Count a bank credit that was waiting for an answer. */
 export async function confirmPayout(id: string): Promise<void> {
   await api.post(`/payouts/${id}/confirm`)
+}
+
+/** Say whether an imported payout is of the holding here or of units kept apart. */
+export async function placePayout(id: string, inHolding: boolean): Promise<void> {
+  await api.post(`/payouts/${id}/place`, { in_holding: inHolding })
 }
 
 function upload(userId: string, files: File[]): FormData {
@@ -358,7 +365,7 @@ export function sortPayoutAssets(items: PayoutAsset[], { key, direction }: Payou
 
 /** After a payout changed: its own pages, and the holdings' returns it counts in (ADR F0051). */
 export function invalidatePayoutQueries(queryClient: QueryClient) {
-  for (const key of ['payouts', 'asset-incomes', 'assets', 'asset-performance']) {
+  for (const key of ['payouts', 'asset-incomes', 'assets', 'asset-performance', 'stock-market', 'investments']) {
     void queryClient.invalidateQueries({ queryKey: [key] })
   }
 }

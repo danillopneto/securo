@@ -11,6 +11,7 @@ import { PeriodBar } from '@/components/period-bar'
 import { PayoutAssets } from '@/components/payout-assets'
 import { PayoutDialog } from '@/components/payout-dialog'
 import { PayoutImportDialog } from '@/components/payout-import-dialog'
+import { PayoutPlace } from '@/components/payout-place'
 import { PayoutReview } from '@/components/payout-review'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -206,6 +207,11 @@ export default function PayoutsPage() {
         <PayoutReview
           waiting={data?.to_review ?? []}
           payouts={items}
+          personName={people.length > 1 ? personName : null}
+          canWrite={canWrite}
+        />
+        <PayoutPlace
+          waiting={data?.to_place ?? []}
           personName={people.length > 1 ? personName : null}
           canWrite={canWrite}
         />

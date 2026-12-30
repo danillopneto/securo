@@ -104,7 +104,7 @@ describe('Stock market page', () => {
   })
 
   it('shows the type beside the ticker and the profit percentage in its own column', async () => {
-    const { user } = renderWithProviders(<StockMarketPage />)
+    renderWithProviders(<StockMarketPage />)
     const row = await rowOf('SUZB3')
 
     expect(screen.queryByRole('columnheader', { name: t('assets.type') })).not.toBeInTheDocument()
@@ -122,10 +122,26 @@ describe('Stock market page', () => {
     expect(cells.reduce((sum, cell) => sum + cell.colSpan, 0)).toBe(screen.getAllByRole('columnheader').length)
     expect(cells[column - cells[0].colSpan + 1]).toHaveTextContent(/^\+7\.51%$/)
 
-    await user.click(within(header).getByRole('button'))
+  })
+
+  it('opens with the highest profit percentage first, and can go back to the order of the assets page', async () => {
+    const steady = { ...SUZB3, asset_id: 'bova', ticker: 'BOVA11.SA', profit_pct: '10.00' }
+    answer([steady, SUZB3, AAPL])
+    const { user } = renderWithProviders(<StockMarketPage />)
+    await rowOf('SUZB3')
+
+    const tickers = () => screen.getAllByText(/^(SUZB3|AAPL|BOVA11)$/).map((el) => el.textContent)
+    const header = screen.getByRole('columnheader', { name: t('stockMarket.colProfitPct') })
     expect(header).toHaveAttribute('aria-sort', 'descending')
-    const [, first] = screen.getAllByRole('row')
-    expect(first).toHaveTextContent('AAPL')
+    expect(tickers()).toEqual(['AAPL', 'BOVA11', 'SUZB3'])
+
+    await user.click(within(header).getByRole('button'))
+    expect(header).toHaveAttribute('aria-sort', 'ascending')
+    expect(tickers()).toEqual(['SUZB3', 'BOVA11', 'AAPL'])
+
+    await user.click(within(header).getByRole('button'))
+    expect(header).toHaveAttribute('aria-sort', 'none')
+    expect(tickers()).toEqual(['BOVA11', 'SUZB3', 'AAPL'])
   })
 
   it("shows today's result under the change and in a card", async () => {

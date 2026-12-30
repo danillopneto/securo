@@ -80,8 +80,8 @@ async def test_both_pages_add_up_what_each_holding_paid(client, auth_headers, ad
 
 async def test_one_ticker_at_two_brokers_is_split_by_units(client, auth_headers, add, paid):
     large, small = await add("AAAA3.SA", "30"), await add("AAAA3.SA", "10")
-    # A sold position is not a third broker.
-    await add("AAAA3.SA", "40", sell_date=app_today())
+    # Sold before the payment, so it is not a third broker.
+    await add("AAAA3.SA", "40", sell_date=PAID_ON)
     await paid("AAAA3", "100.00")
 
     assert await read(client, auth_headers) == {

@@ -24,6 +24,7 @@ from app.schemas.investments import InvestmentPosition
 from app.schemas.payouts import PayoutAsset, PayoutAssetsRead, PayoutRead
 from app.schemas.stock_market import StockPosition
 from app.services.investments_service import get_investments
+from app.services.payout_holdings import load_placement
 from app.services.payout_service import _is_held, asset_code, class_of, list_payouts
 from app.services.stock_market_service import get_stock_market, is_exchange_traded
 
@@ -125,12 +126,10 @@ async def list_payout_assets(
         assets = {id_: asset for id_, asset in assets.items() if asset.group_id in wallets}
 
     payouts: dict[_Key, list[PayoutRead]] = defaultdict(list)
-    by_code = {(asset.user_id, asset_code(asset)): _key(asset) for asset in assets.values()}
+    placed = await load_placement(session, ctx.id)
     for item in paid.items:
-        if item.asset_id is not None and item.asset_id in assets:
-            payouts[_key(assets[item.asset_id])].append(item)
-        elif (key := by_code.get((item.user_id, item.code))) is not None:
-            # Found in a wallet outside the collection, and held in one inside too.
+        # Two wallets with the ticker are one row, so the payout counts once in it.
+        for key in {_key(a) for a, _ in placed.payers.get(item.id, []) if a.id in assets}:
             payouts[key].append(item)
 
     primary = paid.primary_currency

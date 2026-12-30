@@ -42,9 +42,9 @@ const PREVIEW = {
   unread: [{ kind: 'New Event', count: 1, total: '5' }], duplicates: [], year_gaps: [],
 }
 
-const answer = (items: unknown[], people = PEOPLE, to_review: unknown[] = []) =>
+const answer = (items: unknown[], people = PEOPLE, to_review: unknown[] = [], to_place: unknown[] = []) =>
   client.get.mockImplementation((url: string) => Promise.resolve({
-    data: url === '/payouts' ? { primary_currency: 'BRL', people, items, to_review }
+    data: url === '/payouts' ? { primary_currency: 'BRL', people, items, to_review, to_place }
       : url === '/payouts/assets' ? { primary_currency: 'BRL', people, items: [] } : [],
   }))
 const rowOf = async (code: string) => (await screen.findByText(code)).closest('tr') as HTMLElement
@@ -307,6 +307,31 @@ describe('Payouts page', () => {
       answer([FUND], PEOPLE, [DOUBT])
       renderWithProviders(<PayoutsPage />)
       expect(within(await section()).queryByRole('button')).toBeNull()
+    })
+  })
+
+  describe('an imported payout for units no trade explains', () => {
+    const APART = { ...FUND, id: 'p8', quantity: '13.00000000', institution: 'Broker Y' }
+    const section = async () => screen.findByRole('region', { name: t('payouts.placeTitle', { total: 1 }) })
+
+    it.each([['payouts.placeYes', true], ['payouts.placeNo', false]])('takes the answer %s', async (label, in_holding) => {
+      client.post.mockResolvedValue({ data: APART })
+      answer([APART], PEOPLE, [], [APART])
+      renderWithProviders(<PayoutsPage />)
+      const waiting = await section()
+      expect(within(waiting).getByText(t('payouts.placeFact', { institution: 'Broker Y', quantity: '13' }))).toBeVisible()
+
+      await userEvent.click(within(waiting).getByRole('button', { name: new RegExp(t(label)) }))
+
+      expect(client.post).toHaveBeenCalledWith('/payouts/p8/place', { in_holding })
+    })
+
+    it('is in the history all the same, and only shown to who cannot change it', async () => {
+      workspace.canWrite = false
+      answer([APART], PEOPLE, [], [APART])
+      await renderHistory()
+      expect(within(await section()).queryByRole('button')).toBeNull()
+      expect(within(screen.getByRole('table')).getByText('ABCD11')).toBeVisible()
     })
   })
 

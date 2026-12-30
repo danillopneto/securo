@@ -105,15 +105,15 @@ export function PayoutAssets({ payouts, collection, filter: chosen, onFilter }: 
     return slot == null ? 'var(--chart-muted)' : SLICE_COLORS[slot]
   }
 
-  // Closed positions too, so both are the history's own figures.
-  const matching = filterPayouts(payouts, filter)
+  // What the rows add up, each payout once. Closed positions are the history's (ADR F0061).
+  const matching = [...new Set(shown.flatMap((item) => item.payout_ids))].flatMap((id) => payoutById.get(id) ?? [])
   const received = payoutTotal(matching)
   const monthReceived = payoutTotal(matching.filter((payout) => monthOf(payout) === lastMonth))
   // The estimated income is already in the middle of the donut.
   const cards = [
     { label: `${t('payouts.received')} · ${monthLabel(lastMonth, language)}`, value: money(monthReceived, primary), tone: toneOf(monthReceived) },
     { label: t('payouts.yield12'), value: yieldOf(totals.yield12m) },
-    { label: `${t('payouts.received')} · ${t('payouts.allTime')}`, value: money(received, primary), tone: toneOf(received) },
+    { label: `${t('payouts.received')} · ${t('payouts.currentHoldings')}`, value: money(received, primary), tone: toneOf(received) },
   ]
   const columns: { key: PayoutAssetSortKey; label: string; hint?: string }[] = [
     { key: 'asset', label: t('assets.colAsset') },

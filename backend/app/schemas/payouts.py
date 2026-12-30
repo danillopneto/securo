@@ -53,6 +53,13 @@ class PayoutsRead(BaseModel):
     # Bank credits the statement seems to contradict. They count nowhere until
     # the person confirms them (ADR F0052).
     to_review: list[PayoutRead] = []
+    # Also in `items`: what no ledger says is of the holding here or of units
+    # kept apart. In no holding's sum until the person answers (ADR F0061).
+    to_place: list[PayoutRead] = []
+
+
+class PayoutPlaceWrite(BaseModel):
+    in_holding: bool
 
 
 class PayoutWrite(BaseModel):

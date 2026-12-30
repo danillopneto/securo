@@ -16,6 +16,7 @@ from app.schemas.payouts import (
     PayoutAssetsRead,
     PayoutImportRead,
     PayoutImportResult,
+    PayoutPlaceWrite,
     PayoutPreviewRead,
     PayoutRead,
     PayoutsRead,
@@ -128,6 +129,17 @@ async def confirm_payout(
 ) -> PayoutRead:
     """Count a bank credit that was waiting for an answer."""
     return await payout_service.confirm_payout(session, ctx, payout_id)
+
+
+@router.post("/{payout_id}/place", response_model=PayoutRead)
+async def place_payout(
+    payout_id: uuid.UUID,
+    data: PayoutPlaceWrite,
+    ctx: WorkspaceContext = Depends(current_writable_workspace),
+    session: AsyncSession = Depends(get_async_session),
+) -> PayoutRead:
+    """Say whether an imported payout is of the holding here or of units kept apart."""
+    return await payout_service.place_payout(session, ctx, payout_id, data.in_holding)
 
 
 @router.delete("/{payout_id}", status_code=status.HTTP_204_NO_CONTENT)

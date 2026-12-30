@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-16
 - Origin: this fork (on the fork's own line, like F0001)
+- Changed by: [F0061](F0061-a-payout-counts-in-the-holding-whose-units-it-paid.md) (which payouts count)
 - Relates to: ADR F0009 (the stock market page), ADR F0011 (the investments report), ADR F0012 (payouts), ADR F0013 (what each holding pays)
 
 ## Context

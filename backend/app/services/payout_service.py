@@ -22,7 +22,7 @@ from app.core.app_clock import app_today
 from app.core.workspace_context import WorkspaceContext
 from app.models.asset import Asset
 from app.models.collection import Collection
-from app.models.payout import CONFIRMED, PENDING, Payout
+from app.models.payout import BANK, CONFIRMED, IN_HOLDING, NOT_IN_HOLDING, PENDING, Payout
 from app.models.workspace import Workspace
 from app.schemas.investments import AssetClass
 from app.schemas.payouts import (
@@ -232,6 +232,9 @@ async def list_payouts(
     session: AsyncSession, ctx: WorkspaceContext, collection_id: Optional[uuid.UUID] = None
 ) -> PayoutsRead:
     """The payouts of the workspace, or of one collection in it, newest first."""
+    # Imported here: that module reads this one's rules on which asset paid.
+    from app.services.payout_holdings import load_placement
+
     rows = (
         await session.scalars(
             select(Payout)
@@ -243,12 +246,14 @@ async def list_payouts(
     if collection_id is not None:
         rows = await _in_collection(session, ctx, collection_id, list(rows), assets)
     waiting = {row.id for row in rows if row.review == PENDING}
+    unsure = (await load_placement(session, ctx.id)).unsure
     items = await _present(session, list(rows), assets, ctx.user.primary_currency)
     return PayoutsRead(
         primary_currency=ctx.user.primary_currency,
         people=await _people(session, ctx.id),
         items=[item for item in items if item.id not in waiting],
         to_review=[item for item in items if item.id in waiting],
+        to_place=[item for item in items if item.id in unsure],
     )
 
 
@@ -388,6 +393,19 @@ async def confirm_payout(
     if row.review == PENDING:
         row.review = CONFIRMED
         await _commit(session, ctx)
+    return await _read_one(session, ctx, row)
+
+
+async def place_payout(
+    session: AsyncSession, ctx: WorkspaceContext, payout_id: uuid.UUID, in_holding: bool
+) -> PayoutRead:
+    """The person says whether an imported payout is of the holding here or of
+    units kept apart (ADR F0061). Either way it stays in the history."""
+    row = await _get(session, ctx, payout_id)
+    if row.source in (MANUAL, BANK):
+        raise HTTPException(status_code=409, detail="Only an imported payout can be placed")
+    row.review = IN_HOLDING if in_holding else NOT_IN_HOLDING
+    await _commit(session, ctx)
     return await _read_one(session, ctx, row)
 
 

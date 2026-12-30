@@ -6251,6 +6251,7 @@
     "colUpside": "Tot break-even",
     "upsideHint": "Hoeveel de koers moet stijgen om weer op de gemiddelde prijs te komen.",
     "colProfit": "Winst",
+    "colProfitPct": "Winst %",
     "withPayouts": "Aangepaste winst",
     "payoutsLine": "uitkeringen {{amount}}",
     "withPayoutsHint": "Winst plus alles wat de belegging volgens Uitkeringen heeft betaald, ook op stukken die sindsdien zijn verkocht. Rente op belaste titels kan vóór belasting zijn.",

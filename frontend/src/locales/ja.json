@@ -6249,6 +6249,7 @@
     "colUpside": "損益分岐まで",
     "upsideHint": "平均価格に戻るまでに必要な値上がり率です。",
     "colProfit": "損益",
+    "colProfitPct": "損益 %",
     "withPayouts": "調整後損益",
     "payoutsLine": "配当・利息 {{amount}}",
     "withPayoutsHint": "損益に、「配当・利息」に記録されたこれまでの受取額をすべて加えたものです。その後売却した分への支払いも含みます。課税対象の証券の利息は税引き前の場合があります。",

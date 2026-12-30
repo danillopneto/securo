@@ -6250,6 +6250,7 @@
     "colUpside": "Bis Einstand",
     "upsideHint": "Wie weit der Kurs steigen muss, um wieder den Durchschnittspreis zu erreichen.",
     "colProfit": "Gewinn",
+    "colProfitPct": "Gewinn %",
     "withPayouts": "Bereinigter Gewinn",
     "payoutsLine": "Aussch. {{amount}}",
     "withPayoutsHint": "Gewinn plus alles, was die Anlage laut Ausschüttungen gezahlt hat, auch für inzwischen verkaufte Anteile. Zinsen auf steuerpflichtige Papiere können vor Steuern sein.",

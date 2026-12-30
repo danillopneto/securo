@@ -6280,6 +6280,7 @@
     "colUpside": "Al pareggio",
     "upsideHint": "Quanto deve salire il prezzo per tornare al prezzo medio.",
     "colProfit": "Profitto",
+    "colProfitPct": "Profitto %",
     "withPayouts": "Profitto rettificato",
     "payoutsLine": "proventi {{amount}}",
     "withPayoutsHint": "Profitto più tutto ciò che l’investimento ha pagato secondo Proventi, anche per quote vendute nel frattempo. Gli interessi dei titoli tassati possono essere al lordo delle imposte.",

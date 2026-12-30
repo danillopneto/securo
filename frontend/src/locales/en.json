@@ -6249,6 +6249,7 @@
     "colUpside": "To break even",
     "upsideHint": "How far the price has to rise to get back to the average price.",
     "colProfit": "Profit",
+    "colProfitPct": "Profit %",
     "withPayouts": "Adjusted profit",
     "payoutsLine": "payouts {{amount}}",
     "withPayoutsHint": "Profit plus everything the investment paid according to Payouts, including on units sold since. Interest on taxed titles may be before tax.",

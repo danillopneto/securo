@@ -6469,6 +6469,7 @@
     "colUpside": "Do vyrovnania",
     "upsideHint": "O koľko musí cena vzrásť, aby sa vrátila na priemernú cenu.",
     "colProfit": "Zisk",
+    "colProfitPct": "Zisk %",
     "withPayouts": "Upravený zisk",
     "payoutsLine": "výnosy {{amount}}",
     "withPayoutsHint": "Zisk plus všetko, čo investícia vyplatila podľa stránky Výnosy z investícií, aj za podiely, ktoré ste medzitým predali. Úroky zo zdaňovaných titulov môžu byť pred zdanením.",

@@ -6280,6 +6280,7 @@
     "colUpside": "Falta subir",
     "upsideHint": "Cuánto tiene que subir el precio para volver al precio medio.",
     "colProfit": "Ganancia",
+    "colProfitPct": "Ganancia %",
     "withPayouts": "Ganancia ajustada",
     "payoutsLine": "rentas {{amount}}",
     "withPayoutsHint": "Ganancia más todo lo que pagó la inversión según Rentas, también por unidades ya vendidas. Los intereses de títulos gravados pueden figurar antes de impuestos.",

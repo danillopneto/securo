@@ -103,6 +103,31 @@ describe('Stock market page', () => {
     expect(footer).toHaveTextContent('$5,364.09')
   })
 
+  it('shows the type beside the ticker and the profit percentage in its own column', async () => {
+    const { user } = renderWithProviders(<StockMarketPage />)
+    const row = await rowOf('SUZB3')
+
+    expect(screen.queryByRole('columnheader', { name: t('assets.type') })).not.toBeInTheDocument()
+    expect(within(row).getByText(t('assets.typeStock')).closest('td')).toBe(within(row).getByText('SUZB3').closest('td'))
+
+    const header = screen.getByRole('columnheader', { name: t('stockMarket.colProfitPct') })
+    const column = (header as HTMLTableCellElement).cellIndex
+    expect(row.children[column]).toHaveTextContent(/^-3\.59%$/)
+    // Said once: the amount beside it no longer repeats it.
+    expect(row.children[column - 1]).toHaveTextContent(/^-R\$724\.00$/)
+
+    // The total's first cell spans several columns, and its figures still sit under their headers.
+    const footer = screen.getByText(t('stockMarket.total')).closest('tr') as HTMLTableRowElement
+    const cells = [...footer.cells]
+    expect(cells.reduce((sum, cell) => sum + cell.colSpan, 0)).toBe(screen.getAllByRole('columnheader').length)
+    expect(cells[column - cells[0].colSpan + 1]).toHaveTextContent(/^\+7\.51%$/)
+
+    await user.click(within(header).getByRole('button'))
+    expect(header).toHaveAttribute('aria-sort', 'descending')
+    const [, first] = screen.getAllByRole('row')
+    expect(first).toHaveTextContent('AAPL')
+  })
+
   it("shows today's result under the change and in a card", async () => {
     renderWithProviders(<StockMarketPage />)
 
@@ -519,7 +544,7 @@ describe('Stock market page', () => {
     const { user } = renderWithProviders(<StockMarketPage />)
 
     const cells = async (ticker: string) =>
-      within(await rowOf(ticker)).getAllByRole('cell').map((cell) => cell.textContent).filter((_, i) => i === 4 || i === 9)
+      within(await rowOf(ticker)).getAllByRole('cell').map((cell) => cell.textContent).filter((_, i) => i === 3 || i === 9)
     const price = (now: string, average: string, adjusted?: string) =>
       now + t('stockMarket.averageLine', { price: average })
         + (adjusted ? t('stockMarket.adjustedLine', { price: adjusted }) : '')
@@ -596,7 +621,7 @@ describe('Stock market page', () => {
     answer([SUZB3, { ...AAPL, average_price: null }])
     renderWithProviders(<StockMarketPage />)
 
-    const price = async (ticker: string) => within(await rowOf(ticker)).getAllByRole('cell')[4]
+    const price = async (ticker: string) => within(await rowOf(ticker)).getAllByRole('cell')[3]
     expect(await price('SUZB3')).toHaveTextContent(`R$48.57${t('stockMarket.averageLine', { price: 'R$50.38' })}`)
     expect(await price('AAPL')).toHaveTextContent(`$200.00${t('stockMarket.averageLine', { price: '—' })}`)
   })

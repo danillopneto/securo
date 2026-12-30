@@ -6280,6 +6280,7 @@
     "colUpside": "Hausse requise",
     "upsideHint": "De combien le prix doit monter pour revenir au prix moyen.",
     "colProfit": "Gain",
+    "colProfitPct": "Gain %",
     "withPayouts": "Gain ajusté",
     "payoutsLine": "revenus {{amount}}",
     "withPayoutsHint": "Gain plus tout ce que l’investissement a versé selon Revenus versés, y compris pour des parts vendues depuis. Les intérêts des titres imposables peuvent être avant impôt.",

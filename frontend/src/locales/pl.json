@@ -6437,6 +6437,7 @@
     "colUpside": "Do wyjścia na zero",
     "upsideHint": "O ile cena musi wzrosnąć, aby wrócić do średniej ceny.",
     "colProfit": "Zysk",
+    "colProfitPct": "Zysk %",
     "withPayouts": "Zysk skorygowany",
     "payoutsLine": "wypłaty {{amount}}",
     "withPayoutsHint": "Zysk plus wszystko, co inwestycja wypłaciła według strony Wypłaty z inwestycji, także od jednostek sprzedanych od tego czasu. Odsetki od opodatkowanych papierów mogą być przed podatkiem.",

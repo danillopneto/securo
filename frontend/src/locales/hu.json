@@ -6249,6 +6249,7 @@
     "colUpside": "Nullszaldóig",
     "upsideHint": "Mennyit kell emelkednie az árnak, hogy visszatérjen az átlagárhoz.",
     "colProfit": "Nyereség",
+    "colProfitPct": "Nyereség %",
     "withPayouts": "Korrigált nyereség",
     "payoutsLine": "kifizetések {{amount}}",
     "withPayoutsHint": "A nyereség és minden, amit a befektetés a Befektetési kifizetések szerint fizetett, az azóta eladott egységek után is. Az adóköteles papírok kamata adózás előtti lehet.",

@@ -6280,6 +6280,7 @@
     "colUpside": "Falta subir",
     "upsideHint": "Quanto o preço atual precisa subir para voltar ao preço médio.",
     "colProfit": "Lucro",
+    "colProfitPct": "Lucro %",
     "withPayouts": "Lucro ajustado",
     "payoutsLine": "proventos {{amount}}",
     "withPayoutsHint": "Lucro mais tudo o que o investimento já pagou segundo Proventos, inclusive por cotas vendidas depois. Juros de títulos tributados podem estar antes do imposto.",

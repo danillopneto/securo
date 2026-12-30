@@ -300,21 +300,19 @@ export function oldestQuote(positions: StockPosition[]): string | null {
 }
 
 export type StockSortKey =
-  | 'asset' | 'type' | 'wallet' | 'units' | 'price' | 'dayChange'
-  | 'invested' | 'value' | 'profit' | 'withPayouts' | 'upside'
+  | 'asset' | 'wallet' | 'units' | 'price' | 'dayChange'
+  | 'invested' | 'value' | 'profit' | 'profitPct' | 'withPayouts' | 'upside'
 export type StockSort = { key: StockSortKey; direction: 'asc' | 'desc' } | null
 
 /** First direction, the opposite, then the order of the assets page. */
 export function nextStockSort(current: StockSort, key: StockSortKey): StockSort {
-  const first = key === 'asset' || key === 'type' || key === 'wallet' ? 'asc' : 'desc'
+  const first = key === 'asset' || key === 'wallet' ? 'asc' : 'desc'
   if (current?.key !== key) return { key, direction: first }
   if (current.direction === first) return { key, direction: first === 'asc' ? 'desc' : 'asc' }
   return null
 }
 
-function sortValue(
-  position: StockPosition, key: StockSortKey, typeName: (type: string) => string,
-): string | number | null {
+function sortValue(position: StockPosition, key: StockSortKey): string | number | null {
   // Amounts of holdings in different currencies only compare once converted.
   const value = toNumber(position.value)
   const primary = toNumber(position.value_primary)
@@ -323,7 +321,6 @@ function sortValue(
     amount == null || rate == null ? null : Number(amount) * rate
   switch (key) {
     case 'asset': return displayTicker(position.ticker)
-    case 'type': return typeName(position.type)
     case 'wallet': return position.wallet_name
     case 'units': return toNumber(position.units)
     case 'price': return converted(position.price)
@@ -331,6 +328,7 @@ function sortValue(
     case 'invested': return toNumber(position.invested_primary)
     case 'value': return primary
     case 'profit': return profitInPrimary(position)
+    case 'profitPct': return toNumber(position.profit_pct)
     // The column is empty for a holding that paid nothing.
     case 'withPayouts': return toNumber(position.payouts) ? withPayoutsInPrimary(position) : null
     case 'upside': return upsideToCost(toNumber(position.invested), toNumber(position.value))
@@ -338,15 +336,12 @@ function sortValue(
 }
 
 /** Rows with no value stay at the bottom in both directions; ties keep their order. */
-export function sortStocks(
-  positions: StockPosition[], sort: StockSort, locale: string,
-  typeName: (type: string) => string = (type) => type,
-): StockPosition[] {
+export function sortStocks(positions: StockPosition[], sort: StockSort, locale: string): StockPosition[] {
   if (!sort) return positions
   const direction = sort.direction === 'asc' ? 1 : -1
   const collator = new Intl.Collator(locale, { sensitivity: 'base', numeric: true })
   return positions
-    .map((position) => ({ position, value: sortValue(position, sort.key, typeName) }))
+    .map((position) => ({ position, value: sortValue(position, sort.key) }))
     .sort((a, b) => {
       if (a.value == null || b.value == null) {
         return Number(a.value == null) - Number(b.value == null)

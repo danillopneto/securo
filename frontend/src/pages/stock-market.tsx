@@ -69,7 +69,7 @@ export default function StockMarketPage() {
   const dateLocale = useDateLocale()
   const { mask } = usePrivacyMode()
   const { activeWalletIds } = useCollectionFilter()
-  const [sort, setSort] = useState<StockSort>(null)
+  const [sort, setSort] = useState<StockSort>({ key: 'profitPct', direction: 'desc' })
   const [chosenFilter, setFilter] = useState<StockFilter>(NO_STOCK_FILTER)
   const [chartView, setChartView] = useState<StockChartView>({ group: 'type', unit: 'amount', measure: 'profit' })
   const [expandedId, setExpandedId] = useState<string | null>(null)
@@ -103,7 +103,7 @@ export default function StockMarketPage() {
   const typeName = useCallback((type: string) => t(assetTypeKey(type)), [t])
   const filter = useMemo(() => currentStockFilter(positions, chosenFilter), [positions, chosenFilter])
   const shown = useMemo(() => filterStocks(positions, filter), [positions, filter])
-  const rows = useMemo(() => sortStocks(shown, sort, locale, typeName), [shown, sort, locale, typeName])
+  const rows = useMemo(() => sortStocks(shown, sort, locale), [shown, sort, locale])
   // The totals are of what the filters leave on screen.
   const totals = useMemo(() => stockTotals(shown), [shown])
   const results = useMemo(() => RESULT_PERIODS.map((period) => ({ period, totals: resultTotals(shown, period) })), [shown])
@@ -119,7 +119,6 @@ export default function StockMarketPage() {
 
   const columns: { key: StockSortKey; label: string; text?: boolean; hint?: string }[] = [
     { key: 'asset', label: t('assets.colAsset'), text: true },
-    { key: 'type', label: t('assets.type'), text: true },
     { key: 'wallet', label: t('assets.wallet'), text: true },
     { key: 'units', label: t('assets.colQuantity') },
     { key: 'price', label: t('stockMarket.colPrice'), hint: t('stockMarket.adjustedPriceHint') },
@@ -127,6 +126,7 @@ export default function StockMarketPage() {
     { key: 'invested', label: t('assets.colInvested') },
     { key: 'value', label: t('stockMarket.colValue') },
     { key: 'profit', label: t('stockMarket.colProfit') },
+    { key: 'profitPct', label: t('stockMarket.colProfitPct') },
     { key: 'withPayouts', label: t('stockMarket.withPayouts'), hint: t('stockMarket.withPayoutsHint') },
     { key: 'upside', label: t('stockMarket.colUpside'), hint: t('stockMarket.upsideHint') },
   ]
@@ -245,7 +245,7 @@ export default function StockMarketPage() {
                   </TableBody>
                   <TableFooter>
                     <TableRow className="hover:bg-transparent tabular-nums">
-                      <TableCell colSpan={5} className="ps-4">{t('stockMarket.total')}</TableCell>
+                      <TableCell colSpan={4} className="ps-4">{t('stockMarket.total')}</TableCell>
                       <TableCell className="text-end">
                         <ChangeBadge value={day.empty ? null : day.pct}>{formatPercent(day.pct, locale)}</ChangeBadge>
                         {!day.empty && <span className="block text-[11px] font-normal text-muted-foreground">{money(day.amount, primary)}</span>}
@@ -263,9 +263,9 @@ export default function StockMarketPage() {
                         <Amounts
                           first={money(hasCost ? totals.profit : null, primary)}
                           second={showUsd && hasCost && money(totals.profitUsd, 'USD')}
-                          percent={hasCost && formatPercent(totals.profitPct, locale)}
                         />
                       </TableCell>
+                      <TableCell className={cn('text-end', toneOf(totals.profitPct))}>{formatPercent(totals.profitPct, locale)}</TableCell>
                       <TableCell className={cn('text-end', toneOf(totals.payouts ? totals.withPayoutsPct : null))}>
                         <Amounts
                           first={money(hasCost && totals.payouts ? totals.withPayouts : null, primary)}
@@ -442,12 +442,14 @@ function StockRow({
             </button>
             <StockLogo url={position.logo_url} />
             <div className="min-w-0">
-              <span className="block font-semibold">{ticker}</span>
-              <span className="block max-w-24 truncate text-[11px] text-muted-foreground">{position.name}</span>
+              <span className="flex items-center gap-1.5">
+                <span className="font-semibold">{ticker}</span>
+                <Badge variant="outline" className="px-1.5 py-0 text-[10px] text-muted-foreground">{t(assetTypeKey(position.type))}</Badge>
+              </span>
+              <span className="block max-w-28 truncate text-[11px] text-muted-foreground">{position.name}</span>
             </div>
           </div>
         </TableCell>
-        <TableCell>{t(assetTypeKey(position.type))}</TableCell>
         <TableCell>{position.wallet_name ?? '—'}</TableCell>
         <TableCell className="text-end text-muted-foreground">{mask(formatUnits(Number(position.units), locale))}</TableCell>
         <TableCell className="text-end">
@@ -481,11 +483,9 @@ function StockRow({
           <Amounts {...worth} second={converted ? worth.second : t('assets.noFxRate')} />
         </TableCell>
         <TableCell className={cn('text-end', toneOf(profit))}>
-          <Amounts
-            {...amounts(position.profit, profitInPrimary(position))}
-            percent={profitPct != null && formatPercent(profitPct, locale)}
-          />
+          <Amounts {...amounts(position.profit, profitInPrimary(position))} />
         </TableCell>
+        <TableCell className={cn('text-end font-medium', toneOf(profitPct))}>{formatPercent(profitPct, locale)}</TableCell>
         <TableCell className={cn('text-end', toneOf(withPayouts))}>
           <Amounts
             {...amounts(withPayouts, withPayoutsInPrimary(position))}

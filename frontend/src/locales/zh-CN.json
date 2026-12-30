@@ -6249,6 +6249,7 @@
     "colUpside": "回本涨幅",
     "upsideHint": "价格回到平均价格所需的涨幅。",
     "colProfit": "盈亏",
+    "colProfitPct": "盈亏 %",
     "withPayouts": "调整后盈亏",
     "payoutsLine": "收益 {{amount}}",
     "withPayoutsHint": "盈亏加上“投资收益”中记录的全部派发，包括此后已卖出份额所得。应税证券的利息可能为税前金额。",

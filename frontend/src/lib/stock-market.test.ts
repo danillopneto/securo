@@ -100,6 +100,18 @@ describe('sortStocks', () => {
     expect(ids(sortStocks(rows, { key: 'price', direction: 'desc' }, 'pt-BR'))).toEqual(['usd', 'brl'])
   })
 
+  it('sorts by the profit in percent, not by its amount, with no cost at the bottom', () => {
+    const rows = [
+      position('unknown', { profit: null, profit_pct: null }),
+      position('big', { profit: '900.00', profit_pct: '5.00' }),
+      position('small', { profit: '10.00', profit_pct: '80.00' }),
+      position('loss', { profit: '-50.00', profit_pct: '-12.00' }),
+    ]
+    expect(ids(sortStocks(rows, { key: 'profitPct', direction: 'desc' }, 'pt-BR'))).toEqual(['small', 'big', 'loss', 'unknown'])
+    expect(ids(sortStocks(rows, { key: 'profitPct', direction: 'asc' }, 'pt-BR'))).toEqual(['loss', 'big', 'small', 'unknown'])
+    expect(nextStockSort(null, 'profitPct')?.direction).toBe('desc')
+  })
+
   it('cycles back to the original order', () => {
     const first = nextStockSort(null, 'value')
     const second = nextStockSort(first, 'value')

@@ -119,7 +119,6 @@ export default function StockMarketPage() {
 
   const columns: { key: StockSortKey; label: string; text?: boolean; hint?: string }[] = [
     { key: 'asset', label: t('assets.colAsset'), text: true },
-    { key: 'wallet', label: t('assets.wallet'), text: true },
     { key: 'units', label: t('assets.colQuantity') },
     { key: 'price', label: t('stockMarket.colPrice'), hint: t('stockMarket.adjustedPriceHint') },
     { key: 'dayChange', label: t('stockMarket.colDayChange'), hint: t('stockMarket.dayResultHint') },
@@ -245,7 +244,7 @@ export default function StockMarketPage() {
                   </TableBody>
                   <TableFooter>
                     <TableRow className="hover:bg-transparent tabular-nums">
-                      <TableCell colSpan={4} className="ps-4">{t('stockMarket.total')}</TableCell>
+                      <TableCell colSpan={3} className="ps-4">{t('stockMarket.total')}</TableCell>
                       <TableCell className="text-end">
                         <ChangeBadge value={day.empty ? null : day.pct}>{formatPercent(day.pct, locale)}</ChangeBadge>
                         {!day.empty && <span className="block text-[11px] font-normal text-muted-foreground">{money(day.amount, primary)}</span>}
@@ -388,6 +387,23 @@ function Amounts({ first, second, percent, payouts }: {
   )
 }
 
+// About what fits in the badge's widest size.
+const LONG_WALLET_NAME = 18
+
+/** Which wallet holds the units, under them. A long name is cut, so it does
+ * not widen the column, and its hint has it in full. */
+function WalletBadge({ name }: { name: string }) {
+  const { t } = useTranslation()
+  const long = name.length > LONG_WALLET_NAME
+  const badge = (
+    <Badge variant="outline" tabIndex={long ? 0 : undefined} className="ms-auto mt-0.5 flex max-w-28 px-1.5 py-0 text-[10px] text-muted-foreground">
+      <span className="sr-only">{t('assets.wallet')}:</span>
+      <span className="min-w-0 truncate whitespace-nowrap">{name}</span>
+    </Badge>
+  )
+  return long ? <Hint label={name}>{badge}</Hint> : badge
+}
+
 function StockRow({
   position, primary, columnCount, expanded, onToggle, locale, dateLocale, money, mask,
 }: {
@@ -444,14 +460,16 @@ function StockRow({
             <div className="min-w-0">
               <span className="flex items-center gap-1.5">
                 <span className="font-semibold">{ticker}</span>
-                <Badge variant="outline" className="px-1.5 py-0 text-[10px] text-muted-foreground">{t(assetTypeKey(position.type))}</Badge>
+                <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">{t(assetTypeKey(position.type))}</Badge>
               </span>
               <span className="block max-w-28 truncate text-[11px] text-muted-foreground">{position.name}</span>
             </div>
           </div>
         </TableCell>
-        <TableCell>{position.wallet_name ?? '—'}</TableCell>
-        <TableCell className="text-end text-muted-foreground">{mask(formatUnits(Number(position.units), locale))}</TableCell>
+        <TableCell className="text-end">
+          {mask(formatUnits(Number(position.units), locale))}
+          {position.wallet_name && <WalletBadge name={position.wallet_name} />}
+        </TableCell>
         <TableCell className="text-end">
           {money(position.price, position.currency)}
           {position.is_saved_price && (

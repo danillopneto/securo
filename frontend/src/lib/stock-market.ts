@@ -300,13 +300,13 @@ export function oldestQuote(positions: StockPosition[]): string | null {
 }
 
 export type StockSortKey =
-  | 'asset' | 'wallet' | 'units' | 'price' | 'dayChange'
+  | 'asset' | 'units' | 'price' | 'dayChange'
   | 'invested' | 'value' | 'profit' | 'profitPct' | 'withPayouts' | 'upside'
 export type StockSort = { key: StockSortKey; direction: 'asc' | 'desc' } | null
 
 /** First direction, the opposite, then the order of the assets page. */
 export function nextStockSort(current: StockSort, key: StockSortKey): StockSort {
-  const first = key === 'asset' || key === 'wallet' ? 'asc' : 'desc'
+  const first = key === 'asset' ? 'asc' : 'desc'
   if (current?.key !== key) return { key, direction: first }
   if (current.direction === first) return { key, direction: first === 'asc' ? 'desc' : 'asc' }
   return null
@@ -321,7 +321,6 @@ function sortValue(position: StockPosition, key: StockSortKey): string | number 
     amount == null || rate == null ? null : Number(amount) * rate
   switch (key) {
     case 'asset': return displayTicker(position.ticker)
-    case 'wallet': return position.wallet_name
     case 'units': return toNumber(position.units)
     case 'price': return converted(position.price)
     case 'dayChange': return toNumber(position.day_change_pct)

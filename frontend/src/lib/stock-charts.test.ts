@@ -71,6 +71,9 @@ describe('allocationSlices', () => {
     const slices = allocationSlices(all)
     expect(slices.map(({ key }) => key)).toEqual(all.map(({ key }) => key))
     expect(new Set([...sliceSlots(all, slices).values()].map((slot) => SLICE_COLORS[slot])).size).toBe(10)
+    // Plain values, all different: a theme cannot give two assets one colour.
+    expect(SLICE_COLORS.every((color) => /^#[0-9A-F]{6}$/.test(color))).toBe(true)
+    expect(new Set(SLICE_COLORS).size).toBe(SLICE_COLORS.length)
     const crowd = many(SLICE_COLORS.length + 2)
     expect(sliceSlots(crowd, allocationSlices(crowd)).size).toBe(SLICE_COLORS.length)
     expect(allocationSlices([])).toEqual([])

@@ -9,14 +9,16 @@ export type ProfitMeasure = 'profit' | 'withPayouts'
 export interface StockChartView { group: StockGroupKey; unit: ProfitUnit; measure: ProfitMeasure }
 
 /**
- * One colour per slice, largest first: the theme's series colours, reordered,
+ * One colour per slice, largest first: Securo's own series colours, reordered,
  * then others picked to be as far as possible from the ones before. Each stays
- * apart from the next for colour-blind readers too (the theme's own order sets
+ * apart from the next for colour-blind readers too (the series' own order sets
  * pink beside green), and shows on the light and the dark card. Adding or moving
- * one means checking its neighbours again.
+ * one means checking its neighbours again. They are values and not the theme's
+ * tokens: a theme fills in some of those with a colour another one already has,
+ * and two assets would share it.
  */
 export const SLICE_COLORS = [
-  ...[1, 7, 5, 4, 2, 6, 3].map((n) => `var(--chart-${n})`),
+  '#6366F1', '#F97316', '#0EA5E9', '#EC4899', '#F59E0B', '#8B5CF6', '#10B981',
   '#5C522A', '#932180', '#E59FF6', '#0E509D', '#9E7067', '#6CD11F', '#058D1D',
   '#CE9D98', '#A91322', '#1680A0', '#6B28C4', '#E22B07', '#9C80C1', '#9BA022',
   '#DB69F5', '#5AC8CD', '#BE3BBD', '#5E496B', '#629B98', '#A94268', '#ACBE74',

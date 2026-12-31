@@ -175,3 +175,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [F0059](F0059-the-month-sheet-names-what-ignored-categories-moved.md) | The month sheet names what ignored categories moved (this fork's own line) |
 | [F0060](F0060-a-card-payment-given-back-is-not-listed.md) | A card payment given back is not listed in the month sheet (this fork's own line) |
 | [F0061](F0061-a-payout-counts-in-the-holding-whose-units-it-paid.md) | A payout counts in the holding whose units it paid (this fork's own line) |
+| [F0062](F0062-the-periods-results-with-what-was-paid-in-them.md) | The periods' results with what was paid in them (this fork's own line) |

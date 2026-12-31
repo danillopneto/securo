@@ -1,7 +1,7 @@
 """What each holding paid, next to its profit (ADR F0014). Every name and amount is made up."""
 
 import uuid
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
@@ -134,3 +134,48 @@ async def test_another_persons_and_another_workspaces_payouts_stay_out(
     await paid("AAAA3", "10.00", workspace_id=uuid.uuid4())
 
     assert await read(client, auth_headers) == {stock: ("0.00", "0.00")}
+
+
+async def _periods(client, headers) -> dict[str, tuple]:
+    response = await client.get("/api/stock-market", headers=headers)
+    assert response.status_code == 200, response.text
+    return {
+        row["asset_id"]: tuple(row[f"{p}_payouts_primary"] for p in ("week", "month", "year"))
+        for row in response.json()["positions"]
+    }
+
+
+@pytest.fixture
+def tuesday(monkeypatch):
+    monkeypatch.setattr(
+        "app.services.payout_totals_service.app_today", lambda: date(2026, 12, 22)
+    )
+
+
+async def test_the_stock_market_page_has_what_was_paid_this_week_month_and_year(
+    client, auth_headers, add, paid, tuesday
+):
+    paying, silent = await add("AAAA3.SA"), await add("BBBB3.SA")
+    for amount, day in (
+        ("1.00", date(2026, 12, 21)),  # Monday: the week's first day.
+        ("2.00", date(2026, 12, 20)),
+        ("4.00", date(2026, 12, 1)),
+        ("8.00", date(2026, 11, 30)),
+        ("16.00", date(2026, 1, 1)),
+        ("32.00", date(2025, 12, 31)),
+        ("64.00", date(2026, 12, 23)),  # Not paid yet.
+    ):
+        await paid("AAAA3", amount, date=day)
+
+    assert await _periods(client, auth_headers) == {
+        paying: ("1.00", "7.00", "31.00"), silent: ("0.00",) * 3,
+    }
+
+
+async def test_a_period_is_unknown_only_when_its_own_payout_has_no_rate(
+    client, auth_headers, add, paid, tuesday
+):
+    stock = await add("VVV", currency="USD")
+    await paid("VVV", "10.00", currency="USD", date=date(2026, 12, 2))
+
+    assert await _periods(client, auth_headers) == {stock: ("0.00", None, None)}

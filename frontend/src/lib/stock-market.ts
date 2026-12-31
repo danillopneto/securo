@@ -28,6 +28,10 @@ export interface StockPosition {
   week_change_primary?: string | null
   month_change_primary?: string | null
   year_change_primary?: string | null
+  /** What it paid in the same periods (ADR F0062): "0.00" when nothing is recorded, null with no exchange rate. */
+  week_payouts_primary?: string | null
+  month_payouts_primary?: string | null
+  year_payouts_primary?: string | null
   price_date: string | null
   quoted_at: string | null
   /** No quote could be read: `price` is the one saved on the asset. */
@@ -208,6 +212,11 @@ export interface ResultTotals {
   amount: number
   /** Against what the holdings were worth at the start, or cost since. */
   pct: number | null
+  /** What the same holdings paid in the period. Null when it can't be told, and for the day, which has none. */
+  payouts: number | null
+  /** The amount with those payouts, and its percentage. */
+  withPayouts: number | null
+  withPayoutsPct: number | null
   up: number
   down: number
   /** The latest trading day among the quotes: before the market opens, the previous one. */
@@ -222,6 +231,7 @@ export interface ResultTotals {
 export function resultTotals(positions: StockPosition[], period: ResultPeriod): ResultTotals {
   let amount = 0
   let before = 0
+  let payouts: number | null = period === 'day' ? null : 0
   let up = 0
   let down = 0
   let counted = 0
@@ -237,11 +247,20 @@ export function resultTotals(positions: StockPosition[], period: ResultPeriod): 
     counted += 1
     amount += change
     before += value - change
+    if (period !== 'day') {
+      const paid = toNumber(position[`${period}_payouts_primary`])
+      payouts = payouts == null || paid == null ? null : payouts + paid
+    }
     if (change > 0) up += 1
     else if (change < 0) down += 1
     if (position.price_date && (date == null || position.price_date > date)) date = position.price_date
   }
-  return { amount, pct: before > 0 ? (amount / before) * 100 : null, up, down, date, missing, empty: counted === 0 }
+  const share = (part: number) => (before > 0 ? (part / before) * 100 : null)
+  const withPayouts = payouts == null ? null : amount + payouts
+  return {
+    amount, pct: share(amount), payouts, withPayouts, withPayoutsPct: withPayouts == null ? null : share(withPayouts),
+    up, down, date, missing, empty: counted === 0,
+  }
 }
 
 export type StockFilterKey = 'class' | 'type' | 'wallet' | 'currency'

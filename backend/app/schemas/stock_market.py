@@ -40,6 +40,11 @@ class StockPosition(BaseModel):
     week_change_primary: Optional[Decimal] = None
     month_change_primary: Optional[Decimal] = None
     year_change_primary: Optional[Decimal] = None
+    # What it paid in the same periods, by the day it was paid (ADR F0062). Zero
+    # when nothing is recorded, null with no exchange rate. Set by the route.
+    week_payouts_primary: Optional[Decimal] = None
+    month_payouts_primary: Optional[Decimal] = None
+    year_payouts_primary: Optional[Decimal] = None
     # The trading day of `price`, and when the source was asked for it.
     price_date: Optional[date] = None
     quoted_at: Optional[datetime] = None

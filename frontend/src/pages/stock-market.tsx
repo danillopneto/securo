@@ -2,7 +2,7 @@ import { Fragment, lazy, Suspense, useCallback, useId, useMemo, useState } from 
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { ArrowDown, ArrowUp, ChartCandlestick, ChevronDown, ChevronRight } from 'lucide-react'
+import { ArrowDown, ArrowRight, ArrowUp, ChartCandlestick, ChevronDown, ChevronRight, HandCoins } from 'lucide-react'
 
 import { PageHeader } from '@/components/page-header'
 import { ChangeBadge } from '@/components/market-marks'
@@ -362,6 +362,20 @@ function ResultCard({ period, totals, primary, locale, dateLocale, money }: {
           <span className="sr-only">{t('stockMarket.dayUpDown', { up: totals.up, down: totals.down })}</span>
         </span>
       </div>
+      {!!totals.payouts && (
+        <Hint label={t('stockMarket.periodPayoutsHint', { paid: money(totals.payouts, primary), result: money(totals.withPayouts, primary) })}>
+          <div tabIndex={0} className="mt-1 flex w-fit max-w-full cursor-default flex-wrap items-center gap-x-1 whitespace-nowrap rounded-sm text-[11px] tabular-nums text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <span className={cn('inline-flex items-center gap-1', toneOf(totals.payouts))}>
+              <HandCoins size={13} aria-hidden="true" />
+              <span className="sr-only">{t('nav.payouts')}</span>
+              {money(totals.payouts, primary)}
+            </span>
+            <ArrowRight size={11} aria-hidden="true" />
+            <span className={cn('font-medium', toneOf(totals.withPayouts))}>{money(totals.withPayouts, primary)}</span>
+            <span className={toneOf(totals.withPayouts)}>{formatPercent(totals.withPayoutsPct, locale)}</span>
+          </div>
+        </Hint>
+      )}
     </section>
   )
 }

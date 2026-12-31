@@ -187,3 +187,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [F0065](F0065-the-stock-market-page-says-when-an-exchange-is-closed.md) | The stock market page says when an exchange is closed (this fork's own line) |
 | [F0066](F0066-the-days-result-is-of-one-session.md) | The day's result is of one session (this fork's own line) |
 | [F0067](F0067-a-saved-close-starts-a-period-the-source-cannot.md) | A saved close starts a period the source cannot (this fork's own line) |
+| [F0068](F0068-pluggys-day-follows-upstream.md) | Pluggy's day follows upstream, but for purchase and value dates (this fork's own line) |

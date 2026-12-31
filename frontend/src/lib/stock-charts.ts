@@ -132,6 +132,12 @@ export function sliceSlots(all: { key: string }[], slices: { key: string }[]): M
   return slots
 }
 
+/** A slice's colour, by the slots above; the shared grey when it has none. */
+export function sliceColor(slots: Map<string, number>, key: string): string {
+  const slot = slots.get(key)
+  return slot == null ? 'var(--chart-muted)' : SLICE_COLORS[slot]
+}
+
 function earned(group: StockGroup, unit: ProfitUnit, measure: ProfitMeasure): number | null {
   if (measure === 'profit') return unit === 'amount' ? group.profit : group.profitPct
   if (group.profit == null) return null

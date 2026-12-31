@@ -11,6 +11,7 @@ import { PeriodBar } from '@/components/period-bar'
 import { PayoutAssets } from '@/components/payout-assets'
 import { PayoutDialog } from '@/components/payout-dialog'
 import { PayoutImportDialog } from '@/components/payout-import-dialog'
+import { PayoutLegend } from '@/components/payout-legend'
 import { PayoutPlace } from '@/components/payout-place'
 import { PayoutReview } from '@/components/payout-review'
 import { Button } from '@/components/ui/button'
@@ -29,11 +30,12 @@ import { localDateString } from '@/lib/date-utils'
 import { formatCurrency } from '@/lib/format'
 import { investmentClassName } from '@/lib/investments'
 import { monthLabel } from '@/lib/month-utils'
+import { sliceColor, sliceSlots } from '@/lib/stock-charts'
 import { pickPeriod, wholeSpan, windowOf, type Period } from '@/lib/period-bar'
 import type { PeriodWindow } from '@/lib/report-period'
 import { invalidatePayoutQueries,
-  currentPayoutFilter, deletePayout, fetchPayouts, filterPayouts, firstPayoutDay, groupByMonth, NO_PAYOUT_FILTER,
-  payoutBuckets, payoutName, payoutsBetween, payoutTotal,
+  currentPayoutFilter, deletePayout, fetchPayoutAssets, fetchPayouts, filterPayouts, firstPayoutDay, groupByMonth, incomeBy, NO_PAYOUT_FILTER,
+  payoutBuckets, payoutName, payoutsBetween, payoutTotal, receivedByAsset,
   type Payout, type PayoutFilter,
 } from '@/lib/payouts'
 
@@ -111,6 +113,18 @@ export default function PayoutsPage() {
   const range = useMemo(() => windowOf(period, today, first), [period, today, first])
   const buckets = useMemo(() => payoutBuckets(matching, range, interval), [matching, range, interval])
   const inPeriod = useMemo(() => payoutsBetween(matching, range), [matching, range])
+  // The By asset tab's own request, already made: an asset has one colour on both tabs.
+  const { data: held } = useQuery({
+    queryKey: ['payouts', 'assets', collectionId, activeCollection?.account_ids, activeCollection?.wallet_ids],
+    queryFn: () => fetchPayoutAssets(collectionId),
+  })
+  const slots = useMemo(() => {
+    const first = incomeBy(held?.items ?? [], (item) => item.code)
+    const known = new Set(first.map(({ key }) => key))
+    // Then what is no longer held, or pays by no known month, by what it paid.
+    return sliceSlots([...first, ...receivedByAsset(items).filter(({ key }) => !known.has(key))], receivedByAsset(inPeriod))
+  }, [held, items, inPeriod])
+  const colorOf = (code: string) => sliceColor(slots, code)
   const pickedBar = buckets.find((bucket) => bucket.from === picked)
   const listed = pickedBar ? payoutsBetween(inPeriod, pickedBar) : inPeriod
   const monthTotals = new Map(groupByMonth(listed).map((group) => [group.month, payoutTotal(group.items)]))
@@ -257,7 +271,7 @@ export default function PayoutsPage() {
                           <span className="font-semibold tabular-nums text-foreground">{money(payoutTotal(inPeriod), primary)}</span>
                         </p>
                       </div>
-                      <Suspense fallback={<Skeleton className="h-56 w-full" />}>
+                      <Suspense fallback={<Skeleton className="h-70 w-full" />}>
                         <PayoutChart
                           buckets={buckets}
                           currency={primary}
@@ -265,8 +279,14 @@ export default function PayoutsPage() {
                           onSelect={pickBar}
                           tickOf={tickOf}
                           nameOf={windowName}
+                          colorOf={colorOf}
                         />
                       </Suspense>
+                      <PayoutLegend
+                        assets={receivedByAsset(listed)}
+                        colorOf={colorOf}
+                        money={(value) => money(value, primary)}
+                      />
                       {beforeTax && <p className="mt-2 text-xs text-muted-foreground">{t('payouts.beforeTaxNote')}</p>}
                       {unconverted && <p className="mt-2 text-xs text-muted-foreground">{t('payouts.noRate')}</p>}
                     </section>

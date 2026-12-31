@@ -20,7 +20,7 @@ import {
   monthOf, payoutAssetTotals, payoutName, payoutTotal, sortPayoutAssets,
   type Payout, type PayoutAssetSort, type PayoutAssetSortKey, type PayoutFilter,
 } from '@/lib/payouts'
-import { SLICE_COLORS, sliceSlots } from '@/lib/stock-charts'
+import { sliceColor, sliceSlots } from '@/lib/stock-charts'
 import { toneOf } from '@/lib/stock-market'
 import { cn } from '@/lib/utils'
 
@@ -100,10 +100,7 @@ export function PayoutAssets({ payouts, collection, filter: chosen, onFilter }: 
     .map((value) => ({ value, name: nameOf(value) }))
     .sort((a, b) => a.name.localeCompare(b.name, language))
 
-  const colorOf = (code: string) => {
-    const slot = slots.get(code)
-    return slot == null ? 'var(--chart-muted)' : SLICE_COLORS[slot]
-  }
+  const colorOf = (code: string) => sliceColor(slots, code)
 
   // What the rows add up, each payout once. Closed positions are the history's (ADR F0061).
   const matching = [...new Set(shown.flatMap((item) => item.payout_ids))].flatMap((id) => payoutById.get(id) ?? [])

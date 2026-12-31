@@ -242,8 +242,27 @@ export function payoutTotal(items: Payout[]): number {
   return items.reduce((sum, item) => sum + Math.round(Number(item.amount_primary ?? 0) * 100), 0) / 100
 }
 
+/** What one asset paid, in the primary currency. */
+export interface AssetReceived {
+  key: string
+  value: number
+}
+
+/** By the asset's code, largest first. A row with no known rate has no part in it. */
+export function receivedByAsset(items: Payout[]): AssetReceived[] {
+  const cents = new Map<string, number>()
+  for (const item of items) {
+    const amount = Math.round(Number(item.amount_primary ?? 0) * 100)
+    if (amount !== 0) cents.set(item.code, (cents.get(item.code) ?? 0) + amount)
+  }
+  return [...cents]
+    .map(([key, amount]) => ({ key, value: amount / 100 }))
+    .sort((a, b) => b.value - a.value || a.key.localeCompare(b.key))
+}
+
 export interface PayoutBucket extends PeriodWindow {
   total: number
+  assets: AssetReceived[]
 }
 
 /** The window's days, weeks, months or years, the ones that paid nothing included. */
@@ -253,7 +272,10 @@ export function payoutBuckets(items: Payout[], window: PeriodWindow, interval: P
     const { from } = bucketOf(item.date, interval)
     groups.set(from, [...(groups.get(from) ?? []), item])
   }
-  return bucketsOf(window, interval).map((bucket) => ({ ...bucket, total: payoutTotal(groups.get(bucket.from) ?? []) }))
+  return bucketsOf(window, interval).map((bucket) => {
+    const rows = groups.get(bucket.from) ?? []
+    return { ...bucket, total: payoutTotal(rows), assets: receivedByAsset(rows) }
+  })
 }
 
 /** In the order the rows come, which is newest first. */

@@ -140,6 +140,15 @@ describe('dayBars', () => {
     expect(zero).toBe(50)
   })
 
+  it('draws only the latest session, without calling the rest missing', () => {
+    const { bars, partial } = dayBars([
+      position('A', { day_change: '10.00', price_date: '2026-12-30' }),
+      position('B', { day_change: '5.00', price_date: '2026-12-31' }),
+    ], 'asset', 'BRL')
+    expect(bars.map((bar) => bar.key)).toEqual(['B'])
+    expect(partial).toBe(false)
+  })
+
   it('takes the converted result for holdings in another currency', () => {
     const { currency, bars } = dayBars([
       position('A', { day_change: '10.00', day_change_primary: '10.00' }),

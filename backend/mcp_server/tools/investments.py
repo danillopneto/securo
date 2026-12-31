@@ -259,6 +259,8 @@ _STOCK_TYPES = ["stock", "bdr", "reit", "etf", "fund", "crypto"]
         "today?', 'which rose or fell the most?', 'what is my average price of "
         "PETR4?' or 'am I beating the Ibovespa today?'. `results` is what the "
         "holdings gained or lost today and since the week, month and year began; "
+        "today's only counts the latest session, dated `as_of`, and `outside_session` "
+        "is how many holdings it leaves out because their exchange has not traded since; "
         "`totals`, `by_type` and `by_wallet` are already added up in `currency`: "
         "quote them, never add rows. A row's units, average_price and price are in "
         "its native_currency; amounts are in `currency`. adjusted_average_price "
@@ -316,6 +318,7 @@ async def get_stock_portfolio(
             results[period] = _known(
                 amount=result.amount, pct=result.pct, up=result.up, down=result.down,
                 as_of=result.as_of, missing=result.missing or None,
+                outside_session=result.outside_session or None,
             )
     compared: list[tuple[str, str, Decimal, Decimal]] = []
     if positions and market_watch_service.market_enabled():

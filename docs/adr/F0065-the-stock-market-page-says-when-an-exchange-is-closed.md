@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-31
 - Origin: this fork (on the fork's own line, like F0001)
+- Changed in part by: [F0066](F0066-the-days-result-is-of-one-session.md) (the day's result is of one session)
 - Relates to: [F0009](F0009-a-stock-market-page-over-the-same-holdings.md) (the stock market page), [F0020](F0020-todays-result-and-the-dollar-on-the-stock-market-page.md) (today's result), ADR 0016 (outbound calls)
 
 ## Context

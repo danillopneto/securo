@@ -57,7 +57,7 @@ export interface StockPosition {
 export type HoldingLike = Pick<StockPosition,
   'name' | 'type' | 'wallet_name' | 'currency' | 'invested' | 'value' | 'invested_primary' | 'value_primary'
   | 'payouts' | 'payouts_primary'
-> & Partial<Pick<StockPosition, 'day_change' | 'day_change_primary'>> & { ticker: string | null; asset_class?: string }
+> & Partial<Pick<StockPosition, 'day_change' | 'day_change_primary' | 'price_date'>> & { ticker: string | null; asset_class?: string }
 
 export type ExchangeKey = 'b3' | 'new_york'
 
@@ -238,11 +238,25 @@ export interface ResultTotals {
   date: string | null
   /** Holdings missing from the sum: no quote, no price at the start or no exchange rate. */
   missing: number
+  /** Holdings left out of the day because their last price is from an earlier session (ADR F0066). */
+  outsideSession: number
   /** No holding has a result to add up. */
   empty: boolean
 }
 
-/** The period's result of the holdings on screen, in the primary currency. */
+/** Whether a holding's move today is from the latest session among them
+ * (ADR F0066). While only one exchange trades, the others' moves are from an
+ * earlier day. A price with no date stays in. */
+export function inLatestSession(positions: HoldingLike[]): (position: HoldingLike) => boolean {
+  let latest = ''
+  for (const { day_change, day_change_primary, price_date } of positions) {
+    if ((day_change ?? day_change_primary) != null && price_date && price_date > latest) latest = price_date
+  }
+  return ({ price_date }) => !price_date || price_date >= latest
+}
+
+/** The period's result of the holdings on screen, in the primary currency.
+ * The day's is of one session only. */
 export function resultTotals(positions: StockPosition[], period: ResultPeriod): ResultTotals {
   let amount = 0
   let before = 0
@@ -251,12 +265,18 @@ export function resultTotals(positions: StockPosition[], period: ResultPeriod): 
   let down = 0
   let counted = 0
   let missing = 0
+  let outsideSession = 0
   let date: string | null = null
+  const inSession = inLatestSession(positions)
   for (const position of positions) {
     const change = toNumber(position[`${period}_change_primary`])
     const value = toNumber(position.value_primary)
     if (change == null || value == null) {
       missing += 1
+      continue
+    }
+    if (period === 'day' && !inSession(position)) {
+      outsideSession += 1
       continue
     }
     counted += 1
@@ -274,7 +294,7 @@ export function resultTotals(positions: StockPosition[], period: ResultPeriod): 
   const withPayouts = payouts == null ? null : amount + payouts
   return {
     amount, pct: share(amount), payouts, withPayouts, withPayoutsPct: withPayouts == null ? null : share(withPayouts),
-    up, down, date, missing, empty: counted === 0,
+    up, down, date, missing, outsideSession, empty: counted === 0,
   }
 }
 

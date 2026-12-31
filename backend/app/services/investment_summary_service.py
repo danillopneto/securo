@@ -126,10 +126,26 @@ class PeriodResult:
     as_of: Optional[date]
     # Holdings missing from the sum: no quote, no price at the start or no rate.
     missing: int
+    # Left out of the day: their last price is from an earlier session.
+    outside_session: int = 0
+
+
+def in_latest_session(positions: Sequence[StockPosition]) -> list[StockPosition]:
+    """The holdings whose move today is from the latest session among them.
+
+    While only one exchange trades, the others' moves are from an earlier day
+    (ADR F0066). A price with no date stays in.
+    """
+    latest = max(
+        (p.price_date for p in positions if p.price_date and p.day_change is not None), default=None
+    )
+    return [p for p in positions if not (latest and p.price_date and p.price_date < latest)]
 
 
 def period_result(positions: Sequence[StockPosition], period: Period) -> Optional[PeriodResult]:
-    """None when no holding has a result to add up."""
+    """None when no holding has a result to add up. The day's is of one session only."""
+    in_session = {p.asset_id for p in in_latest_session(positions)}
+    outside = 0
     amount = before = _ZERO
     up = down = missing = 0
     as_of: Optional[date] = None
@@ -137,6 +153,9 @@ def period_result(positions: Sequence[StockPosition], period: Period) -> Optiona
         change: Optional[Decimal] = getattr(position, f"{period}_change_primary")
         if change is None or position.value_primary is None:
             missing += 1
+            continue
+        if period == "day" and position.asset_id not in in_session:
+            outside += 1
             continue
         amount += change
         before += position.value_primary - change
@@ -146,7 +165,7 @@ def period_result(positions: Sequence[StockPosition], period: Period) -> Optiona
             as_of = position.price_date
     if missing == len(positions):
         return None
-    return PeriodResult(amount, percent(amount, before), up, down, as_of, missing)
+    return PeriodResult(amount, percent(amount, before), up, down, as_of, missing, outside)
 
 
 # Each part of the portfolio and the index it is read against.
@@ -167,10 +186,12 @@ def _part_of(position: StockPosition) -> Optional[str]:
 def against_indices(
     positions: Sequence[StockPosition], items: Sequence[MarketItem]
 ) -> list[tuple[str, str, Decimal, Decimal]]:
-    """(part, index, its move today, the index's), each in its own currency."""
+    """(part, index, its move today, the index's), each in its own currency.
+
+    Only the holdings of the latest session, like today's result."""
     change: dict[str, Decimal] = defaultdict(Decimal)
     before: dict[str, Decimal] = defaultdict(Decimal)
-    for position in positions:
+    for position in in_latest_session(positions):
         part = _part_of(position)
         if part is None or position.day_change is None or position.value is None:
             continue

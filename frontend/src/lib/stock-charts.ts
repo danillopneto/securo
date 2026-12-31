@@ -1,6 +1,6 @@
 // What the charts of the stock market page draw (ADR F0009): the holdings the
 // filters leave on screen, added up by type, broker or asset.
-import { displayTicker, toNumber, type HoldingLike } from '@/lib/stock-market'
+import { displayTicker, inLatestSession, toNumber, type HoldingLike } from '@/lib/stock-market'
 
 export type StockGroupKey = 'class' | 'type' | 'wallet' | 'asset'
 export type ProfitUnit = 'amount' | 'percent'
@@ -179,14 +179,15 @@ export interface DayBar {
   size: number
 }
 
-/** What each group added to or took from today's result, biggest gain first. */
+/** What each group added to or took from today's result, biggest gain first.
+ * Of the same session as that result (ADR F0066). */
 export function dayBars(positions: HoldingLike[], by: StockGroupKey, primary: string): {
   currency: string; bars: DayBar[]; zero: number; partial: boolean
 } {
   const currency = chartCurrency(positions, primary)
   const sums = new Map<string, { amount: number; before: number }>()
   let partial = false
-  for (const position of positions) {
+  for (const position of positions.filter(inLatestSession(positions))) {
     const own = position.currency === currency
     const change = toNumber(own ? position.day_change : position.day_change_primary)
     const value = toNumber(own ? position.value : position.value_primary)

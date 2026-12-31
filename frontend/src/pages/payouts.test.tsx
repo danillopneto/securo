@@ -120,6 +120,26 @@ describe('Payouts page', () => {
     expect(table().getByText('XYZ')).toBeInTheDocument()
   })
 
+  it('names the wallet under the person, and nothing for what is in none', async () => {
+    answer([{ ...FUND, wallets: ['Broker A'] }, { ...ETF, wallets: [] }])
+    await renderYear()
+    const personCell = async (code: string) => within(await rowOf(code)).getAllByRole('cell')[3]
+    expect(await personCell('ABCD11')).toHaveTextContent(/^AnaBroker A$/)
+    expect(await personCell('XYZ')).toHaveTextContent(/^Bia$/)
+  })
+
+  it('filters by wallet, with what is in none as a choice', async () => {
+    answer([{ ...FUND, wallets: ['Broker A'] }, { ...ETF, wallets: [] }])
+    await renderYear()
+    await choose(t('assets.wallet'), 'Broker A')
+    expect(table().queryByText('XYZ')).not.toBeInTheDocument()
+    expect(periodTotal()).toHaveTextContent('R$10.50')
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(`${t('assets.wallet')}:.*Broker A`) }))
+    await choose(t('assets.wallet'), t('assets.noWallet'))
+    expect(table().queryByText('ABCD11')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: new RegExp(`${t('assets.wallet')}:.*${t('assets.noWallet')}`) })).toBeVisible()
+  })
+
   it('filters both tabs by currency', async () => {
     await renderYear()
     await rowOf('XYZ')

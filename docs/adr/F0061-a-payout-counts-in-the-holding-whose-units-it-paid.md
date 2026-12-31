@@ -29,6 +29,7 @@ One rule for every screen that adds up a holding, `place` in `backend/app/servic
 
 - The Assets page, the By asset tab, the stock market page and the investments report show the same total for a holding.
 - Two wallets with one ticker are still one row on the By asset tab, which counts a payout whole when any open one got a part.
+- The payouts page filters by wallet with this rule: a payout is in the wallets of the holdings it counts in, or in "No wallet". Over all time, a wallet's payouts add up to what the stock market page shows for it. Like the row above, a payout two wallets share is whole in each.
 - One ticker at two brokers is split by the units of the payment day, not today's, on every page.
 - A bank credit from units kept apart counts until the statement replaces it.
 - An answer can only be changed through the API.

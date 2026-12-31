@@ -2,7 +2,7 @@
 import { Fragment, lazy, Suspense, useMemo, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Coins, FileUp, HandCoins, Layers, Pencil, Plus, Trash2, User, X } from 'lucide-react'
+import { Coins, FileUp, HandCoins, Landmark, Layers, Pencil, Plus, Trash2, User, X } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { FilterBar } from '@/components/filter-bar'
@@ -35,7 +35,7 @@ import { pickPeriod, wholeSpan, windowOf, type Period } from '@/lib/period-bar'
 import type { PeriodWindow } from '@/lib/report-period'
 import { invalidatePayoutQueries,
   currentPayoutFilter, deletePayout, fetchPayoutAssets, fetchPayouts, filterPayouts, firstPayoutDay, groupByMonth, incomeBy, NO_PAYOUT_FILTER,
-  payoutBuckets, payoutName, payoutsBetween, payoutTotal, receivedByAsset,
+  payoutBuckets, payoutName, payoutsBetween, payoutTotal, receivedByAsset, walletsOf,
   type Payout, type PayoutFilter,
 } from '@/lib/payouts'
 
@@ -169,6 +169,11 @@ export default function PayoutsPage() {
       key: 'person', label: t('payouts.person'), Icon: User, chosen: filter.person,
       options: optionsOf(items.map((item) => item.user_id), personName),
       onChange: (person: string[]) => setFilter({ person }),
+    },
+    {
+      key: 'wallet', label: t('assets.wallet'), Icon: Landmark, chosen: filter.wallet,
+      options: optionsOf(items.flatMap(walletsOf), (value) => value || t('assets.noWallet')),
+      onChange: (wallet: string[]) => setFilter({ wallet }),
     },
     {
       key: 'class', label: t('investments.colClass'), Icon: Layers, chosen: filter.assetClass,
@@ -331,6 +336,7 @@ export default function PayoutsPage() {
                                 {group.items.map((item) => {
                                   const details = [payoutName(item), item.notes].filter(Boolean).join(' · ')
                                   const tax = Number(item.tax)
+                                  const wallets = item.wallets?.join(', ')
                                   return (
                                     <TableRow key={item.id}>
                                       <TableCell className="ps-4 tabular-nums text-muted-foreground">
@@ -345,7 +351,7 @@ export default function PayoutsPage() {
                                         <span className="block truncate font-medium">{item.code}</span>
                                         {details && <span className="block truncate text-xs text-muted-foreground">{details}</span>}
                                         <span className="block whitespace-normal text-xs text-muted-foreground sm:hidden">
-                                          {[t(`payouts.kinds.${item.kind}`), people.length > 1 && personName(item.user_id)].filter(Boolean).join(' · ')}
+                                          {[t(`payouts.kinds.${item.kind}`), people.length > 1 && personName(item.user_id), wallets].filter(Boolean).join(' · ')}
                                         </span>
                                       </TableCell>
                                       <TableCell className="hidden sm:table-cell">
@@ -354,7 +360,12 @@ export default function PayoutsPage() {
                                           {investmentClassName(t, item.asset_class)} · {t(`payouts.sources.${item.source}`)}
                                         </span>
                                       </TableCell>
-                                      {people.length > 1 && <TableCell className="hidden sm:table-cell">{personName(item.user_id)}</TableCell>}
+                                      {people.length > 1 && (
+                                        <TableCell className="hidden sm:table-cell">
+                                          <span className="block">{personName(item.user_id)}</span>
+                                          {wallets && <span className="block max-w-40 whitespace-normal text-xs text-muted-foreground">{wallets}</span>}
+                                        </TableCell>
+                                      )}
                                       <TableCell className="text-end tabular-nums last:pe-4">
                                         <span className="block font-medium">{money(item.amount, item.currency)}</span>
                                         {item.currency !== primary && item.amount_primary != null && (

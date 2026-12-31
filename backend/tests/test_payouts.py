@@ -322,6 +322,37 @@ async def add_asset(session, workspace, user, **fields) -> Asset:
     return asset
 
 
+async def test_a_payout_names_the_wallets_it_counts_in(
+    client, session, auth_headers, test_user, test_workspace, second_person
+):
+    def wallet(user: User, name: str) -> AssetGroup:
+        return AssetGroup(id=uuid.uuid4(), user_id=user.id, workspace_id=test_workspace.id, name=name)
+
+    mine, other, theirs = (
+        wallet(test_user, "Mine"), wallet(test_user, "Mine too"), wallet(second_person, "Theirs")
+    )
+    session.add_all([mine, other, theirs])
+    await session.flush()
+    bought = date(2026, 1, 5)
+    for user, group in ((test_user, mine), (test_user, other), (second_person, theirs)):
+        await add_asset(
+            session, test_workspace, user, ticker="ABCD11.SA", group_id=group.id, purchase_date=bought
+        )
+    # The first one was paid before any purchase here, so it counts in no holding.
+    content = xlsx(
+        credit("10/12/2025", "Rendimento", FUND, "9"), credit("10/02/2026", "Rendimento", FUND, "12.5")
+    )
+    for user in (test_user, second_person):
+        await send(client, auth_headers, "", user.id, content)
+    found = {(i["user_id"], i["date"]): i["wallets"] for i in await listed(client, auth_headers)}
+    assert found == {
+        (str(test_user.id), "2026-02-10"): ["Mine", "Mine too"],
+        (str(second_person.id), "2026-02-10"): ["Theirs"],
+        (str(test_user.id), "2025-12-10"): [],
+        (str(second_person.id), "2025-12-10"): [],
+    }
+
+
 async def test_one_persons_payout_is_not_the_others_asset(
     client, session, auth_headers, test_user, test_workspace, second_person
 ):

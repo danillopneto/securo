@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('@/lib/api', () => ({ default: {} }))
 
 import {
-  filterPayouts, firstPayoutDay, NO_PAYOUT_FILTER, payoutBuckets, payoutName, payoutsBetween, payoutTotal, receivedByAsset, type Payout,
+  currentPayoutFilter, filterPayouts, firstPayoutDay, NO_PAYOUT_FILTER, NO_WALLET, payoutBuckets, payoutName, payoutsBetween, payoutTotal, receivedByAsset, type Payout,
 } from '@/lib/payouts'
 
 const row = (date: string, amount: string | null, over: Partial<Payout> = {}) =>
@@ -14,6 +14,18 @@ describe('payouts', () => {
     const items = [row('2026-01-01', '1'), row('2026-01-01', '1', { code: 'XYZ', name: 'XYZ' })]
     expect(filterPayouts(items, { ...NO_PAYOUT_FILTER, search: ' patria ' })).toEqual([items[0]])
     expect(filterPayouts(items, { ...NO_PAYOUT_FILTER, search: 'xyz' })).toEqual([items[1]])
+  })
+
+  it('finds by wallet, and what is in none', () => {
+    const items = [
+      row('2026-01-01', '1', { wallets: ['Broker A', 'Broker B'] }), row('2026-01-01', '1', { wallets: ['Broker C'] }),
+      row('2026-01-01', '1', { wallets: [] }),
+    ]
+    const by = (...wallet: string[]) => filterPayouts(items, currentPayoutFilter(items, { ...NO_PAYOUT_FILTER, wallet }))
+    expect(by('Broker B')).toEqual([items[0]])
+    expect(by('Broker B', NO_WALLET)).toEqual([items[0], items[2]])
+    // A wallet that is gone filters nothing.
+    expect(by('Gone')).toEqual(items)
   })
 
   it('keeps months that paid nothing and adds up exactly', () => {

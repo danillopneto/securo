@@ -50,8 +50,8 @@ celery_app.conf.beat_schedule = {
         "task": "app.tasks.asset_tasks.refresh_market_prices",
         # Once a day is enough for personal portfolio tracking — keeps us
         # well under Yahoo's unofficial per-IP caps and avoids the bot
-        # heuristics that trip on a chatty schedule. Task upserts today's
-        # AssetValue so history stays at one row per day per asset.
+        # heuristics that trip on a chatty schedule. Task upserts the
+        # AssetValue of the price's trading day, so history stays at one row per day per asset.
         # 22:30 UTC, after B3 and the New York exchanges close all year round:
         # the row it leaves for the day is the day's close.
         "schedule": crontab(hour=22, minute=30),
@@ -133,6 +133,14 @@ if feature_flag("AGENTS_ENABLED"):
         "schedule": 60 * 60,
     }
 
+if settings.fiscal_documents_enabled:
+    # Fiscal documents (ADR 0109): only what is processing, or whose answer was
+    # lost, is asked about. With none waiting, one read of an empty index.
+    celery_app.conf.beat_schedule["resolve-fiscal-documents"] = {
+        "task": "app.tasks.fiscal_document_tasks.resolve_fiscal_documents",
+        "schedule": 60,
+    }
+
 celery_app.conf.include = [
     "app.tasks.sync_tasks",
     "app.tasks.recurring_tasks",
@@ -163,3 +171,7 @@ celery_app.conf.include = [
     # Queued after a first sync or an import, only with AGENTS_ENABLED (ADR 0078).
     "app.agents.tasks.first_look",
 ]
+
+if settings.fiscal_documents_enabled:
+    # Not imported when off, unlike the ones above: it brings the issuers.
+    celery_app.conf.include.append("app.tasks.fiscal_document_tasks")

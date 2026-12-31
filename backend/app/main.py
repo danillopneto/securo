@@ -330,7 +330,8 @@ app.add_middleware(
     allow_headers=["*"],
     # A frontend on another origin reads the session handed back after a
     # password change (ADR 0063).
-    expose_headers=[SESSION_TOKEN_HEADER],
+    # `X-Files-Missing` says what an archive of fiscal documents left out.
+    expose_headers=[SESSION_TOKEN_HEADER, "X-Files-Missing"],
 )
 
 
@@ -488,6 +489,12 @@ if settings.web_push_enabled:
     from app.api.push import router as push_router
 
     app.include_router(push_router)
+
+# Fiscal documents issued from invoices (ADR 0109).
+if settings.fiscal_documents_enabled:
+    from app.api.fiscal_documents import router as fiscal_documents_router
+
+    app.include_router(fiscal_documents_router)
 
 
 

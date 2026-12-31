@@ -258,6 +258,26 @@ async def test_a_close_from_before_a_split_is_not_multiplied_by_the_new_units(
     assert position.is_saved_price is True
 
 
+async def test_a_close_the_source_already_divided_by_the_split_is_used(
+    session, test_user, test_workspace
+):
+    asset = await _holding(session, test_user, test_workspace, "SPLT3.SA", last_price=Decimal("5"))
+    session.add(AssetTransaction(
+        asset_id=asset.id, workspace_id=test_workspace.id, kind="split", quantity=Decimal("0"),
+        price=Decimal("0"), date=app_today(), old_units=1, new_units=10,
+    ))
+    await session.flush()
+    provider = FakeQuotes({"SPLT3.SA": ("5.10", "4.90")})
+    provider._closes["SPLT3.SA"] = provider._closes["SPLT3.SA"]._replace(
+        on=app_today() - timedelta(days=1), split_on=app_today()
+    )
+
+    [position] = (await _read(session, test_workspace, provider)).positions
+
+    assert position.price == Decimal("5.10")
+    assert position.is_saved_price is False
+
+
 async def test_another_workspaces_holdings_stay_out(session, test_user, test_workspace):
     from app.services.workspace_service import create_workspace
 

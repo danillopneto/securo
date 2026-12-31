@@ -218,7 +218,7 @@ async def get_stock_market(
         for currency in currencies
     }
     asset_ids = [asset.id for asset, _ in holdings]
-    split_dates = await _last_split_dates(session, asset_ids)
+    split_dates = await _last_split_dates(session, dict.fromkeys(asset_ids, app_today()))
     week_start, month_start, year_start = period_starts(app_today())
     buys = await _recent_buys(session, workspace_id, asset_ids, min(week_start, year_start))
 
@@ -226,9 +226,11 @@ async def get_stock_market(
     for asset, wallet in holdings:
         close = closes.get(asset.ticker.upper())
         split_on = split_dates.get(asset.id)
-        if close is not None and close.on is not None and split_on is not None and close.on < split_on:
-            # Before the market opens on a split day, the latest close is per
-            # unit before the split and the quantity is already after it.
+        units_on = close.units_on if close is not None else None
+        if units_on is not None and split_on is not None and units_on < split_on:
+            # Before the market opens on a split day, a close the source has not
+            # divided by it yet is per unit before the split, and the quantity
+            # is already after it.
             close = None
         position = _position(asset, wallet, close, rates)
         if close is not None:

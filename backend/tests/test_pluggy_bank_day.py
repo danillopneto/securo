@@ -1,4 +1,5 @@
-"""Pluggy's moments are read by Brazil's day (ADR F0050).
+"""Pluggy's moments are read by Brazil's day: upstream's rule for a
+transaction, the fork's for purchase and value dates (ADR F0068).
 
 The parser once kept the UTC day, so anything after 21:00 in Brazil was stored
 a day late. Rows stored then keep that date until
@@ -19,7 +20,7 @@ from app.models.account import Account
 from app.models.bank_connection import BankConnection
 from app.models.transaction import Transaction
 from app.providers.base import AccountData
-from app.providers.pluggy import PluggyProvider, _build_holding_data, bank_day
+from app.providers.pluggy import PluggyProvider, _build_holding_data, transaction_day
 from app.services.bill_service import is_scheduled
 from app.services.connection_service import ADOPTED_MANUAL_KEY, sync_connection
 from scripts.correct_pluggy_days import correct, undo
@@ -45,16 +46,15 @@ LATE = "2026-12-29T02:59:59.999Z"  # 23:59:59 of the 28th in Brazil
         # Summer time, until 2019: midnight in Brazil was 02:00 UTC.
         ("2019-01-10T02:00:00.000Z", date(2019, 1, 10)),
         ("2026-12-29Tnonsense", date(2026, 12, 29)),
-        ("0001-01-01T01:00:00Z", date(1, 1, 1)),
     ],
 )
 def test_the_day_is_brazils(sent, day):
-    assert bank_day(sent) == day
+    assert transaction_day(sent) == day
 
 
 def test_a_day_that_cannot_be_read_is_refused():
     with pytest.raises(ValueError):
-        bank_day("not a date")
+        transaction_day("not a date")
 
 
 def _raw(external_id: str, sent: str, status: str = "POSTED", *, amount: float = -132.2, **card) -> dict:
@@ -98,6 +98,12 @@ def test_a_holdings_value_date_is_brazils():
     assert holding is not None
     assert holding.value_date == date(2026, 12, 27)
     assert holding.maturity_date == date(2031, 3, 1)
+
+
+def test_a_value_date_of_the_year_one_does_not_break_the_sync():
+    holding = _build_holding_data({"id": "h", "name": "CDB", "balance": 10, "date": "0001-01-01T01:00:00Z"})
+    assert holding is not None
+    assert holding.value_date == date(1, 1, 1)
 
 
 @pytest.mark.parametrize(("arrived_on", "scheduled"), [(27, True), (28, False)])

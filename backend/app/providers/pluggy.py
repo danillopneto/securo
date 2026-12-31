@@ -7,7 +7,7 @@ import logging
 import re
 import time
 import unicodedata
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Literal, NamedTuple, Optional
 from urllib.parse import parse_qs, urlparse
@@ -66,8 +66,6 @@ _PLUGGY_REFRESH_USER_ACTION_CODES = {
 
 PLUGGY_API_BASE = "https://api.pluggy.ai"
 
-# Pluggy's banks are Brazilian, and their days are Brasília's.
-_BANK_ZONE = ZoneInfo("America/Sao_Paulo")
 # Products in an item's ``statusDetail`` whose staleness leaves rows out of
 # the sync: transactions for every account, card data for credit cards.
 _PARTIAL_PRODUCTS = ("transactions", "creditCards")
@@ -351,64 +349,43 @@ def _consolidated_credit_balance_group(
     return None
 
 
-def bank_day(value: str) -> date:
-    """The day in Brazil of a moment Pluggy sends (ADR F0050).
-
-    ``2026-12-29T02:59:59.999Z`` is 23:59:59 of the 28th there. A plain day,
-    and one written as midnight UTC, name the day itself: Nubank sends its
-    adjustments at ``00:00:00.001Z``, so what comes after the second is not
-    looked at. Raises ``ValueError`` when no day can be read.
-    """
-    named = date.fromisoformat(value[:10])
-    try:
-        moment = datetime.fromisoformat(value)
-    except ValueError:
-        return named
-    if moment.tzinfo is None:
-        return named
-    utc = moment.astimezone(timezone.utc)
-    if (utc.hour, utc.minute, utc.second) == (0, 0, 0):
-        return utc.date()
-    try:
-        return moment.astimezone(_BANK_ZONE).date()
-    except OverflowError:  # the first day a date can hold, sent for "none"
-        return named
-
-
-def names_a_day(value: str) -> bool:
-    """Whether a moment Pluggy sends only stands for a day: no time, midnight
-    UTC, or the first or last second of Brazil's day. A bank can list one
-    operation this way while pending and at its real hour once posted."""
-    try:
-        moment = datetime.fromisoformat(value)
-        if len(value) <= 10 or moment.tzinfo is None:
-            return True
-        utc, local = moment.astimezone(timezone.utc), moment.astimezone(_BANK_ZONE)
-    except (ValueError, OverflowError):
-        return True
-    return (utc.hour, utc.minute, utc.second) == (0, 0, 0) or (
-        (local.hour, local.minute, local.second) in ((0, 0, 0), (23, 59, 59))
-    )
-
-
-def _bank_day_or_none(value) -> Optional[date]:
-    if not value:
-        return None
-    try:
-        return bank_day(str(value))
-    except ValueError:
-        return None
-
-
 def _date_or_none(value) -> Optional[date]:
-    """The day written in a value that names a day: due, issue and payment
-    dates come at midnight, UTC or Brasília's. For a moment, `bank_day`."""
     if not value:
         return None
     try:
         return date.fromisoformat(str(value)[:10])
     except ValueError:
         return None
+
+
+_BRAZIL = ZoneInfo("America/Sao_Paulo")
+
+
+def transaction_day(value: str) -> date:
+    """The day a transaction happened in Brazil, from Pluggy's UTC timestamp.
+
+    A purchase at 22:00 in Brasília arrives as 01:00Z of the next day (#2717).
+    Midnight UTC stands for a day without a time, so it stays that day.
+    """
+    day = date.fromisoformat(value[:10])
+    if len(value) <= 10:
+        return day
+    try:
+        moment = datetime.fromisoformat(value)
+    except ValueError:
+        return day
+    if moment.tzinfo is None or moment.time().replace(microsecond=0) == datetime.min.time():
+        return day
+    return moment.astimezone(_BRAZIL).date()
+
+
+def _brazil_day_or_none(value) -> Optional[date]:
+    """Fork (ADR F0068): the day in Brazil of a purchase or value date, which
+    upstream reads by the UTC day as written."""
+    try:
+        return transaction_day(str(value)) if value else None
+    except (ValueError, OverflowError):  # Overflow: the year 1, sent for "none"
+        return _date_or_none(value)
 
 
 # Fields from Pluggy /investments we promote to HoldingData top-level.
@@ -680,7 +657,7 @@ def _build_holding_data(inv: dict) -> HoldingData:
         ticker_quotable=ticker is not None,
         asset_type=asset_type,
         maturity_date=_date_or_none(inv.get("dueDate")),
-        value_date=_bank_day_or_none(inv.get("date")),
+        value_date=_brazil_day_or_none(inv.get("date")),
         is_withdrawn=is_withdrawn,
         # Pluggy also reports it for investments it could not read.
         withdrawal_needs_proof=is_withdrawn,
@@ -1585,7 +1562,7 @@ class PluggyProvider(BankProvider):
             moment = datetime.fromisoformat(str(item.get("lastUpdatedAt")))
         except ValueError:
             return None
-        return moment.astimezone(_BANK_ZONE).date() if moment.tzinfo else None
+        return moment.astimezone(_BRAZIL).date() if moment.tzinfo else None
 
     async def handle_oauth_callback(self, code: str) -> ConnectionData:
         """Handle widget callback. The 'code' parameter is the Pluggy Item ID."""
@@ -2172,7 +2149,8 @@ class PluggyProvider(BankProvider):
         txn_type = _direction(txn, account_type)
         legacy_type = _direction(txn, None)
 
-        txn_date = bank_day(txn["date"])
+        utc_date = date.fromisoformat(txn["date"][:10])
+        txn_date = transaction_day(txn["date"])
 
         # Pending vs booked status
         status = "pending" if txn.get("status") == "PENDING" else "posted"
@@ -2194,7 +2172,7 @@ class PluggyProvider(BankProvider):
         inst_total = cc_meta.get("totalInstallments")
         inst_total_amount = cc_meta.get("totalAmount")
         inst_purchase_date_raw = cc_meta.get("purchaseDate")
-        inst_purchase_date = _bank_day_or_none(inst_purchase_date_raw)
+        inst_purchase_date = _brazil_day_or_none(inst_purchase_date_raw)
         older_purchase_date = _date_or_none(inst_purchase_date_raw)
         # Mercado Pago reports every installment not billed yet
         # with the purchase timestamp as its date, so a 10x
@@ -2213,6 +2191,7 @@ class PluggyProvider(BankProvider):
             and inst_purchase_date is not None
             and txn.get("date") == inst_purchase_date_raw
         ):
+            utc_date = _add_months(utc_date, inst_number - 1)
             txn_date = _add_months(txn_date, inst_number - 1)
         inst_total_amount_dec = (
             Decimal(str(abs(inst_total_amount)))
@@ -2256,6 +2235,7 @@ class PluggyProvider(BankProvider):
                 if legacy_type != txn_type and not txn.get(ACCOUNT_READ_KEY)
                 else None
             ),
+            previous_date=utc_date if utc_date != txn_date else None,
             raw_data=txn,
             installment_number=inst_number if isinstance(inst_number, int) else None,
             total_installments=inst_total if isinstance(inst_total, int) else None,

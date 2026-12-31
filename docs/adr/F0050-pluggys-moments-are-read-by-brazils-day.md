@@ -1,6 +1,6 @@
 # F0050. Pluggy's moments are read by Brazil's day
 
-- Status: Accepted
+- Status: Accepted, changed by [F0068](F0068-pluggys-day-follows-upstream.md): the day of a transaction and the matching of stored rows are now upstream's, so `bank_day`, `names_a_day` and `_same_listed_day` are gone
 - Date: 2026-12-29
 - Origin: this fork (on the fork's own line, like F0001)
 - Relates to: ADR 0006 (bank sync providers), ADR 0009 (timestamps in UTC), ADR F0019 (bills to pay), ADR F0027 (equal installment purchases)

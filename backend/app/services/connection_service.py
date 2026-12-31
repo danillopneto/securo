@@ -108,7 +108,7 @@ from app.providers.base import (
     prefer_fingerprint,
 )
 from app.providers.market_price import MarketPriceRateLimitedError
-from app.providers.pluggy import bank_day, names_a_day
+from app.providers.pluggy import transaction_day
 from app.services.provider_settings import (
     ensure_account_unchanged,
     resolve_for_connection,
@@ -3614,32 +3614,10 @@ async def _find_installment_category(
 
 def _purchase_dates(txn_data) -> tuple[date, ...]:
     """The purchase dates a stored installment of this purchase can hold: the
-    one read now, and the one an older parser read (ADR F0050)."""
+    one read now, and the one an older parser read (ADR F0068)."""
     older = getattr(txn_data, "previous_installment_purchase_date", None)
     read = txn_data.installment_purchase_date
     return (read,) if older is None else (read, older)
-
-
-def _same_listed_day(stored: Transaction, txn_data) -> bool:
-    """Whether a stored row and an incoming entry are of the same day.
-
-    Pluggy's moments were once read by their UTC day, one later than Brazil's
-    for a late evening (ADR F0050), and a bank can list one operation at
-    03:00 UTC while pending and at another hour once posted. So two payloads
-    that name one UTC day are of the same day too, while the stored date is
-    at most one day off, if they name one day in Brazil or either only stands
-    for a day: two real hours on both sides of midnight are two purchases.
-    A date the person moved further matches nothing.
-    """
-    if stored.date == txn_data.date:
-        return True
-    if abs((stored.date - txn_data.date).days) > 1:
-        return False
-    listed = _payload_utc_day(txn_data.raw_data)
-    if listed is None or listed != _provider_date(stored):
-        return False
-    sent, kept = txn_data.raw_data["date"], _raw_of(stored)["date"]
-    return bank_day(sent) == bank_day(kept) or names_a_day(sent) or names_a_day(kept)
 
 
 async def _find_installment_source(
@@ -7413,6 +7391,18 @@ async def _fold_stored_eb_twins(
             _record_version(keep, dropped_id, dropped_text, dropped_raw)
 
 
+def _on_previous_day(candidate: Transaction, txn_data) -> bool:
+    """Whether ``candidate`` holds the day an older parser gave (Pluggy's UTC
+    day, #2717) to a timestamp on the same day in Brazil as ``txn_data``'s. The
+    time itself may differ: a pending entry can post a few minutes off."""
+    if txn_data.previous_date is None or candidate.date != txn_data.previous_date:
+        return False
+    stored = _raw_of(candidate).get("date")
+    return isinstance(stored, str) and transaction_day(stored) == transaction_day(
+        txn_data.raw_data["date"]
+    )
+
+
 def _timestamp_gap(candidate: Transaction, txn_data) -> float:
     """Seconds between the `date` timestamps of both payloads, or infinity
     without two readable ones."""
@@ -7470,7 +7460,7 @@ def _booked_rekey_matches_candidate(
         elif candidate.date != txn_data.date:
             return False
     else:
-        if not _same_listed_day(candidate, txn_data):
+        if candidate.date != txn_data.date and not _on_previous_day(candidate, txn_data):
             return False
         if (
             txn_data.payee
@@ -7526,15 +7516,15 @@ def _exact_booked_rekey_description(candidate: Transaction, txn_data) -> bool:
 
 def _exact_booked_rekey_timestamp(candidate: Transaction, txn_data) -> bool:
     """Whether both rows carry matching non-empty provider timestamps
-    (`posted` / `transacted_at`, matching Path 3's timestamp identity check,
-    or else Pluggy's `date` when it is a moment)."""
+    (`posted` / `transacted_at`, matching Path 3's timestamp identity check, or
+    Pluggy's `date`)."""
     cand_raw = candidate.raw_data if isinstance(candidate.raw_data, dict) else {}
     inc_raw = txn_data.raw_data if isinstance(txn_data.raw_data, dict) else {}
     posted = inc_raw.get("posted")
     transacted_at = inc_raw.get("transacted_at")
     if posted is None and transacted_at is None:
-        moment = inc_raw.get("date")
-        return isinstance(moment, str) and "T" in moment and cand_raw.get("date") == moment
+        when = inc_raw.get("date")
+        return when is not None and cand_raw.get("date") == when
     return (
         cand_raw.get("posted") == posted
         and cand_raw.get("transacted_at") == transacted_at
@@ -7648,8 +7638,8 @@ def _booked_rekey_expansion_key(
         resolved_currency,
         txn_data.payee,
         txn_data.description,
-        # A row stored a day apart matches by the moment its payload names.
-        (txn_data.raw_data or {}).get("date"),
+        # A row stored on the older day matches by its timestamp's day.
+        (txn_data.raw_data or {}).get("date") if txn_data.previous_date else None,
     )
 
 
@@ -7972,10 +7962,13 @@ async def _find_booked_rekey_candidates(
     date_lower = (
         txn_data.date - timedelta(days=1 + _EB_HOLD_SETTLE_DAYS)
         if is_eb
-        else txn_data.date - timedelta(days=1)
+        else txn_data.date
     )
-    # Elsewhere, a day either side: `_same_listed_day` decides below.
-    date_upper = txn_data.date + timedelta(days=1)
+    date_upper = (
+        txn_data.date + timedelta(days=1)
+        if is_eb
+        else txn_data.previous_date or txn_data.date
+    )
     stmt = select(Transaction).where(
         Transaction.account_id == account_id,
         Transaction.source == "sync",
@@ -8270,16 +8263,13 @@ async def _find_synced_duplicate(
     # On Enable Banking two payloads of one entry can be dated apart, by up to
     # how far a value date may precede its booking date: see
     # `_eb_same_entry_day`.
-    #
-    # Elsewhere, two payloads of one entry can name one UTC day and be stored
-    # a day apart: see `_same_listed_day`.
-    same_date = Transaction.date.between(
-        txn_data.date - timedelta(days=1), txn_data.date + timedelta(days=1),
-    )
+    same_date = Transaction.date == txn_data.date
     if eb_payload_dates:
         same_date = Transaction.date.between(
             txn_data.date - MAX_VALUE_DATE_LEAD, txn_data.date + MAX_VALUE_DATE_LEAD,
         )
+    elif txn_data.previous_date is not None:
+        same_date = Transaction.date.in_((txn_data.date, txn_data.previous_date))
     path2_stmt = select(Transaction).where(
         Transaction.account_id == account_id,
         Transaction.source == "sync",
@@ -8291,11 +8281,9 @@ async def _find_synced_duplicate(
     if resolved_currency is not None:
         path2_stmt = path2_stmt.where(Transaction.currency == resolved_currency)
     result = await session.execute(path2_stmt)
-    # Of equal purchases on one day, the one nearest in time comes first; without
-    # two readable times, a row of the very day before one stored a day apart.
+    # Of equal purchases on one day, the one nearest in time comes first.
     for candidate in sorted(
-        result.scalars(),
-        key=lambda row: (_timestamp_gap(row, txn_data), row.date != txn_data.date),
+        result.scalars(), key=lambda row: _timestamp_gap(row, txn_data)
     ):
         if (
             candidate.external_id == txn_data.external_id
@@ -8311,10 +8299,9 @@ async def _find_synced_duplicate(
         # by its payload dates. A fetch cut short can't tell, so it is
         # matched. A posted row stays posted, so a pending copy can still
         # fold into it while the bank lists both.
-        if not eb_payload_dates:
-            if not _same_listed_day(candidate, txn_data):
-                continue
-        elif candidate.date != txn_data.date and not (
+        if candidate.date != txn_data.date and not _on_previous_day(
+            candidate, txn_data
+        ) and not (
             (
                 candidate.status != "pending"
                 or live_external_ids is None
@@ -8714,16 +8701,9 @@ async def _promote_settled_pending(
 
 
 def _provider_date(tx: Transaction) -> Optional[date]:
-    """The date the provider gave a row, from its payload, when it has one.
-
-    The UTC day as written, which is what a re-read by date is asked with; the
-    row's own ``date`` is the day in Brazil (ADR F0050).
-    """
-    return _payload_utc_day(tx.raw_data)
-
-
-def _payload_utc_day(raw: Any) -> Optional[date]:
-    value = raw.get("date") if isinstance(raw, dict) else None
+    """The date the provider gave a row, from its payload, when it has one."""
+    raw = tx.raw_data if isinstance(tx.raw_data, dict) else {}
+    value = raw.get("date")
     if not isinstance(value, str):
         return None
     try:

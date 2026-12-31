@@ -44,7 +44,7 @@ from app.models.account import Account
 from app.models.bank_connection import BankConnection
 from app.models.credit_card_bill import CreditCardBill
 from app.models.transaction import Transaction
-from app.providers.pluggy import PluggyProvider, _add_months, bank_day
+from app.providers.pluggy import PluggyProvider, _add_months, transaction_day
 from app.services.connection_service import ADOPTED_MANUAL_KEY
 from app.services.credit_card_service import apply_effective_date
 
@@ -58,7 +58,7 @@ def _readings(raw: Any) -> Optional[dict[str, tuple[date, date]]]:
         return None
     older = date.fromisoformat(raw["date"][:10])
     purchase = read.previous_installment_purchase_date or read.installment_purchase_date
-    if purchase and read.date != bank_day(raw["date"]):
+    if purchase and read.date != transaction_day(raw["date"]):
         # A future installment moved to its month from the purchase day.
         older = _add_months(purchase, (read.installment_number or 1) - 1)
     days = {"date": (older, read.date)}

@@ -336,6 +336,7 @@ export default function PayoutsPage() {
                                 {group.items.map((item) => {
                                   const details = [payoutName(item), item.notes].filter(Boolean).join(' · ')
                                   const tax = Number(item.tax)
+                                  const wallets = item.wallets?.join(', ')
                                   return (
                                     <TableRow key={item.id}>
                                       <TableCell className="ps-4 tabular-nums text-muted-foreground">
@@ -350,7 +351,7 @@ export default function PayoutsPage() {
                                         <span className="block truncate font-medium">{item.code}</span>
                                         {details && <span className="block truncate text-xs text-muted-foreground">{details}</span>}
                                         <span className="block whitespace-normal text-xs text-muted-foreground sm:hidden">
-                                          {[t(`payouts.kinds.${item.kind}`), people.length > 1 && personName(item.user_id)].filter(Boolean).join(' · ')}
+                                          {[t(`payouts.kinds.${item.kind}`), people.length > 1 && personName(item.user_id), wallets].filter(Boolean).join(' · ')}
                                         </span>
                                       </TableCell>
                                       <TableCell className="hidden sm:table-cell">
@@ -359,7 +360,12 @@ export default function PayoutsPage() {
                                           {investmentClassName(t, item.asset_class)} · {t(`payouts.sources.${item.source}`)}
                                         </span>
                                       </TableCell>
-                                      {people.length > 1 && <TableCell className="hidden sm:table-cell">{personName(item.user_id)}</TableCell>}
+                                      {people.length > 1 && (
+                                        <TableCell className="hidden sm:table-cell">
+                                          <span className="block">{personName(item.user_id)}</span>
+                                          {wallets && <span className="block max-w-40 whitespace-normal text-xs text-muted-foreground">{wallets}</span>}
+                                        </TableCell>
+                                      )}
                                       <TableCell className="text-end tabular-nums last:pe-4">
                                         <span className="block font-medium">{money(item.amount, item.currency)}</span>
                                         {item.currency !== primary && item.amount_primary != null && (

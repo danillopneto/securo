@@ -37,6 +37,9 @@ class StockPosition(BaseModel):
     # and converted at today's rate: today's result of the holding.
     day_change: Optional[Decimal] = None
     day_change_primary: Optional[Decimal] = None
+    # Its last price is from an earlier session than the latest one here, so it
+    # has not moved today: the three above are zero (ADR F0066).
+    outside_session: bool = False
     # The same since the last close before this week, month and year, with units
     # bought since then counted from the price paid (ADR F0029).
     week_change_primary: Optional[Decimal] = None

@@ -89,7 +89,8 @@ export function compareWithIndices(positions: HoldingLike[], items: MarketItem[]
     const part = partOf(position)
     const change = toNumber(position.day_change ?? null)
     const value = toNumber(position.value)
-    if (!part || change == null || value == null) continue
+    // Its move is not of the day the index's is (ADR F0066).
+    if (!part || position.outside_session || change == null || value == null) continue
     const sum = sums.get(part) ?? { change: 0, before: 0 }
     sum.change += change
     sum.before += value - change

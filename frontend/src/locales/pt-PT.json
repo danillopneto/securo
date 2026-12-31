@@ -6732,7 +6732,7 @@
     "colDayChange": "Hoje",
     "dayResult": "Resultado do dia",
     "dayResultOn": "Resultado de {{date}}",
-    "dayResultHint": "Todas as unidades em carteira face ao fecho da sessão anterior, convertidas à cotação de hoje. Unidades compradas hoje também contam a partir desse fecho. O total só conta a sessão mais recente.",
+    "dayResultHint": "Todas as unidades em carteira face ao fecho da sessão anterior, convertidas à cotação de hoje. Unidades compradas hoje também contam a partir desse fecho. Só conta a sessão mais recente: o que não foi negociado nela aparece com 0%.",
     "outsideSession": "Fora desta sessão: {{n}}",
     "dayUpDown": "{{up}} em alta, {{down}} em baixa",
     "weekResult": "Na semana",

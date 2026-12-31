@@ -26,6 +26,8 @@ export interface StockPosition {
   /** What the units held moved by since the previous close, and the same in the primary currency. */
   day_change?: string | null
   day_change_primary?: string | null
+  /** Its last price is from an earlier session than the latest one, so today's move is zero (ADR F0066). */
+  outside_session?: boolean
   /** The same since the last close before this week, month and year, units bought since then from the price paid. */
   week_change_primary?: string | null
   month_change_primary?: string | null
@@ -57,7 +59,7 @@ export interface StockPosition {
 export type HoldingLike = Pick<StockPosition,
   'name' | 'type' | 'wallet_name' | 'currency' | 'invested' | 'value' | 'invested_primary' | 'value_primary'
   | 'payouts' | 'payouts_primary'
-> & Partial<Pick<StockPosition, 'day_change' | 'day_change_primary' | 'price_date'>> & { ticker: string | null; asset_class?: string }
+> & Partial<Pick<StockPosition, 'day_change' | 'day_change_primary' | 'outside_session'>> & { ticker: string | null; asset_class?: string }
 
 export type ExchangeKey = 'b3' | 'new_york'
 
@@ -238,21 +240,10 @@ export interface ResultTotals {
   date: string | null
   /** Holdings missing from the sum: no quote, no price at the start or no exchange rate. */
   missing: number
-  /** Holdings left out of the day because their last price is from an earlier session (ADR F0066). */
+  /** Holdings left out of the day because they did not trade in the latest session (ADR F0066). */
   outsideSession: number
   /** No holding has a result to add up. */
   empty: boolean
-}
-
-/** Whether a holding's move today is from the latest session among them
- * (ADR F0066). While only one exchange trades, the others' moves are from an
- * earlier day. A price with no date stays in. */
-export function inLatestSession(positions: HoldingLike[]): (position: HoldingLike) => boolean {
-  let latest = ''
-  for (const { day_change, day_change_primary, price_date } of positions) {
-    if ((day_change ?? day_change_primary) != null && price_date && price_date > latest) latest = price_date
-  }
-  return ({ price_date }) => !price_date || price_date >= latest
 }
 
 /** The period's result of the holdings on screen, in the primary currency.
@@ -267,7 +258,6 @@ export function resultTotals(positions: StockPosition[], period: ResultPeriod): 
   let missing = 0
   let outsideSession = 0
   let date: string | null = null
-  const inSession = inLatestSession(positions)
   for (const position of positions) {
     const change = toNumber(position[`${period}_change_primary`])
     const value = toNumber(position.value_primary)
@@ -275,7 +265,7 @@ export function resultTotals(positions: StockPosition[], period: ResultPeriod): 
       missing += 1
       continue
     }
-    if (period === 'day' && !inSession(position)) {
+    if (period === 'day' && position.outside_session) {
       outsideSession += 1
       continue
     }
@@ -290,11 +280,13 @@ export function resultTotals(positions: StockPosition[], period: ResultPeriod): 
     else if (change < 0) down += 1
     if (position.price_date && (date == null || position.price_date > date)) date = position.price_date
   }
-  const share = (part: number) => (before > 0 ? (part / before) * 100 : null)
+  // With only holdings that did not trade, nothing moved.
+  const still = counted === 0 && outsideSession > 0
+  const share = (part: number) => (still ? 0 : before > 0 ? (part / before) * 100 : null)
   const withPayouts = payouts == null ? null : amount + payouts
   return {
     amount, pct: share(amount), payouts, withPayouts, withPayoutsPct: withPayouts == null ? null : share(withPayouts),
-    up, down, date, missing, outsideSession, empty: counted === 0,
+    up, down, date, missing, outsideSession, empty: counted === 0 && !still,
   }
 }
 

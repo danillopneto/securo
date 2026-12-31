@@ -217,7 +217,10 @@ describe('Stock market page', () => {
   })
 
   it("adds only the latest session to the day's result and says how many are out", async () => {
-    answer([SUZB3, { ...AAPL, price_date: '2026-12-16' }])
+    answer([
+      { ...SUZB3, day_change_pct: '0.00', day_change: '0.00', day_change_primary: '0.00', outside_session: true },
+      { ...AAPL, price_date: '2026-12-16' },
+    ])
     renderWithProviders(<StockMarketPage />)
     const note = await screen.findByText(t('stockMarket.outsideSession', { n: 1 }))
     const card = note.closest('section')!

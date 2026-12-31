@@ -6702,7 +6702,7 @@
     "colDayChange": "今日",
     "dayResult": "今日盈亏",
     "dayResultOn": "{{date}} 盈亏",
-    "dayResultHint": "持有的每个单位与上一交易日收盘价相比，按今日汇率换算。今日买入的单位也从该收盘价起算。合计仅计入最近一个交易日。",
+    "dayResultHint": "持有的每个单位与上一交易日收盘价相比，按今日汇率换算。今日买入的单位也从该收盘价起算。仅计入最近一个交易日：当日未交易的显示为 0%。",
     "outsideSession": "不在此交易日：{{n}}",
     "dayUpDown": "{{up}} 上涨，{{down}} 下跌",
     "weekResult": "本周",

@@ -130,21 +130,8 @@ class PeriodResult:
     outside_session: int = 0
 
 
-def in_latest_session(positions: Sequence[StockPosition]) -> list[StockPosition]:
-    """The holdings whose move today is from the latest session among them.
-
-    While only one exchange trades, the others' moves are from an earlier day
-    (ADR F0066). A price with no date stays in.
-    """
-    latest = max(
-        (p.price_date for p in positions if p.price_date and p.day_change is not None), default=None
-    )
-    return [p for p in positions if not (latest and p.price_date and p.price_date < latest)]
-
-
 def period_result(positions: Sequence[StockPosition], period: Period) -> Optional[PeriodResult]:
     """None when no holding has a result to add up. The day's is of one session only."""
-    in_session = {p.asset_id for p in in_latest_session(positions)}
     outside = 0
     amount = before = _ZERO
     up = down = missing = 0
@@ -154,7 +141,7 @@ def period_result(positions: Sequence[StockPosition], period: Period) -> Optiona
         if change is None or position.value_primary is None:
             missing += 1
             continue
-        if period == "day" and position.asset_id not in in_session:
+        if period == "day" and position.outside_session:
             outside += 1
             continue
         amount += change
@@ -191,9 +178,9 @@ def against_indices(
     Only the holdings of the latest session, like today's result."""
     change: dict[str, Decimal] = defaultdict(Decimal)
     before: dict[str, Decimal] = defaultdict(Decimal)
-    for position in in_latest_session(positions):
+    for position in positions:
         part = _part_of(position)
-        if part is None or position.day_change is None or position.value is None:
+        if part is None or position.outside_session or position.day_change is None or position.value is None:
             continue
         change[part] += position.day_change
         before[part] += position.value - position.day_change

@@ -250,11 +250,28 @@ async def get_stock_market(
                 _change_since(year_start, close.price, position.units, close.before_year, bought), rate
             )
         positions.append(position)
+    _settle_session(positions)
     return StockMarketRead(
         primary_currency=primary_currency,
         positions=positions,
         exchanges=exchange_days((asset.ticker for asset, _ in holdings), app_today()),
     )
+
+
+def _settle_session(positions: list[StockPosition]) -> None:
+    """Keep today's move of the latest session only (ADR F0066).
+
+    While one exchange trades and another does not, the other's last move is
+    of an earlier day: its holdings have not moved today.
+    """
+    moved = [p for p in positions if p.price_date is not None and p.day_change is not None]
+    latest = max((p.price_date for p in moved if p.price_date), default=None)
+    for position in moved:
+        if latest and position.price_date and position.price_date < latest:
+            position.outside_session = True
+            position.day_change_pct = position.day_change = Decimal("0.00")
+            if position.day_change_primary is not None:
+                position.day_change_primary = Decimal("0.00")
 
 
 def _position(

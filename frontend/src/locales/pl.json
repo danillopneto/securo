@@ -6890,7 +6890,7 @@
     "colDayChange": "Dzisiaj",
     "dayResult": "Wynik dnia",
     "dayResultOn": "Wynik z {{date}}",
-    "dayResultHint": "Każda posiadana jednostka względem zamknięcia poprzedniej sesji, przeliczona po dzisiejszym kursie. Jednostki kupione dziś też liczą się od tego zamknięcia. Suma obejmuje tylko ostatnią sesję.",
+    "dayResultHint": "Każda posiadana jednostka względem zamknięcia poprzedniej sesji, przeliczona po dzisiejszym kursie. Jednostki kupione dziś też liczą się od tego zamknięcia. Liczy się tylko ostatnia sesja: to, czym wtedy nie handlowano, ma 0%.",
     "outsideSession": "Poza tą sesją: {{n}}",
     "dayUpDown": "{{up}} w górę, {{down}} w dół",
     "weekResult": "W tym tygodniu",

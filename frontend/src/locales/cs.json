@@ -6938,7 +6938,7 @@
     "colDayChange": "Dnes",
     "dayResult": "Výsledek dne",
     "dayResultOn": "Výsledek z {{date}}",
-    "dayResultHint": "Každá držená jednotka vůči závěru předchozího obchodního dne, přepočtená dnešním kurzem. Jednotky koupené dnes se také počítají od tohoto závěru. Součet zahrnuje jen poslední obchodní den.",
+    "dayResultHint": "Každá držená jednotka vůči závěru předchozího obchodního dne, přepočtená dnešním kurzem. Jednotky koupené dnes se také počítají od tohoto závěru. Počítá se jen poslední obchodní den: co se tehdy neobchodovalo, má 0 %.",
     "outsideSession": "Mimo tento obchodní den: {{n}}",
     "dayUpDown": "{{up}} nahoru, {{down}} dolů",
     "weekResult": "Tento týden",

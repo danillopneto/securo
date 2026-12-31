@@ -142,8 +142,8 @@ describe('dayBars', () => {
 
   it('draws only the latest session, without calling the rest missing', () => {
     const { bars, partial } = dayBars([
-      position('A', { day_change: '10.00', price_date: '2026-12-30' }),
-      position('B', { day_change: '5.00', price_date: '2026-12-31' }),
+      position('A', { day_change: '0.00', outside_session: true }),
+      position('B', { day_change: '5.00' }),
     ], 'asset', 'BRL')
     expect(bars.map((bar) => bar.key)).toEqual(['B'])
     expect(partial).toBe(false)

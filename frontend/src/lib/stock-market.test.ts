@@ -191,7 +191,7 @@ describe('profitInPrimary', () => {
 describe('resultTotals', () => {
   it("adds up today's result in the primary currency against the previous close", () => {
     const totals = resultTotals([
-      position('a', { day_change_primary: '20.00', value_primary: '120.00', price_date: '2026-12-15' }),
+      position('a', { day_change_primary: '20.00', value_primary: '120.00', price_date: '2026-12-14' }),
       position('b', { day_change_primary: '-10.00', value_primary: '80.00', price_date: '2026-12-15' }),
       position('c', { day_change_primary: '0.00', value_primary: '50.00' }),
     ], 'day')
@@ -202,19 +202,17 @@ describe('resultTotals', () => {
       .toEqual([1, 1, '2026-12-15', 0, false])
   })
 
-  it('counts one session a day, and every holding in the other periods', () => {
+  it('leaves a holding that did not trade out of the day only', () => {
     const held = [
-      position('b3', { day_change_primary: '20.00', week_change_primary: '20.00', price_date: '2026-12-30' }),
+      position('b3', { day_change_primary: '0.00', outside_session: true, week_change_primary: '20.00', price_date: '2026-12-30' }),
       position('ny', { day_change_primary: '-10.00', week_change_primary: '-10.00', value_primary: '90.00', price_date: '2026-12-31' }),
-      // A date with no move does not say which session counts.
-      position('new', { price_date: '2027-01-01' }),
     ]
     expect(resultTotals(held, 'day')).toMatchObject({
-      amount: -10, pct: -10, up: 0, down: 1, date: '2026-12-31', outsideSession: 1, missing: 1, empty: false,
+      amount: -10, pct: -10, up: 0, down: 1, date: '2026-12-31', outsideSession: 1, missing: 0, empty: false,
     })
     expect(resultTotals(held, 'week')).toMatchObject({ amount: 10, outsideSession: 0 })
-    // With only the closed exchange on screen, its own last session is the day.
-    expect(resultTotals(held.slice(0, 1), 'day')).toMatchObject({ amount: 20, date: '2026-12-30', outsideSession: 0 })
+    // With only that one on screen, nothing moved.
+    expect(resultTotals(held.slice(0, 1), 'day')).toMatchObject({ amount: 0, pct: 0, outsideSession: 1, empty: false })
   })
 
   it('leaves a holding with no quote or rate out and says so', () => {

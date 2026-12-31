@@ -12,19 +12,19 @@ Today's result added each holding's move in its own last session. With B3 closed
 
 ## Decision
 
-- **Only the latest session counts**: the holdings whose last price has the latest date among those on screen. The dates of the quotes decide, not the exchange calendar, so it also holds between the two openings and for a holding that did not trade.
-- **It holds everywhere the day is added up**: the card, the table's total row, the day's contribution chart, and the assistant's result and comparison with the indices.
-- **What is left out is said**: the card counts the holdings outside the session. The hint on the card and the column says the total is of the latest session.
-- **Each holding's row keeps its own last move**, and the week, month and year count every holding as before.
+- **Only the latest session counts**: the holdings whose last price has the latest date among the workspace's. The dates of the quotes decide, not the exchange calendar, so it also holds between the two openings and for a holding that did not trade.
+- **A holding outside it has not moved today**: its row shows 0%, and `outside_session` marks it. It is decided once, on the server, so a row does not change with the filters.
+- **It holds everywhere the day is added up**: the card, the table's total row, the day's contribution and index charts, and the assistant's tool. The percentage is of the holdings that traded, not of the whole portfolio.
+- **What is left out is said**: the card counts the holdings outside the session. The hint on the card and the column says what a 0% there means.
+- **The week, month and year** count every holding as before.
 
 ## Consequences
 
-- With B3 open and New York not yet, the result is of B3's holdings alone, and grows when New York opens.
-- With both closed after different last days, the result is of the later one, which the card names.
-- With the filters on the closed exchange only, the result is of its last session, dated.
-- The rows no longer always add up to the total row.
+- With B3 open and New York not yet, New York's holdings show 0% and the result is of B3's alone, until New York opens.
+- When neither has traded since the same day, as on a weekend, that day's moves are still shown, dated on the card.
+- With both closed after different last days, the moves are of the later one.
 
 ## Enforced by
 
-- `frontend/src/lib/stock-market.test.ts`, `frontend/src/lib/stock-charts.test.ts`, `frontend/src/pages/stock-market.test.tsx`.
-- `backend/tests/test_agents_investment_tools.py`.
+- `frontend/src/lib/stock-market.test.ts`, `frontend/src/lib/stock-charts.test.ts`, `frontend/src/lib/market-watch.test.ts`, `frontend/src/pages/stock-market.test.tsx`.
+- `backend/tests/test_stock_market.py`, `backend/tests/test_agents_investment_tools.py`.

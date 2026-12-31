@@ -180,14 +180,15 @@ async def test_the_stock_portfolio_has_results_and_ranks(ask, holdings):
 
 
 def test_the_days_result_is_of_one_session():
-    def held(ticker, currency, change, on):
+    def held(ticker, currency, change, on, outside=False):
         return StockPosition(
             asset_id=uuid.uuid4(), name=ticker, ticker=ticker, type="stock", currency=currency,
             units=Decimal(1), price_date=on, value=Decimal(120), value_primary=Decimal(120),
             day_change=change, day_change_primary=change, week_change_primary=Decimal(20),
+            outside_session=outside,
         )
 
-    b3 = held("PETR4.SA", "BRL", Decimal(20), date(2026, 12, 30))
+    b3 = held("PETR4.SA", "BRL", Decimal(0), date(2026, 12, 30), outside=True)
     us = held("AAPL", "USD", Decimal(-30), date(2026, 12, 31))
     unquoted = held("NEW", "USD", None, date(2027, 1, 1))
     positions = [b3, us, unquoted]
@@ -198,9 +199,9 @@ def test_the_days_result_is_of_one_session():
     assert (day.as_of, day.missing, day.outside_session) == (date(2026, 12, 31), 1, 1)
     week = summary.period_result(positions, "week")
     assert week is not None and (week.amount, week.outside_session) == (Decimal(60), 0)
-    # With only the closed exchange asked for, its own last session is the day.
+    # With only the closed exchange asked for, nothing moved.
     alone = summary.period_result([b3], "day")
-    assert alone is not None and (alone.amount, alone.outside_session) == (Decimal(20), 0)
+    assert alone is not None and (alone.amount, alone.outside_session) == (Decimal(0), 1)
 
     indices = [
         MarketItem(key=key, kind="index", symbol=key, day_change_pct=Decimal(1))

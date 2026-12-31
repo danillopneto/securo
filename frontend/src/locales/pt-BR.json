@@ -6733,7 +6733,7 @@
     "colDayChange": "Hoje",
     "dayResult": "Resultado do dia",
     "dayResultOn": "Resultado de {{date}}",
-    "dayResultHint": "Todas as unidades em carteira contra o fechamento do pregão anterior, convertidas pela cotação de hoje. Unidades compradas hoje também contam a partir desse fechamento. O total só conta o pregão mais recente.",
+    "dayResultHint": "Todas as unidades em carteira contra o fechamento do pregão anterior, convertidas pela cotação de hoje. Unidades compradas hoje também contam a partir desse fechamento. Só conta o pregão mais recente: o que não foi negociado nele aparece com 0%.",
     "outsideSession": "Fora deste pregão: {{n}}",
     "dayUpDown": "{{up}} em alta, {{down}} em baixa",
     "weekResult": "Na semana",

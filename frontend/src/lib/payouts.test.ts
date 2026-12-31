@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('@/lib/api', () => ({ default: {} }))
 
 import {
-  filterPayouts, firstPayoutDay, NO_PAYOUT_FILTER, payoutBuckets, payoutName, payoutsBetween, payoutTotal, type Payout,
+  filterPayouts, firstPayoutDay, NO_PAYOUT_FILTER, payoutBuckets, payoutName, payoutsBetween, payoutTotal, receivedByAsset, type Payout,
 } from '@/lib/payouts'
 
 const row = (date: string, amount: string | null, over: Partial<Payout> = {}) =>
@@ -22,11 +22,21 @@ describe('payouts', () => {
       .toEqual([['2026-01-01', 5], ['2026-02-01', 0], ['2026-03-01', 0.3]])
     // A week that starts before the window only counts the days inside it.
     expect(payoutBuckets(items, { from: '2026-01-01', to: '2026-01-04' }, 'weekly'))
-      .toEqual([{ from: '2025-12-29', to: '2026-01-04', total: 0 }])
+      .toEqual([{ from: '2025-12-29', to: '2026-01-04', total: 0, assets: [] }])
     expect(payoutTotal(payoutsBetween(items, { from: '2026-03-01', to: '2026-03-31' }))).toBe(0.3)
     expect(payoutTotal([row('2026-01-01', null)])).toBe(0)
     expect(firstPayoutDay(items)).toBe('2025-12-31')
     expect(firstPayoutDay([])).toBeNull()
+  })
+
+  it('says what each asset paid, largest first', () => {
+    const items = [
+      row('2026-01-02', '0.10'), row('2026-01-20', '0.20'), row('2026-01-05', '7', { code: 'XYZ' }),
+      row('2026-01-06', null, { code: 'NORATE' }), row('2026-02-01', '1'),
+    ]
+    expect(payoutBuckets(items, { from: '2026-01-01', to: '2026-02-28' }, 'monthly').map(({ assets }) => assets))
+      .toEqual([[{ key: 'XYZ', value: 7 }, { key: 'ABCD11', value: 0.3 }], [{ key: 'ABCD11', value: 1 }]])
+    expect(receivedByAsset(items)).toEqual([{ key: 'XYZ', value: 7 }, { key: 'ABCD11', value: 1.3 }])
   })
 
   it('does not repeat the code in the name', () => {

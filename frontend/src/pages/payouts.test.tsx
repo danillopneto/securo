@@ -47,7 +47,9 @@ const answer = (items: unknown[], people = PEOPLE, to_review: unknown[] = [], to
     data: url === '/payouts' ? { primary_currency: 'BRL', people, items, to_review, to_place }
       : url === '/payouts/assets' ? { primary_currency: 'BRL', people, items: [] } : [],
   }))
-const rowOf = async (code: string) => (await screen.findByText(code)).closest('tr') as HTMLElement
+/** The chart's legend names the assets too. */
+const table = () => within(screen.getByRole('table'))
+const rowOf = async (code: string) => (await within(await screen.findByRole('table')).findByText(code)).closest('tr') as HTMLElement
 const period = (label: string) => userEvent.click(screen.getByRole('button', { name: label }))
 /** The page opens on what each asset pays; these tests are about the history. */
 const renderHistory = async () => {
@@ -57,7 +59,7 @@ const renderHistory = async () => {
 /** The history opens on this month; most tests want last month's payout too. */
 const renderYear = async () => {
   await renderHistory()
-  await screen.findByText('ABCD11')
+  await rowOf('ABCD11')
   await period(t('reports.range1y'))
 }
 /** Beside the chart's title. */
@@ -88,6 +90,16 @@ describe('Payouts page', () => {
     expect(periodTotal()).toHaveTextContent('R$45.50')
   })
 
+  it('says what each asset paid under the chart, and follows the month picked', async () => {
+    await renderYear()
+    const legend = screen.getByRole('list', { name: t('assets.colAsset') })
+    const rows = () => within(legend).getAllByRole('listitem').map((row) => row.textContent)
+    expect(rows()).toEqual(['XYZR$35.00', 'ABCD11R$10.50'])
+    const [first] = within(screen.getByRole('table')).getAllByRole('button', { pressed: false })
+    await userEvent.click(first)
+    expect(rows()).toEqual(['ABCD11R$10.50'])
+  })
+
   it('says when an amount is before income tax', async () => {
     answer([FUND, { ...FUND, id: 'p3', code: 'CDB1', name: 'CDB - CDB1 - BANK', kind: 'interest', before_tax: true }])
     await renderHistory()
@@ -100,19 +112,19 @@ describe('Payouts page', () => {
     await renderYear()
     await rowOf('XYZ')
     await choose(t('payouts.person'), 'Ana')
-    expect(screen.queryByText('XYZ')).not.toBeInTheDocument()
+    expect(table().queryByText('XYZ')).not.toBeInTheDocument()
     expect(periodTotal()).toHaveTextContent('R$10.50')
     expect(screen.getByRole('status')).toHaveTextContent(t('payouts.filteredCount', { shown: 1, total: 2 }))
     // The chip takes its filter off.
     await userEvent.click(screen.getByRole('button', { name: new RegExp(`${t('payouts.person')}:.*Ana`) }))
-    expect(screen.getByText('XYZ')).toBeInTheDocument()
+    expect(table().getByText('XYZ')).toBeInTheDocument()
   })
 
   it('filters both tabs by currency', async () => {
     await renderYear()
     await rowOf('XYZ')
     await choose(t('assets.currency'), 'USD')
-    expect(screen.queryByText('ABCD11')).not.toBeInTheDocument()
+    expect(table().queryByText('ABCD11')).not.toBeInTheDocument()
     expect(periodTotal()).toHaveTextContent('R$35.00')
     await userEvent.click(screen.getByRole('tab', { name: t('payouts.assetsTab') }))
     await userEvent.click(screen.getByRole('tab', { name: t('payouts.historyTab') }))
@@ -143,7 +155,7 @@ describe('Payouts page', () => {
     answer(Array.from({ length: 130 }, (_, i) => ({ ...FUND, id: `n${i}`, code: `N${i}` })))
     await renderHistory()
     await userEvent.click(await screen.findByRole('button', { name: t('common.showMore', { count: 30 }) }))
-    expect(screen.getByText('N129')).toBeInTheDocument()
+    expect(table().getByText('N129')).toBeInTheDocument()
   })
 
   it('adds up two values of one filter', async () => {
@@ -151,23 +163,23 @@ describe('Payouts page', () => {
     await renderYear()
     await rowOf('XYZ')
     await choose(t('payouts.kind'), t('payouts.kinds.yield'))
-    expect(screen.queryByText('CDB1')).not.toBeInTheDocument()
+    expect(table().queryByText('CDB1')).not.toBeInTheDocument()
     await choose(t('payouts.kind'), t('payouts.kinds.interest'))
-    expect(screen.getByText('CDB1')).toBeInTheDocument()
-    expect(screen.getByText('ABCD11')).toBeInTheDocument()
-    expect(screen.queryByText('XYZ')).not.toBeInTheDocument()
+    expect(table().getByText('CDB1')).toBeInTheDocument()
+    expect(table().getByText('ABCD11')).toBeInTheDocument()
+    expect(table().queryByText('XYZ')).not.toBeInTheDocument()
   })
 
   it('opens on this month, and steps to the one before', async () => {
     await renderHistory()
     await rowOf('ABCD11')
-    expect(screen.queryByText('XYZ')).not.toBeInTheDocument()
+    expect(table().queryByText('XYZ')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: t('reports.periodNext') })).toBeDisabled()
     await period(t('reports.periodPrev'))
-    expect(screen.getByText('XYZ')).toBeInTheDocument()
-    expect(screen.queryByText('ABCD11')).not.toBeInTheDocument()
+    expect(table().getByText('XYZ')).toBeInTheDocument()
+    expect(table().queryByText('ABCD11')).not.toBeInTheDocument()
     await period(t('reports.periodNext'))
-    expect(screen.getByText('ABCD11')).toBeInTheDocument()
+    expect(table().getByText('ABCD11')).toBeInTheDocument()
   })
 
   it('shows one year or the whole history', async () => {
@@ -176,12 +188,12 @@ describe('Payouts page', () => {
     await rowOf('ABCD11')
     await period(t('reports.year'))
     await userEvent.click(await screen.findByRole('button', { name: '2019' }))
-    expect(screen.getByText('XYZ')).toBeInTheDocument()
-    expect(screen.queryByText('ABCD11')).not.toBeInTheDocument()
+    expect(table().getByText('XYZ')).toBeInTheDocument()
+    expect(table().queryByText('ABCD11')).not.toBeInTheDocument()
     await period(`${t('reports.year')} 2019`)
     await userEvent.click(await screen.findByRole('button', { name: t('payouts.allTime') }))
-    expect(screen.getByText('ABCD11')).toBeInTheDocument()
-    expect(screen.getByText('XYZ')).toBeInTheDocument()
+    expect(table().getByText('ABCD11')).toBeInTheDocument()
+    expect(table().getByText('XYZ')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: t('reports.periodPrev') })).toBeDisabled()
   })
 
@@ -190,9 +202,9 @@ describe('Payouts page', () => {
     await rowOf('XYZ')
     const [first] = within(screen.getByRole('table')).getAllByRole('button', { pressed: false })
     await userEvent.click(first)
-    expect(screen.queryByText('XYZ')).not.toBeInTheDocument()
+    expect(table().queryByText('XYZ')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: new RegExp(t('transactions.filtersBar.clearSelection')) }))
-    expect(screen.getByText('XYZ')).toBeInTheDocument()
+    expect(table().getByText('XYZ')).toBeInTheDocument()
   })
 
   it('edits only what was typed, and asks before deleting', async () => {

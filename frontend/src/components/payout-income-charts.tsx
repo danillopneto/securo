@@ -3,8 +3,10 @@ import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pie, PieChart, Tooltip } from 'recharts'
 
+import { PayoutTooltipBody } from '@/components/payout-tooltip'
 import { Choice } from '@/components/stock-charts'
 import { Button } from '@/components/ui/button'
+import { Tooltip as Hover, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { formatCurrency, ltrAmount } from '@/lib/format'
@@ -43,6 +45,9 @@ export default function PayoutIncomeCharts({ items, currency, colorOf, className
   const byPerson = incomeBy(items, (item) => item.user_id)
   const group = byPerson.length > 1 ? chosen : 'class'
   const columns = group === 'class' ? byClass : byPerson
+  // Each column's own assets, in the donut's colours.
+  const partsOf = (key: string) => incomeBy(
+    items.filter((item) => (group === 'class' ? item.asset_class : item.user_id) === key), (item) => item.code)
   const nameOf = group === 'class' ? className : personName
   // One column says nothing the donut's total does not.
   const compares = byClass.length > 1 || byPerson.length > 1
@@ -129,21 +134,39 @@ export default function PayoutIncomeCharts({ items, currency, colorOf, className
             )}
           </div>
           <ul aria-labelledby={groupId} className="mt-4 flex min-h-56 flex-1 gap-3">
-            {columns.map((column) => (
-              <li key={column.key} className="flex min-w-0 flex-1 flex-col text-center text-xs">
-                <span className="flex min-h-0 flex-1 flex-col items-center justify-end border-b border-border">
-                  <span className={cn('pb-1 font-semibold tabular-nums', toneOf(column.value))}>{money(column.value)}</span>
-                  <span
-                    aria-hidden="true"
-                    className="w-full max-w-16 rounded-t-[4px] bg-primary"
-                    // The figure above the tallest column needs its own room.
-                    style={{ height: `${(column.value / largest) * 85}%`, minHeight: 2 }}
-                  />
-                </span>
-                <span className="truncate pt-1.5 text-muted-foreground">{nameOf(column.key)}</span>
-                <span className="text-muted-foreground tabular-nums">{share(column.share)}</span>
-              </li>
-            ))}
+            {columns.map((column) => {
+              const parts = partsOf(column.key)
+              return (
+                <li key={column.key} className="flex min-w-0 flex-1 flex-col text-center text-xs">
+                  <span className="flex min-h-0 flex-1 flex-col items-center justify-end border-b border-border">
+                    <span className={cn('pb-1 font-semibold tabular-nums', toneOf(column.value))}>{money(column.value)}</span>
+                    <Hover delayDuration={0}>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          aria-label={nameOf(column.key)}
+                          className="flex w-full max-w-16 flex-col-reverse overflow-hidden rounded-t-[4px] transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          // The figure above the tallest column needs its own room.
+                          style={{ height: `${(column.value / largest) * 85}%`, minHeight: 2 }}
+                        >
+                          {parts.map((part) => (
+                            <span
+                              key={part.key} aria-hidden="true" data-asset={part.key} className="block w-full shrink-0"
+                              style={{ height: `${part.share}%`, backgroundColor: colorOf(part.key) }}
+                            />
+                          ))}
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-none">
+                        <PayoutTooltipBody title={nameOf(column.key)} total={column.value} parts={parts} colorOf={colorOf} money={money} />
+                      </TooltipContent>
+                    </Hover>
+                  </span>
+                  <span className="truncate pt-1.5 text-muted-foreground">{nameOf(column.key)}</span>
+                  <span className="text-muted-foreground tabular-nums">{share(column.share)}</span>
+                </li>
+              )
+            })}
           </ul>
         </section>
       )}

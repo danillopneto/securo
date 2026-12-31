@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event'
 import '@/components/payout-income-charts'
 import { PayoutAssets } from '@/components/payout-assets'
 import { NO_PAYOUT_FILTER, type Payout, type PayoutFilter } from '@/lib/payouts'
+import { investmentClassName } from '@/lib/investments'
 import { currentMonth, monthLabel, shiftMonth } from '@/lib/month-utils'
 import { renderWithProviders, t } from '@/test/utils'
 
@@ -96,6 +97,26 @@ describe('What each asset pays', () => {
     await rowOf('XYZ')
     expect(codes()).toEqual(['XYZ'])
     expect(donut()).toHaveTextContent('R$10.00')
+  })
+
+  it("splits each column into its assets, in the donut's colours, and says what each brings", async () => {
+    client.get.mockResolvedValue({ data: { primary_currency: 'BRL', people: PEOPLE, items: [
+      ETF, { ...FUND, asset_id: 'a4', code: 'EFGH11', monthly_income_primary: '20.00' }, FUND,
+    ] } })
+    renderTab()
+    const column = await screen.findByRole('button', { name: investmentClassName(t as never, 'reit') })
+    const parts = [...column.querySelectorAll<HTMLElement>('[data-asset]')]
+    expect(parts.map((part) => part.dataset.asset)).toEqual(['ABCD11', 'EFGH11'])
+    const dot = (await rowOf('EFGH11')).querySelector<HTMLElement>('.rounded-full')
+    expect(parts[1].style.backgroundColor).toBe(dot?.style.backgroundColor)
+    expect(parts[1].style.backgroundColor).not.toBe(parts[0].style.backgroundColor)
+
+    await userEvent.hover(column)
+    const tooltip = await screen.findByRole('tooltip')
+    expect(tooltip).toHaveTextContent('R$118.80')
+    expect(within(tooltip).getByText('ABCD11').closest('li')).toHaveTextContent('R$98.80')
+    expect(within(tooltip).getByText('EFGH11').closest('li')).toHaveTextContent('R$20.00')
+    expect(within(tooltip).queryByText('XYZ')).not.toBeInTheDocument()
   })
 
   it('filters by currency, the received cards too', async () => {

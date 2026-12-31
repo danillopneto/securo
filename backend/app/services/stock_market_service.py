@@ -99,6 +99,22 @@ def _percent(part: Decimal, whole: Optional[Decimal]) -> Optional[Decimal]:
     return (part / whole * 100).quantize(_CENT)
 
 
+class PeriodStarts(NamedTuple):
+    """The first day of this week (Monday), this month and this year."""
+
+    week: date
+    month: date
+    year: date
+
+
+def period_starts(today: date) -> PeriodStarts:
+    return PeriodStarts(
+        week=today - timedelta(days=today.weekday()),
+        month=today.replace(day=1),
+        year=date(today.year, 1, 1),
+    )
+
+
 class _Buy(NamedTuple):
     on: date
     # In the units and at the price of after every later split.
@@ -203,9 +219,7 @@ async def get_stock_market(
     }
     asset_ids = [asset.id for asset, _ in holdings]
     split_dates = await _last_split_dates(session, asset_ids)
-    today = app_today()
-    week_start, month_start = today - timedelta(days=today.weekday()), today.replace(day=1)
-    year_start = date(today.year, 1, 1)
+    week_start, month_start, year_start = period_starts(app_today())
     buys = await _recent_buys(session, workspace_id, asset_ids, min(week_start, year_start))
 
     positions = []

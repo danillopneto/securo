@@ -219,4 +219,26 @@ describe('resultTotals', () => {
     expect(resultTotals(held, 'month')).toMatchObject({ amount: -20, up: 0, down: 1 })
     expect(resultTotals(held, 'year')).toMatchObject({ missing: 1, empty: true })
   })
+
+  it('adds what the same holdings paid in the period', () => {
+    const held = [
+      position('a', { month_change_primary: '-20.00', month_payouts_primary: '5.00', value_primary: '80.00' }),
+      position('b', { month_change_primary: '0.00', month_payouts_primary: '0.00', value_primary: '100.00' }),
+      // With no result to add it to, its payout stays out too.
+      position('c', { month_change_primary: null, month_payouts_primary: '9.00' }),
+    ]
+    expect(resultTotals(held, 'month')).toMatchObject({
+      amount: -20, pct: -10, payouts: 5, withPayouts: -15, withPayoutsPct: -7.5,
+    })
+  })
+
+  it('has no result with payouts for the day, nor when one of them has no rate', () => {
+    const held = [
+      position('a', { day_change_primary: '1.00', week_change_primary: '1.00', week_payouts_primary: '5.00' }),
+      position('b', { day_change_primary: '1.00', week_change_primary: '1.00', week_payouts_primary: null }),
+    ]
+    const none = { payouts: null, withPayouts: null, withPayoutsPct: null }
+    expect(resultTotals(held, 'day')).toMatchObject({ amount: 2, ...none })
+    expect(resultTotals(held, 'week')).toMatchObject({ amount: 2, ...none })
+  })
 })

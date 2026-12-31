@@ -12,11 +12,13 @@ from typing import Optional
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.app_clock import app_today
 from app.models.payout import Payout, counted
 from app.schemas.investments import InvestmentPosition
 from app.schemas.stock_market import StockPosition
 from app.services.fx_rate_service import convert_or_none
 from app.services.payout_holdings import load_placement
+from app.services.stock_market_service import period_starts
 
 _CENT = Decimal("0.01")
 
@@ -28,7 +30,10 @@ async def add_payouts(
     positions: Sequence[StockPosition | InvestmentPosition],
 ) -> None:
     """Fill in what each position received: zero when nothing is recorded, and
-    nothing at all when an exchange rate is missing."""
+    nothing at all when an exchange rate is missing.
+
+    On the stock market page's positions, also what they received this week,
+    month and year (ADR F0062)."""
     if not positions:
         return
     payouts = (
@@ -51,15 +56,33 @@ async def add_payouts(
 
     own: dict[uuid.UUID, Optional[Decimal]] = defaultdict(Decimal)
     primary: dict[uuid.UUID, Optional[Decimal]] = defaultdict(Decimal)
+    today = app_today()
+    starts = period_starts(today)
+    week: dict[uuid.UUID, Optional[Decimal]] = defaultdict(Decimal)
+    month: dict[uuid.UUID, Optional[Decimal]] = defaultdict(Decimal)
+    year: dict[uuid.UUID, Optional[Decimal]] = defaultdict(Decimal)
+    periods = ((starts.week, week), (starts.month, month), (starts.year, year))
     for payout in payouts:
+        in_periods = [
+            (sums, primary_currency) for start, sums in periods if start <= payout.date <= today
+        ]
         for asset, share in placed.payers.get(payout.id, []):
-            for sums, currency in ((own, asset.currency), (primary, primary_currency)):
+            for sums, currency in (
+                (own, asset.currency), (primary, primary_currency), *in_periods
+            ):
                 amount, so_far = await converted(payout, currency), sums[asset.id]
                 sums[asset.id] = (
                     None if amount is None or so_far is None else so_far + amount * share
                 )
 
+    def total(sums: dict[uuid.UUID, Optional[Decimal]], asset_id: uuid.UUID) -> Optional[Decimal]:
+        amount = sums[asset_id]
+        return None if amount is None else amount.quantize(_CENT)
+
     for position in positions:
-        received, in_primary = own[position.asset_id], primary[position.asset_id]
-        position.payouts = None if received is None else received.quantize(_CENT)
-        position.payouts_primary = None if in_primary is None else in_primary.quantize(_CENT)
+        position.payouts = total(own, position.asset_id)
+        position.payouts_primary = total(primary, position.asset_id)
+        if isinstance(position, StockPosition):
+            position.week_payouts_primary = total(week, position.asset_id)
+            position.month_payouts_primary = total(month, position.asset_id)
+            position.year_payouts_primary = total(year, position.asset_id)

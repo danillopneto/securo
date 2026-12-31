@@ -195,6 +195,27 @@ describe('Stock market page', () => {
     expect(screen.queryByRole('region', { name: t('stockMarket.yearResult') })).not.toBeInTheDocument()
   })
 
+  it('shows what was paid in the period and the result with it, only where something was', async () => {
+    answer([{
+      ...SUZB3, week_change_primary: '-20.00', week_payouts_primary: '0.00',
+      month_change_primary: '-572.00', month_payouts_primary: '172.00',
+    }])
+    const { user } = renderWithProviders(<StockMarketPage />)
+    await rowOf('SUZB3')
+
+    const card = (period: string) => screen.getByRole('region', { name: t(`stockMarket.${period}Result`) })
+    expect(card('month')).toHaveTextContent('-R$572.00')
+    // 400 down on the 20,000 it was worth.
+    expect(card('month')).toHaveTextContent(`${t('nav.payouts')}R$172.00-R$400.00-2.00%`)
+    expect(card('week')).toHaveTextContent('-R$20.00')
+    // Neither the week nor the day has the line.
+    expect(screen.getAllByText(t('nav.payouts'))).toHaveLength(1)
+
+    await user.hover(within(card('month')).getByText('-R$400.00'))
+    expect(await screen.findByRole('tooltip'))
+      .toHaveTextContent(t('stockMarket.periodPayoutsHint', { paid: 'R$172.00', result: '-R$400.00' }))
+  })
+
   it('leaves the indices to the market tab', async () => {
     answer([SUZB3, AAPL], 'BRL', MARKET)
     renderWithProviders(<StockMarketPage />)

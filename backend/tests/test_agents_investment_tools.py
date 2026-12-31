@@ -208,6 +208,8 @@ def test_the_days_result_is_of_one_session():
         for key in ("ibovespa", "sp500")
     ]
     assert [part for part, *_ in summary.against_indices(positions, indices)] == ["us_holdings"]
+    still = [item.model_copy(update={"outside_session": True}) for item in indices]
+    assert summary.against_indices(positions, still) == []
 
 
 async def test_payouts_are_totalled_by_period_and_group(ask, holdings):

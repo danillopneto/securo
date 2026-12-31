@@ -46,6 +46,16 @@ describe('compareWithIndices', () => {
   })
 })
 
+describe('an index with no trading in the latest session', () => {
+  it('is compared with nothing', () => {
+    const items = [{ ...index('ibovespa', '0.00'), outside_session: true }, index('sp500', '1.00')]
+    expect(compareWithIndices([
+      holding({ day_change: '10.00', value: '110.00' }),
+      holding({ currency: 'USD', day_change: '3.00', value: '103.00' }),
+    ], items).map((part) => part.key)).toEqual(['us'])
+  })
+})
+
 describe('formatMarketPrice', () => {
   it('reads an index in points, a rate to four places and bitcoin in dollars', () => {
     expect(formatMarketPrice({ kind: 'index', currency: null, key: 'ibovespa' }, 165999.55, 'pt-BR')).toBe('165.999,55')

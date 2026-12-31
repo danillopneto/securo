@@ -9,10 +9,12 @@ import pytest
 from sqlalchemy import select
 
 from app.core.app_clock import app_today
+from app.models.account import Account
 from app.models.asset import Asset
 from app.models.asset_income import AssetIncome
 from app.models.asset_transaction import AssetTransaction
 from app.models.payout import Payout
+from app.models.transaction import Transaction
 from app.models.user import User
 from app.services import payout_income_service
 from app.tasks import payout_income_tasks
@@ -256,3 +258,109 @@ async def test_the_task_reaches_every_workspace_with_payouts(session, asset, pay
 
     assert await payout_income_tasks.refresh_all(maker) == 1
     assert await payout_income_tasks.refresh_all(maker) == 0
+
+
+async def _credit(session, user, workspace, amount="10.00", day=PAID, description="CREDITO") -> Transaction:
+    account = Account(
+        id=uuid.uuid4(), user_id=user.id, workspace_id=workspace.id, name="Broker",
+        type="checking", balance=Decimal("0"), currency="BRL",
+    )
+    session.add(account)
+    await session.flush()
+    credit = Transaction(
+        id=uuid.uuid4(), user_id=user.id, workspace_id=workspace.id, account_id=account.id,
+        description=description, amount=Decimal(amount), currency="BRL", date=day,
+        type="credit", source="sync", status="posted",
+    )
+    session.add(credit)
+    await session.commit()
+    return credit
+
+
+async def _counted(session) -> list[tuple[bool, Decimal]]:
+    """Every row on the holdings: whether a payout made it, and its amount."""
+    rows = await session.execute(select(AssetIncome.payout_id, AssetIncome.amount))
+    return sorted((payout_id is not None, amount) for payout_id, amount in rows)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("route", ["bulk", "dialog"])
+async def test_a_credit_linked_by_hand_takes_the_place_of_its_payout_at_once(
+    client, auth_headers, session, asset, refreshed, test_user, test_workspace, route
+):
+    fund = await asset()
+    credit = await _credit(session, test_user, test_workspace, description="RENDIMENTO ABCD11")
+    assert await refreshed() == {fund.id: [Decimal("10.00")]}
+
+    url = f"/api/assets/income-links/{credit.id}"
+    if route == "bulk":
+        answer = await client.post(
+            f"/api/assets/{fund.id}/income-links", headers=auth_headers,
+            json={"transaction_ids": [str(credit.id)], "income_type": "distribution"},
+        )
+        assert answer.json()["updated"] == 1
+    else:
+        answer = await client.put(url, headers=auth_headers, json={
+            "links": [{"asset_id": str(fund.id), "income_type": "distribution", "tax_withheld": "0"}],
+        })
+        assert answer.status_code == 200, answer.text
+    assert await _counted(session) == [(False, Decimal("10.00"))]
+
+    # Unlinked, the payout counts again.
+    answer = await client.put(url, headers=auth_headers, json={"links": []})
+    assert answer.status_code == 200, answer.text
+    assert await _counted(session) == [(True, Decimal("10.00"))]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("source", ["bank", "b3"])
+async def test_a_credit_linked_to_one_of_two_brokers_is_not_counted_twice(
+    session, asset, payout, refreshed, test_user, test_workspace, source
+):
+    """The payout is shared by the units, so neither part equals the credit."""
+    first, second = await asset(), await asset()
+    bank = source == "bank"
+    credit = await _credit(
+        session, test_user, test_workspace, description="RENDIMENTO ABCD11" if bank else "CREDITO",
+    )
+    if not bank:
+        await payout("10.00", PAID - timedelta(days=1))
+    assert await refreshed() == {first.id: [Decimal("5.00")], second.id: [Decimal("5.00")]}
+
+    session.add(AssetIncome(
+        workspace_id=test_workspace.id, asset_id=first.id, income_type="distribution", currency="BRL",
+        amount=Decimal("10.00"), tax_withheld=Decimal("0"), cash_transaction_id=credit.id,
+        cash_amount=Decimal("10.00"), cash_basis="net",
+    ))
+    await session.commit()
+    # Next month's, of the same amount, is another payout.
+    await payout("10.00", PAID + timedelta(days=30))
+
+    assert await refreshed() == {first.id: [Decimal("5.00")], second.id: [Decimal("5.00")]}
+    dates = await session.scalars(select(AssetIncome.date).where(AssetIncome.payout_id.is_not(None)))
+    assert set(dates) == {PAID + timedelta(days=30)}
+
+
+@pytest.mark.asyncio
+async def test_a_link_to_another_asset_leaves_the_payout(
+    session, asset, payout, refreshed, test_user, test_workspace
+):
+    fund, other = await asset(), await asset("WXYZ11")
+    credit = await _credit(session, test_user, test_workspace)
+    session.add(AssetIncome(
+        workspace_id=test_workspace.id, asset_id=other.id, income_type="distribution", currency="BRL",
+        amount=Decimal("10.00"), tax_withheld=Decimal("0"), cash_transaction_id=credit.id,
+        cash_amount=Decimal("10.00"), cash_basis="net",
+    ))
+    await payout("10.00")
+
+    assert await refreshed() == {fund.id: [Decimal("10.00")]}
+
+
+@pytest.mark.asyncio
+async def test_a_refresh_that_fails_leaves_the_link(session, asset, monkeypatch, test_workspace):
+    async def broken(*_):
+        raise RuntimeError("no")
+
+    monkeypatch.setattr(payout_income_service, "refresh", broken)
+    await payout_income_service.follow_links(session, test_workspace.id)

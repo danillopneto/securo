@@ -40,12 +40,12 @@ function bill(due_date: string, total: number, closed = true): CreditCardBill {
   }
 }
 
-function renderCard(bills: CreditCardBill[], currency = 'BRL') {
+function renderCard(bills: CreditCardBill[], currency = 'BRL', extra: Record<string, unknown> = {}) {
   const current = bills.at(-1)?.settlement ?? null
   const account = {
     id: 'acc-1', name: 'Card', type: 'credit_card', currency, balance: -1000, current_balance: -1000,
     is_active: true, credit_limit: 5000, statement_close_day: 30, payment_due_day: 10,
-    next_due_date: '2026-05-10', current_bill: current,
+    next_due_date: '2026-05-10', current_bill: current, ...extra,
   }
   api.accounts.get.mockResolvedValue(account)
   api.accounts.list.mockResolvedValue([account])
@@ -225,6 +225,18 @@ describe('credit card bill total', () => {
     renderCard([bill('2026-04-10', 900), bill('2026-05-10', 1000)])
 
     await waitFor(async () => expect(await headline()).toHaveTextContent(brl(1000)))
+  })
+
+  it('leads an open bill with the total the bills page gives it, the rows beside it', async () => {
+    // ADR F0063: April's bill is paid, May's still takes purchases.
+    vi.setSystemTime(new Date('2026-04-20T12:00:00'))
+    const paid = bill('2026-04-10', 900)
+    paid.settlement = { ...settlement('2026-04-10', 900), status: 'paid', paid_amount: 900, remaining_amount: 0 }
+    renderCard([paid], 'BRL', { open_bill_total: 1640 })
+
+    await waitFor(async () => expect(await headline()).toHaveTextContent(brl(1640)))
+    expect(screen.getByText(cycleSpending(1350))).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /^May 2026 .+/ })).toHaveTextContent(brl(1640))
   })
 
   it('keeps a card without published bills on its rows', async () => {

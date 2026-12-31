@@ -6,6 +6,7 @@ as the payouts say. The payout stays the record: these rows are only ever
 written here, and all of them can be deleted and written again.
 """
 
+import logging
 import uuid
 from collections import defaultdict
 from dataclasses import dataclass
@@ -18,12 +19,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.asset import Asset
 from app.models.asset_income import AssetIncome
 from app.models.asset_transaction import AssetTransaction
-from app.models.payout import Payout, counted
+from app.models.payout import BANK, Payout, counted
 from app.models.workspace import Workspace
 from app.services import payout_bank_service
-from app.services.asset_income_service import paid_on, with_credit
+from app.services.asset_income_service import CREDIT, paid_on, with_credit
 from app.services.payout_holdings import LISTED, place
-from app.services.payout_service import _SAME_PAYOUT_DAYS, class_of
+from app.services.payout_service import _SAME_PAYOUT_DAYS, _asset_codes, class_of
+
+logger = logging.getLogger(__name__)
 
 # A fraction sold at auction is a sale, not income, so it has no type here.
 _INCOME_TYPES = {
@@ -48,6 +51,16 @@ class _Income:
     amount: Decimal  # before tax
     tax_withheld: Decimal
     date: date
+
+
+@dataclass
+class _LinkedCredit:
+    """A bank credit the person linked to one or more holdings."""
+
+    amount: Decimal
+    currency: str
+    date: date
+    incomes: list[tuple[uuid.UUID, uuid.UUID]]  # holding, income
 
 
 def _split(amount: Decimal, shares: list[Decimal]) -> list[Decimal]:
@@ -104,6 +117,13 @@ async def _wanted(session: AsyncSession, workspace_id: uuid.UUID) -> dict[_Key, 
     placed = place(payouts, assets, trades)
 
     own = await _entered_by_hand(session, workspace_id)
+    linked = await _linked_credits(session, workspace_id)
+    codes = {asset.id: _asset_codes(asset) for asset in assets}
+    for payout in payouts:  # Its own credit first: it can be no other payout's.
+        if payout.source == BANK and payout.transaction_id is not None and payout.transaction_id in linked:
+            _forget(own, linked[payout.transaction_id])
+    own_credits = {p.transaction_id for p in payouts if p.source == BANK}
+    others = {key: credit for key, credit in linked.items() if key not in own_credits}
     amounts = _after_reversals(payouts)
     wanted: dict[_Key, _Income] = {}
     for payout in payouts:
@@ -118,6 +138,10 @@ async def _wanted(session: AsyncSession, workspace_id: uuid.UUID) -> dict[_Key, 
             if class_of(asset, payout.code, payout.name) in LISTED
         ]
         if not payers:
+            continue
+        if payout.source == BANK and payout.transaction_id in linked:
+            continue  # The person's link says where this money belongs.
+        if _take_linked(others, own, payout, amount, codes):
             continue
         shares = [share for _, share in payers]
         nets, taxes = _split(amount, shares), _split(tax, shares)
@@ -145,6 +169,61 @@ async def _entered_by_hand(
     return own
 
 
+async def _linked_credits(
+    session: AsyncSession, workspace_id: uuid.UUID
+) -> dict[uuid.UUID, _LinkedCredit]:
+    """The credits linked to holdings, by transaction."""
+    rows = await session.execute(
+        with_credit(
+            select(
+                AssetIncome.id, AssetIncome.asset_id, CREDIT.id, CREDIT.amount, CREDIT.currency, CREDIT.date
+            )
+        ).where(
+            AssetIncome.workspace_id == workspace_id,
+            AssetIncome.payout_id.is_(None),
+            CREDIT.id.is_not(None),
+        )
+    )
+    linked: dict[uuid.UUID, _LinkedCredit] = {}
+    for income_id, asset_id, credit_id, amount, currency, day in rows.all():
+        credit = linked.setdefault(credit_id, _LinkedCredit(Decimal(amount), currency, day, []))
+        credit.incomes.append((asset_id, income_id))
+    return linked
+
+
+def _forget(own: dict[uuid.UUID, list[tuple[AssetIncome, date]]], credit: _LinkedCredit) -> None:
+    """Its rows stand for a payout already, so they stand for no other."""
+    for asset_id, income_id in credit.incomes:
+        own[asset_id] = [entry for entry in own[asset_id] if entry[0].id != income_id]
+
+
+def _take_linked(
+    credits: dict[uuid.UUID, _LinkedCredit],
+    own: dict[uuid.UUID, list[tuple[AssetIncome, date]]],
+    payout: Payout,
+    amount: Decimal,
+    codes: dict[uuid.UUID, set[str]],
+) -> bool:
+    """Whether the person linked this payout's credit to its asset. The whole
+    credit is compared, since here a payout can be shared between two brokers'
+    holdings while the link names one."""
+    same = [
+        (abs(credit.date - payout.date), str(key), key)
+        for key, credit in credits.items()
+        if credit.amount == amount
+        and credit.currency == payout.currency
+        and abs(credit.date - payout.date) <= _SAME_PAYOUT_DAYS
+        and any(
+            asset_id == payout.asset_id or payout.code.upper() in codes.get(asset_id, set())
+            for asset_id, _ in credit.incomes
+        )
+    ]
+    if not same:
+        return False
+    _forget(own, credits.pop(min(same)[2]))
+    return True
+
+
 def _take_same(
     own: list[tuple[AssetIncome, date]], payout: Payout, net: Decimal, tax: Decimal
 ) -> bool:
@@ -159,6 +238,20 @@ def _take_same(
             del own[index]
             return True
     return False
+
+
+async def follow_links(session: AsyncSession, workspace_id: uuid.UUID) -> None:
+    """`refresh` right after the person linked, changed or removed a payout on
+    a holding, so nothing shows twice until the hourly run. In a transaction of
+    its own: what the person did is already saved, and stays if this fails."""
+    try:
+        if await refresh(session, workspace_id):
+            await session.commit()
+        else:
+            await session.rollback()  # Nothing to write, only locks to let go.
+    except Exception:
+        await session.rollback()
+        logger.exception("Could not refresh the payouts of workspace %s", workspace_id)
 
 
 async def refresh(session: AsyncSession, workspace_id: uuid.UUID) -> int:

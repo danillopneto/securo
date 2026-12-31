@@ -50,6 +50,9 @@ class StockPosition(BaseModel):
     quoted_at: Optional[datetime] = None
     # The quote could not be read: `price` is the one saved on the asset.
     is_saved_price: bool = False
+    # The bank stopped showing it with no proof of a sale (ADR 0106), so
+    # `price` stays the last known one, whatever the market does.
+    unconfirmed_withdrawal: bool = False
     invested: Optional[Decimal] = None
     value: Optional[Decimal] = None
     profit: Optional[Decimal] = None

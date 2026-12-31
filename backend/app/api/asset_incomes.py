@@ -33,7 +33,12 @@ from app.schemas.asset_income import (
     CreditsLinkInput,
     TransactionAssetLinksRead,
 )
-from app.services import asset_income_service, asset_income_summary_service, transaction_service
+from app.services import (
+    asset_income_service,
+    asset_income_summary_service,
+    payout_income_service,
+    transaction_service,
+)
 from app.services.module_service import ModuleId
 
 router = APIRouter(
@@ -118,6 +123,7 @@ async def create_asset_income(
     except asset_income_service.IncomeLinkError as e:
         raise _invalid(e)
     await session.commit()
+    await payout_income_service.follow_links(session, ctx.id)
     return _credit_side(ctx, read)
 
 
@@ -143,6 +149,7 @@ async def link_credits(
     except LookupError as e:
         raise _not_found(e)
     await session.commit()
+    await payout_income_service.follow_links(session, ctx.id)
     return linked
 
 
@@ -160,6 +167,7 @@ async def update_asset_income(
     except asset_income_service.IncomeLinkError as e:
         raise _invalid(e)
     await session.commit()
+    await payout_income_service.follow_links(session, ctx.id)
     return _credit_side(ctx, read)
 
 
@@ -176,6 +184,7 @@ async def delete_asset_income(
     except asset_income_service.IncomeLinkError as e:
         raise _invalid(e)
     await session.commit()
+    await payout_income_service.follow_links(session, ctx.id)
 
 
 async def _transaction(
@@ -230,4 +239,5 @@ async def replace_income_links(
     # already have replaced what this one wrote.
     saved = await asset_income_service.get_links(session, tx)
     await session.commit()
+    await payout_income_service.follow_links(session, ctx.id)
     return saved

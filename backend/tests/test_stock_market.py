@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.app_clock import app_today
-from app.models.asset import Asset
+from app.models.asset import UNCONFIRMED_WITHDRAWAL_METADATA_KEY, Asset
 from app.models.asset_group import AssetGroup
 from app.models.asset_transaction import AssetTransaction
 from app.models.asset_value import AssetValue
@@ -446,3 +446,19 @@ def test_a_symbol_that_stopped_trading_has_no_latest_close():
     closes = pd.Series([1.0] * 15 + [float("nan")] * 15, index=index)
 
     assert _last_decimal_close(closes) is None
+
+
+async def test_a_withdrawal_without_proof_keeps_its_last_price(session, test_user, test_workspace):
+    """ADR 0106: the market doesn't move it until the sale is settled."""
+    await _holding(
+        session, test_user, test_workspace, "SUZB3.SA",
+        external_metadata={UNCONFIRMED_WITHDRAWAL_METADATA_KEY: True},
+    )
+    provider = FakeQuotes({"SUZB3.SA": ("48.57", "49.75"), "USDBRL=X": ("5.00", "4.90")})
+
+    [position] = (await _read(session, test_workspace, provider)).positions
+
+    assert position.unconfirmed_withdrawal
+    assert position.price == Decimal("40")
+    assert position.value == Decimal("16000.00")
+    assert position.day_change is None and position.year_change_primary is None

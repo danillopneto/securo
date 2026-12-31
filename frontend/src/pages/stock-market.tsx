@@ -486,7 +486,12 @@ function StockRow({
         </TableCell>
         <TableCell className="text-end">
           {money(position.price, position.currency)}
-          {position.is_saved_price && (
+          {position.unconfirmed_withdrawal && (
+            <Hint label={t('assets.unconfirmedWithdrawal.badgeHint')}>
+              <Badge variant="outline" tabIndex={0} className="ms-1.5 px-1 py-0 text-[10px]">{t('assets.unconfirmedWithdrawal.badge')}</Badge>
+            </Hint>
+          )}
+          {position.is_saved_price && !position.unconfirmed_withdrawal && (
             <Hint label={t('stockMarket.savedPriceHint', {
               date: position.quoted_at ? new Date(position.quoted_at).toLocaleString(dateLocale, { dateStyle: 'short', timeStyle: 'short' }) : '—',
             })}>

@@ -32,6 +32,7 @@ from app.services.asset_service import (
     entered_average_price,
     held_cost,
     held_on,
+    withdrawal_unconfirmed,
 )
 from app.services.fx_rate_service import convert_or_none
 
@@ -232,6 +233,9 @@ async def get_stock_market(
             # divided by it yet is per unit before the split, and the quantity
             # is already after it.
             close = None
+        if withdrawal_unconfirmed(asset):
+            # It keeps its last value until the sale is settled (ADR 0106).
+            close = None
         position = _position(asset, wallet, close, rates)
         if close is not None:
             rate, bought = rates[asset.currency], buys.get(asset.id, [])
@@ -310,6 +314,7 @@ def _position(
         price_date=close.on if close is not None else None,
         quoted_at=close.fetched_at if close is not None else asset.last_price_at,
         is_saved_price=close is None and price is not None,
+        unconfirmed_withdrawal=withdrawal_unconfirmed(asset),
         invested=invested,
         value=value,
         profit=profit,

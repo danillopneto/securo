@@ -1024,6 +1024,15 @@ export default function AccountDetailPage() {
   const resolvedDefaultRange = account?.type === 'credit_card'
     ? defaultWindowForCreditCard(account.statement_close_day, account.payment_due_day, billsAsc, account.current_bill, new Date())
     : { start: defaultFrom(), end: defaultTo() }
+  // Fork (ADR F0063): the cycle still open is totaled by the server, as on the
+  // bills page: with what the bank will charge in it that its rows' dates or
+  // categories leave out. The rows' sum stays beside it.
+  const openBillTotal = (start: string, end: string, bill: CreditCardBill | null | undefined, inPrimary = false) =>
+    bill == null && billsAsc.length > 0
+      && start === resolvedDefaultRange.start && end === resolvedDefaultRange.end
+      && end >= format(new Date(), 'yyyy-MM-dd')
+      ? (inPrimary ? account?.open_bill_total_primary : account?.open_bill_total) ?? null
+      : null
   const hasFilters = filterFrom !== resolvedDefaultRange.start || filterTo !== resolvedDefaultRange.end
 
   // The mobile transaction view is intentionally grouped by day so the date
@@ -1295,7 +1304,7 @@ export default function AccountDetailPage() {
           // advance payments, discounts and other adjustments that the rows'
           // sum may not capture. Keep the cycle forecast for open statements.
           const published = closedPublishedBill(c.bill, today)
-          const total = Number(published?.total_amount ?? q.data?.projected_expenses ?? q.data?.monthly_expenses ?? 0)
+          const total = Number(published?.total_amount ?? openBillTotal(c.start, c.end, c.bill) ?? q.data?.projected_expenses ?? q.data?.monthly_expenses ?? 0)
           return {
             ...c,
             total,
@@ -1392,13 +1401,14 @@ export default function AccountDetailPage() {
         const carriedCredit = billsAsc.length === 0
           ? (primaryShown ? summary?.carried_credit_primary : undefined) ?? summary?.carried_credit ?? 0
           : 0
-        const billTotal = publishedBill ? Number(publishedBill.total_amount) : cycleSpending - carriedCredit
+        const openTotal = openBillTotal(filterFrom, filterTo, activeBill, primaryShown)
+        const billTotal = publishedBill ? Number(publishedBill.total_amount) : openTotal ?? cycleSpending - carriedCredit
         const billCurrency = publishedBill ? publishedBill.currency : displayCurrency
         // In another currency the two amounts can't be told apart by value.
         const showCycleSpending = publishedBill != null ? (
           billCurrency.toUpperCase() !== displayCurrency.toUpperCase()
           || Math.abs(cycleSpending - billTotal) > 0.005
-        ) : carriedCredit > 0.005
+        ) : carriedCredit > 0.005 || (openTotal != null && Math.abs(cycleSpending - openTotal) > 0.005)
         // "Default cycle" = the bill the user is here to pay (next due). The
         // AGORA tag on Limite disponível only shows when viewing a different cycle.
         const isDefaultCycle =

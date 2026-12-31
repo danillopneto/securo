@@ -701,6 +701,15 @@ describe('Stock market page', () => {
     expect(within(await rowOf('SUZB3')).getByText(t('stockMarket.savedPrice'))).toBeVisible()
   })
 
+  it('marks a holding the bank withdrew without proof as at its last known value', async () => {
+    answer([{ ...SUZB3, is_saved_price: true, unconfirmed_withdrawal: true, day_change_pct: null }])
+    renderWithProviders(<StockMarketPage />)
+
+    const row = within(await rowOf('SUZB3'))
+    expect(row.getByText(t('assets.unconfirmedWithdrawal.badge'))).toBeVisible()
+    expect(row.queryByText(t('stockMarket.savedPrice'))).not.toBeInTheDocument()
+  })
+
   it("follows the active collection's wallets", async () => {
     filter.activeWalletIds = ['avenue']
     renderWithProviders(<StockMarketPage />)

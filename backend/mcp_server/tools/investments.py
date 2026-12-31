@@ -372,7 +372,9 @@ def _stock_row(p: StockPosition, primary: str, whole: Decimal) -> dict[str, Any]
         "year's, and the Brazilian Treasury bonds (Tesouro Direto) on sale with their "
         "yearly rate. Use it for 'how is the market today?', 'how much is the dollar?' "
         "or 'what does the Tesouro IPCA pay?'. A bond's rate changes are in percentage "
-        "points. An item with no price could not be read now: say so, never guess one."
+        "points. An item with no price could not be read now: say so, never guess one. "
+        "One marked `outside_session` had no trading in the latest session, dated "
+        "`price_date`, so its change today is 0."
     ),
     parameters={
         "type": "object",
@@ -396,6 +398,7 @@ async def get_market_overview(
                 key=item.key, kind=item.kind, symbol=item.symbol,
                 price_in="points" if item.kind == "index" else item.currency, price=item.price,
                 day_change_pct=item.day_change_pct, year_change_pct=item.ytd_pct, price_date=item.price_date,
+                outside_session=True if item.outside_session else None,
             )
             for item in market.items
         ]

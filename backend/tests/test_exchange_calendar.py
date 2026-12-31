@@ -8,7 +8,7 @@ from unittest.mock import patch
 import pytest
 
 from app.models.asset import Asset
-from app.services.exchange_calendar import exchange_day, exchange_days, exchange_of, is_open_on
+from app.services.exchange_calendar import exchange_day, exchange_days, exchange_of, is_open_on, last_session
 
 # B3's own list for 2027 (Ofício Circular 057/2026-VNC), weekdays only.
 B3_2027 = {
@@ -43,6 +43,12 @@ def test_the_suffix_says_where_a_symbol_trades(ticker, exchange):
 def test_a_closed_day_says_when_trading_is_back(exchange, day, back):
     found = exchange_day(exchange, day)
     assert (found.is_open, found.next_session) == (back is None, back)
+
+
+def test_the_last_session_is_the_day_itself_or_the_one_before_the_close():
+    assert last_session("b3", date(2026, 12, 30)) == date(2026, 12, 30)
+    assert last_session("b3", date(2027, 1, 3)) == date(2026, 12, 30)
+    assert last_session("new_york", date(2027, 1, 3)) == date(2026, 12, 31)
 
 
 def test_only_the_exchanges_of_the_holdings_are_there():

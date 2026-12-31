@@ -98,6 +98,9 @@ class MarketItem(BaseModel):
     currency: Optional[str] = None
     price: Optional[Decimal] = None
     day_change_pct: Optional[Decimal] = None
+    # An index that did not trade in the latest session of the indices: the
+    # change above is zero (ADR F0066).
+    outside_session: bool = False
     # Against the last close of the year before.
     ytd_pct: Optional[Decimal] = None
     price_date: Optional[date] = None

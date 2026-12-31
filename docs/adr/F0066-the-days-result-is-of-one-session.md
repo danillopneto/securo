@@ -15,6 +15,7 @@ Today's result added each holding's move in its own last session. With B3 closed
 - **Only the latest session counts**: the holdings whose last price has the latest date among the workspace's. The dates of the quotes decide, not the exchange calendar, so it also holds between the two openings and for a holding that did not trade.
 - **A holding outside it has not moved today**: its row shows 0%, and `outside_session` marks it. It is decided once, on the server, so a row does not change with the filters.
 - **It holds everywhere the day is added up**: the card, the table's total row, the day's contribution and index charts, and the assistant's tool. The percentage is of the holdings that traded, not of the whole portfolio.
+- **The indices of the market tab follow it too**, among themselves: one that did not trade in their latest session shows 0% and is compared with nothing. The rates do not, as bitcoin trades every day and would leave every index at 0% on a weekend. B3 dates the IFIX by when it is asked, so its day is that of B3's own points, or the last session by the calendar.
 - **What is left out is said**: the card counts the holdings outside the session. The hint on the card and the column says what a 0% there means.
 - **The week, month and year** count every holding as before.
 
@@ -27,4 +28,4 @@ Today's result added each holding's move in its own last session. With B3 closed
 ## Enforced by
 
 - `frontend/src/lib/stock-market.test.ts`, `frontend/src/lib/stock-charts.test.ts`, `frontend/src/lib/market-watch.test.ts`, `frontend/src/pages/stock-market.test.tsx`.
-- `backend/tests/test_stock_market.py`, `backend/tests/test_agents_investment_tools.py`.
+- `backend/tests/test_stock_market.py`, `backend/tests/test_market_watch.py`, `backend/tests/test_agents_investment_tools.py`.

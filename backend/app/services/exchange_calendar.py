@@ -39,6 +39,12 @@ def is_open_on(exchange: ExchangeKey, day: date) -> bool:
     return day.weekday() < 5 and day not in _closed_days(_CALENDARS[exchange], day.year)
 
 
+def last_session(exchange: ExchangeKey, day: date) -> date:
+    """``day``, or the last day the exchange traded before it."""
+    back = (day - timedelta(days=n) for n in range(_LOOK_AHEAD_DAYS + 1))
+    return next((d for d in back if is_open_on(exchange, d)), day)
+
+
 def exchange_day(exchange: ExchangeKey, day: date) -> ExchangeDay:
     if is_open_on(exchange, day):
         return ExchangeDay(exchange=exchange, is_open=True)

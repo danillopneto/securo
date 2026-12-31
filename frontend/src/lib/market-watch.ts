@@ -14,6 +14,8 @@ export interface MarketItem {
   currency: string | null
   price: string | null
   day_change_pct: string | null
+  /** An index with no trading in the latest session, so its change today is zero (ADR F0066). */
+  outside_session?: boolean
   ytd_pct: string | null
   price_date: string | null
   quoted_at: string | null
@@ -98,7 +100,7 @@ export function compareWithIndices(positions: HoldingLike[], items: MarketItem[]
   }
   return COMPARED.flatMap(({ key, index }) => {
     const sum = sums.get(key)
-    const theirs = toNumber(items.find((item) => item.key === index)?.day_change_pct ?? null)
+    const theirs = toNumber(items.find((item) => item.key === index && !item.outside_session)?.day_change_pct ?? null)
     if (!sum || sum.before <= 0 || theirs == null) return []
     return [{ key, index, mine: (sum.change / sum.before) * 100, theirs }]
   })

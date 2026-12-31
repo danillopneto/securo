@@ -26,6 +26,7 @@ from app.providers.market_price import (
     get_market_price_provider,
 )
 from app.schemas.stock_market import IntradayPoint, IntradayRead, MarketItem, MarketRead
+from app.services.exchange_calendar import last_session
 from app.services.stock_market_service import is_exchange_traded
 
 logger = logging.getLogger(__name__)
@@ -139,7 +140,20 @@ async def get_market(
                 quoted_at=close.fetched_at,
             )
         )
+    _settle_session(out)
     return MarketRead(items=out)
+
+
+def _settle_session(items: list[MarketItem]) -> None:
+    """An index that did not trade in the latest session has not moved today,
+    like the holdings (ADR F0066). The rates are left out: bitcoin trades every
+    day, so on a weekend no index would have a change."""
+    indices = [i for i in items if i.kind == "index" and i.price_date and i.day_change_pct is not None]
+    latest = max((i.price_date for i in indices if i.price_date), default=None)
+    for item in indices:
+        if latest and item.price_date and item.price_date < latest:
+            item.outside_session = True
+            item.day_change_pct = Decimal("0.00")
 
 
 async def _from_b3(
@@ -155,6 +169,9 @@ async def _from_b3(
             key=key, kind=kind, symbol=symbol, currency=currency,
             price=fallback.price, price_date=fallback.on, quoted_at=fallback.fetched_at,
         )
+    # B3 dates the quote by when it was asked, also on a day with no trading; its
+    # points of the day carry the session's own date.
+    session_day = await b3_index.get_day(index)
     return MarketItem(
         key=key,
         kind=kind,
@@ -163,7 +180,7 @@ async def _from_b3(
         price=quote.price,
         day_change_pct=_percent(quote.price, quote.previous),
         ytd_pct=_percent(quote.price, await b3_index.get_year_close(index, today.year - 1)),
-        price_date=quote.on,
+        price_date=session_day.day if session_day else last_session("b3", quote.on),
         quoted_at=quote.fetched_at,
     )
 

@@ -184,7 +184,7 @@ def against_indices(
             continue
         change[part] += position.day_change
         before[part] += position.value - position.day_change
-    indices = {item.key: item.day_change_pct for item in items}
+    indices = {item.key: item.day_change_pct for item in items if not item.outside_session}
     compared = []
     for part, index in _COMPARED:
         mine, theirs = percent(change[part], before[part]), indices.get(index)

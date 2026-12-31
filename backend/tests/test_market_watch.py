@@ -298,6 +298,54 @@ async def test_intraday_provider_gives_up_quietly_when_throttled_or_refused(monk
     assert cooled == [True]
 
 
+def _b3(monkeypatch, *, asked: date, traded: Optional[date]):
+    async def quote(index):
+        return b3_index.B3Quote(Decimal("3625.52"), Decimal("3639.01"), asked, FETCHED)
+
+    async def day(index):
+        return b3_index.B3Day(traded, [(FETCHED, Decimal("3625.52"))], Decimal("3639.01")) if traded else None
+
+    async def year_close(index, year):
+        return Decimal("3775.31")
+
+    monkeypatch.setattr(b3_index, "get_quote", quote)
+    monkeypatch.setattr(b3_index, "get_day", day)
+    monkeypatch.setattr(b3_index, "get_year_close", year_close)
+
+
+@pytest.mark.parametrize("day_answers", [True, False])
+async def test_an_index_with_no_session_has_not_moved_today(benchmarks, monkeypatch, day_answers):
+    """2026-12-31: B3 closed after the 30th, New York open."""
+    closed, today = date(2026, 12, 30), date(2026, 12, 31)
+    # B3 dates its quote today all the same.
+    _b3(monkeypatch, asked=today, traded=closed if day_answers else None)
+    provider = FakeMarket({
+        "^BVSP": ("168104", "168225", closed), "^GSPC": ("7290", "7331", today), "^IXIC": ("24558", "24729", today),
+        "USDBRL=X": ("5.71", "5.70", closed), "BTC-USD": ("50371", "49937", date(2027, 1, 2)),
+    })
+    items = {i.key: i for i in (await market_watch_service.get_market("BRL", market_provider=provider)).items}
+
+    for key in ("ibovespa", "ifix"):
+        assert (items[key].outside_session, items[key].day_change_pct, items[key].price_date) == (True, 0, closed)
+    assert items["ifix"].ytd_pct == Decimal("-3.97")
+    assert items["sp500"].outside_session is False and items["sp500"].day_change_pct == Decimal("-0.56")
+    # The rates neither follow the rule nor decide the session.
+    assert items["usd"].outside_session is False and items["usd"].day_change_pct == Decimal("0.18")
+
+
+async def test_the_last_session_of_every_index_stays_when_none_has_traded_since(benchmarks, monkeypatch):
+    friday, sunday = date(2026, 12, 18), date(2026, 12, 20)
+    _b3(monkeypatch, asked=sunday, traded=friday)
+    provider = FakeMarket({
+        "^BVSP": ("101", "100", friday), "^GSPC": ("99", "100", friday), "BTC-USD": ("2", "1", sunday),
+    })
+    items = {i.key: i for i in (await market_watch_service.get_market("BRL", market_provider=provider)).items}
+    assert [items[k].day_change_pct for k in ("ibovespa", "ifix", "sp500")] == [
+        Decimal("1.00"), Decimal("-0.37"), Decimal("-1.00"),
+    ]
+    assert not any(item.outside_session for item in items.values())
+
+
 async def test_the_ifix_is_read_from_b3(benchmarks, monkeypatch):
     today = app_today()
     provider = FakeMarket({"IFIX.SA": ("3526.15", None, today)})
@@ -310,7 +358,11 @@ async def test_the_ifix_is_read_from_b3(benchmarks, monkeypatch):
         years.append((index, year))
         return Decimal("3775.31")
 
+    async def no_day(index):
+        return None
+
     monkeypatch.setattr(b3_index, "get_quote", quote)
+    monkeypatch.setattr(b3_index, "get_day", no_day)
     monkeypatch.setattr(b3_index, "get_year_close", year_close)
 
     read = await market_watch_service.get_market("BRL", market_provider=provider)

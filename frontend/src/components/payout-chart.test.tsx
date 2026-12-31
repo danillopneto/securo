@@ -11,6 +11,7 @@ type BarProps = { name: string; stackId: string; fill: string; dataKey: (row: Ro
 
 const chart = vi.hoisted(() => ({ rows: [] as unknown[], bars: [] as unknown[], hovered: 0 }))
 const privacy = vi.hoisted(() => ({ on: false }))
+const display = vi.hoisted(() => ({ narrow: false }))
 
 vi.mock('recharts', () => ({
   ResponsiveContainer: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -26,6 +27,7 @@ vi.mock('recharts', () => ({
     <div data-testid="tooltip">{content({ active: true, payload: [{ payload: chart.rows[chart.hovered] }] })}</div>
   ),
 }))
+vi.mock('@/hooks/use-media-query', () => ({ useMediaQuery: () => display.narrow }))
 vi.mock('@/hooks/use-display-locale', () => ({ useDisplayLocale: () => 'en-US' }))
 vi.mock('@/hooks/use-privacy-mode', () => ({
   usePrivacyMode: () => ({ privacyMode: privacy.on, mask: (value: string) => (privacy.on ? '•••' : value) }),
@@ -53,6 +55,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   chart.hovered = 0
   privacy.on = false
+  display.narrow = false
 })
 
 describe('The payouts chart', () => {
@@ -76,11 +79,13 @@ describe('The payouts chart', () => {
     expect(screen.getByTestId('tooltip')).toBeEmptyDOMElement()
   })
 
-  it('adds up in one line the assets that do not fit', () => {
+  it.each([['a computer', false, 30], ['a phone', true, 12]])('adds up in one line the assets that do not fit on %s', (_, narrow, shown) => {
+    display.narrow = narrow
     draw({ buckets: [bucket('2026-01-01', Array.from({ length: 40 }, (_, i) => [`A${i}`, 1]))] })
     const lines = within(screen.getByTestId('tooltip')).getAllByRole('listitem')
-    expect(lines).toHaveLength(30)
-    expect(lines[29]).toHaveTextContent(`${t('reports.other')} (11)R$11.00`)
+    expect(lines).toHaveLength(shown)
+    const rest = 41 - shown
+    expect(lines[shown - 1]).toHaveTextContent(`${t('reports.other')} (${rest})R$${rest}.00`)
   })
 
   it('fades the bars that were not picked, and a click picks one', () => {

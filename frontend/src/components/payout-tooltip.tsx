@@ -1,12 +1,14 @@
 // What the payouts page's charts say on hover: a total and each asset's part of it.
 import { useTranslation } from 'react-i18next'
 
+import { useMediaQuery } from '@/hooks/use-media-query'
 import type { AssetReceived } from '@/lib/payouts'
 import { cn } from '@/lib/utils'
 
+/** What one column holds. A phone has no room for a second, so there the rest is one line. */
+const ONE_COLUMN = 12
 /** More than these and the box would be taller than the screen; the rest is one line. */
 const MAX_ROWS = 30
-const ONE_COLUMN = 12
 
 export function PayoutTooltipBody({ title, total, parts, colorOf, money }: {
   title: string
@@ -17,7 +19,8 @@ export function PayoutTooltipBody({ title, total, parts, colorOf, money }: {
   money: (value: number) => string
 }) {
   const { t } = useTranslation()
-  const named = parts.length > MAX_ROWS ? parts.slice(0, MAX_ROWS - 1) : parts
+  const most = useMediaQuery('(max-width: 639px)') ? ONE_COLUMN : MAX_ROWS
+  const named = parts.length > most ? parts.slice(0, most - 1) : parts
   const rest = parts.slice(named.length)
   const rows = named.map(({ key, value }) => ({ key, name: key, value, color: colorOf(key) }))
   if (rest.length > 0) {

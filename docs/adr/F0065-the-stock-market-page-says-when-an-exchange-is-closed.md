@@ -12,7 +12,7 @@ On a holiday the page looks as on any day: the last session's prices, with no wo
 ## Decision
 
 - **A quiet bar above the quotes** says which exchange is closed today, the day it is back and, when the other one trades, that it does. It is neutral, as a closed market is no problem. On a day all of them trade, there is no bar.
-- **Only the exchanges of the holdings** in the active collection. A symbol ending in `.SA` is on B3 and one with no suffix in New York, NASDAQ included, which keeps the same days. Other exchanges are not mentioned.
+- **Only the exchanges of the holdings** in the active collection. A symbol with the suffix SA is on B3 and one with no suffix in New York, NASDAQ included, which keeps the same days. Other exchanges are not mentioned.
 - **The days come from the `holidays` package**, already used for the bank calendars, so no service is asked.
 - **Whole days only**, by the person's own today. Opening hours and half days are left out.
 

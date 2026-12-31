@@ -4,6 +4,7 @@
 - Date: 2026-12-22
 - Origin: this fork (on the fork's own line, like F0001)
 - Supersedes in part: ADR F0020 (the dollar card), ADR F0021 (the index cards)
+- Changed in part by: [F0067](F0067-a-saved-close-starts-a-period-the-source-cannot.md) (a saved close when the source has none)
 - Changed by: [F0062](F0062-the-periods-results-with-what-was-paid-in-them.md) (what was paid in the period, on a second line)
 - Relates to: ADR F0009 (the stock market page), ADR 0016 (outbound calls)
 

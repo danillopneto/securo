@@ -20,6 +20,7 @@ from app.core.app_clock import app_today
 from app.models.asset import ASSET_PRICE_DECIMALS, Asset
 from app.models.asset_group import AssetGroup
 from app.models.asset_transaction import AssetTransaction
+from app.models.asset_value import MARKET_HISTORY_SOURCE, AssetValue
 from app.providers.market_price import (
     LatestClose,
     MarketPriceProvider,
@@ -40,6 +41,9 @@ from app.services.fx_rate_service import convert_or_none
 logger = logging.getLogger(__name__)
 
 _CENT = Decimal("0.01")
+# How far before a period a saved close still is the last one before it: longer
+# than any run of days the exchanges are closed.
+_SAVED_CLOSE_REACH = timedelta(days=10)
 _PRICE = Decimal(1).scaleb(-ASSET_PRICE_DECIMALS)
 
 # Priced from a symbol, but not traded on an exchange: Tesouro Direto bonds
@@ -158,6 +162,37 @@ async def _recent_buys(
     return out
 
 
+async def _start_close(
+    session: AsyncSession, asset_id: uuid.UUID, start: date, known: Optional[Decimal], split_on: Optional[date]
+) -> Optional[Decimal]:
+    """The last close before ``start``: the source's, or the one saved for the
+    holding when the source has none (ADR F0067).
+
+    Only closes filled in from a market (ADR 0080) count: a refreshed row can
+    hold a price from before the market closed. They are kept as quoted that
+    day, so one from before a split is on another scale than today's units.
+    """
+    if known is not None:
+        return known
+    saved = (
+        await session.execute(
+            select(AssetValue.price, AssetValue.date)
+            .where(
+                AssetValue.asset_id == asset_id,
+                AssetValue.source == MARKET_HISTORY_SOURCE,
+                AssetValue.price.is_not(None),
+                AssetValue.date < start,
+                AssetValue.date >= start - _SAVED_CLOSE_REACH,
+            )
+            .order_by(AssetValue.date.desc())
+            .limit(1)
+        )
+    ).first()
+    if saved is None or (split_on is not None and split_on > saved.date):
+        return None
+    return saved.price
+
+
 def _change_since(
     start: date, price: Decimal, units: Decimal, before: Optional[Decimal], buys: list[_Buy]
 ) -> Optional[Decimal]:
@@ -240,14 +275,17 @@ async def get_stock_market(
         position = _position(asset, wallet, close, rates)
         if close is not None:
             rate, bought = rates[asset.currency], buys.get(asset.id, [])
+            before_week = await _start_close(session, asset.id, week_start, close.before_week, split_on)
+            before_month = await _start_close(session, asset.id, month_start, close.before_month, split_on)
+            before_year = await _start_close(session, asset.id, year_start, close.before_year, split_on)
             position.week_change_primary = _money(
-                _change_since(week_start, close.price, position.units, close.before_week, bought), rate
+                _change_since(week_start, close.price, position.units, before_week, bought), rate
             )
             position.month_change_primary = _money(
-                _change_since(month_start, close.price, position.units, close.before_month, bought), rate
+                _change_since(month_start, close.price, position.units, before_month, bought), rate
             )
             position.year_change_primary = _money(
-                _change_since(year_start, close.price, position.units, close.before_year, bought), rate
+                _change_since(year_start, close.price, position.units, before_year, bought), rate
             )
         positions.append(position)
     _settle_session(positions)

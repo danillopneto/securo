@@ -409,6 +409,41 @@ async def test_without_a_close_before_there_is_no_result(session, test_user, tes
     assert await _results(session, test_workspace, month=None) == (Decimal("200.00"), None, Decimal("600.00"))
 
 
+async def _saved(session, asset, on, price, source="history") -> None:
+    session.add(AssetValue(
+        asset_id=asset.id, workspace_id=asset.workspace_id, date=on, source=source,
+        price=Decimal(price), amount=Decimal(price) * 100,
+    ))
+    await session.flush()
+
+
+async def test_a_saved_close_stands_in_for_one_the_source_lacks(session, test_user, test_workspace, tuesday):
+    asset = await _holding(session, test_user, test_workspace, "SUZB3.SA", units=Decimal("100"))
+    await _saved(session, asset, date(2025, 12, 29), "3")
+    await _saved(session, asset, date(2025, 12, 30), "7")
+    await _saved(session, asset, date(2026, 1, 2), "9")
+
+    assert await _results(session, test_workspace, year=None) == (
+        Decimal("200.00"), Decimal("400.00"), Decimal("500.00"),
+    )
+    # The source's own close wins.
+    assert (await _results(session, test_workspace, year="6"))[2] == Decimal("600.00")
+
+
+async def test_a_saved_price_that_is_not_that_close_is_not_used(session, test_user, test_workspace, tuesday):
+    asset = await _holding(session, test_user, test_workspace, "SUZB3.SA", units=Decimal("100"))
+    # A refresh from the middle of a session, and a close from long before.
+    await _saved(session, asset, date(2025, 12, 30), "7", source="sync")
+    await _saved(session, asset, date(2025, 12, 1), "5")
+    assert (await _results(session, test_workspace, year=None))[2] is None
+
+    # A close from before a split is per unit of then.
+    await _saved(session, asset, date(2025, 12, 29), "14")
+    assert (await _results(session, test_workspace, year=None))[2] == Decimal("-200.00")
+    await _bought(session, asset, date(2026, 5, 4), "0", "0", kind="split", old_units=1, new_units=2)
+    assert (await _results(session, test_workspace, year=None))[2] is None
+
+
 async def test_a_purchase_from_before_a_split_reads_in_todays_units(
     session, test_user, test_workspace, tuesday
 ):

@@ -7,7 +7,7 @@ not change how often Yahoo, or B3 for the IFIX (ADR F0022), is asked.
 
 import logging
 import uuid
-from datetime import date
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Optional
 
@@ -18,6 +18,7 @@ from app.core.app_clock import app_today
 from app.core.config import get_settings
 from app.models.asset import Asset
 from app.providers import b3_index, market_intraday
+from app.providers.market_intraday import Intraday
 from app.providers.market_price import (
     LatestClose,
     MarketPriceProvider,
@@ -45,6 +46,11 @@ BITCOIN = ("btc", "BTC-USD", "USD")
 FROM_B3: dict[str, str] = {"IFIX.SA": "IFIX"}
 
 _PCT = Decimal("0.01")
+
+_BAR = timedelta(minutes=5)
+# A quote read this long after the last bar is from after the session: more
+# than Yahoo's delay, the time the bars are kept and a bar together.
+_SESSION_OVER = timedelta(minutes=45)
 
 
 def market_enabled() -> bool:
@@ -183,6 +189,21 @@ async def is_allowed_symbol(
     return any(is_exchange_traded(asset) and (asset.ticker or "").upper() == symbol for asset in tickers)
 
 
+def _with_official_close(day: Intraday, close: Optional[LatestClose]) -> list[tuple[datetime, Decimal]]:
+    """The day's bars, ending at the official close once the session is over.
+
+    The bars stop at the last trade before the closing auction, whose price is
+    the day's close and the one every other figure of the page uses.
+    """
+    # A close already divided by a coming split is on another scale than the bars.
+    if close is None or close.on != day.day or close.split_on is not None or close.fetched_at is None:
+        return day.points
+    last_at, last_price = day.points[-1]
+    if close.price == last_price or close.fetched_at - last_at < _SESSION_OVER:
+        return day.points
+    return [*day.points, (last_at + _BAR, close.price)]
+
+
 async def get_intraday(
     symbol: str, *, market_provider: Optional[MarketPriceProvider] = None
 ) -> IntradayRead:
@@ -206,5 +227,5 @@ async def get_intraday(
         symbol=symbol,
         day=day.day if day is not None else None,
         previous_close=previous,
-        points=[IntradayPoint(at=at, price=price) for at, price in day.points] if day else [],
+        points=[IntradayPoint(at=at, price=price) for at, price in _with_official_close(day, close)] if day else [],
     )

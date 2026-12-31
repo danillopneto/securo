@@ -213,6 +213,31 @@ async def test_before_the_open_the_day_is_drawn_against_the_close_before_it():
     assert (nothing.points, nothing.previous_close, nothing.day) == ([], None, None)
 
 
+async def test_the_day_ends_at_the_official_close_once_the_session_is_over():
+    day = date(2026, 12, 30)
+    last_bar = datetime(2026, 12, 30, 19, 55, tzinfo=timezone.utc)
+    bars = Intraday(day, [(last_bar - timedelta(minutes=5), Decimal("44.56")), (last_bar, Decimal("44.18"))])
+    official = LatestClose(
+        Decimal("44.97"), day, Decimal("47.18"), fetched_at=last_bar + timedelta(hours=1)
+    )
+
+    async def prices(close: LatestClose):
+        market = FakeMarket({})
+        market._closes["X"] = close
+        with patch.object(market_intraday, "get_intraday", return_value=bars):
+            read = await market_watch_service.get_intraday("X", market_provider=market)
+        return [(point.at, point.price) for point in read.points]
+
+    assert await prices(official) == [*bars.points, (last_bar + timedelta(minutes=5), Decimal("44.97"))]
+    # While it trades, the bars may be newer than the quote.
+    assert await prices(official._replace(fetched_at=last_bar + timedelta(minutes=30))) == bars.points
+    # Another day's close, one on another scale or one of unknown age is not this day's end.
+    assert await prices(official._replace(on=day - timedelta(days=1))) == bars.points
+    assert await prices(official._replace(split_on=day + timedelta(days=1))) == bars.points
+    assert await prices(official._replace(fetched_at=None)) == bars.points
+    assert await prices(official._replace(price=Decimal("44.18"))) == bars.points
+
+
 async def test_intraday_provider_caches_and_skips_minor_units(monkeypatch):
     store: dict[str, object] = {}
     downloads: list[str] = []

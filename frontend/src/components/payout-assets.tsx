@@ -2,7 +2,7 @@
 import { Fragment, lazy, Suspense, useId, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Coins, Layers, User } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Coins, Landmark, Layers, User } from 'lucide-react'
 
 import { FilterBar } from '@/components/filter-bar'
 import { Button } from '@/components/ui/button'
@@ -17,7 +17,7 @@ import { investmentClassName } from '@/lib/investments'
 import { currentMonth, monthLabel, shiftMonth } from '@/lib/month-utils'
 import {
   currentPayoutFilter, fetchPayoutAssets, filterPayouts, FIRST_ASSET_SORT, incomeBy, nextAssetSort, NO_PAYOUT_FILTER,
-  monthOf, payoutAssetTotals, payoutName, payoutTotal, sortPayoutAssets,
+  monthOf, payoutAssetTotals, payoutName, payoutTotal, sortPayoutAssets, walletsOf,
   type Payout, type PayoutAssetSort, type PayoutAssetSortKey, type PayoutFilter,
 } from '@/lib/payouts'
 import { sliceColor, sliceSlots } from '@/lib/stock-charts'
@@ -133,6 +133,11 @@ export function PayoutAssets({ payouts, collection, filter: chosen, onFilter }: 
             key: 'person', label: t('payouts.person'), Icon: User, chosen: filter.person,
             options: optionsOf(items.map((item) => item.user_id), personName),
             onChange: (person: string[]) => onFilter({ person }),
+          },
+          {
+            key: 'wallet', label: t('assets.wallet'), Icon: Landmark, chosen: filter.wallet,
+            options: optionsOf(items.flatMap(walletsOf), (value) => value || t('assets.noWallet')),
+            onChange: (wallet: string[]) => onFilter({ wallet }),
           },
           {
             key: 'class', label: t('investments.colClass'), Icon: Layers, chosen: filter.assetClass,

@@ -36,6 +36,8 @@ export interface Payout {
   institution: string | null
   notes: string | null
   source: PayoutSource
+  /** The wallets of the holdings it counts in, by name; empty when it counts in none. */
+  wallets?: string[]
 }
 
 export interface PayoutPerson {
@@ -62,6 +64,8 @@ export interface PayoutAsset {
   name: string
   asset_class: string
   currency: string
+  /** Every wallet the holding is in, by name. */
+  wallets?: string[]
   /** Null for what is not traded on an exchange, like a CDB. */
   units: string | null
   value_primary: string | null
@@ -189,17 +193,24 @@ export interface PayoutFilter {
   search: string
   /** Several values of one kind add up; the kinds narrow each other. */
   person: string[]
+  /** By name, as on the stock market page; `NO_WALLET` for what is in none. */
+  wallet: string[]
   assetClass: string[]
   currency: string[]
   kind: string[]
 }
 
 export const NO_PAYOUT_FILTER: PayoutFilter = {
-  search: '', person: [], assetClass: [], currency: [], kind: [],
+  search: '', person: [], wallet: [], assetClass: [], currency: [], kind: [],
 }
 
+export const NO_WALLET = ''
+
+export const walletsOf = (item: { wallets?: string[] }): string[] =>
+  (item.wallets?.length ? item.wallets : [NO_WALLET])
+
 /** Both tabs share the filter. An asset has no kind, so that one passes it by. */
-type Filterable = Pick<Payout, 'user_id' | 'asset_class' | 'currency' | 'code' | 'name'> & { kind?: PayoutKind }
+type Filterable = Pick<Payout, 'user_id' | 'asset_class' | 'currency' | 'code' | 'name' | 'wallets'> & { kind?: PayoutKind }
 
 /** A choice no payout has any more (the last one was deleted) filters nothing. */
 export function currentPayoutFilter(items: Filterable[], filter: PayoutFilter): PayoutFilter {
@@ -208,6 +219,7 @@ export function currentPayoutFilter(items: Filterable[], filter: PayoutFilter): 
   return {
     search: filter.search,
     person: keep(filter.person, (item) => item.user_id),
+    wallet: filter.wallet.filter((name) => items.some((item) => walletsOf(item).includes(name))),
     assetClass: keep(filter.assetClass, (item) => item.asset_class),
     currency: keep(filter.currency, (item) => item.currency),
     kind: keep(filter.kind, (item) => item.kind),
@@ -220,6 +232,7 @@ export function filterPayouts<T extends Filterable>(items: T[], filter: PayoutFi
   const search = fold(filter.search.trim())
   return items.filter((item) =>
     (filter.person.length === 0 || filter.person.includes(item.user_id))
+    && (filter.wallet.length === 0 || walletsOf(item).some((name) => filter.wallet.includes(name)))
     && (filter.assetClass.length === 0 || filter.assetClass.includes(item.asset_class))
     && (filter.currency.length === 0 || filter.currency.includes(item.currency))
     && (filter.kind.length === 0 || (item.kind != null && filter.kind.includes(item.kind)))

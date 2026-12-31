@@ -25,7 +25,14 @@ from app.schemas.payouts import PayoutAsset, PayoutAssetsRead, PayoutRead
 from app.schemas.stock_market import StockPosition
 from app.services.investments_service import get_investments
 from app.services.payout_holdings import load_placement
-from app.services.payout_service import _is_held, asset_code, class_of, list_payouts
+from app.services.payout_service import (
+    _is_held,
+    asset_code,
+    class_of,
+    list_payouts,
+    wallet_names,
+    wallets_of,
+)
 from app.services.stock_market_service import get_stock_market, is_exchange_traded
 
 _CENT = Decimal("0.01")
@@ -163,6 +170,13 @@ async def list_payout_assets(
         for key in others & held.keys():
             asset = assets[held[key][0].asset_id]
             items.append(_row(asset, held[key], payouts[key]))
+
+    names = await wallet_names(session, ctx.id)
+    in_row: dict[_Key, list[Asset]] = defaultdict(list)
+    for asset in assets.values():
+        in_row[_key(asset)].append(asset)
+    for item in items:
+        item.wallets = wallets_of(in_row[_key(assets[item.asset_id])], names)
 
     return PayoutAssetsRead(primary_currency=primary, people=paid.people, items=items)
 

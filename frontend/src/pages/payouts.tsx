@@ -2,7 +2,7 @@
 import { Fragment, lazy, Suspense, useMemo, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Coins, FileUp, HandCoins, Layers, Pencil, Plus, Trash2, User, X } from 'lucide-react'
+import { Coins, FileUp, HandCoins, Landmark, Layers, Pencil, Plus, Trash2, User, X } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { FilterBar } from '@/components/filter-bar'
@@ -35,7 +35,7 @@ import { pickPeriod, wholeSpan, windowOf, type Period } from '@/lib/period-bar'
 import type { PeriodWindow } from '@/lib/report-period'
 import { invalidatePayoutQueries,
   currentPayoutFilter, deletePayout, fetchPayoutAssets, fetchPayouts, filterPayouts, firstPayoutDay, groupByMonth, incomeBy, NO_PAYOUT_FILTER,
-  payoutBuckets, payoutName, payoutsBetween, payoutTotal, receivedByAsset,
+  payoutBuckets, payoutName, payoutsBetween, payoutTotal, receivedByAsset, walletsOf,
   type Payout, type PayoutFilter,
 } from '@/lib/payouts'
 
@@ -169,6 +169,11 @@ export default function PayoutsPage() {
       key: 'person', label: t('payouts.person'), Icon: User, chosen: filter.person,
       options: optionsOf(items.map((item) => item.user_id), personName),
       onChange: (person: string[]) => setFilter({ person }),
+    },
+    {
+      key: 'wallet', label: t('assets.wallet'), Icon: Landmark, chosen: filter.wallet,
+      options: optionsOf(items.flatMap(walletsOf), (value) => value || t('assets.noWallet')),
+      onChange: (wallet: string[]) => setFilter({ wallet }),
     },
     {
       key: 'class', label: t('investments.colClass'), Icon: Layers, chosen: filter.assetClass,

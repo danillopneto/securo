@@ -39,6 +39,9 @@ class PayoutRead(BaseModel):
     institution: Optional[str] = None
     notes: Optional[str] = None
     source: PayoutSource
+    # The wallets of the holdings it counts in (ADR F0061), by name. Empty when
+    # it counts in none. Filled in on the list, not in the answer to a write.
+    wallets: list[str] = []
 
 
 class PayoutPerson(BaseModel):
@@ -164,6 +167,8 @@ class PayoutAsset(BaseModel):
     name: str
     asset_class: AssetClass
     currency: str
+    # Every wallet the holding is in, by name.
+    wallets: list[str] = []
     # Null for what is not traded on an exchange, like a CDB.
     units: Optional[Decimal] = None
     average_price: Optional[Decimal] = None

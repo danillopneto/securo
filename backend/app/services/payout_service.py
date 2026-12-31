@@ -9,6 +9,7 @@ import re
 import unicodedata
 import uuid
 from collections import Counter, defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
@@ -21,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.app_clock import app_today
 from app.core.workspace_context import WorkspaceContext
 from app.models.asset import Asset
+from app.models.asset_group import AssetGroup
 from app.models.collection import Collection
 from app.models.payout import BANK, CONFIRMED, IN_HOLDING, NOT_IN_HOLDING, PENDING, Payout
 from app.models.workspace import Workspace
@@ -246,8 +248,12 @@ async def list_payouts(
     if collection_id is not None:
         rows = await _in_collection(session, ctx, collection_id, list(rows), assets)
     waiting = {row.id for row in rows if row.review == PENDING}
-    unsure = (await load_placement(session, ctx.id)).unsure
+    placed = await load_placement(session, ctx.id)
+    unsure = placed.unsure
     items = await _present(session, list(rows), assets, ctx.user.primary_currency)
+    names = await wallet_names(session, ctx.id)
+    for item in items:
+        item.wallets = wallets_of([a for a, _ in placed.payers.get(item.id, [])], names)
     return PayoutsRead(
         primary_currency=ctx.user.primary_currency,
         people=await _people(session, ctx.id),
@@ -255,6 +261,19 @@ async def list_payouts(
         to_review=[item for item in items if item.id in waiting],
         to_place=[item for item in items if item.id in unsure],
     )
+
+
+async def wallet_names(session: AsyncSession, workspace_id: uuid.UUID) -> dict[uuid.UUID, str]:
+    rows = await session.execute(
+        select(AssetGroup.id, AssetGroup.name).where(AssetGroup.workspace_id == workspace_id)
+    )
+    return {id_: name for id_, name in rows}
+
+
+def wallets_of(assets: Iterable[Asset], names: dict[uuid.UUID, str]) -> list[str]:
+    """The names of the wallets these assets are in, each once."""
+    ids = {asset.group_id for asset in assets if asset.group_id is not None}
+    return sorted({names[id_] for id_ in ids if id_ in names})
 
 
 async def _present(

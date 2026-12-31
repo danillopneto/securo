@@ -172,6 +172,7 @@ async def test_two_wallets_are_one_row_and_the_payouts_count_once(
     [row] = await read(client, auth_headers)
     assert Decimal(row["units"]) == 40 and Decimal(row["average_price"]) == 75
     assert Decimal(row["received"]) == 7 and Decimal(row["monthly_income"]) == 40
+    assert row["wallets"] == []
 
 
 async def test_a_bond_has_only_what_it_paid(client, auth_headers, add, paid, market):
@@ -224,7 +225,7 @@ async def test_the_collection_and_the_workspace_bound_the_rows(
     session.add(collection)
     await session.commit()
     [row] = await read(client, auth_headers, collection_id=str(collection.id))
-    assert row["asset_id"] == str(inside.id)
+    assert row["asset_id"] == str(inside.id) and row["wallets"] == ["Broker"]
     assert Decimal(row["units"]) == 10 and Decimal(row["received"]) == 7
     response = await client.get(
         "/api/payouts/assets", headers=auth_headers, params={"collection_id": str(uuid.uuid4())}

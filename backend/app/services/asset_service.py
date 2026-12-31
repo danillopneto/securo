@@ -332,7 +332,7 @@ def _asset_to_read(
             withdrawal_unconfirmed(asset) and asset.sell_date is None and not asset.is_archived
         ),
         sale_can_be_undone=not asset.is_archived
-        and _sale_told_by_person(asset, is_ledger=is_ledger or transaction_count > 0),
+        and _sale_told_by_person(asset, is_ledger=asset.average_price is not None or transaction_count > 0),
         total_invested=total_invested,
         realized_gain=float(asset.realized_gain) if asset.realized_gain is not None else None,
         transaction_count=transaction_count,

@@ -1585,7 +1585,7 @@ class PluggyProvider(BankProvider):
             moment = datetime.fromisoformat(str(item.get("lastUpdatedAt")))
         except ValueError:
             return None
-        return moment.astimezone(_BRAZIL).date() if moment.tzinfo else None
+        return moment.astimezone(_BANK_ZONE).date() if moment.tzinfo else None
 
     async def handle_oauth_callback(self, code: str) -> ConnectionData:
         """Handle widget callback. The 'code' parameter is the Pluggy Item ID."""

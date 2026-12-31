@@ -18,6 +18,8 @@ class StockPosition(BaseModel):
     asset_id: uuid.UUID
     name: str
     ticker: str
+    # Where it trades, when that exchange's days are known (ADR F0065).
+    exchange: Optional[Literal["b3", "new_york"]] = None
     type: str
     logo_url: Optional[str] = None
     group_id: Optional[uuid.UUID] = None
@@ -65,9 +67,20 @@ class StockPosition(BaseModel):
     payouts_primary: Optional[Decimal] = None
 
 
+class ExchangeDay(BaseModel):
+    """Today on an exchange (ADR F0065): a whole day, not its hours."""
+
+    exchange: Literal["b3", "new_york"]
+    is_open: bool
+    # The next day it trades, when closed today.
+    next_session: Optional[date] = None
+
+
 class StockMarketRead(BaseModel):
     primary_currency: str
     positions: list[StockPosition]
+    # The exchanges the positions trade on.
+    exchanges: list[ExchangeDay] = []
 
 
 class MarketItem(BaseModel):

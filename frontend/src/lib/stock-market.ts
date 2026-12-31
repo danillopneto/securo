@@ -10,6 +10,8 @@ export interface StockPosition {
   asset_id: string
   name: string
   ticker: string
+  /** Where it trades; none for an exchange whose days are not known. */
+  exchange?: ExchangeKey | null
   type: string
   logo_url: string | null
   group_id: string | null
@@ -57,9 +59,20 @@ export type HoldingLike = Pick<StockPosition,
   | 'payouts' | 'payouts_primary'
 > & Partial<Pick<StockPosition, 'day_change' | 'day_change_primary'>> & { ticker: string | null; asset_class?: string }
 
+export type ExchangeKey = 'b3' | 'new_york'
+
+/** Today on an exchange the holdings trade on (ADR F0065). */
+export interface ExchangeDay {
+  exchange: ExchangeKey
+  is_open: boolean
+  /** The next day it trades, when closed today. */
+  next_session: string | null
+}
+
 export interface StockMarket {
   primary_currency: string
   positions: StockPosition[]
+  exchanges?: ExchangeDay[]
   /** Null in a workspace kept in dollars, or with no quote. */
 }
 

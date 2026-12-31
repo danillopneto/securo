@@ -216,6 +216,49 @@ describe('Stock market page', () => {
       .toHaveTextContent(t('stockMarket.periodPayoutsHint', { paid: 'R$172.00', result: '-R$400.00' }))
   })
 
+  describe('on a day with no trading', () => {
+    const b3 = { ...SUZB3, exchange: 'b3' }
+    const us = { ...AAPL, exchange: 'new_york' }
+    const closed = (exchange: string, next_session: string) => ({ exchange, is_open: false, next_session })
+    const open = (exchange: string) => ({ exchange, is_open: true, next_session: null })
+    const show = async (positions: unknown[], exchanges: unknown[]) => {
+      client.get.mockImplementation(async (url: string) => ({
+        data: url === '/stock-market' ? { primary_currency: 'BRL', positions, exchanges } : { items: [] },
+      }))
+      renderWithProviders(<StockMarketPage />)
+      await screen.findByText(t('stockMarket.total'))
+      return screen.queryByRole('status')
+    }
+
+    it('says which exchange is closed, when it is back and that the other trades', async () => {
+      const notice = await show([b3, us], [closed('b3', '2027-01-04'), open('new_york')])
+      expect(notice).toHaveTextContent('B3 is closed today, back Monday, 01/04. New York is trading as usual.')
+      expect(within(notice!).getByText('B3 is closed today')).toHaveClass('font-medium')
+      expect(within(notice!).getByText('New York is trading as usual.')).toHaveClass('font-medium')
+    })
+
+    it('puts both in one sentence only when they are back on the same day', async () => {
+      const notice = await show([b3, us], [closed('b3', '2027-01-04'), closed('new_york', '2027-01-04')])
+      expect(notice).toHaveTextContent(/^B3 and New York are closed today, back Monday, 01\/04\.$/)
+    })
+
+    it('gives each its own day when they differ', async () => {
+      const notice = await show([b3, us], [closed('b3', '2027-02-10'), closed('new_york', '2027-02-08')])
+      expect(notice).toHaveTextContent(
+        'B3 is closed today, back Wednesday, 02/10. New York is closed today, back Monday, 02/08.',
+      )
+    })
+
+    it('says nothing when all of them trade', async () => {
+      expect(await show([b3, us], [open('b3'), open('new_york')])).not.toBeInTheDocument()
+    })
+
+    it('leaves out an exchange the active collection has nothing on', async () => {
+      filter.activeWalletIds = ['avenue']
+      expect(await show([b3, us], [closed('b3', '2027-01-04'), open('new_york')])).not.toBeInTheDocument()
+    })
+  })
+
   it('leaves the indices to the market tab', async () => {
     answer([SUZB3, AAPL], 'BRL', MARKET)
     renderWithProviders(<StockMarketPage />)

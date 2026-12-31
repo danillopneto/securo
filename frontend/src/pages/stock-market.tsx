@@ -6,6 +6,7 @@ import { ArrowDown, ArrowRight, ArrowUp, ChartCandlestick, ChevronDown, ChevronR
 
 import { PageHeader } from '@/components/page-header'
 import { ChangeBadge } from '@/components/market-marks'
+import { MarketClosedNotice } from '@/components/market-closed-notice'
 import { MarketWatch } from '@/components/market-watch'
 import { TreasuryTable } from '@/components/treasury-table'
 import { StockFilterBar } from '@/components/stock-filter-bar'
@@ -116,6 +117,8 @@ export default function StockMarketPage() {
   // In a workspace kept in dollars the second line would repeat the first.
   const showUsd = primary !== 'USD'
   const quotedAt = oldestQuote(positions)
+  // The active collection can leave an exchange out.
+  const exchanges = (data?.exchanges ?? []).filter((day) => positions.some((p) => p.exchange === day.exchange))
 
   const columns: { key: StockSortKey; label: string; text?: boolean; hint?: string }[] = [
     { key: 'asset', label: t('assets.colAsset'), text: true },
@@ -154,6 +157,7 @@ export default function StockMarketPage() {
         </div>
       ) : (
         <>
+          <MarketClosedNotice exchanges={exchanges} />
           <p className="mb-3 text-xs text-muted-foreground">
             {quotedAt && (
               <>

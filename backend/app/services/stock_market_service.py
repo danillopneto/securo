@@ -34,6 +34,7 @@ from app.services.asset_service import (
     held_on,
     withdrawal_unconfirmed,
 )
+from app.services.exchange_calendar import exchange_days, exchange_of
 from app.services.fx_rate_service import convert_or_none
 
 logger = logging.getLogger(__name__)
@@ -252,6 +253,7 @@ async def get_stock_market(
     return StockMarketRead(
         primary_currency=primary_currency,
         positions=positions,
+        exchanges=exchange_days((asset.ticker for asset, _ in holdings), app_today()),
     )
 
 
@@ -295,6 +297,7 @@ def _position(
         asset_id=asset.id,
         name=asset.display_label,
         ticker=asset.ticker or "",
+        exchange=exchange_of(asset.ticker),
         type=asset.type,
         logo_url=asset.logo_url,
         group_id=asset.group_id,

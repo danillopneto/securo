@@ -216,6 +216,20 @@ describe('Stock market page', () => {
       .toHaveTextContent(t('stockMarket.periodPayoutsHint', { paid: 'R$172.00', result: '-R$400.00' }))
   })
 
+  it("adds only the latest session to the day's result and says how many are out", async () => {
+    answer([
+      { ...SUZB3, day_change_pct: '0.00', day_change: '0.00', day_change_primary: '0.00', outside_session: true },
+      { ...AAPL, price_date: '2026-12-16' },
+    ])
+    renderWithProviders(<StockMarketPage />)
+    const note = await screen.findByText(t('stockMarket.outsideSession', { n: 1 }))
+    const card = note.closest('section')!
+    expect(card).toHaveTextContent('142.59')
+    expect(card).toHaveTextContent(t('stockMarket.dayUpDown', { up: 1, down: 0 }))
+    const total = screen.getByText(t('stockMarket.total')).closest('tr')!
+    expect(total).toHaveTextContent('142.59')
+  })
+
   describe('on a day with no trading', () => {
     const b3 = { ...SUZB3, exchange: 'b3' }
     const us = { ...AAPL, exchange: 'new_york' }

@@ -179,14 +179,15 @@ export interface DayBar {
   size: number
 }
 
-/** What each group added to or took from today's result, biggest gain first. */
+/** What each group added to or took from today's result, biggest gain first.
+ * Of the same session as that result (ADR F0066). */
 export function dayBars(positions: HoldingLike[], by: StockGroupKey, primary: string): {
   currency: string; bars: DayBar[]; zero: number; partial: boolean
 } {
   const currency = chartCurrency(positions, primary)
   const sums = new Map<string, { amount: number; before: number }>()
   let partial = false
-  for (const position of positions) {
+  for (const position of positions.filter((held) => !held.outside_session)) {
     const own = position.currency === currency
     const change = toNumber(own ? position.day_change : position.day_change_primary)
     const value = toNumber(own ? position.value : position.value_primary)

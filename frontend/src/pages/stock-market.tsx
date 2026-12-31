@@ -352,6 +352,9 @@ function ResultCard({ period, totals, primary, locale, dateLocale, money }: {
             {title}
           </span>
         </Hint>
+        {totals.outsideSession > 0 && (
+          <span className="text-end text-[11px] text-muted-foreground">{t('stockMarket.outsideSession', { n: totals.outsideSession })}</span>
+        )}
         {!isDay && totals.missing > 0 && (
           <span className="text-end text-[11px] text-muted-foreground">{t('stockMarket.missingStartPrice', { n: totals.missing })}</span>
         )}

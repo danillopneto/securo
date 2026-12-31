@@ -4,6 +4,7 @@
 - Date: 2026-12-21
 - Origin: this fork (on the fork's own line, like F0001)
 - Superseded in part by: ADR F0029 (the dollar card is gone)
+- Changed in part by: [F0066](F0066-the-days-result-is-of-one-session.md) (the day's result is of one session)
 - Relates to: ADR F0009 (the stock market page), ADR F0014 (profit with payouts)
 
 ## Context

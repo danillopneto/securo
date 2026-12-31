@@ -259,6 +259,9 @@ _STOCK_TYPES = ["stock", "bdr", "reit", "etf", "fund", "crypto"]
         "today?', 'which rose or fell the most?', 'what is my average price of "
         "PETR4?' or 'am I beating the Ibovespa today?'. `results` is what the "
         "holdings gained or lost today and since the week, month and year began; "
+        "today's only counts the latest session, dated `as_of`, and `outside_session` "
+        "is how many holdings it leaves out because their exchange has not traded since. "
+        "A row marked `outside_session` is one of them, so its move today is 0; "
         "`totals`, `by_type` and `by_wallet` are already added up in `currency`: "
         "quote them, never add rows. A row's units, average_price and price are in "
         "its native_currency; amounts are in `currency`. adjusted_average_price "
@@ -316,6 +319,7 @@ async def get_stock_portfolio(
             results[period] = _known(
                 amount=result.amount, pct=result.pct, up=result.up, down=result.down,
                 as_of=result.as_of, missing=result.missing or None,
+                outside_session=result.outside_session or None,
             )
     compared: list[tuple[str, str, Decimal, Decimal]] = []
     if positions and market_watch_service.market_enabled():
@@ -351,6 +355,7 @@ def _stock_row(p: StockPosition, primary: str, whole: Decimal) -> dict[str, Any]
         native_currency=p.currency, units=p.units, average_price=p.average_price,
         adjusted_average_price=adjusted, price=p.price, price_date=p.price_date,
         saved_price=True if p.is_saved_price else None,
+        outside_session=True if p.outside_session else None,
         day_change_pct=p.day_change_pct, day_change=p.day_change_primary, week_change=p.week_change_primary,
         month_change=p.month_change_primary, year_change=p.year_change_primary,
         invested=p.invested_primary, value=p.value_primary, profit=summary.profit_primary(p),

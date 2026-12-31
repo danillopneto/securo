@@ -40,6 +40,7 @@ describe('compareWithIndices', () => {
       holding({ type: 'bdr', day_change: '1.00' }),
       holding({ type: 'reit', day_change: null }),
       holding({ currency: 'EUR', day_change: '1.00' }),
+      holding({ type: 'reit', outside_session: true }),
       holding({ day_change: '1.00', value: '101.00' }),
     ], [index('ibovespa', null), index('ifix', '0.10')])).toEqual([])
   })

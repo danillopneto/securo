@@ -96,6 +96,28 @@ async def test_values_a_holding_at_the_quote_with_todays_change(session, test_us
     assert provider.asked == [["SUZB3.SA", "USDBRL=X"]]
 
 
+async def test_a_holding_outside_the_latest_session_has_not_moved_today(session, test_user, test_workspace):
+    await _holding(session, test_user, test_workspace, "PETR4.SA")
+    await _holding(session, test_user, test_workspace, "AAPL", currency="USD")
+    await _holding(session, test_user, test_workspace, "GONE3.SA")
+    provider = FakeQuotes({"PETR4.SA": ("12", "10"), "AAPL": ("11", "10"), "USDBRL=X": ("5", "5")})
+    provider._closes["PETR4.SA"] = provider._closes["PETR4.SA"]._replace(on=app_today() - timedelta(days=1))
+
+    by_ticker = {p.ticker: p for p in (await _read(session, test_workspace, provider)).positions}
+    b3, us, unquoted = by_ticker["PETR4.SA"], by_ticker["AAPL"], by_ticker["GONE3.SA"]
+    assert b3.outside_session is True
+    assert b3.day_change_pct == b3.day_change == b3.day_change_primary == 0
+    assert b3.price == Decimal("12") and b3.price_date == app_today() - timedelta(days=1)
+    assert us.outside_session is False and us.day_change_pct == Decimal("10.00")
+    # With no quote there is still no move to tell, not a zero one.
+    assert unquoted.outside_session is False and unquoted.day_change is None
+
+    # When none has traded since, the last session is still the one shown.
+    provider._closes["AAPL"] = provider._closes["AAPL"]._replace(on=app_today() - timedelta(days=1))
+    read = await _read(session, test_workspace, provider)
+    assert [p.day_change_pct for p in read.positions if p.ticker == "PETR4.SA"] == [Decimal("20.00")]
+
+
 async def test_a_renamed_holding_shows_the_name_the_person_gave(session, test_user, test_workspace):
     await _holding(session, test_user, test_workspace, "PETR4.SA", display_name="My oil")
     provider = FakeQuotes({"PETR4.SA": ("12", "10")})

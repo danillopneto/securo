@@ -18,7 +18,7 @@ from app.models.payout import Payout
 from app.providers.market_dividends import Dividend
 from app.providers.market_price import LatestClose
 from app.schemas.asset import FixedIncomeTermsRead
-from app.schemas.stock_market import HistoryRead, IntradayPoint, IntradayRead, MarketItem, MarketRead, TreasuryRead
+from app.schemas.stock_market import HistoryRead, IntradayPoint, IntradayRead, MarketItem, MarketRead, StockPosition, TreasuryRead
 from app.services import (
     investment_summary_service as summary,
     market_history_service,
@@ -177,6 +177,37 @@ async def test_the_stock_portfolio_has_results_and_ranks(ask, holdings):
     [row] = petr["positions"]
     assert (row["average_price"], row["adjusted_average_price"], row["payouts"]) == (20, 19.5, 50)
     assert petr["totals"]["profit_with_payouts"] == 1050
+
+
+def test_the_days_result_is_of_one_session():
+    def held(ticker, currency, change, on, outside=False):
+        return StockPosition(
+            asset_id=uuid.uuid4(), name=ticker, ticker=ticker, type="stock", currency=currency,
+            units=Decimal(1), price_date=on, value=Decimal(120), value_primary=Decimal(120),
+            day_change=change, day_change_primary=change, week_change_primary=Decimal(20),
+            outside_session=outside,
+        )
+
+    b3 = held("PETR4.SA", "BRL", Decimal(0), date(2026, 12, 30), outside=True)
+    us = held("AAPL", "USD", Decimal(-30), date(2026, 12, 31))
+    unquoted = held("NEW", "USD", None, date(2027, 1, 1))
+    positions = [b3, us, unquoted]
+
+    day = summary.period_result(positions, "day")
+    assert day is not None
+    assert (day.amount, day.pct, day.up, day.down) == (Decimal(-30), Decimal("-20.00"), 0, 1)
+    assert (day.as_of, day.missing, day.outside_session) == (date(2026, 12, 31), 1, 1)
+    week = summary.period_result(positions, "week")
+    assert week is not None and (week.amount, week.outside_session) == (Decimal(60), 0)
+    # With only the closed exchange asked for, nothing moved.
+    alone = summary.period_result([b3], "day")
+    assert alone is not None and (alone.amount, alone.outside_session) == (Decimal(0), 1)
+
+    indices = [
+        MarketItem(key=key, kind="index", symbol=key, day_change_pct=Decimal(1))
+        for key in ("ibovespa", "sp500")
+    ]
+    assert [part for part, *_ in summary.against_indices(positions, indices)] == ["us_holdings"]
 
 
 async def test_payouts_are_totalled_by_period_and_group(ask, holdings):

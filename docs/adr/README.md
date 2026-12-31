@@ -185,3 +185,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [F0063](F0063-an-open-card-bill-has-one-total.md) | An open card bill has one total on every page (this fork's own line) |
 | [F0064](F0064-a-credit-linked-by-hand-wins-over-its-payout.md) | A credit linked by hand wins over its payout (this fork's own line) |
 | [F0065](F0065-the-stock-market-page-says-when-an-exchange-is-closed.md) | The stock market page says when an exchange is closed (this fork's own line) |
+| [F0066](F0066-the-days-result-is-of-one-session.md) | The day's result is of one session (this fork's own line) |

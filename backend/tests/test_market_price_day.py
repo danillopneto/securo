@@ -553,11 +553,20 @@ def test_a_quote_reads_its_day_from_the_row_of_its_price(last_price, frame, expe
 def test_a_price_says_when_a_later_split_already_divided_it(ratios, split_on):
     frame = _frame(1200.0, 120.888, None).assign(**{"Stock Splits": [float(r) for r in ratios]})
     fast_info = SimpleNamespace(_get_1y_prices=lambda: frame)
-    expected = LatestClose(Decimal("120.888"), date(2026, 3, 4), split_on=split_on)
+    # The earlier closes come along too (ADR F0009, F0029).
+    before = Decimal("120.888")
+    expected = LatestClose(
+        before, date(2026, 3, 4), Decimal("1200.0"), before_week=before, before_month=before,
+        previous_on=date(2026, 3, 3), split_on=split_on,
+    )
 
-    assert _dated_close(fast_info, 120.888) == expected
+    with patch("app.core.app_clock.app_today", return_value=date(2026, 4, 8)):
+        assert _dated_close(fast_info, 120.888) == expected
     assert _close_from_cache(_close_to_cache(expected)) == expected
-    with patch("yfinance.download", return_value=pd.concat({TICKER: frame}, axis=1)) as download:
+    with (
+        patch("app.core.app_clock.app_today", return_value=date(2026, 4, 8)),
+        patch("yfinance.download", return_value=pd.concat({TICKER: frame}, axis=1)) as download,
+    ):
         assert YFinanceProvider._download_closes_sync([TICKER]) == ({TICKER: expected}, False)
     # Without it the splits column is left out of the answer.
     assert download.call_args.kwargs["actions"] is True

@@ -25,6 +25,9 @@ os.environ.setdefault("WEB_PUSH_ENABLED", "true")
 os.environ.setdefault("WEB_PUSH_VAPID_PRIVATE_KEY", "estgRMdtQjuKLhkYQW6sV-IfWsb2kKM8uAVuFr8T05w")
 os.environ.setdefault("WEB_PUSH_SUBJECT", "mailto:tests@example.invalid")
 os.environ["CREDENTIALS_DIRECTORY"] = ""
+# Fiscal documents are mounted only when turned on, too;
+# tests/test_fiscal_issuers.py checks the app without them.
+os.environ["FISCAL_DOCUMENTS_ENABLED"] = "true"
 
 # pgvector's Vector type only compiles on PostgreSQL. Tests use SQLite, so
 # we shim it with JSON before any model module imports it. Production runs
@@ -869,6 +872,14 @@ def receipt_search_queue():
 def payout_refresh_queue():
     """And for credits that are payouts (ADR F0052)."""
     with patch("app.tasks.payout_income_tasks.refresh_workspace_payouts.delay") as delay:
+        yield delay
+
+
+@pytest.fixture(autouse=True)
+def fiscal_documents_queue():
+    """Issuing an invoice starts on its fiscal document after the commit (ADR
+    0109). Never on a real broker in tests; tests run the job themselves."""
+    with patch("app.tasks.fiscal_document_tasks.resolve_fiscal_documents.delay") as delay:
         yield delay
 
 

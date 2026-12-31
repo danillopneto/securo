@@ -34,6 +34,7 @@ EntityType = Literal[
     "category",
     "goal",
     "asset",
+    "fiscal_document",
 ]
 
 

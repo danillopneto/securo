@@ -45,6 +45,7 @@ Securo's promise is that a person's financial data stays on their own infrastruc
 - Extended by [F0028](F0028-periods-and-treasury-bonds-on-the-stock-market-page.md), which asks Yahoo Finance (B3 for the IFIX) for a symbol's prices over the period chosen on its chart, and reads the Treasury bonds on sale from `www.tesourodireto.com.br`, behind `TESOURO_DIRETO_ENABLED`, at most every 15 minutes while someone has the market tab open.
 - Extended by [F0046](F0046-prices-compared-from-a-products-photo.md), which sends the words of a product a person confirmed to SerpApi (`serpapi.com`), with that person's own key, and the product's photo, listings and similar past items to the workspace's document reading provider. The browser then loads the listings' thumbnails from Google's image servers.
 - Extended by [0103](0103-splits-suggested-from-price-jumps.md), which also reads a symbol's daily closes and splits from Yahoo Finance when a price refresh sees a holding's price move by 1.4x or more.
+- Extended by [0110](0110-the-national-nfse-system-is-called-only-to-issue.md), which adds the Brazilian national NFS-e system, behind `FISCAL_DOCUMENTS_ENABLED`.
 - The browser makes three requests of its own: the GitHub releases API to show the update banner (every 6 hours, can be turned off per browser), Google Fonts from `frontend/index.html`, and institution favicons from Google (the backend only builds the URL).
 
 ## Consequences

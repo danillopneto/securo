@@ -36,6 +36,8 @@ export interface StockPosition {
   quoted_at: string | null
   /** No quote could be read: `price` is the one saved on the asset. */
   is_saved_price: boolean
+  /** The bank stopped showing it with no proof of a sale (ADR 0106): `price` is the last known one. */
+  unconfirmed_withdrawal?: boolean
   invested: string | null
   value: string | null
   profit: string | null

@@ -19,7 +19,7 @@ from app.models.credit_card_bill import CreditCardBill
 from app.models.recurring_transaction import RecurringTransaction
 from app.models.transaction import CARD_PAYMENT, Transaction
 from app.models.user import User
-from app.services import bill_service, card_bill_status_service
+from app.services import account_service, bill_service, card_bill_status_service
 from app.services.credit_card_service import compute_effective_date
 
 TODAY = date(2026, 12, 10)
@@ -288,3 +288,33 @@ async def test_a_closed_cycle_read_from_rows_adds_no_estimate(client, auth_heade
     await _row(session, card, "50", date(2026, 11, 25))
     [item] = [item for item in _cards(await _listing(client, auth_headers)) if item["due_date"] == "2026-12-12"]
     assert item["amount"] == "50.00"
+
+
+async def test_the_card_and_the_bills_page_give_an_open_bill_one_total(
+    client, auth_headers, session, card, test_user, monkeypatch
+):
+    """ADR F0063: upstream's total goes by the rows' dates and leaves out ignored categories."""
+    monkeypatch.setattr(account_service, "app_today", lambda: TODAY)
+    await _bill(session, card, "1000.00", paid=[("1000.00", "2026-12-08")])
+    ignored = Category(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=card.workspace_id, name="Lent", is_ignored=True
+    )
+    session.add(ignored)
+    await session.commit()
+    january = date(2027, 1, 12)
+    await _row(session, card, "300.00", date(2026, 12, 5))
+    await _row(session, card, "50.00", date(2026, 12, 6), category_id=ignored.id)
+    # Its last installment, dated on the due day, after the cycle closes.
+    session.add(Transaction(
+        id=uuid.uuid4(), user_id=card.user_id, workspace_id=card.workspace_id, account_id=card.id,
+        description="PLAN", amount=Decimal("290.00"), currency="BRL", date=january, type="debit",
+        source="sync", status="pending", effective_date=january,
+    ))
+    await session.commit()
+
+    [listed] = _cards(await _listing(client, auth_headers, "2027-01"))
+    one = (await client.get(f"/api/accounts/{card.id}", headers=auth_headers)).json()
+    [row] = [a for a in (await client.get("/api/accounts", headers=auth_headers)).json() if a["id"] == str(card.id)]
+
+    assert Decimal(listed["amount"]) == Decimal("640.00")
+    assert one["open_bill_total"] == row["open_bill_total"] == 640.0

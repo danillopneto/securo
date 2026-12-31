@@ -254,6 +254,36 @@ async def _installments_to_come(
     return total.quantize(Decimal("0.01"))
 
 
+async def _open_total(
+    session: AsyncSession, card: Account, previous_due: date, due: date, payment_ids: list[uuid.UUID], today: date
+) -> Decimal:
+    """What a cycle still open holds, and the installments to come in it."""
+    return await _charges(session, card, previous_due, due, payment_ids) + await _installments_to_come(
+        session, card, due, today
+    )
+
+
+async def open_cycle_total(
+    session: AsyncSession, card: Account, close: date, today: date
+) -> Optional[Decimal]:
+    """The total the bills page gives the card's cycle that closes on ``close``,
+    for the card's own figures to say the same (ADR F0063). ``None`` when that
+    cycle is not open: a closed bill's total is the bank's."""
+    if close <= today:
+        return None
+    cycle = next(
+        (c for c in _cycles(card, close, close + timedelta(days=62)) if c[1] == close), None
+    )
+    if cycle is None:
+        return None
+    previous_due, _, due, _ = cycle
+    credits = await _payment_credits(
+        session, {card.id: card}, previous_due - timedelta(days=_CREDITS_LOOKBACK_DAYS)
+    )
+    payment_ids = [credit.transaction_id for credit in credits.get(card.id, [])]
+    return await _open_total(session, card, previous_due, due, payment_ids, today)
+
+
 async def installments_due(
     session: AsyncSession, card: Account, start: date, end: date, today: date, published: Optional[date]
 ) -> Optional[tuple[date, Decimal]]:
@@ -325,9 +355,11 @@ async def card_bills(
                 continue  # The bank published this one.
             if card.id in has_bills and close <= today:
                 continue  # Closed and not published: its total is the bank's to say.
-            total = await _charges(session, card, previous_due, due, payment_ids)
-            if close > today:
-                total += await _installments_to_come(session, card, due, today)
+            total = (
+                await _open_total(session, card, previous_due, due, payment_ids, today)
+                if close > today
+                else await _charges(session, card, previous_due, due, payment_ids)
+            )
             if total <= 0:
                 continue
             settlement: Optional[Settlement] = None

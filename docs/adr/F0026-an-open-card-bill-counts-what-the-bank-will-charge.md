@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-22
 - Origin: this fork (on the fork's own line, like F0001)
+- Changed by: [F0063](F0063-an-open-card-bill-has-one-total.md) (the card says the same total)
 - Relates to: ADR F0024 (card bills on the bills page), ADR F0025 (pending card rows take the forecast bill)
 
 ## Context

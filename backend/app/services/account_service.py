@@ -569,6 +569,14 @@ async def _open_bill_totals(
         # whole list down: the savepoint keeps the session usable after it.
         try:
             async with session.begin_nested():
+                # Fork (ADR F0063): the bills page's total of a cycle still open.
+                if newest is not None:
+                    from app.services.bill_card_service import open_cycle_total
+
+                    charged = await open_cycle_total(session, card, end + timedelta(days=1), today)
+                    if charged is not None:
+                        totals[card.id] = max(Decimal("0"), charged)
+                        continue
                 summary = await get_account_summary(
                     session, card.id, workspace_id, start, end, unbilled_only=unbilled_only,
                 )

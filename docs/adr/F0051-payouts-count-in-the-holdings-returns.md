@@ -4,6 +4,7 @@
 - Date: 2026-12-29
 - Origin: this fork (on the fork's own line, like F0001)
 - Changed by: [F0061](F0061-a-payout-counts-in-the-holding-whose-units-it-paid.md) (which payouts count)
+- Changed by: [F0064](F0064-a-credit-linked-by-hand-wins-over-its-payout.md) (a credit linked by hand)
 - Relates to: ADR F0012 (payouts), ADR F0014 (profit with payouts), ADR 0094 and ADR 0100 (upstream's payouts on a holding, and how returns count them)
 
 ## Context

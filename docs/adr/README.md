@@ -189,3 +189,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [F0067](F0067-a-saved-close-starts-a-period-the-source-cannot.md) | A saved close starts a period the source cannot (this fork's own line) |
 | [F0068](F0068-pluggys-day-follows-upstream.md) | Pluggy's day follows upstream, but for purchase and value dates (this fork's own line) |
 | [F0069](F0069-the-assistant-reads-one-row-per-asset-and-refunds-apart.md) | The assistant reads one row per asset, and refunds apart from spending (this fork's own line) |
+| [F0070](F0070-a-read-receipt-leaves-a-note.md) | A read receipt leaves a note on its transaction (this fork's own line) |

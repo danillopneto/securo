@@ -28,6 +28,7 @@ from app.services.document_reader import (
     to_decimal,
 )
 from app.services.purchase_item_search import normalize_text
+from app.services.receipt_note import asking_summary, clean_summary
 
 MAX_IMAGES = 12
 MAX_ITEMS = 400
@@ -271,6 +272,7 @@ def clean_answer(raw: dict) -> dict[str, Any]:
         "total": str(abs(total)) if total else None,
         "discount": str(discount),
         "extra": str(extra),
+        "summary": clean_summary(raw.get("summary")),
         "items": [
             {
                 "description": line.description,
@@ -320,11 +322,12 @@ async def read_items(
     *,
     prompt: str = _PROMPT,
     clean: Callable[[dict], dict[str, Any]] = clean_answer,
+    locale: str = "en",
 ) -> dict[str, Any]:
     # Off the event loop: decoding a phone's photos takes a while.
     images = await asyncio.to_thread(_images, files)
     messages = [
-        ChatMessage(role="system", content=prompt),
+        ChatMessage(role="system", content=asking_summary(prompt, locale)),
         ChatMessage(
             role="user",
             content=f"There {'is 1 photo' if len(images) == 1 else f'are {len(images)} photos'}, in order. Transcribe.",

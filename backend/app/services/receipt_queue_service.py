@@ -42,6 +42,7 @@ from app.schemas.transaction import TransactionCreate
 from app.services import attachment_service, notification_service, purchase_item_service
 from app.services import document_ai_settings_service as ai_settings
 from app.services.photo_shrink import shrink_photo
+from app.services.receipt_note import clean_summary, person_locale, take_note_back, write_note
 from app.services.receipt_queue_matching import Candidate, find_candidates, items_add_up, verdict
 from app.services.workspace_status_service import hold_active
 
@@ -249,7 +250,7 @@ async def add_typed(
         id=uuid.uuid4(), workspace_id=workspace_id, user_id=user_id, status="waiting", files=[],
         fingerprint=_typed_fingerprint(data), merchant=data.merchant, purchased_on=data.purchased_on,
         total=data.total, currency=data.currency, kind=data.kind, card_digits=data.card_digits,
-        items=typed_items(data),
+        items=typed_items(data), summary=clean_summary(data.summary),
     )
     session.add(receipt)
     await session.commit()
@@ -318,10 +319,13 @@ async def run_read(session: AsyncSession, workspace_id: uuid.UUID, receipt_id: u
             raise ReaderError("not_configured", "No model is set up to read documents.")
         model = resolved.model
         provider = ai_settings.build_provider(resolved)
+        locale = await person_locale(session, receipt.user_id)
         # No transaction stays open while the model answers.
         await session.commit()
         storage = get_storage_provider()
-        values = await read_receipt(provider, resolved.model, [await storage.download(key) for key in keys])
+        values = await read_receipt(
+            provider, resolved.model, [await storage.download(key) for key in keys], locale
+        )
     except ReaderError as exc:
         logger.warning("Receipt %s could not be read: %s", receipt_id, exc.code)
         failure = (exc.code, exc.message)
@@ -550,6 +554,11 @@ async def _link(
         await session.flush()
         placed: dict[str, Any] = {"attachments": [str(attachment.id) for attachment in attachments]}
         placed |= await _place_items(session, receipt, transaction, placed["attachments"])
+        note = await write_note(
+            session, transaction, receipt.summary, await person_locale(session, receipt.user_id)
+        )
+        if note:
+            placed["note"] = note
         receipt.status, receipt.reason, receipt.attention_at = "linked", None, None
         receipt.error_code = receipt.error = None
         receipt.transaction_id, receipt.linked_by, receipt.linked_at = transaction_id, by, _now()
@@ -670,6 +679,7 @@ async def undo(session: AsyncSession, workspace_id: uuid.UUID, receipt_id: uuid.
         for attachment in attachments.all():
             keys.append(attachment.storage_key)
             await session.delete(attachment)
+        await take_note_back(session, workspace_id, transaction_id, placed.get("note"))
         if placed.get("read"):
             await session.execute(delete(PurchaseItemRead).where(
                 PurchaseItemRead.id == uuid.UUID(placed["read"]), PurchaseItemRead.workspace_id == workspace_id

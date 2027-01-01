@@ -137,7 +137,7 @@ async def test_the_answer_carries_the_overall_total_and_its_filters(session, ctx
     # One row fits, and the total still covers both categories.
     result = await aggregate(session=session, ctx=ctx, tx_type="expense", limit=1)
     assert result["bucket_count"] == 1
-    assert result["overall"] == {"value": 75, "count": 3}
+    assert result["overall"] == {"value": 75, "count": 3, "spent": 80, "money_back": 5}
     assert (result["exclude_ignored"], result["exclude_transfers"]) == (True, True)
     assert "category_ids" not in result
 

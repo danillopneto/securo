@@ -1713,6 +1713,10 @@ async def test_receiving_the_rest_settles_the_invoice(
     assert invoice_service.derive_state(loaded, date(2026, 12, 30)) == "paid"
     # Only what arrived counts as received.
     assert invoice_service.allocated_total(loaded) == Decimal("140.77")
+    # Stamped with the real clock otherwise, which is no longer December 2026.
+    for allocation in loaded.allocations:
+        allocation.allocated_at = datetime(2026, 12, 15, 12, tzinfo=timezone.utc)
+    await session.commit()
     summary = await invoice_service.aging_summary(session, business.id, today=date(2026, 12, 30))
     assert summary["received_this_month"] == Decimal("140.77")
 

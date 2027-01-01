@@ -368,13 +368,16 @@ async def test_a_foreign_installment_comes_off_at_its_account_value(
 async def test_net_worth_report_leaves_out_installments_bought_later(
     session, test_user, test_workspace
 ):
+    from app.services.loan_schedule import add_months
     from app.services.report_service import get_net_worth_report
 
     today = date.today()
     purchased = min(today, today.replace(day=1) + timedelta(days=1))
     card = await _card(session, test_user, test_workspace, balance="400", credit_limit="5000")
-    await _charge(session, card, 200, today + timedelta(days=30), purchased=purchased, number=2)
-    await _charge(session, card, 200, today + timedelta(days=60), purchased=purchased, number=3)
+    # Whole months apart, as a bank bills them: 30 days after the 1st is the
+    # same month, which reads as a purchase made the month before.
+    await _charge(session, card, 200, add_months(purchased, 1), purchased=purchased, number=2)
+    await _charge(session, card, 200, add_months(purchased, 2), purchased=purchased, number=3)
 
     report = await get_net_worth_report(
         session, test_workspace.id, test_user.id, months=3, currency=card.currency

@@ -127,6 +127,8 @@ describe.each([
     expect(found.getAllByRole('listitem').map((row) => row.textContent)).toEqual([
       'SHAMPOO 400ML · R$28.90', 'SHAMPOO KIDS', 'SHAMPOO TRAVEL · $3.50', 'and 2 more',
     ])
+    // The table's cells forbid wrapping: a long name must not run over the next columns.
+    expect(found.getByText('SHAMPOO 400ML')).toHaveClass('whitespace-normal', 'min-w-0')
     expect(screen.getByText('Shampoo store')).toBeInTheDocument()
   })
 })

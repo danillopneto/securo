@@ -19,16 +19,20 @@ export function MatchedItems({ tx, locale }: {
   if (!items.length) return null
   const more = (tx.matched_item_count ?? items.length) - items.length
   return (
-    <ul aria-label={t('purchaseItems.title')} className="mt-0.5 space-y-0.5 text-xs text-muted-foreground">
+    <ul aria-label={t('purchaseItems.title')} className="mt-0.5 space-y-0.5 overflow-hidden text-xs text-muted-foreground">
       {items.map((item, index) => (
         <li key={index} className="flex items-start gap-1">
           <ShoppingBasket size={12} className="mt-0.5 shrink-0" aria-hidden="true" />
-          <span className="min-w-0 break-words">
-            <span className="text-foreground">{item.description}</span>
-            {item.amount != null && (
-              <span className="tabular-nums"> · {mask(formatCurrency(Number(item.amount), item.currency, locale))}</span>
-            )}
+          {/* A table cell forbids wrapping, so a long name ran over the next
+              columns. It takes two lines at most; its price stays in sight. */}
+          <span className="line-clamp-2 min-w-0 break-words whitespace-normal text-foreground">
+            {item.description}
           </span>
+          {item.amount != null && (
+            <span className="shrink-0 whitespace-nowrap tabular-nums">
+              {' · '}{mask(formatCurrency(Number(item.amount), item.currency, locale))}
+            </span>
+          )}
         </li>
       ))}
       {more > 0 && <li className="ps-4">{t('plugins.andMore', { count: more })}</li>}

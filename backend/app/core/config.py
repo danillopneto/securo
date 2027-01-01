@@ -457,6 +457,9 @@ class Settings(BaseSettings):
     # sites into one history for the whole instance. Off by default: no call,
     # job or assistant tool.
     supermarket_prices_enabled: bool = False
+    # Where the flyer reader answers (the `flyers` Compose profile). Empty: the
+    # supermarkets that publish their offers as images are not collected.
+    supermarket_ocr_url: str = ""
 
     # Market indices for the Performance tab: Yahoo Finance, and the B3
     # Índice DI from the Central Bank of Brazil with Ipeadata as a fallback.

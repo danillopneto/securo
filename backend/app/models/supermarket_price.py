@@ -8,7 +8,7 @@ from datetime import date as _date, datetime, timezone
 from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy import Date, DateTime, ForeignKey, Index, Integer, Numeric, String, UniqueConstraint
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Index, Integer, Numeric, String, UniqueConstraint, false
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -67,6 +67,8 @@ class SupermarketPrice(Base):
     price: Mapped[Decimal] = mapped_column(Numeric(precision=15, scale=2))
     normal_price: Mapped[Optional[Decimal]] = mapped_column(Numeric(precision=15, scale=2), nullable=True)
     currency: Mapped[str] = mapped_column(String(3))
+    # Only for who joined the shop's club.
+    club: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     valid_until: Mapped[Optional[_date]] = mapped_column(Date, nullable=True)
     first_seen_on: Mapped[_date] = mapped_column(Date)
     last_seen_on: Mapped[_date] = mapped_column(Date)
@@ -86,3 +88,52 @@ class SupermarketCollection(Base):
     offers: Mapped[int] = mapped_column(Integer, default=0)
     error_code: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
     finished_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class SupermarketFlyer(Base):
+    """An image of offers, read once whatever day the site lists it."""
+
+    __tablename__ = "supermarket_flyers"
+    __table_args__ = (
+        UniqueConstraint("supermarket", "url", name="uq_supermarket_flyer_url"),
+        Index("ix_supermarket_flyers_listed", "supermarket", "listed_on"),
+        Index("ix_supermarket_flyers_sha256", "sha256"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    supermarket: Mapped[str] = mapped_column(String(30))
+    url: Mapped[str] = mapped_column(String(500))
+    # Pages printed together.
+    group_key: Mapped[str] = mapped_column(String(500))
+    sha256: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    status: Mapped[str] = mapped_column(String(10))  # pending | read | failed
+    tries: Mapped[int] = mapped_column(Integer, default=0)
+    error_code: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    # Printed on the image.
+    valid_from: Mapped[Optional[_date]] = mapped_column(Date, nullable=True)
+    valid_until: Mapped[Optional[_date]] = mapped_column(Date, nullable=True)
+    # Typed on the site.
+    site_valid_from: Mapped[Optional[_date]] = mapped_column(Date, nullable=True)
+    site_valid_until: Mapped[Optional[_date]] = mapped_column(Date, nullable=True)
+    listed_on: Mapped[_date] = mapped_column(Date)
+    read_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class SupermarketFlyerItem(Base):
+    """What a flyer says of one product. One that is not sure is never a price."""
+
+    __tablename__ = "supermarket_flyer_items"
+    __table_args__ = (UniqueConstraint("flyer_id", "position", name="uq_supermarket_flyer_item_position"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    flyer_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("supermarket_flyers.id", ondelete="CASCADE")
+    )
+    position: Mapped[int] = mapped_column(Integer)
+    name: Mapped[str] = mapped_column(String(200))
+    price: Mapped[Decimal] = mapped_column(Numeric(precision=15, scale=2))
+    normal_price: Mapped[Optional[Decimal]] = mapped_column(Numeric(precision=15, scale=2), nullable=True)
+    unit: Mapped[str] = mapped_column(String(2))
+    club: Mapped[bool] = mapped_column(Boolean, default=False)
+    sure: Mapped[bool] = mapped_column(Boolean)

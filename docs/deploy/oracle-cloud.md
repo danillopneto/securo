@@ -291,7 +291,20 @@ O Caddy passa a atender só o caminho `/mcp`; a porta 8765 continua fechada. Tod
 
 ---
 
-## 13. Problemas comuns
+## 13. Preços dos supermercados (opcional)
+
+Com `SUPERMARKET_PRICES_ENABLED=true`, a coleta diária lê as ofertas do Cerrado. Costa, Dia a Dia e Tatico publicam encartes em imagem, lidos por OCR (sem IA) num contêiner à parte, sem internet nem segredos. Para incluí-los, ajuste o `.env`:
+
+```bash
+COMPOSE_PROFILES=agents,flyers
+SUPERMARKET_OCR_URL=http://flyer-ocr:8091
+```
+
+Depois rode `dc build flyer-ocr` e `dc up -d`. A imagem ocupa cerca de 1 GB de disco e a leitura usa até 750 MB de memória. O primeiro dia leva cerca de 40 minutos; os seguintes, cerca de 10.
+
+---
+
+## 14. Problemas comuns
 
 | Sintoma | Causa provável |
 |---|---|

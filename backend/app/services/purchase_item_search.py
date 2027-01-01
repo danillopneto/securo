@@ -38,6 +38,33 @@ def has_item_like(workspace_id: uuid.UUID, term: str) -> ColumnElement[bool]:
     )
 
 
+async def items_like(
+    session: AsyncSession, workspace_id: uuid.UUID, term: str, transaction_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, list[tuple[str, Optional[Decimal], str]]]:
+    """The items `has_item_like` found each of these transactions by: name,
+    amount and the receipt's currency, in the receipt's order."""
+    if not transaction_ids or not normalize_text(term):
+        return {}
+    rows = await session.execute(
+        select(
+            PurchaseItem.transaction_id, PurchaseItem.description, PurchaseItem.amount,
+            func.coalesce(PurchaseReceipt.currency, Transaction.currency),
+        )
+        .join(Transaction, Transaction.id == PurchaseItem.transaction_id)
+        .outerjoin(PurchaseReceipt, PurchaseReceipt.transaction_id == PurchaseItem.transaction_id)
+        .where(
+            PurchaseItem.workspace_id == workspace_id,
+            PurchaseItem.transaction_id.in_(transaction_ids),
+            PurchaseItem.search_key.like(_like(term), escape="\\"),
+        )
+        .order_by(PurchaseItem.transaction_id, PurchaseItem.position)
+    )
+    found: dict[uuid.UUID, list[tuple[str, Optional[Decimal], str]]] = {}
+    for transaction_id, description, amount, currency in rows:
+        found.setdefault(transaction_id, []).append((description, amount, currency))
+    return found
+
+
 async def find_items(
     session: AsyncSession,
     workspace_id: uuid.UUID,

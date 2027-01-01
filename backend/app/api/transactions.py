@@ -23,10 +23,11 @@ from app.core.workspace_context import (
 )
 from app.models.account import Account, account_shown_name
 from app.models.transaction import Transaction
-from app.schemas.transaction import BulkAddToGroupRequest, BulkCategorizeRequest, DescriptionSuggestion, BulkFlagRequest, BulkTagsRequest, CreateCounterpartRequest, FlaggedSummary, InstallmentSeriesCreate, LinkTransferRequest, TransactionBulkDeleteRequest, TransactionCreate, TransactionRead, TransactionTransferCounterpart, TransactionUpdate, TransferCreate, TransferRead
+from app.schemas.transaction import BulkAddToGroupRequest, BulkCategorizeRequest, DescriptionSuggestion, BulkFlagRequest, BulkTagsRequest, CreateCounterpartRequest, FlaggedSummary, InstallmentSeriesCreate, LinkTransferRequest, TransactionBulkDeleteRequest, TransactionCreate, TransactionMatchedItem, TransactionRead, TransactionTransferCounterpart, TransactionUpdate, TransferCreate, TransferRead
 from app.schemas.transaction_calendar import TransactionCalendarResponse
 from app.services import transaction_service
 from app.services.asset_income_service import IncomeLinkError, links_for
+from app.services.purchase_item_search import items_like
 from app.services.transaction_service import FlagDue, ReimbursementFilter
 from app.services.category_line_service import csv_export_parts
 from app.services.csv_safety import csv_safe as _csv_safe
@@ -45,6 +46,9 @@ router = APIRouter(prefix="/api/transactions", tags=["transactions"])
 # the ends of the supported calendar overflows the date math. Fifty years past
 # today is beyond any planning horizon and keeps that walk short (#598).
 _MAX_CALENDAR_MONTH_YEARS = 50
+
+# A word like "leite" can be in dozens of lines of one receipt.
+_MATCHED_ITEMS_SHOWN = 3
 
 # Text columns go through `_csv_safe` (app.services.csv_safety): a spreadsheet
 # evaluates any cell that starts with a formula leader, so a description like
@@ -101,6 +105,23 @@ async def _attach_asset_links(session, ctx, items: list) -> None:
     found = await links_for(session, ctx.workspace.id, [item.id for item in items])
     for item in items:
         item.asset_links = found.get(item.id)
+
+
+async def _attach_matched_items(session, ctx, items: list, term: Optional[str]) -> None:
+    """Say which item of the purchase a search found each row by (ADR F0035).
+
+    One query for the page, and none without a search.
+    """
+    if not items or not term:
+        return
+    found = await items_like(session, ctx.workspace.id, term, [item.id for item in items])
+    for item in items:
+        matches = found.get(item.id, [])
+        item.matched_item_count = len(matches)
+        item.matched_items = [
+            TransactionMatchedItem(description=description, amount=amount, currency=currency)
+            for description, amount, currency in matches[:_MATCHED_ITEMS_SHOWN]
+        ]
 
 
 async def _attach_transfer_counterparts(
@@ -397,6 +418,7 @@ async def list_transactions(
     items = await _read_all_in_viewer_currency(session, ctx, transactions)
     await _attach_invoice_links(session, ctx, items)
     await _attach_transfer_counterparts(session, ctx.workspace.id, items)
+    await _attach_matched_items(session, ctx, items, q)
     summary_out = (
         TransactionsSummary(**summary, currency=primary_currency)
         if summary is not None

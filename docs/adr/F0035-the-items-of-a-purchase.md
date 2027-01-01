@@ -22,7 +22,7 @@ A supermarket receipt is long. It takes several photos, and two photos in a row 
   3. when more than one length fits, as with equal products in a row, the one that adds up to the receipt's total.
 - **The screen shows whether it adds up:** the items' sum against the receipt's total, with the difference. A line without a price (part of a combo) is kept.
 - **A screen of its own** (`frontend/src/components/purchase-items-dialog.tsx`): from the row's context menu, from a button in the transaction's dialog, and from a mark on the rows that have items. It is not part of the transaction form.
-- **Finding:** the transaction list's search and the global search also match item names, ignoring accents, within the workspace. Agents get the read-only tool `search_purchase_items`.
+- **Finding:** the transaction list's search and the global search also match item names, ignoring accents, within the workspace. In the transaction list, a row found by an item says which, with its price. Agents get the read-only tool `search_purchase_items`.
 - **Typing items needs no model.** With the agents module off or no connection chosen, the photos and the read button are hidden and the rest works.
 
 ## Consequences

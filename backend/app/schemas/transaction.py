@@ -346,6 +346,15 @@ class TransactionSettledBy(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class TransactionMatchedItem(BaseModel):
+    """An item of the purchase the list's search found the row by (ADR F0035)."""
+
+    description: str
+    amount: Optional[Decimal] = None
+    # The receipt's, which abroad is not the transaction's.
+    currency: str
+
+
 class TransactionRead(TransactionBase):
     # A row stored before writes were checked keeps loading.
     type: str  # ty: ignore[incompatible-attribute-override]
@@ -401,6 +410,10 @@ class TransactionRead(TransactionBase):
     # Holdings a credit pays out for (#2457), filled by the transactions
     # routes only when the workspace has the assets module.
     asset_links: Optional[list[TransactionAssetLink]] = None
+    # The purchase's items whose name holds the list's search: the first
+    # ones, and how many there are. Empty without a search.
+    matched_items: list[TransactionMatchedItem] = []
+    matched_item_count: int = 0
     installment_number: Optional[int] = None
     total_installments: Optional[int] = None
     installment_total_amount: Optional[float] = None

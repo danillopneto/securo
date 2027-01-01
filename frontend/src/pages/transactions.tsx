@@ -82,6 +82,7 @@ import { isFullyAllocatedReimbursement, parseReimbursementFilter } from '@/lib/r
 import { BulkAssetLinkDialog } from '@/components/bulk-asset-link-dialog'
 import { BulkAddToGroupDialog, type BulkAddToGroupSubmission } from '@/components/bulk-add-to-group-dialog'
 import { BillFromTransactionDialog } from '@/components/bill-from-transaction'
+import { MatchedItems } from '@/components/matched-items'
 import { PurchaseItemsDialog, PurchaseItemsMark } from '@/components/purchase-items-dialog'
 import { usePurchasesWithItems } from '@/hooks/use-purchase-items'
 import { TransactionsFilterBar } from '@/components/transactions-filter-bar'
@@ -1684,6 +1685,7 @@ export default function TransactionsPage() {
             )}
             {purchasesWithItems.has(tx.id) && <PurchaseItemsMark transaction={tx} onOpen={setItemsSource} />}
           </div>
+          <MatchedItems tx={tx} locale={locale} />
           <ReportingDateBadge tx={tx} locale={dateLocale} />
           {showInlineDate && (
             <p className="text-xs text-muted-foreground mt-0.5">{new Date(listDate(tx) + 'T00:00:00').toLocaleDateString(dateLocale)}</p>

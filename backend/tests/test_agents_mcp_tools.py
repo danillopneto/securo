@@ -638,6 +638,38 @@ async def test_aggregate_says_what_its_values_are(session: AsyncSession, ctx: Ca
     assert (everything["tx_type"], everything["status"]) == ("all", "pending")
 
 
+async def test_aggregate_tells_spending_from_money_back(
+    session: AsyncSession, ctx: CallContext, test_user, test_workspace, test_account, test_categories
+):
+    """A day with only a refund is not a day of spending: a model read the
+    net -90 as R$ 90 spent (ADR F0069)."""
+    transport = next(c for c in test_categories if c.name == "Transporte")
+    handler = REGISTRY["aggregate"].handler
+
+    def row(day, amount, kind):
+        return Transaction(
+            id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, account_id=test_account.id,
+            category_id=transport.id, description="Pix", amount=Decimal(amount), currency="BRL",
+            date=day, type=kind, source="manual", status="posted",
+        )
+
+    session.add_all([
+        row(date(2031, 1, 1), "90", "credit"),
+        row(date(2031, 1, 2), "200", "debit"), row(date(2031, 1, 2), "90", "credit"),
+    ])
+    await session.commit()
+
+    async def overall(day, **over):
+        read = await handler(session=session, ctx=ctx, from_date=day, to_date=day, **{"tx_type": "expense", "group_by": "payee", **over})
+        return read["overall"]
+
+    assert await overall("2031-01-01") == {"value": -90, "spent": 0, "money_back": 90, "count": 1}
+    assert await overall("2031-01-02") == {"value": 110, "spent": 200, "money_back": 90, "count": 2}
+    assert await overall("2031-01-03") == {"value": 0, "spent": 0, "money_back": 0, "count": 0}
+    assert await overall("2031-01-01", tx_type="income") == {"value": 0, "count": 0}
+    assert "spent" not in await overall("2031-01-02", metric="count")
+
+
 async def test_aggregate_unknown_group_by(session: AsyncSession, ctx: CallContext):
     handler = REGISTRY["aggregate"].handler
     result = await handler(session=session, ctx=ctx, group_by="bogus")

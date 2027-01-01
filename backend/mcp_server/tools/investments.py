@@ -263,7 +263,9 @@ _STOCK_TYPES = ["stock", "bdr", "reit", "etf", "fund", "crypto"]
         "is how many holdings it leaves out because their exchange has not traded since. "
         "A row marked `outside_session` is one of them, so its move today is 0; "
         "`totals`, `by_type` and `by_wallet` are already added up in `currency`: "
-        "quote them, never add rows. A row's units, average_price and price are in "
+        "quote them, never add rows. An asset held in several wallets has one row in "
+        "each, unless merge_wallets=true: set it to list assets, such as the biggest "
+        "rises and falls. A row's units, average_price and price are in "
         "its native_currency; amounts are in `currency`. adjusted_average_price "
         "takes the payouts received off the cost. `saved_price` marks a holding "
         "whose quote could not be read. Fixed income is NOT here: for everything "
@@ -278,6 +280,7 @@ _STOCK_TYPES = ["stock", "bdr", "reit", "etf", "fund", "crypto"]
             "search": _SEARCH,
             "sort_by": {"type": "string", "enum": list(_STOCK_SORTS), "default": "value"},
             "sort_dir": {"type": "string", "enum": ["desc", "asc"], "default": "desc", "description": "asc with day_change_pct lists the biggest falls first"},
+            "merge_wallets": {"type": "boolean", "default": False, "description": "One row per asset, adding up the wallets that hold it, and `up` and `down` counting it once"},
             "limit": _limit(30),
         },
         "additionalProperties": False,
@@ -293,8 +296,10 @@ async def get_stock_portfolio(
     search: str | None = None,
     sort_by: str = "value",
     sort_dir: str = "desc",
+    merge_wallets: bool = False,
     limit: int = 30,
 ) -> dict[str, Any]:
+    merge_wallets = parse_bool(merge_wallets, field="merge_wallets", default=False)
     chosen = _choices(types, _STOCK_TYPES, "types")
     order = _STOCK_SORTS[_choice(sort_by, list(_STOCK_SORTS), "sort_by")]
     _choice(sort_dir, ("desc", "asc"), "sort_dir")
@@ -308,14 +313,15 @@ async def get_stock_portfolio(
         p for p in held
         if (chosen is None or p.type in chosen) and summary.matches(search, p.ticker, p.name)
     ]
+    listed = summary.merge_wallets(positions) if merge_wallets else [(p, [p]) for p in positions]
     # What has no figure goes last in either direction.
-    ranked = sorted((p for p in positions if order(p) is not None), key=order, reverse=sort_dir == "desc")
-    ranked += [p for p in positions if order(p) is None]
+    ranked = sorted((row for row in listed if order(row[0]) is not None), key=lambda row: order(row[0]), reverse=sort_dir == "desc")
+    ranked += [row for row in listed if order(row[0]) is None]
 
     whole = summary.totals(held).value
     results = {}
     for period in summary.PERIODS:
-        if (result := summary.period_result(positions, period)) is not None:
+        if (result := summary.period_result(positions, period, by_asset=merge_wallets)) is not None:
             results[period] = _known(
                 amount=result.amount, pct=result.pct, up=result.up, down=result.down,
                 as_of=result.as_of, missing=result.missing or None,
@@ -325,7 +331,7 @@ async def get_stock_portfolio(
     if positions and market_watch_service.market_enabled():
         market = await market_watch_service.get_market(primary)
         compared = summary.against_indices(positions, market.items)
-    rows = [_stock_row(p, primary, whole) for p in ranked[: _rows(limit)]]
+    rows = [_stock_row(p, primary, whole, of) for p, of in ranked[: _rows(limit)]]
     return {
         "currency": primary,
         "filters": _known(types=sorted(chosen) if chosen else None, search=search or None),
@@ -340,18 +346,22 @@ async def get_stock_portfolio(
         "sorted_by": f"{sort_by} {sort_dir}",
         "positions": rows,
         "positions_listed": len(rows),
-        "positions_total": len(positions),
+        "positions_total": len(listed),
     }
 
 
-def _stock_row(p: StockPosition, primary: str, whole: Decimal) -> dict[str, Any]:
+def _stock_row(p: StockPosition, primary: str, whole: Decimal, held: Sequence[StockPosition]) -> dict[str, Any]:
+    """`held` is what the row adds up: itself, or the same asset in each wallet."""
+    several = len(held) > 1
     adjusted = (
         (p.average_price - p.payouts / p.units).quantize(Decimal("0.01"))
         if p.average_price is not None and p.payouts and p.units
         else None
     )
     return _known(
-        asset_id=p.asset_id, ticker=p.ticker, name=p.name, type=p.type, wallet=p.wallet_name,
+        asset_id=None if several else p.asset_id, asset_ids=[str(h.asset_id) for h in held] if several else None,
+        ticker=p.ticker, name=p.name, type=p.type, wallet=None if several else p.wallet_name,
+        wallets=[h.wallet_name or "(no wallet)" for h in held] if several else None,
         native_currency=p.currency, units=p.units, average_price=p.average_price,
         adjusted_average_price=adjusted, price=p.price, price_date=p.price_date,
         saved_price=True if p.is_saved_price else None,

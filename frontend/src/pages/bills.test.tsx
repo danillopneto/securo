@@ -336,6 +336,20 @@ describe('BillsPage, a category owed back', () => {
     expect(screen.getByRole('link', { name: 'Amazon 2/2' })).toHaveClass('line-through')
   })
 
+  // jsdom lays nothing out: this holds the classes that give a phone's row its width.
+  it('gives the details and each purchase name the whole width on a phone', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<BillsPage />)
+    const toggle = await screen.findByRole('button', { name: t('bills.category.expand', { name: 'Pai · Papai (Nelson)' }) })
+    await user.click(toggle)
+    const row = toggle.closest('li')
+    expect(row).toHaveClass('flex-wrap', 'sm:flex-nowrap')
+    expect(toggle.parentElement?.parentElement).toHaveClass('order-last', 'basis-full', 'sm:flex-1')
+    const purchase = screen.getByRole('link', { name: 'Jim.Com* Pauliana 3/10' })
+    expect(purchase).toHaveClass('order-first', 'basis-full', 'sm:flex-1')
+    expect(purchase.parentElement).toHaveClass('flex-wrap', 'sm:flex-nowrap')
+  })
+
   it('marks the month received from inside the line', async () => {
     const user = userEvent.setup()
     renderWithProviders(<BillsPage />)

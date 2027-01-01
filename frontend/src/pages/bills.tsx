@@ -336,14 +336,16 @@ export default function BillsPage() {
             const partsId = `bill-parts-${bill.key.replace(/[^a-zA-Z0-9-]/g, '-')}`
             const title = byCategory && bill.payee_name ? `${bill.payee_name} · ${bill.description}` : bill.description
             return (
-              <li key={bill.key} className="flex items-start gap-3 px-4 py-3">
-                <div className="w-14 shrink-0 pt-0.5 text-sm tabular-nums text-muted-foreground">{day(bill.due_date)}</div>
-                <div className="min-w-0 flex-1">
+              // On a phone the date, the amount and the menu share the first line,
+              // and the rest takes the whole width under them.
+              <li key={bill.key} className="flex flex-wrap items-start gap-x-3 gap-y-1 px-4 py-3 sm:flex-nowrap">
+                <div className="flex-1 pt-0.5 text-sm tabular-nums text-muted-foreground sm:w-14 sm:flex-none">{day(bill.due_date)}</div>
+                <div className="order-last min-w-0 basis-full sm:order-none sm:flex-1">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     {bill.source === 'card' && bill.account_id ? (
                       <Link
                         to={`/accounts/${bill.account_id}`}
-                        className="inline-flex items-center gap-1 font-medium underline-offset-4 hover:underline"
+                        className="inline-flex items-center gap-1 font-medium underline-offset-4 hover:underline max-sm:min-h-11"
                       >
                         <CreditCard size={14} aria-hidden="true" className="shrink-0 text-muted-foreground" />
                         {bill.description}
@@ -354,7 +356,7 @@ export default function BillsPage() {
                         aria-expanded={isOpen}
                         aria-controls={partsId}
                         aria-label={t(isOpen ? 'bills.category.collapse' : 'bills.category.expand', { name: title })}
-                        className="inline-flex items-center gap-1 rounded text-start font-medium hover:underline underline-offset-4"
+                        className="inline-flex items-center gap-1 rounded text-start font-medium hover:underline underline-offset-4 max-sm:min-h-11 max-sm:w-full"
                         onClick={() => toggle(bill.key)}
                       >
                         {isOpen
@@ -413,7 +415,7 @@ export default function BillsPage() {
                               <button
                                 type="button"
                                 aria-label={t('bills.undoPayment', moneyContext(bill.direction))}
-                                className="rounded p-0.5 hover:bg-muted hover:text-foreground"
+                                className="shrink-0 rounded p-0.5 hover:bg-muted hover:text-foreground max-sm:p-4"
                                 onClick={() => act.mutate({
                                   run: () => billsApi.removePayment(payment.id as string),
                                   done: t('bills.undone', moneyContext(bill.direction)),
@@ -454,7 +456,7 @@ export default function BillsPage() {
                         <button
                           type="button"
                           aria-label={t('bills.actionsFor', { name: bill.description })}
-                          className="rounded-lg p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                          className="rounded-lg p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground max-sm:-m-[9px] max-sm:p-[13px]"
                         >
                           <MoreHorizontal size={18} aria-hidden="true" />
                         </button>

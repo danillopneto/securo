@@ -27,17 +27,19 @@ export function BillCategoryParts({ bill, id, onReceive }: {
   const parts = bill.parts ?? []
   return (
     <div id={id} className="mt-2 rounded-lg border bg-muted/40 p-2">
-      <ul className="space-y-1" aria-label={t('bills.category.partsOf', { name: bill.description })}>
+      <ul className="space-y-1 max-sm:space-y-0 max-sm:divide-y" aria-label={t('bills.category.partsOf', { name: bill.description })}>
         {parts.map((part) => {
           const installment = partInstallment(part)
           const out = !!part.left_out
           return (
-            <li key={part.transaction_id} className="text-xs">
-              <div className="flex items-center gap-2">
-                <span className="w-12 shrink-0 tabular-nums text-muted-foreground">{day(part.date)}</span>
+            <li key={part.transaction_id} className="text-xs max-sm:py-1">
+              {/* On a phone the name takes its own line, and a tap anywhere on
+                  the purchase opens it. */}
+              <div className="relative flex flex-wrap items-center gap-x-2 gap-y-1 max-sm:min-h-11 max-sm:content-center sm:flex-nowrap">
+                <span className="shrink-0 tabular-nums text-muted-foreground sm:w-12">{day(part.date)}</span>
                 <Link
                   to={transactionLink(part)}
-                  className={`min-w-0 flex-1 truncate underline-offset-4 hover:underline ${
+                  className={`order-first min-w-0 basis-full truncate underline-offset-4 hover:underline max-sm:text-sm max-sm:after:absolute max-sm:after:inset-0 sm:order-none sm:flex-1 ${
                     out ? 'text-muted-foreground line-through' : 'text-foreground'
                   }`}
                 >
@@ -52,12 +54,12 @@ export function BillCategoryParts({ bill, id, onReceive }: {
                 {part.pending && (
                   <span className="shrink-0 text-[10px] text-muted-foreground">{t('bills.category.pending')}</span>
                 )}
-                <span className={`shrink-0 tabular-nums ${out ? 'text-muted-foreground line-through' : ''}`}>
+                <span className={`ms-auto shrink-0 tabular-nums max-sm:text-sm ${out ? 'text-muted-foreground line-through' : ''}`}>
                   {mask(ltrAmount(formatCurrency(Number(part.amount), bill.currency, locale)))}
                 </span>
               </div>
               {out && (
-                <p className="ms-14 text-[11px] text-muted-foreground">
+                <p className="text-[11px] sm:ms-14 text-muted-foreground">
                   {part.left_out_name
                     ? t('bills.category.leftOut', { name: part.left_out_name })
                     : t('bills.category.leftOutUnnamed')}
@@ -69,7 +71,7 @@ export function BillCategoryParts({ bill, id, onReceive }: {
       </ul>
       {onReceive && (
         <div className="mt-2 flex justify-end">
-          <Button type="button" size="sm" variant="outline" onClick={onReceive}>
+          <Button type="button" size="sm" variant="outline" className="max-sm:h-11 max-sm:w-full" onClick={onReceive}>
             <Check size={14} aria-hidden="true" />{t('bills.markPaid', moneyContext(bill.direction))}
           </Button>
         </div>

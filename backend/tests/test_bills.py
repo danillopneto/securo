@@ -17,7 +17,7 @@ from app.models.recurring_transaction import RecurringTransaction
 from app.models.transaction import Transaction
 from app.models.user import User
 from app.models.workspace import Workspace
-from app.services import bill_service, notification_service
+from app.services import bill_service, low_balance_service, notification_service
 from app.services.push_text import render
 
 TODAY = date(2026, 3, 15)
@@ -473,8 +473,43 @@ async def test_a_viewer_reads_but_cannot_pay(client, auth_headers, viewer_auth_h
     assert response.status_code == 403
 
 
+@pytest.fixture
+def clock(monkeypatch):
+    now = {"today": TODAY, "hour": 8}
+
+    async def today(session, workspace_id):
+        return now["today"]
+
+    async def hour(session, workspace_id):
+        return now["hour"]
+
+    monkeypatch.setattr(bill_service, "workspace_today", today)
+    monkeypatch.setattr(low_balance_service, "local_hour", hour)
+    return now
+
+
+async def test_a_bill_due_today_waits_for_the_morning(client, auth_headers, session, test_workspace, clock):
+    await _one_off(client, auth_headers, due_date=TODAY.isoformat())
+    await _one_off(client, auth_headers, due_date=date(2026, 3, 16).isoformat())
+
+    async def told(day: date, hour: int) -> list[tuple[str, bool]]:
+        clock.update(today=day, hour=hour)
+        await notification_service.evaluate_workspace(session, test_workspace.id)
+        rows = await session.scalars(
+            select(Notification).where(Notification.kind == "bill_due").execution_options(populate_existing=True)
+        )
+        return sorted((row.data["date"], row.resolved_at is None) for row in rows)
+
+    assert await told(TODAY, 0) == []
+    assert await told(TODAY, 7) == []
+    assert await told(TODAY, 8) == [("2026-03-15", True)]
+    # Past midnight the day before's is over, and the new one waits again.
+    assert await told(date(2026, 3, 16), 0) == [("2026-03-15", False)]
+    assert await told(date(2026, 3, 16), 8) == [("2026-03-15", False), ("2026-03-16", True)]
+
+
 async def test_a_bill_due_today_is_told_until_it_is_paid(
-    client, auth_headers, session, test_workspace, test_user
+    client, auth_headers, session, test_workspace, test_user, clock
 ):
     bill_id = await _one_off(client, auth_headers, due_date=TODAY.isoformat(), counterparty="Oficina")
 

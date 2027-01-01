@@ -623,11 +623,17 @@ async def _check_recurring(session: AsyncSession, workspace: Workspace) -> None:
 
 
 async def _check_bills(session: AsyncSession, workspace: Workspace) -> None:
-    """Bills to pay or receive due today and not paid yet (ADR F0019)."""
-    from app.services import bill_service
+    """Bills to pay or receive due today and not paid yet (ADR F0019).
+
+    Told from the same hour as a low balance. Before it nothing is wanted, which
+    ends the day before's, no longer due today."""
+    from app.services import bill_service, low_balance_service
 
     wanted: list[_Wanted] = []
-    if _has(workspace, BILL_DUE):
+    if (
+        _has(workspace, BILL_DUE)
+        and await low_balance_service.local_hour(session, workspace.id) >= low_balance_service.FIRST_HOUR
+    ):
         bills = await bill_service.due_today(session, workspace.id)
         if bills:
             members = await _recipients(session, workspace.id, BILL_DUE)

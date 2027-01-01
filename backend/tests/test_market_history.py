@@ -309,6 +309,7 @@ async def test_a_bonds_year_starts_at_the_last_rate_of_the_one_before(treasury, 
     assert fixed.ytd_change == Decimal("0.75")
     assert (selic.ytd_change, ipca.ytd_change) == (None, None)
     # The year's chart is measured from the same rate.
+    monkeypatch.setattr(market_history_service, "app_today", lambda: TODAY)
     assert (await market_history_service.get_history(PREFIXADO, "ytd")).baseline == Decimal("12.80")
     assert treasury["offers"] == 1
 

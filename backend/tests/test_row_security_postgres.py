@@ -8,6 +8,7 @@ import os
 import re
 import uuid
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from datetime import date, datetime, timezone
 from decimal import Decimal
 from pathlib import Path
@@ -414,16 +415,51 @@ async def test_off_changes_nothing(stack, monkeypatch):
         assert row_security.bound_to(session) is None
 
 
+#: Jobs whose every table is outside any workspace, so there is none to take a
+#: session by: the tables they use, held to that by the test below.
+NO_WORKSPACE_JOBS = {
+    # Prices shops show to anyone, one history for the instance (ADR F0072).
+    "supermarket_price_tasks": (
+        "supermarket_products", "supermarket_listings", "supermarket_prices", "supermarket_collections",
+    ),
+}
+
 TASK_MODULES = sorted(
     path for folder in ("app/tasks", "app/agents/tasks")
     for path in (Path(__file__).parents[1] / folder).glob("*.py")
-    if "create_async_engine" in path.read_text()
+    if "create_async_engine" in path.read_text() and path.stem not in NO_WORKSPACE_JOBS
 )
 
 
 @pytest.mark.parametrize("path", TASK_MODULES, ids=lambda path: path.stem)
 def test_every_job_module_takes_its_sessions_by_workspace(path):
     assert re.search(r"await (workspace_makers|maker_for_row)\(", path.read_text())
+
+
+async def test_a_job_without_workspace_uses_only_tables_without_one(stack, monkeypatch):
+    """Run as the restricted role, it writes its tables and asks for no other."""
+    from app.providers.supermarkets import SUPERMARKETS, Offer
+    from app.services import supermarket_price_service
+
+    async def read():
+        return [Offer("1", "COFFEE 500G", Decimal("9.99"), "UN")]
+
+    tables = NO_WORKSPACE_JOBS["supermarket_price_tasks"]
+    assert not [name for name in tables if "workspace_id" in TABLES[name].c]
+    monkeypatch.setitem(SUPERMARKETS, "cerrado", replace(SUPERMARKETS["cerrado"], read=read))
+    used: set[str] = set()
+    async with stack.app() as session:
+        engine = session.get_bind()
+
+        def watch(conn, cursor, statement, parameters, context, executemany):
+            used.update(re.findall(r"(?:FROM|JOIN|INTO|UPDATE) ([a-z_]+)", statement))
+
+        event.listen(engine, "before_cursor_execute", watch)
+        try:
+            assert await supermarket_price_service.collect(session) == {"cerrado": "ok"}
+        finally:
+            event.remove(engine, "before_cursor_execute", watch)
+    assert used & set(TABLES) == set(tables)
 
 
 JOBS = [

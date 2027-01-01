@@ -6971,8 +6971,9 @@
     "linkedByHand": "Anexado a {{name}}",
     "itemsState": {
       "saved": "Os itens foram guardados na compra.",
-      "proposed": "Os itens não somam o total. Verifique-os na transação."
+      "proposed": "Os itens lidos ainda não foram guardados. Verifique-os e guarde-os."
     },
+    "checkItems": "Verificar itens",
     "link": "Anexar",
     "undo": "Anular",
     "discard": "Descartar",

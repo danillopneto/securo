@@ -49,11 +49,13 @@ class _ScriptedProvider(LLMProvider):
         super().__init__(api_key="x")
         self._turns = list(turns)
         self.requests = []
+        self.tools = []
 
     async def chat_stream(  # type: ignore[override]
         self, messages, *, model, tools=None, temperature=0.4, max_tokens=None
     ) -> AsyncIterator[ChatChunk]:
         self.requests.append(deepcopy(messages))
+        self.tools.append(tools)
         if not self._turns:
             # No more scripted turns — emit a generic finish.
             yield ChatChunk(type="finish", finish_reason="stop")
@@ -563,6 +565,81 @@ async def test_max_iterations_terminates_runaway_agent(session, test_user, test_
     done = next((e for e in events if e.type == "done"), None)
     assert err is not None and err.error_code == "max_iterations"
     assert done is not None and done.finish_reason == "max_iterations"
+    # The call made when only an answer was asked for is not run, nor kept
+    # without a result; the notice in its place is stored once.
+    assert len(fake_mcp.calls) == 6
+    rows = list(await session.scalars(
+        select(Message).where(Message.conversation_id == test_conversation.id).order_by(Message.ordinal)
+    ))
+    assert [row.role for row in rows[-2:]] == ["tool", "assistant"]
+    assert rows[-1].content and not rows[-1].tool_calls
+    assert [row.content for row in rows].count(rows[-1].content) == 1
+
+
+def _tool_round(number):
+    return [
+        ChatChunk(type="tool_call_start", tool_call_id=f"t{number}", tool_name="securo__loop_tool"),
+        ChatChunk(type="tool_call_args_delta", tool_call_id=f"t{number}", args_delta="{}"),
+        ChatChunk(type="tool_call_end", tool_call_id=f"t{number}"),
+        ChatChunk(type="finish", finish_reason="tool_calls"),
+    ]
+
+
+@pytest.mark.parametrize("name,keeps_tools", [("openai", False), ("anthropic", True)])
+async def test_the_last_tool_result_is_still_answered(
+    session, test_user, test_agent, test_conversation, name, keeps_tools,
+):
+    """Six rounds of tools, the last of which found it: one more call answers (ADR F0071)."""
+    provider = _ScriptedProvider([_tool_round(i) for i in range(6)] + [[
+        ChatChunk(type="text_delta", text="R$ 1,62 por rolo"),
+        ChatChunk(type="usage", usage=Usage(input_tokens=10, output_tokens=4)),
+        ChatChunk(type="finish", finish_reason="stop"),
+    ]])
+    provider.name = name
+    fake_mcp = _FakeMCP(tools=[
+        ToolHandle(server="securo", name="loop_tool", description="", parameters={"type": "object"}),
+    ])
+    with _patch_provider(provider):
+        events = await _drain(
+            AgentExecutor(mcp=fake_mcp), session=session, agent=test_agent, user_id=test_user.id,
+            conversation_id=test_conversation.id, user_message="quanto saiu o rolo?",
+        )
+    assert not [e for e in events if e.type == "error"]
+    assert events[-1].type == "done" and events[-1].finish_reason == "stop"
+    assert len(fake_mcp.calls) == 6 and len(provider.requests) == 7
+    assert all(provider.tools[:6])
+    assert bool(provider.tools[6]) is keeps_tools
+    last = provider.requests[-1]
+    assert last[-2].role == "tool" and last[-1].role == "user" and "No more tools" in last[-1].content
+    rows = list(await session.scalars(
+        select(Message).where(Message.conversation_id == test_conversation.id).order_by(Message.ordinal)
+    ))
+    assert rows[-1].content == "R$ 1,62 por rolo"
+    # The app's notice is not the person's: it stays out of the conversation.
+    assert [row.content for row in rows if row.role == "user"] == ["quanto saiu o rolo?"]
+
+
+async def test_a_last_answer_that_fails_leaves_the_limit_notice(session, test_user, test_agent, test_conversation):
+    class _FailsAtTheEnd(_ScriptedProvider):
+        async def chat_stream(self, messages, **kwargs):
+            if not self._turns:
+                raise LLMAuthError("refused")
+            async for chunk in super().chat_stream(messages, **kwargs):
+                yield chunk
+
+    fake_mcp = _FakeMCP(tools=[
+        ToolHandle(server="securo", name="loop_tool", description="", parameters={"type": "object"}),
+    ])
+    with _patch_provider(_FailsAtTheEnd([_tool_round(i) for i in range(6)])):
+        events = await _drain(
+            AgentExecutor(mcp=fake_mcp), session=session, agent=test_agent, user_id=test_user.id,
+            conversation_id=test_conversation.id, user_message="quanto saiu o rolo?",
+        )
+    assert [e.error_code for e in events if e.type == "error"] == ["max_iterations"]
+    rows = list(await session.scalars(
+        select(Message).where(Message.conversation_id == test_conversation.id).order_by(Message.ordinal)
+    ))
+    assert rows[-1].role == "assistant" and rows[-1].content
 
 
 async def test_history_window_never_opens_on_an_orphaned_tool_result(

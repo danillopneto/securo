@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Link2, Loader2, RotateCcw, Search, ShoppingBasket, Trash2, Undo2 } from 'lucide-react'
+import { AlertTriangle, Link2, Loader2, RotateCcw, Search, ShoppingBasket, Trash2, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { DeleteConfirmationDialog } from '@/components/delete-confirmation-dialog'
@@ -56,6 +56,7 @@ function ReceiptCard({ receipt, canWrite, busy, onAct, onItems, onChoose, onDisc
   const open = receipt.status === 'waiting' || receipt.status === 'review'
   // Someone who can write may type the items of a receipt that lists none.
   const showsItems = open ? canWrite || receipt.item_count > 0 : !!linked
+  const unsaved = receipt.items_state === 'proposed'
   const facts = [
     receipt.purchased_on && day(receipt.purchased_on),
     receipt.card_digits && t('receipts.card', { digits: receipt.card_digits }),
@@ -108,11 +109,22 @@ function ReceiptCard({ receipt, canWrite, busy, onAct, onItems, onChoose, onDisc
             {reading && <Loader2 size={14} className="shrink-0 animate-spin" aria-hidden="true" />}
             <span className="min-w-0 break-words">{line}</span>
           </p>
-          {receipt.items_state && (
-            <p className="text-xs text-muted-foreground">{t(`receipts.itemsState.${receipt.items_state}`)}</p>
+          {receipt.items_state === 'saved' && (
+            <p className="text-xs text-muted-foreground">{t('receipts.itemsState.saved')}</p>
           )}
         </div>
       </div>
+      {unsaved && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-200">
+          <AlertTriangle size={16} className="shrink-0" aria-hidden="true" />
+          <span className="min-w-0 flex-1 basis-52 break-words">{t('receipts.itemsState.proposed')}</span>
+          {canWrite && (
+            <Button className="h-11 sm:h-8" onClick={onItems}>
+              <ShoppingBasket />{t('receipts.checkItems')}
+            </Button>
+          )}
+        </div>
+      )}
       {canWrite && receipt.status === 'review' && receipt.candidates.length > 0 && (
         <CandidateList
           candidates={receipt.candidates} busy={busy}
@@ -121,7 +133,7 @@ function ReceiptCard({ receipt, canWrite, busy, onAct, onItems, onChoose, onDisc
       )}
       {(showsItems || (canWrite && receipt.status !== 'linking')) && (
         <div className="flex flex-wrap gap-2">
-          {showsItems && (
+          {showsItems && !(unsaved && canWrite) && (
             <Button variant="outline" className="h-11 sm:h-8" onClick={onItems}>
               <ShoppingBasket />
               {open && receipt.item_count > 0 ? t('receipts.items', { number: receipt.item_count }) : t('purchaseItems.items')}
@@ -168,11 +180,16 @@ export default function ReceiptsPage() {
 
   const act = useMutation({
     mutationFn: async (action: Action) => {
-      if (action.do === 'link') await receiptQueueApi.link(action.id, action.transactionId)
-      else await receiptQueueApi[action.do](action.id)
+      if (action.do === 'link') return await receiptQueueApi.link(action.id, action.transactionId)
+      await receiptQueueApi[action.do](action.id)
     },
-    onSuccess: (_, action) => {
-      if (action.do === 'link') toast.success(t('documentAi.receipt.attached'))
+    onSuccess: (linked, action) => {
+      if (action.do === 'link') {
+        // The receipt leaves this tab: what is still to do is said here too.
+        const attached = t('documentAi.receipt.attached')
+        if (linked?.items_state === 'proposed') toast.success(attached, { description: t('receipts.itemsState.proposed') })
+        else toast.success(attached)
+      }
       setChoosing(null)
       setDiscarding(null)
     },

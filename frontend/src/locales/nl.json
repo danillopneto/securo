@@ -6943,8 +6943,9 @@
     "linkedByHand": "Toegevoegd aan {{name}}",
     "itemsState": {
       "saved": "De artikelen zijn bij de aankoop opgeslagen.",
-      "proposed": "De artikelen kloppen niet met het totaal. Controleer ze bij de transactie."
+      "proposed": "De gelezen artikelen zijn nog niet opgeslagen. Controleer ze en sla ze op."
     },
+    "checkItems": "Artikelen controleren",
     "link": "Toevoegen",
     "undo": "Ongedaan maken",
     "discard": "Weggooien",

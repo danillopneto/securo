@@ -6941,8 +6941,9 @@
     "linkedByHand": "Csatolva ide: {{name}}",
     "itemsState": {
       "saved": "A tételek a vásárláshoz mentve.",
-      "proposed": "A tételek összege nem egyezik a végösszeggel. Ellenőrizd őket a tranzakciónál."
+      "proposed": "A beolvasott tételek még nincsenek mentve. Ellenőrizd és mentsd őket."
     },
+    "checkItems": "Tételek ellenőrzése",
     "link": "Csatolás",
     "undo": "Visszavonás",
     "discard": "Elvetés",

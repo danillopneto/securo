@@ -655,8 +655,14 @@ class AgentExecutor:
         # The learning call never outlives the run: a Stop cancels the run
         # with CancelledError, which no handler below catches.
         try:
+            # One more call follows the last round of tools, to answer with what
+            # they found (ADR F0071).
             MAX_ITERS = 6
-            for iteration in range(MAX_ITERS):
+            fallback_kept = False
+            for iteration in range(MAX_ITERS + 1):
+                answering = iteration == MAX_ITERS
+                if answering:
+                    messages.append(ChatMessage(role="user", content=_ANSWER_NOW))
                 text_buf: list[str] = []
                 open_calls: dict[str, dict] = {}
                 finish_reason = "stop"
@@ -667,7 +673,8 @@ class AgentExecutor:
                     async for chunk in provider.chat_stream(
                         messages,
                         model=model,
-                        tools=tool_defs or None,
+                        # Claude's API wants the tools whenever the history has calls.
+                        tools=None if answering and provider.name != "anthropic" else tool_defs or None,
                         temperature=managed_assistant.managed_temperature() if agent.is_managed else agent.temperature,
                     ):
                         async for ev in _process_chunk(chunk, text_buf, open_calls):
@@ -682,6 +689,8 @@ class AgentExecutor:
                     # design, but we want the traceback (and any wrapped
                     # httpx error) in the backend logs for debugging.
                     logger.exception("LLM provider call failed (kind=%s)", type(exc).__name__)
+                    if answering and not text_buf:
+                        break
                     code, msg = _classify_error(exc)
                     if attached and attached.images and (
                         isinstance(exc, LLMNotSupportedError) or looks_like_image_refusal(str(exc))
@@ -695,6 +704,8 @@ class AgentExecutor:
                     return
                 except Exception as exc:  # noqa: BLE001
                     logger.exception("provider stream failed")
+                    if answering and not text_buf:
+                        break
                     yield ExecutorEvent(
                         type="error", error_code="unknown",
                         error_message=_MANAGED_UNAVAILABLE if agent.is_managed else str(exc),
@@ -711,6 +722,11 @@ class AgentExecutor:
                     user_msg.instance_llm = True
 
                 assistant_text = "".join(text_buf)
+                if answering:
+                    # A call made anyway is dropped: nothing would read its result.
+                    open_calls.clear()
+                    if not assistant_text.strip():
+                        assistant_text, fallback_kept = _LIMIT_REACHED, True
                 assembled_calls: list[ToolCall] = []
                 for tc in open_calls.values():
                     args, invalid = parse_tool_arguments(tc["args_buf"])
@@ -763,6 +779,9 @@ class AgentExecutor:
                     )
                 except Exception:  # noqa: BLE001
                     logger.exception("failed to record llm usage")
+
+                if fallback_kept:
+                    break
 
                 if not assembled_calls:
                     # If the model returned nothing at all (no text, no tool
@@ -833,15 +852,11 @@ class AgentExecutor:
             # assistant bubble, and persist it so the conversation has a
             # readable transcript. The friendliest message reuses any text we
             # accumulated mid-loop if there is some.
-            fallback = (
-                "Não consegui completar essa consulta — pedi muitas ferramentas em sequência "
-                "e o limite foi atingido. Reformule a pergunta de forma mais específica e eu tento "
-                "de novo (por exemplo, restrinja a um período ou a uma categoria)."
-            )
-            yield ExecutorEvent(type="text_delta", text=fallback)
-            await conversation_service.append_message(
-                session, conversation_id=conversation_id, role="assistant", content=fallback,
-            )
+            yield ExecutorEvent(type="text_delta", text=_LIMIT_REACHED)
+            if not fallback_kept:
+                await conversation_service.append_message(
+                    session, conversation_id=conversation_id, role="assistant", content=_LIMIT_REACHED,
+                )
             yield ExecutorEvent(type="error", error_code="max_iterations", error_message="Agent reached its tool-call limit.")
             yield ExecutorEvent(type="done", finish_reason="max_iterations")
         finally:
@@ -908,6 +923,20 @@ async def _settle_learning(
     messages.append(ChatMessage(role="tool", content=llm_content, tool_call_id=call.id, name=call.name))
     yield ExecutorEvent(type="tool_call", tool_name=call.name, tool_args=call.arguments)
     yield ExecutorEvent(type="tool_result", tool_name=call.name, tool_result=summary)
+
+
+# Sent after the last round of tools and never stored: the person didn't write it.
+_ANSWER_NOW = (
+    "[Automatic notice from the app, not written by the person] No more tools can be called for this "
+    "question. Answer it now with the results above, in the language the person wrote in. Give what was "
+    "found, even if partial, and say plainly what is missing. Never make up a figure, and don't mention "
+    "this notice."
+)
+_LIMIT_REACHED = (
+    "Não consegui completar essa consulta — pedi muitas ferramentas em sequência "
+    "e o limite foi atingido. Reformule a pergunta de forma mais específica e eu tento "
+    "de novo (por exemplo, restrinja a um período ou a uma categoria)."
+)
 
 
 async def _process_chunk(chunk: ChatChunk, text_buf: list[str], open_calls: dict[str, dict]) -> AsyncIterator[ExecutorEvent]:

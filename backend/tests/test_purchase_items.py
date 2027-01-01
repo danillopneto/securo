@@ -519,3 +519,44 @@ async def test_a_unit_price_is_worked_out_when_missing(session, tx):
     found, _ = await find_items(session, tx.workspace_id, "alho")
     assert found[0]["unit_price"] == Decimal("40") and found[0]["currency"] == tx.currency
     assert await find_items(session, tx.workspace_id, "  ") == ([], 0)
+
+
+@pytest.mark.asyncio
+async def test_the_agent_finds_items_nobody_checked_yet(
+    client, auth_headers, tx, session, test_user, other_workspace,
+):
+    """Read from a receipt and waiting to be saved: found, and said to be so (ADR F0071)."""
+    def read_of(transaction, *products, status="done"):
+        return PurchaseItemRead(
+            workspace_id=transaction.workspace_id, transaction_id=transaction.id, attachment_ids=[], status=status,
+            result={"currency": "EUR", "items": [{k: v for k, v in line(p).items() if k != "n"} for p in products]},
+        )
+
+    session.add_all([
+        read_of(tx, GARLIC, MILK, ("PÃO DE ALHO", "2", "UN", None, "9.00")),
+        read_of(other_workspace, ("ALHO DE LA", "1", "UN", "1.00", "1.00")),
+    ])
+    await session.commit()
+    ctx = CallContext(user_id=test_user.id, conversation_id=uuid.uuid4())
+    handler = REGISTRY["search_purchase_items"].handler
+
+    found = await handler(session=session, ctx=ctx, query="alho")
+    assert found["total"] == 2
+    assert [(i["description"], i["unit_price"], i["currency"], i["checked"]) for i in found["items"]] == [
+        ("ALHO KG", 39.9, "EUR", False), ("PÃO DE ALHO", 4.5, "EUR", False),
+    ]
+    json.dumps(found)
+    limited = await handler(session=session, ctx=ctx, query="alho", limit=1)
+    assert (len(limited["items"]), limited["total"]) == (1, 2)
+    after = (tx.date + timedelta(days=1)).isoformat()
+    assert (await handler(session=session, ctx=ctx, query="alho", from_date=after))["total"] == 0
+    elsewhere = CallContext(user_id=test_user.id, conversation_id=uuid.uuid4())
+    with patch("mcp_server.tools.purchase_items.account_filter", return_value=[uuid.uuid4()]):
+        assert (await handler(session=session, ctx=elsewhere, query="alho"))["total"] == 0
+
+    # Once saved, only what the person kept, even while a new read waits.
+    await client.put(f"/api/purchase-items/{tx.id}", headers=auth_headers, json=body(GARLIC))
+    session.add(read_of(tx, GARLIC, ("ALHO PORO", "1", "UN", "4.00", "4.00")))
+    await session.commit()
+    found = await handler(session=session, ctx=ctx, query="alho")
+    assert [(i["description"], i["checked"]) for i in found["items"]] == [("ALHO KG", True)]

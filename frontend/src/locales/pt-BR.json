@@ -6972,8 +6972,9 @@
     "linkedByHand": "Anexado a {{name}}",
     "itemsState": {
       "saved": "Os itens foram salvos na compra.",
-      "proposed": "Os itens não fecham com o total. Confira na transação."
+      "proposed": "Os itens lidos ainda não foram salvos. Confira e salve."
     },
+    "checkItems": "Conferir itens",
     "link": "Anexar",
     "undo": "Desfazer",
     "discard": "Descartar",

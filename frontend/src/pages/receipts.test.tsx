@@ -272,6 +272,54 @@ describe('the receipts screen', () => {
   })
 })
 
+describe('items not saved yet', () => {
+  const NOTICE = 'The items read are not saved yet. Check and save them.'
+  const linked = (items_state: QueuedReceipt['items_state']) =>
+    receipt({ status: 'linked', linked_by: 'person', transaction: candidate(), items_state })
+
+  it('says so with a button, until they are saved', async () => {
+    const purchase = { transaction_id: 'tx-1', saved: null, read: { status: 'done', attachment_ids: [], error_code: null }, proposal: ITEMS, note: null }
+    let state: QueuedReceipt['items_state'] = 'proposed'
+    client.get.mockImplementation(async (url: string) => {
+      if (url === '/receipt-queue') return { data: { receipts: [linked(state)], max_photos: 10 } }
+      if (url === '/purchase-items/tx-1') return { data: purchase }
+      if (url.includes('/files/')) return { data: new Blob(['x']) }
+      return { data: [] }
+    })
+    client.put.mockImplementation(async () => {
+      state = 'saved'
+      return { data: { ...purchase, saved: ITEMS, read: null, proposal: null } }
+    })
+    const { user } = renderWithProviders(<ReceiptsPage />)
+    await user.click(await screen.findByRole('tab', { name: /Attached/ }))
+    expect(screen.getByText(NOTICE)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Items' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Check items' }))
+    await user.click(await within(await screen.findByRole('dialog')).findByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('The items were saved with the purchase.')).toBeInTheDocument()
+    expect(screen.queryByText(NOTICE)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Items' })).toBeInTheDocument()
+  })
+
+  it('leaves someone who only views the plain button', async () => {
+    workspace.canWrite = false
+    serve([linked('proposed')])
+    const { user } = renderWithProviders(<ReceiptsPage />)
+    await user.click(await screen.findByRole('tab', { name: /Attached/ }))
+    expect(screen.getByText(NOTICE)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Check items' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Items' })).toBeInTheDocument()
+  })
+
+  it('says it when a receipt is attached by hand', async () => {
+    serve([receipt({ status: 'review', reason: 'unconfirmed', candidates: [candidate()] })])
+    client.post.mockResolvedValue({ data: linked('proposed') })
+    const { user } = renderWithProviders(<ReceiptsPage />)
+    await user.click(await screen.findByRole('button', { name: /^Attach/ }))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(expect.any(String), { description: NOTICE }))
+  })
+})
+
 describe('sending receipts', () => {
   const sent = () => client.post.mock.calls.map(([, form]) => (form as FormData).getAll('files').map((f) => (f as File).name))
 

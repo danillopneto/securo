@@ -19,6 +19,7 @@ import { ReportingDateBadge } from '@/components/reporting-date-badge'
 import { ReimbursementAmountNote, ReimbursementBadge } from '@/components/reimbursement-display'
 import { isFullyAllocatedReimbursement } from '@/lib/reimbursements'
 import { PaybackBadge } from '@/components/payback-badge'
+import { MatchedItems } from '@/components/matched-items'
 import { PurchaseItemsMark } from '@/components/purchase-items-dialog'
 import { TransactionCardLabel } from '@/components/transaction-card-label'
 
@@ -256,6 +257,8 @@ export function MobileTransactionRow({
             {onOpenItems && <PurchaseItemsMark transaction={tx} onOpen={onOpenItems} />}
           </div>
         )}
+
+        <MatchedItems tx={tx} locale={locale} />
 
         {/* Account row or payee row */}
         {showPayee ? (

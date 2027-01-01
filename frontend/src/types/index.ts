@@ -630,6 +630,10 @@ export interface Transaction {
   reimbursement_unallocated?: number | null
   /** Holdings a credit pays out for (#2457). */
   asset_links?: TransactionAssetLink[] | null
+  /** The purchase's items the list's search found the row by: the first
+   *  ones, and how many there are (ADR F0035). */
+  matched_items?: { description: string; amount: string | null; currency: string }[]
+  matched_item_count?: number
   installment_number: number | null
   total_installments: number | null
   installment_total_amount: number | null

@@ -266,7 +266,7 @@ async def attach(session, tx, storage, content=None, content_type="image/png"):
 
 def body(*products, **values):
     items = [
-        {"description": d, "quantity": str(q), "unit": u, "unit_price": p, "amount": a}
+        {"description": d, "quantity": None if q is None else str(q), "unit": u, "unit_price": p, "amount": a}
         for d, q, u, p, a in products
     ]
     return {"items": items, **values}
@@ -469,6 +469,29 @@ async def test_the_app_finds_a_purchase_by_item(client, auth_headers, tx, other_
         hits = (await client.get("/api/search", params={"q": term}, headers=auth_headers)).json()
         assert (str(tx.id) in json.dumps(hits)) is found, term
         assert str(other_workspace.id) not in json.dumps(hits)
+
+
+@pytest.mark.asyncio
+async def test_the_list_says_which_items_a_search_found(client, auth_headers, tx, test_transactions, other_workspace):
+    priceless = ("MOLHO DE ALHO", None, None, None, None)
+    await client.put(
+        f"/api/purchase-items/{tx.id}", headers=auth_headers,
+        json=body(MILK, GARLIC, priceless, ("ALHO PORO", 1, "UN", "4.00", "4.00"), ("PAO DE ALHO", 1, "UN", "9.00", "9.00"),
+                  currency="EUR"),
+    )
+
+    async def listed(**params):
+        rows = (await client.get("/api/transactions", params=params, headers=auth_headers)).json()["items"]
+        return {row["id"]: (row["matched_items"], row["matched_item_count"]) for row in rows}
+
+    items, count = (await listed(q="álho"))[str(tx.id)]
+    assert count == 4
+    assert [(item["description"], item["amount"], item["currency"]) for item in items] == [
+        ("ALHO KG", "9.98", "EUR"), ("MOLHO DE ALHO", None, "EUR"), ("ALHO PORO", "4.00", "EUR"),
+    ]
+    # Found by its own name, not by an item; and no search at all.
+    assert (await listed(q=tx.description))[str(tx.id)] == ([], 0)
+    assert all(found == ([], 0) for found in (await listed()).values())
 
 
 @pytest.mark.asyncio

@@ -98,7 +98,9 @@ describe('the receipts screen', () => {
     expect(screen.queryByText(/Attached automatically/)).toBeNull()
     expect(screen.getByRole('tab', { name: /In the queue/ })).toHaveTextContent('2')
     await user.click(screen.getByRole('tab', { name: /Attached/ }))
-    expect(screen.getByText(/Attached automatically to GIRASSOL · 3\/10\/2026 · Card/)).toBeInTheDocument()
+    const link = screen.getByRole('link', { name: 'GIRASSOL' })
+    expect(link).toHaveAttribute('href', '/transactions?open=tx-1')
+    expect(link.parentElement).toHaveTextContent('Attached automatically to GIRASSOL · 3/10/2026 · Card')
     expect(screen.getByText('The items were saved with the purchase.')).toBeInTheDocument()
   })
 

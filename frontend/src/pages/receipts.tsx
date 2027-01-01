@@ -1,9 +1,9 @@
 // Receipts sent before their transaction arrives (ADR F0039): in the queue, what needs
 // the person first, then what waits by itself; what was linked lately has its own tab.
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Link2, Loader2, RotateCcw, Search, ShoppingBasket, Trash2, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -26,6 +26,9 @@ import { formatCurrency } from '@/lib/format'
 import { groupReceipts, isReceiptReading, receiptError, receiptErrorMessage, receiptQueueApi, type QueuedReceipt } from '@/lib/receipt-queue'
 
 type Action = { id: string } & ({ do: 'link'; transactionId: string } | { do: 'retry' | 'undo' | 'discard' })
+
+/** Stands for the name in a translated sentence, so a link can take its place. */
+const NAME_SPOT = '\uE000'
 
 function useReceiptName() {
   const { t } = useTranslation()
@@ -58,15 +61,28 @@ function ReceiptCard({ receipt, canWrite, busy, onAct, onItems, onChoose, onDisc
     receipt.card_digits && t('receipts.card', { digits: receipt.card_digits }),
   ].filter(Boolean)
 
-  let line: string
+  let line: ReactNode
   if (receipt.status === 'failed') line = receiptErrorMessage(t, receipt.error_code)
   else if (receipt.status === 'review') line = t(`receipts.reasons.${receipt.reason ?? 'unconfirmed'}`)
   else if (reading) line = t('receipts.reading')
   else if (receipt.status === 'linked') {
-    line = linked
-      ? `${t(receipt.linked_by === 'auto' ? 'receipts.linkedAuto' : 'receipts.linkedByHand', { name: linked.description })} · ${day(linked.date)} · ${linked.account_name}`
-      // Its transaction was deleted: the next search puts it back in the queue.
-      : t('receipts.waitingHint')
+    if (linked) {
+      // The sentence around the name, which opens the transaction whatever its month.
+      const [before, after] = t(receipt.linked_by === 'auto' ? 'receipts.linkedAuto' : 'receipts.linkedByHand', { name: NAME_SPOT }).split(NAME_SPOT)
+      line = (
+        <>
+          {before}
+          <Link
+            to={`/transactions?open=${encodeURIComponent(linked.transaction_id)}`}
+            className="rounded-sm font-medium text-primary underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            {linked.description}
+          </Link>
+          {after} · {day(linked.date)} · {linked.account_name}
+        </>
+      )
+    // Its transaction was deleted: the next search puts it back in the queue.
+    } else line = t('receipts.waitingHint')
   } else line = t('receipts.waitingHint')
 
   return (

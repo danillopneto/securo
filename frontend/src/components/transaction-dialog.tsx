@@ -2285,7 +2285,13 @@ function TransactionForm({
         <TransactionReimbursementsSection transaction={transaction} accounts={accounts} hideAmounts={hideAmounts} />
       )}
 
-      {!isCreating && transaction && <PurchaseItemsButton transaction={transaction} />}
+      {!isCreating && transaction && (
+        <PurchaseItemsButton
+          transaction={transaction}
+          // Saving the form sends its notes: without this it would erase the one just written.
+          onNote={(note) => setNotes((current) => (current.trim() ? current : note))}
+        />
+      )}
       {/* A payout comes in as a credit the server would accept (#2457);
           existing links stay visible so they can be edited or removed. */}
       {!isCreating && transaction && hasModule('assets')

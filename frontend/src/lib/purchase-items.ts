@@ -37,6 +37,8 @@ export interface PurchaseItems {
   } | null
   /** What a read found, for the person to correct and save. */
   proposal: PurchaseItemsContent | null
+  /** Answering a save: the note it left on a transaction without one (ADR F0070). */
+  note?: string | null
 }
 
 export const purchaseItemsApi = {

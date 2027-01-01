@@ -62,6 +62,8 @@ class PurchaseItemsRead(BaseModel):
     read: Optional[PurchaseReadStatus] = None
     # What a finished read found, for the person to correct and keep.
     proposal: Optional[PurchaseItemsContent] = None
+    # Answering a save only: the note it left on the transaction (ADR F0070).
+    note: Optional[str] = None
 
 
 class PurchasePhotosRead(BaseModel):

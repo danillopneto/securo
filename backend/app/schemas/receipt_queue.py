@@ -79,6 +79,7 @@ class TypedReceipt(BaseModel):
     items: list[PurchaseItemLine] = Field(min_length=1, max_length=400)
     discount: Decimal = Field(default=Decimal("0"), ge=0, max_digits=15, decimal_places=2)
     extra: Decimal = Field(default=Decimal("0"), ge=0, max_digits=15, decimal_places=2)
+    summary: Optional[str] = Field(default=None, max_length=200)
 
     @field_validator("merchant")
     @classmethod

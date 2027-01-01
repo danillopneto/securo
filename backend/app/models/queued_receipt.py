@@ -48,6 +48,9 @@ class QueuedReceipt(Base):
     # The items as purchase_items_reader returns them; None on a receipt without any.
     items: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
 
+    # What was bought, in a few words: the note left on the transaction (ADR F0070).
+    summary: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+
     model: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
     attempts: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
     # A short code the UI translates, and the provider's own message.
@@ -66,7 +69,8 @@ class QueuedReceipt(Base):
     linked_by: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
     linked_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     # What linking left on the transaction, for undoing exactly that:
-    # {attachments: [id], receipt: id of the kept items, read: id of a proposal}.
+    # {attachments: [id], receipt: id of the kept items, read: id of a proposal,
+    # note: the text written}.
     placed: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

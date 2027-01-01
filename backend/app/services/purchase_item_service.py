@@ -1,6 +1,7 @@
 """The items of a purchase: kept by a person, proposed by a read (ADR F0035).
 
-They hang off a transaction and never change it. A read of the receipt's
+They hang off a transaction and change nothing of it but an empty note,
+filled in with what the read says was bought (ADR F0070). A read of the receipt's
 photos leaves a proposal; nothing is kept until the person saves it. The
 receipt queue alone keeps items by itself, when they add up (ADR F0039).
 """
@@ -29,6 +30,7 @@ from app.schemas.purchase_items import (
 )
 from app.services import document_ai_settings_service as ai_settings
 from app.services.purchase_item_search import normalize_text
+from app.services.receipt_note import person_locale, write_note
 from app.services.workspace_status_service import hold_active
 
 logger = logging.getLogger(__name__)
@@ -149,13 +151,21 @@ async def save_items(
 ) -> PurchaseItemsRead:
     """Keep these items in place of whatever was there. None at all forgets the receipt."""
     transaction = await _transaction(session, workspace_id, transaction_id)
+    # Before `put_items`, which ends the read.
+    read = await _current_read(session, workspace_id, transaction_id)
+    summary = (read.result or {}).get("summary") if read is not None and data.items else None
     await put_items(session, transaction, data)
+    note = None
+    if summary:
+        note = await write_note(session, transaction, summary, await person_locale(session, transaction.user_id))
     try:
         await session.commit()
     except IntegrityError as exc:  # two saves at once
         await session.rollback()
         raise PurchaseItemsError("changed_meanwhile", "These items were just saved by someone else.", 409) from exc
-    return await get_items(session, workspace_id, transaction_id)
+    out = await get_items(session, workspace_id, transaction_id)
+    out.note = note
+    return out
 
 
 async def put_items(
@@ -294,6 +304,10 @@ async def run_read(session: AsyncSession, workspace_id: uuid.UUID, read_id: uuid
         return
     ids = [uuid.UUID(value) for value in read.attachment_ids]
     transaction_id = read.transaction_id
+    owner_id = await session.scalar(
+        select(Transaction.user_id).where(Transaction.id == transaction_id, Transaction.workspace_id == workspace_id)
+    )
+    locale = await person_locale(session, owner_id)
     read.status = "processing"
     await session.commit()
     try:
@@ -317,7 +331,7 @@ async def run_read(session: AsyncSession, workspace_id: uuid.UUID, read_id: uuid
         await session.commit()
         storage = get_storage_provider()
         files = [await storage.download(keys[i]) for i in ids]
-        result = await read_items(provider, resolved.model, files)
+        result = await read_items(provider, resolved.model, files, locale=locale)
     except ReaderError as exc:
         logger.warning("Purchase items %s could not be read: %s", read_id, exc.code)
         await session.rollback()

@@ -29,9 +29,11 @@ import type { Transaction } from '@/types'
 export type PurchaseOf =
   Pick<Transaction, 'id' | 'description' | 'date' | 'amount' | 'currency'> & Partial<Pick<Transaction, 'payee' | 'payee_name'>>
 
-export function PurchaseItemsDialog({ transaction, onClose }: {
+export function PurchaseItemsDialog({ transaction, onClose, onNote }: {
   transaction: PurchaseOf | null
   onClose: () => void
+  /** Saving left this note on a transaction that had none (ADR F0070). */
+  onNote?: (note: string) => void
 }) {
   // An edit not saved yet: closing asks first.
   const [dirty, setDirty] = useState(false)
@@ -62,6 +64,7 @@ export function PurchaseItemsDialog({ transaction, onClose }: {
             onStay={() => setLeaving(false)}
             onDirty={setDirty}
             onClose={close}
+            onNote={onNote}
           />
         )}
       </DialogContent>
@@ -75,6 +78,7 @@ interface ScreenProps {
   onStay: () => void
   onDirty: (dirty: boolean) => void
   onClose: () => void
+  onNote?: (note: string) => void
 }
 
 function Loaded(props: ScreenProps) {
@@ -109,7 +113,7 @@ function Loaded(props: ScreenProps) {
 
 const EMPTY = (currency: string): PurchaseItemsContent => ({ items: [], currency, total: null, discount: '0', extra: '0' })
 
-function Screen({ transaction, data, leaving, onStay, onDirty, onClose }: ScreenProps & { data: PurchaseItems }) {
+function Screen({ transaction, data, leaving, onStay, onDirty, onClose, onNote }: ScreenProps & { data: PurchaseItems }) {
   const { t } = useTranslation()
   const { canWrite } = useWorkspace()
   const { enabled: canRead } = useDocumentAiStatus()
@@ -143,6 +147,7 @@ function Screen({ transaction, data, leaving, onStay, onDirty, onClose }: Screen
     mutationFn: (next: PurchaseItemsContent) => purchaseItemsApi.save(transaction.id, next),
     onSuccess: (next) => {
       store(next)
+      if (next.note) onNote?.(next.note)
       toast.success(t('purchaseItems.saved'))
       queryClient.invalidateQueries({ queryKey: [PURCHASE_ITEMS_KEY], exact: true })
       // A search by item finds it from now on.
@@ -244,7 +249,7 @@ function Screen({ transaction, data, leaving, onStay, onDirty, onClose }: Screen
 }
 
 /** Opens the items from the transaction's own dialog, the way in on a phone. */
-export function PurchaseItemsButton({ transaction }: { transaction: Transaction }) {
+export function PurchaseItemsButton({ transaction, onNote }: { transaction: Transaction; onNote?: (note: string) => void }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   if (transaction.is_shared || transaction.virtual) return null
@@ -253,7 +258,7 @@ export function PurchaseItemsButton({ transaction }: { transaction: Transaction 
       <Button type="button" variant="outline" className="h-11 w-full sm:h-9" onClick={() => setOpen(true)}>
         <ShoppingBasket />{t('purchaseItems.title')}
       </Button>
-      <PurchaseItemsDialog transaction={open ? transaction : null} onClose={() => setOpen(false)} />
+      <PurchaseItemsDialog transaction={open ? transaction : null} onClose={() => setOpen(false)} onNote={onNote} />
     </>
   )
 }

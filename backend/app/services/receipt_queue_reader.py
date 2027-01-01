@@ -8,6 +8,7 @@ from typing import Any, Optional
 from app.agents.providers.base import LLMProvider
 from app.core.app_clock import app_today
 from app.services.document_reader import ReaderError, to_decimal
+from app.services.receipt_note import clean_summary
 from app.services.purchase_items_reader import clean_answer, prompt_with, read_items
 
 # A date further back than this is a misread year.
@@ -43,6 +44,8 @@ def clean_receipt(raw: dict) -> dict[str, Any]:
     """What the model wrote, as the queue keeps it. Products are optional."""
     try:
         items: Optional[dict[str, Any]] = clean_answer(raw)
+        # The receipt's own, below: products or not.
+        items.pop("summary")
     except ReaderError as exc:
         if exc.code != "no_items":
             raise
@@ -62,8 +65,9 @@ def clean_receipt(raw: dict) -> dict[str, Any]:
         "kind": "refund" if str(raw.get("kind") or "").strip().lower() == "refund" else "purchase",
         "card_digits": _digits(raw.get("card_last4")),
         "items": items,
+        "summary": clean_summary(raw.get("summary")),
     }
 
 
-async def read_receipt(provider: LLMProvider, model: str, files: list[bytes]) -> dict[str, Any]:
-    return await read_items(provider, model, files, prompt=PROMPT, clean=clean_receipt)
+async def read_receipt(provider: LLMProvider, model: str, files: list[bytes], locale: str = "en") -> dict[str, Any]:
+    return await read_items(provider, model, files, prompt=PROMPT, clean=clean_receipt, locale=locale)

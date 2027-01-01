@@ -210,6 +210,18 @@ describe('the ways in', () => {
     expect(submit).not.toHaveBeenCalled()
   })
 
+  it('the button hands on the note that saving left on the transaction', async () => {
+    const onNote = vi.fn()
+    client.put.mockResolvedValueOnce({ data: { ...EMPTY, saved: CONTENT, note: 'Garlic (written by AI)' } })
+    const { user } = renderWithProviders(<PurchaseItemsButton transaction={TX} onNote={onNote} />)
+    await user.click(await button('purchaseItems.title'))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(await within(dialog).findByRole('button', { name: t('purchaseItems.addItem') }))
+    await user.type(screen.getByLabelText(t('purchaseItems.description')), 'Garlic')
+    await user.click(await button('common.save'))
+    await waitFor(() => expect(onNote).toHaveBeenCalledWith('Garlic (written by AI)'))
+  })
+
   it('the mark on a phone row opens the items, not the transaction', async () => {
     const onClick = vi.fn()
     const onOpenItems = vi.fn()

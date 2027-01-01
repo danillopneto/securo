@@ -71,6 +71,11 @@ _MONEY = {"type": ["string", "number"]}
             },
             "discount": {**_MONEY, "description": "Discount on the whole purchase, positive, if not in the items' amounts"},
             "extra": {**_MONEY, "description": "Service, delivery or other charge on top of the items, positive"},
+            "summary": {
+                "type": "string", "maxLength": 200,
+                "description": "What was bought, in at most 80 characters and the user's language, e.g. 'Hygiene products: "
+                "shampoo and soap'. Becomes the transaction's note when it has none. No shop, date or prices",
+            },
             "apply": _APPLY_FIELD,
         },
         "required": ["merchant", "date", "total", "items"],
@@ -93,6 +98,7 @@ async def propose_add_receipt(
     card_last4: str | None = None,
     discount: str | float | None = None,
     extra: str | float | None = None,
+    summary: str | None = None,
     apply: bool = False,
 ) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
@@ -108,6 +114,7 @@ async def propose_add_receipt(
                 for item in items
             ],
             "discount": _exact(discount) or "0", "extra": _exact(extra) or "0",
+            "summary": summary,
         })
     except ValidationError as exc:
         problems = [f"{'.'.join(str(part) for part in e['loc'])}: {e['msg']}" for e in exc.errors()[:10]]
@@ -118,7 +125,7 @@ async def propose_add_receipt(
         "kind": "add_receipt",
         "proposed": {
             "merchant": data.merchant, "date": data.purchased_on.isoformat(), "kind": data.kind,
-            "card_last4": data.card_digits, **content,
+            "card_last4": data.card_digits, "summary": data.summary, **content,
         },
         "adds_up": items_add_up(content, data.total),
         "same_day_and_total": await receipt_queue_service.look_alikes(session, ws_id, data),

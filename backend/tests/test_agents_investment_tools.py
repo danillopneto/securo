@@ -207,10 +207,10 @@ async def test_an_asset_in_two_wallets_is_one_row_when_merged(ask, session, test
 
 def test_merging_keeps_apart_what_has_another_price_and_does_not_guess():
     def held(**over):
-        return StockPosition(**{
-            "asset_id": uuid.uuid4(), "name": "X", "ticker": "TRXF11.SA", "type": "reit", "currency": "BRL",
-            "units": Decimal(10), "invested": Decimal(100), "value": Decimal(90), "month_change_primary": Decimal(5), **over,
-        })
+        return StockPosition(
+            asset_id=uuid.uuid4(), name="X", ticker="TRXF11.SA", type="reit", currency="BRL",
+            units=Decimal(10), invested=Decimal(100), value=Decimal(90), month_change_primary=Decimal(5),
+        ).model_copy(update=over)
 
     withdrawn = held(unconfirmed_withdrawal=True)
     merged = summary.merge_wallets([held(), held(invested=None, month_change_primary=None), withdrawn])

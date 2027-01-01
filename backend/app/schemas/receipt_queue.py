@@ -56,7 +56,7 @@ class QueuedReceiptRead(BaseModel):
     transaction: Optional[ReceiptCandidate] = None
     linked_by: Optional[Literal["auto", "person"]] = None
     linked_at: Optional[datetime] = None
-    # saved with the purchase, or left there as a proposal to check.
+    # Of a linked receipt's purchase, as it is now: saved, or a proposal to check.
     items_state: Optional[Literal["saved", "proposed"]] = None
     created_at: datetime
 

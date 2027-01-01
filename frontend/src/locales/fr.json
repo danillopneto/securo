@@ -6973,8 +6973,9 @@
     "linkedByHand": "Joint à {{name}}",
     "itemsState": {
       "saved": "Les articles ont été enregistrés avec l'achat.",
-      "proposed": "La somme des articles ne correspond pas au total. Vérifiez-les dans la transaction."
+      "proposed": "Les articles lus ne sont pas encore enregistrés. Vérifiez-les et enregistrez-les."
     },
+    "checkItems": "Vérifier les articles",
     "link": "Joindre",
     "undo": "Annuler",
     "discard": "Abandonner",

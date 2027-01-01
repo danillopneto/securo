@@ -6972,8 +6972,9 @@
     "linkedByHand": "Adjuntado a {{name}}",
     "itemsState": {
       "saved": "Los artículos se guardaron con la compra.",
-      "proposed": "Los artículos no suman el total. Revísalos en la transacción."
+      "proposed": "Los artículos leídos aún no se han guardado. Revísalos y guárdalos."
     },
+    "checkItems": "Revisar artículos",
     "link": "Adjuntar",
     "undo": "Deshacer",
     "discard": "Descartar",

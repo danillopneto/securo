@@ -7179,8 +7179,9 @@
     "linkedByHand": "Připojeno k: {{name}}",
     "itemsState": {
       "saved": "Položky byly uloženy k nákupu.",
-      "proposed": "Položky nedávají dohromady celkovou částku. Zkontrolujte je u transakce."
+      "proposed": "Přečtené položky ještě nejsou uložené. Zkontrolujte je a uložte."
     },
+    "checkItems": "Zkontrolovat položky",
     "link": "Připojit",
     "undo": "Vrátit zpět",
     "discard": "Zahodit",

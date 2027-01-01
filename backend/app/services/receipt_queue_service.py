@@ -733,9 +733,9 @@ def _read(
     receipt: QueuedReceipt,
     candidates: Iterable[Candidate] = (),
     transaction: Optional[ReceiptCandidate] = None,
+    items_state: Optional[str] = None,
 ) -> QueuedReceiptRead:
     stuck = _is_stuck(receipt) and receipt.status != "linking"
-    placed = receipt.placed or {}
     return QueuedReceiptRead.model_validate({
         "id": receipt.id,
         "status": "failed" if stuck else receipt.status,
@@ -755,7 +755,7 @@ def _read(
         "transaction": transaction,
         "linked_by": receipt.linked_by,
         "linked_at": receipt.linked_at,
-        "items_state": "saved" if placed.get("receipt") else "proposed" if placed.get("read") else None,
+        "items_state": items_state if transaction else None,
         "created_at": receipt.created_at,
     })
 
@@ -774,11 +774,33 @@ async def _linked_transactions(
     return {transaction.id: _shown(transaction, account) for transaction, account in rows.tuples()}
 
 
+async def _items_states(
+    session: AsyncSession, workspace_id: uuid.UUID, transaction_ids: Iterable[uuid.UUID]
+) -> dict[uuid.UUID, str]:
+    """Whether each purchase's items are saved or still wait to be checked, as it
+    is now: the person may have saved them since the receipt was attached."""
+    ids = list(transaction_ids)
+    if not ids:
+        return {}
+    proposed = await session.scalars(select(PurchaseItemRead.transaction_id).where(
+        PurchaseItemRead.workspace_id == workspace_id, PurchaseItemRead.transaction_id.in_(ids),
+        PurchaseItemRead.status == "done",
+    ))
+    states = dict.fromkeys(proposed, "proposed")
+    saved = await session.scalars(select(PurchaseReceipt.transaction_id).where(
+        PurchaseReceipt.workspace_id == workspace_id, PurchaseReceipt.transaction_id.in_(ids),
+    ))
+    return states | dict.fromkeys(saved, "saved")
+
+
 async def read_one(session: AsyncSession, workspace_id: uuid.UUID, receipt_id: uuid.UUID) -> QueuedReceiptRead:
     receipt = await _get(session, workspace_id, receipt_id)
     found = (await find_candidates(session, receipt))[:5] if receipt.status in OPEN else []
     linked = await _linked_transactions(session, workspace_id, [receipt])
-    return _read(receipt, found, linked.get(receipt.transaction_id) if receipt.transaction_id else None)
+    if receipt.transaction_id is None:
+        return _read(receipt, found)
+    states = await _items_states(session, workspace_id, linked)
+    return _read(receipt, found, linked.get(receipt.transaction_id), states.get(receipt.transaction_id))
 
 
 async def list_queue(session: AsyncSession, workspace_id: uuid.UUID) -> ReceiptQueueRead:
@@ -795,7 +817,11 @@ async def list_queue(session: AsyncSession, workspace_id: uuid.UUID) -> ReceiptQ
         found = (await find_candidates(session, receipt))[:5] if receipt.status == "review" else []
         out.append(_read(receipt, found))
     transactions = await _linked_transactions(session, workspace_id, linked)
-    out += [_read(r, (), transactions.get(r.transaction_id) if r.transaction_id else None) for r in linked]
+    states = await _items_states(session, workspace_id, transactions)
+    out += [
+        _read(r, (), transactions.get(r.transaction_id), states.get(r.transaction_id)) if r.transaction_id else _read(r)
+        for r in linked
+    ]
     return ReceiptQueueRead(receipts=out, max_photos=max_photos())
 
 

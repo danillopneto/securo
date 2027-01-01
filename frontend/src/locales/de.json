@@ -6942,8 +6942,9 @@
     "linkedByHand": "Angehängt an {{name}}",
     "itemsState": {
       "saved": "Die Artikel wurden beim Kauf gespeichert.",
-      "proposed": "Die Artikel ergeben nicht die Summe. Prüfe sie in der Transaktion."
+      "proposed": "Die gelesenen Artikel sind noch nicht gespeichert. Prüfe und speichere sie."
     },
+    "checkItems": "Artikel prüfen",
     "link": "Anhängen",
     "undo": "Rückgängig",
     "discard": "Verwerfen",

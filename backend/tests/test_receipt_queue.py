@@ -489,6 +489,25 @@ async def test_undo_of_a_proposal_removes_it(session, send, purchase, test_works
     assert await count_of(session, PurchaseItemRead, bought.id) == 0
 
 
+async def test_items_waiting_to_be_checked_are_said_until_saved(session, send, purchase, test_workspace):
+    """Told from the purchase as it is now, not as linking left it (ADR F0071)."""
+    bought = await purchase(amount=Decimal("50.00"))
+    receipt = await send(answer(total="50.00"))
+
+    async def states():
+        [listed] = (await service.list_queue(session, test_workspace.id)).receipts
+        return (await service.read_one(session, test_workspace.id, receipt.id)).items_state, listed.items_state
+
+    assert await states() == ("proposed", "proposed")
+    keep = PurchaseItemsWrite.model_validate({"items": [{"description": "Arroz"}]})
+    await purchase_item_service.save_items(session, test_workspace.id, bought.id, keep)
+    assert await states() == ("saved", "saved")
+    await purchase_item_service.save_items(
+        session, test_workspace.id, bought.id, PurchaseItemsWrite.model_validate({"items": []})
+    )
+    assert await states() == (None, None)
+
+
 async def test_a_deleted_transaction_puts_its_receipt_back(session, send, purchase, test_workspace):
     await purchase()
     receipt = await send()

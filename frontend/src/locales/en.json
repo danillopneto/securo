@@ -6941,8 +6941,9 @@
     "linkedByHand": "Attached to {{name}}",
     "itemsState": {
       "saved": "The items were saved with the purchase.",
-      "proposed": "The items don't add up to the total. Check them on the transaction."
+      "proposed": "The items read are not saved yet. Check and save them."
     },
+    "checkItems": "Check items",
     "link": "Attach",
     "undo": "Undo",
     "discard": "Discard",

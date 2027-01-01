@@ -6941,8 +6941,9 @@
     "linkedByHand": "已附加到 {{name}}",
     "itemsState": {
       "saved": "商品已随消费保存。",
-      "proposed": "商品合计与总额不符。请在交易中核对。"
+      "proposed": "读取的商品尚未保存。请核对并保存。"
     },
+    "checkItems": "核对商品",
     "link": "附加",
     "undo": "撤销",
     "discard": "丢弃",

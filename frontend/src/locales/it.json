@@ -6973,8 +6973,9 @@
     "linkedByHand": "Allegata a {{name}}",
     "itemsState": {
       "saved": "Gli articoli sono stati salvati con l'acquisto.",
-      "proposed": "La somma degli articoli non corrisponde al totale. Controllali nella transazione."
+      "proposed": "Gli articoli letti non sono ancora salvati. Controllali e salvali."
     },
+    "checkItems": "Controlla articoli",
     "link": "Allega",
     "undo": "Annulla collegamento",
     "discard": "Scarta",

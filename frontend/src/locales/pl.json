@@ -7131,8 +7131,9 @@
     "linkedByHand": "Dołączono do: {{name}}",
     "itemsState": {
       "saved": "Pozycje zapisano przy zakupie.",
-      "proposed": "Pozycje nie sumują się do kwoty paragonu. Sprawdź je w transakcji."
+      "proposed": "Odczytane pozycje nie są jeszcze zapisane. Sprawdź je i zapisz."
     },
+    "checkItems": "Sprawdź pozycje",
     "link": "Dołącz",
     "undo": "Cofnij",
     "discard": "Odrzuć",

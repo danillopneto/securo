@@ -421,6 +421,7 @@ NO_WORKSPACE_JOBS = {
     # Prices shops show to anyone, one history for the instance (ADR F0072).
     "supermarket_price_tasks": (
         "supermarket_products", "supermarket_listings", "supermarket_prices", "supermarket_collections",
+        "supermarket_flyers", "supermarket_flyer_items",
     ),
 }
 
@@ -438,15 +439,34 @@ def test_every_job_module_takes_its_sessions_by_workspace(path):
 
 async def test_a_job_without_workspace_uses_only_tables_without_one(stack, monkeypatch):
     """Run as the restricted role, it writes its tables and asks for no other."""
-    from app.providers.supermarkets import SUPERMARKETS, Offer
-    from app.services import supermarket_price_service
+    from app.providers.supermarkets import SUPERMARKETS, Flyer, Offer, ocr
+    from app.providers.supermarkets.flyer_page import Page, PageOffer
+    from app.services import supermarket_flyer_service, supermarket_price_service
 
     async def read():
         return [Offer("1", "COFFEE 500G", Decimal("9.99"), "UN")]
 
     tables = NO_WORKSPACE_JOBS["supermarket_price_tasks"]
     assert not [name for name in tables if "workspace_id" in TABLES[name].c]
-    monkeypatch.setitem(SUPERMARKETS, "cerrado", replace(SUPERMARKETS["cerrado"], read=read))
+
+    async def flyers():
+        return [Flyer("https://example.com/1.jpg", "1")]
+
+    async def image(_):
+        return b"image"
+
+    async def readings(_):
+        return ocr.Readings(1000, [[], []])
+
+    def page(*_):
+        return Page([PageOffer("RICE 5KG", Decimal("19.90"), "UN", True)], None, date.today())
+
+    markets = [replace(SUPERMARKETS["cerrado"], read=read), replace(SUPERMARKETS["tatico"], flyers=flyers)]
+    monkeypatch.setattr(supermarket_price_service, "collected", lambda: markets)
+    monkeypatch.setattr(supermarket_flyer_service, "get_image", image)
+    monkeypatch.setattr(supermarket_flyer_service, "read_page", page)
+    monkeypatch.setattr(supermarket_flyer_service, "_PAUSE", 0)
+    monkeypatch.setattr(ocr, "read_image", readings)
     used: set[str] = set()
     async with stack.app() as session:
         engine = session.get_bind()
@@ -456,7 +476,7 @@ async def test_a_job_without_workspace_uses_only_tables_without_one(stack, monke
 
         event.listen(engine, "before_cursor_execute", watch)
         try:
-            assert await supermarket_price_service.collect(session) == {"cerrado": "ok"}
+            assert await supermarket_price_service.collect(session) == {"cerrado": "ok", "tatico": "ok"}
         finally:
             event.remove(engine, "before_cursor_execute", watch)
     assert used & set(TABLES) == set(tables)

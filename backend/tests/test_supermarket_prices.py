@@ -320,15 +320,16 @@ async def test_a_read_only_token_searches_and_follows_the_history(session, colle
 
     answer = await call_tool(session, ctx, "search_supermarket_prices", {"query": "café"})
     [product] = answer["products"]
-    assert product["cheapest_today"] == {"supermarket": "Cerrado", "price": 23.99}
+    assert product["cheapest_today"] == {"supermarket": "Cerrado", "price": 23.99, "club_members_only": False}
     assert product["prices"] == [{
         "supermarket": "Cerrado", "name_there": "CAFÉ MOINHO FINO 500G", "price": 23.99, "normal_price": 34.89,
-        "per": "unit", "currency": "BRL", "on_offer_today": True, "valid_until": "2027-01-15",
+        "per": "unit", "currency": "BRL", "club_members_only": False, "on_offer_today": True, "valid_until": "2027-01-15",
         "last_seen_on": "2027-01-11",
     }]
     assert answer["supermarkets"] == [{
         "supermarket": "Cerrado", "city": "Goiânia", "collected_since": "2027-01-10",
         "last_collected_on": "2027-01-11", "collected_today": True,
+        "flyers_not_read_yet": 0,
     }]
     assert (await call_tool(session, ctx, "search_supermarket_prices", {"barcode": "7896005800027"}))["total"] == 1
 

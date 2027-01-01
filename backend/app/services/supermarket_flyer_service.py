@@ -1,0 +1,230 @@
+"""From a supermarket's flyers to its offers of the day (ADR F0072).
+
+Each image is read once, whatever day it is listed on, and what it says is kept
+with it. The offers of a day come from the flyers listed that day, by the dates
+printed on them. An offer the two readings did not agree on is kept apart.
+"""
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import logging
+import re
+import time
+import uuid
+from collections import defaultdict
+from dataclasses import dataclass
+from datetime import date, datetime, timezone
+from decimal import Decimal
+from typing import Iterable, Optional
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.supermarket_price import SupermarketFlyer, SupermarketFlyerItem
+from app.providers.supermarkets import Flyer, Offer, Supermarket, SupermarketError, ocr
+from app.providers.supermarkets.base import get_image
+from app.providers.supermarkets.flyer_page import LONGEST, Page, read_page
+from app.services.purchase_item_search import normalize_text
+
+logger = logging.getLogger(__name__)
+
+_TRIES = 3
+# Between two images asked of a site.
+_PAUSE = 1.0
+# These are about the site or the reader, not the image: the run stops and the
+# image loses no try.
+_STOPS = ("refused", "ocr_down")
+# These may work another time.
+_PASSING = ("unavailable", "ocr_unavailable")
+
+
+@dataclass(frozen=True)
+class FlyerRun:
+    offers: list[Offer]
+    # Listed today and not read yet.
+    waiting: int
+
+
+async def read(session: AsyncSession, market: Supermarket, today: date, deadline: float) -> FlyerRun:
+    """List the flyers, read the new ones until the deadline (of `time.monotonic`)
+    and answer what all the read ones offer. Commits after each image."""
+    assert market.flyers is not None and market.layout is not None
+    await _list(session, market, await market.flyers(), today)
+    await session.commit()
+    error = await _read_new(session, market, today, deadline)
+    flyers = await _listed(session, market.key, today)
+    waiting = sum(flyer.status == "pending" for flyer in flyers)
+    done = [flyer for flyer in flyers if flyer.status == "read"]
+    if error is not None:
+        logger.warning("Supermarket %s: %d flyers wait for another time: %s", market.key, waiting, error.code)
+        if not done:
+            raise error
+    return FlyerRun(await _offers(session, done, today), waiting)
+
+
+async def waiting(session: AsyncSession, market_key: str, day: date) -> int:
+    return await session.scalar(
+        select(func.count()).select_from(SupermarketFlyer).where(
+            SupermarketFlyer.supermarket == market_key,
+            SupermarketFlyer.listed_on == day,
+            SupermarketFlyer.status == "pending",
+        )
+    ) or 0
+
+
+async def _list(session: AsyncSession, market: Supermarket, listed: list[Flyer], today: date) -> None:
+    known = {
+        flyer.url: flyer
+        for flyer in await session.scalars(
+            select(SupermarketFlyer).where(
+                SupermarketFlyer.supermarket == market.key, SupermarketFlyer.url.in_([flyer.url for flyer in listed])
+            )
+        )
+    }
+    for flyer in listed:
+        row = known.get(flyer.url)
+        if row is None:
+            row = SupermarketFlyer(supermarket=market.key, url=flyer.url, status="pending", tries=0)
+            session.add(row)
+            known[flyer.url] = row
+        row.group_key = flyer.group
+        row.site_valid_from, row.site_valid_until = flyer.valid_from, flyer.valid_until
+        row.listed_on = today
+    await session.flush()
+
+
+async def _listed(session: AsyncSession, market_key: str, day: date) -> list[SupermarketFlyer]:
+    return list(await session.scalars(
+        select(SupermarketFlyer)
+        .where(SupermarketFlyer.supermarket == market_key, SupermarketFlyer.listed_on == day)
+        .order_by(SupermarketFlyer.tries, SupermarketFlyer.url)
+    ))
+
+
+async def _read_new(
+    session: AsyncSession, market: Supermarket, today: date, deadline: float
+) -> Optional[SupermarketError]:
+    """Returns what stopped it, if not the deadline."""
+    for flyer in await _listed(session, market.key, today):
+        if flyer.status != "pending":
+            continue
+        if time.monotonic() >= deadline:
+            return None
+        try:
+            await _read_one(session, market, flyer)
+        except SupermarketError as error:
+            if error.code in _STOPS:
+                return error
+            flyer.tries += 1
+            flyer.error_code = error.code
+            if error.code not in _PASSING or flyer.tries >= _TRIES:
+                flyer.status = "failed"
+            logger.warning("Supermarket %s: a flyer was not read: %s", market.key, error.code)
+        await session.commit()
+        await asyncio.sleep(_PAUSE)
+    return None
+
+
+async def _read_one(session: AsyncSession, market: Supermarket, flyer: SupermarketFlyer) -> None:
+    assert market.layout is not None
+    image = await get_image(flyer.url)
+    digest = hashlib.sha256(image).hexdigest()
+    same = await session.scalar(
+        select(SupermarketFlyer).where(
+            SupermarketFlyer.supermarket == market.key,
+            SupermarketFlyer.sha256 == digest,
+            SupermarketFlyer.status == "read",
+        ).limit(1)
+    )
+    if same is not None:
+        # The same image under another address.
+        flyer.valid_from, flyer.valid_until = same.valid_from, same.valid_until
+        for item in await _items(session, [same]):
+            session.add(SupermarketFlyerItem(
+                flyer_id=flyer.id, position=item.position, name=item.name, price=item.price,
+                normal_price=item.normal_price, unit=item.unit, club=item.club, sure=item.sure,
+            ))
+    else:
+        readings = await ocr.read_image(image)
+        # Off the event loop's way: a full page takes a while to sort out.
+        _keep(session, flyer, await asyncio.to_thread(read_page, readings.width, readings.boxes, market.layout))
+    flyer.sha256 = digest
+    flyer.status, flyer.error_code = "read", None
+    flyer.read_at = datetime.now(timezone.utc)
+
+
+def _keep(session: AsyncSession, flyer: SupermarketFlyer, page: Page) -> None:
+    flyer.valid_from, flyer.valid_until = page.valid_from, page.valid_until
+    for position, offer in enumerate(page.offers):
+        session.add(SupermarketFlyerItem(
+            flyer_id=flyer.id, position=position, name=offer.name, price=offer.price,
+            normal_price=offer.normal_price, unit=offer.unit, club=offer.club, sure=offer.sure,
+        ))
+
+
+async def _items(session: AsyncSession, flyers: Iterable[SupermarketFlyer]) -> list[SupermarketFlyerItem]:
+    return list(await session.scalars(
+        select(SupermarketFlyerItem)
+        .where(SupermarketFlyerItem.flyer_id.in_([flyer.id for flyer in flyers]))
+        .order_by(SupermarketFlyerItem.flyer_id, SupermarketFlyerItem.position)
+    ))
+
+
+async def _offers(session: AsyncSession, flyers: list[SupermarketFlyer], today: date) -> list[Offer]:
+    """One offer for each name: today's lowest, or the last one that ended."""
+    days = _days(flyers, today)
+    undated = len(flyers) - len(days)
+    if undated:
+        logger.warning("Supermarket flyers: %d without a date to go by were left out", undated)
+    best: dict[str, Offer] = {}
+    for item in await _items(session, [flyer for flyer in flyers if flyer.id in days]):
+        start, end = days[item.flyer_id]
+        if not item.sure or (start is not None and start > today):
+            continue
+        offer = Offer(
+            external_id=_name_key(item.name, item.unit), name=item.name, price=item.price, unit=item.unit,
+            normal_price=item.normal_price, valid_until=end, club=item.club,
+        )
+        other = best.get(offer.external_id)
+        if other is None or _rank(offer, today) < _rank(other, today):
+            best[offer.external_id] = offer
+    return list(best.values())
+
+
+def _rank(offer: Offer, today: date) -> tuple[int, int, Decimal, bool]:
+    assert offer.valid_until is not None
+    ended = (today - offer.valid_until).days
+    # A price for everyone wins over the club's when they are equal.
+    return (1, ended, offer.price, offer.club) if ended > 0 else (0, 0, offer.price, offer.club)
+
+
+def _days(flyers: list[SupermarketFlyer], today: date) -> dict[uuid.UUID, tuple[Optional[date], date]]:
+    """The days each flyer counts for: printed on it, on another page of its
+    group, or said by the site. One with none of them has no entry."""
+    def believable(start: Optional[date], end: Optional[date]) -> Optional[tuple[Optional[date], date]]:
+        if end is None or end > today + LONGEST or (start is not None and start > end):
+            return None
+        return start, end
+
+    groups: dict[str, list[tuple[Optional[date], date]]] = defaultdict(list)
+    for flyer in flyers:
+        if printed := believable(flyer.valid_from, flyer.valid_until):
+            groups[flyer.group_key].append(printed)
+    days = {}
+    for flyer in flyers:
+        found = believable(flyer.valid_from, flyer.valid_until)
+        if found is None and groups[flyer.group_key]:
+            found = min(groups[flyer.group_key], key=lambda said: said[1])
+        found = found or believable(flyer.site_valid_from, flyer.site_valid_until)
+        if found:
+            days[flyer.id] = found
+    return days
+
+
+def _name_key(name: str, unit: str) -> str:
+    """A flyer gives no number to a product, so its name is the key, but for
+    accents, punctuation and the spaces OCR loses. A kilo and a unit are two."""
+    plain = re.sub(r"(?<=\d)[^a-z0-9]+(?=\d)", "-", normalize_text(name))
+    plain = re.sub(r"[^a-z0-9-]|(?<!\d)-|-(?!\d)", "", plain)
+    return "n-" + hashlib.sha256(f"{plain}|{unit}".encode()).hexdigest()[:40]

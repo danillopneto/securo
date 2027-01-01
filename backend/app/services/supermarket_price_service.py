@@ -6,6 +6,7 @@ wherever the person asking is.
 from __future__ import annotations
 
 import logging
+import time
 import uuid
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
@@ -21,7 +22,8 @@ from app.models.supermarket_price import (
     SupermarketPrice,
     SupermarketProduct,
 )
-from app.providers.supermarkets import SUPERMARKETS, Offer, Supermarket, SupermarketError
+from app.providers.supermarkets import SUPERMARKETS, Offer, Supermarket, SupermarketError, collected
+from app.services import supermarket_flyer_service
 from app.services.purchase_item_search import normalize_text
 
 logger = logging.getLogger(__name__)
@@ -30,25 +32,37 @@ logger = logging.getLogger(__name__)
 # first collection is still the last price seen; an old one is not.
 _ENDED_AT_MOST = timedelta(days=7)
 _MAX_WORDS = 8
+# How long one run reads flyers, in seconds. What is left goes to another run,
+# so the worker's other jobs get their turn in between.
+_READS_FOR = 10 * 60
 
 
 # --- Collecting --------------------------------------------------------------
 
 
 async def collect(session: AsyncSession) -> dict[str, str]:
-    """Read every supermarket not read yet today. One that fails leaves the others alone."""
+    """Read every supermarket not read yet today. One that fails leaves the others
+    alone. "reading" is one with flyers left for the next run."""
     done: dict[str, str] = {}
-    for market in SUPERMARKETS.values():
+    deadline = time.monotonic() + _READS_FOR
+    for market in collected():
         today = today_in(market.timezone)
-        if await _read_on(session, market, today):
+        was_read = await _read_on(session, market, today)
+        if was_read and not await supermarket_flyer_service.waiting(session, market.key, today):
             done[market.key] = "already_read"
             continue
         try:
-            offers = await market.read()
-            saved = await save_offers(session, market, offers, today)
-            await _note(session, market, today, offers=saved)
-            await session.commit()
-            done[market.key] = "ok"
+            waiting = 0
+            if market.read is not None:
+                offers = await market.read()
+            else:
+                run = await supermarket_flyer_service.read(session, market, today, deadline)
+                offers, waiting = run.offers, run.waiting
+            if offers or not waiting:
+                saved = await save_offers(session, market, offers, today)
+                await _note(session, market, today, offers=saved)
+                await session.commit()
+            done[market.key] = "reading" if waiting and time.monotonic() >= deadline else "ok"
         except Exception as exc:
             await session.rollback()
             code = exc.code if isinstance(exc, SupermarketError) else "error"
@@ -56,8 +70,9 @@ async def collect(session: AsyncSession) -> dict[str, str]:
                 logger.exception("Supermarket %s: the collection failed", market.key)
             else:
                 logger.warning("Supermarket %s was not read: %s (%s)", market.key, code, exc)
-            await _note(session, market, today, error_code=code)
-            await session.commit()
+            if not was_read:
+                await _note(session, market, today, error_code=code)
+                await session.commit()
             done[market.key] = code
     return done
 
@@ -115,19 +130,21 @@ async def save_offers(session: AsyncSession, market: Supermarket, offers: list[O
         day = offer.valid_until if ended and offer.valid_until is not None else today
         if row is not None and ended and row.last_seen_on >= day:
             continue
-        same = row is not None and (row.price, row.normal_price) == (offer.price, offer.normal_price)
+        same = row is not None and (row.price, row.normal_price, row.club) == (
+            offer.price, offer.normal_price, offer.club
+        )
         # In a row: seen at the last collection that worked, so a day the site
         # was down does not split a price in two.
         unbroken = row is not None and (previous_read is None or row.last_seen_on >= min(previous_read, day))
         if row is not None and (row.first_seen_on == day or (same and unbroken)):
             # A day has one price: a second reading of the same day corrects it.
-            row.price, row.normal_price = offer.price, offer.normal_price
+            row.price, row.normal_price, row.club = offer.price, offer.normal_price, offer.club
             row.valid_until = offer.valid_until
             row.last_seen_on = max(row.last_seen_on, day)
             continue
         session.add(SupermarketPrice(
             listing_id=listing.id, price=offer.price, normal_price=offer.normal_price, currency=market.currency,
-            valid_until=offer.valid_until, first_seen_on=day, last_seen_on=day,
+            club=offer.club, valid_until=offer.valid_until, first_seen_on=day, last_seen_on=day,
         ))
     await session.flush()
     return len(offers)
@@ -311,6 +328,11 @@ async def coverage(session: AsyncSession) -> list[dict[str, Any]]:
         .group_by(SupermarketCollection.supermarket)
     )
     days = {key: (first, last) for key, first, last in rows}
+    markets = collected()
+    waiting = {
+        market.key: await supermarket_flyer_service.waiting(session, market.key, today_in(market.timezone))
+        for market in markets
+    }
     return [
         {
             "supermarket": market.name,
@@ -318,6 +340,7 @@ async def coverage(session: AsyncSession) -> list[dict[str, Any]]:
             "collected_since": days[market.key][0] if market.key in days else None,
             "last_collected_on": days[market.key][1] if market.key in days else None,
             "collected_today": market.key in days and days[market.key][1] == today_in(market.timezone),
+            "flyers_not_read_yet": waiting[market.key],
         }
-        for market in SUPERMARKETS.values()
+        for market in markets
     ]

@@ -30,6 +30,7 @@ def _price(found: service.MarketPrice) -> dict[str, Any]:
         "normal_price": num(found.row.normal_price),
         "per": "kilo" if found.listing.unit == "KG" else "unit",
         "currency": found.row.currency,
+        "club_members_only": found.row.club,
         "on_offer_today": found.current,
         "valid_until": _day(found.row.valid_until),
         "last_seen_on": _day(found.row.last_seen_on),
@@ -42,7 +43,8 @@ def _product(found: service.FoundProduct) -> dict[str, Any]:
         "product_id": str(found.product.id),
         "name": found.product.name,
         "barcode": found.product.barcode,
-        "cheapest_today": {"supermarket": cheapest.market, "price": num(cheapest.row.price)} if cheapest else None,
+        "cheapest_today": {"supermarket": cheapest.market, "price": num(cheapest.row.price),
+            "club_members_only": cheapest.row.club} if cheapest else None,
         "prices": [_price(price) for price in found.prices],
     }
 
@@ -63,9 +65,10 @@ async def _coverage(session: AsyncSession) -> list[dict[str, Any]]:
         "with its last price in each supermarket. Only `on_offer_today` true is a price for today; otherwise "
         "say it is the last price seen and the day, and never call it today's cheapest. `per` says whether "
         "the price is of a kilo or a unit. `supermarkets` lists which ones are covered and when each was "
-        "last read. Only advertised offers are collected, so with no result say there is no offer on record, "
+        "last read; with `flyers_not_read_yet` above 0, some of today's offers there are still to come. Say so "
+        "when `club_members_only` is true: that price needs the shop's loyalty club. Only advertised offers are collected, so with no result say there is no offer on record, "
         "never that a shop does not sell it. Names are as the shop writes them, often abbreviated and in "
-        "Portuguese: search one or two short words ('cafe', 'leite integral') and try another if nothing "
+        "Portuguese, and some were read from images, so a letter may be off: search one or two short words ('cafe', 'leite integral') and try another if nothing "
         "comes back. Compare only products of the same brand and size."
     ),
     parameters={
@@ -108,6 +111,7 @@ def _period(row: SupermarketPrice) -> dict[str, Any]:
     return {
         "price": num(row.price),
         "normal_price": num(row.normal_price),
+        "club_members_only": row.club,
         "from": _day(row.first_seen_on),
         "to": _day(row.last_seen_on),
         "valid_until": _day(row.valid_until),

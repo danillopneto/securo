@@ -452,6 +452,12 @@ class Settings(BaseSettings):
     # external dependency on the Brazilian government endpoint).
     tesouro_direto_enabled: bool = True
 
+    # Supermarket prices (ADR F0072): every morning the offers of the
+    # supermarkets in app/providers/supermarkets are read from their public
+    # sites into one history for the whole instance. Off by default: no call,
+    # job or assistant tool.
+    supermarket_prices_enabled: bool = False
+
     # Market indices for the Performance tab: Yahoo Finance, and the B3
     # Índice DI from the Central Bank of Brazil with Ipeadata as a fallback.
     # They are only contacted when someone searches for or compares against

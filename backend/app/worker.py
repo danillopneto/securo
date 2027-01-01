@@ -133,6 +133,14 @@ if feature_flag("AGENTS_ENABLED"):
         "schedule": 60 * 60,
     }
 
+if settings.supermarket_prices_enabled:
+    # Supermarket prices (ADR F0072): 06:10 in Brasília, and two more tries the
+    # same day, which ask only the supermarkets not read yet.
+    celery_app.conf.beat_schedule["collect-supermarket-prices"] = {
+        "task": "app.tasks.supermarket_price_tasks.collect",
+        "schedule": crontab(hour="9,12,16", minute=10),
+    }
+
 if settings.fiscal_documents_enabled:
     # Fiscal documents (ADR 0109): only what is processing, or whose answer was
     # lost, is asked about. With none waiting, one read of an empty index.
@@ -171,6 +179,9 @@ celery_app.conf.include = [
     # Queued after a first sync or an import, only with AGENTS_ENABLED (ADR 0078).
     "app.agents.tasks.first_look",
 ]
+
+if settings.supermarket_prices_enabled:
+    celery_app.conf.include.append("app.tasks.supermarket_price_tasks")
 
 if settings.fiscal_documents_enabled:
     # Not imported when off, unlike the ones above: it brings the issuers.

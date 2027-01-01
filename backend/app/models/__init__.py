@@ -48,6 +48,12 @@ from app.models.payout import Payout
 from app.models.bill import Bill, BillDetail, BillPayment, BillSkip, CategoryReceivable
 from app.models.purchase_item import PurchaseItem, PurchaseItemRead, PurchaseReceipt
 from app.models.price_check import PriceCheck
+from app.models.supermarket_price import (
+    SupermarketCollection,
+    SupermarketListing,
+    SupermarketPrice,
+    SupermarketProduct,
+)
 from app.models.queued_receipt import QueuedReceipt
 from app.models.goal import Goal
 from app.models.credit_card_bill import CreditCardBill
@@ -156,6 +162,10 @@ __all__ = [
     "PurchaseItem",
     "PurchaseItemRead",
     "PriceCheck",
+    "SupermarketCollection",
+    "SupermarketListing",
+    "SupermarketPrice",
+    "SupermarketProduct",
     "QueuedReceipt",
     "PurchaseReceipt",
     "Goal",

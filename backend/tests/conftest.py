@@ -24,6 +24,9 @@ os.environ.setdefault("PLUGGY_WEBHOOK_SECRET", "whsec_" + "0" * 64)
 os.environ.setdefault("WEB_PUSH_ENABLED", "true")
 os.environ.setdefault("WEB_PUSH_VAPID_PRIVATE_KEY", "estgRMdtQjuKLhkYQW6sV-IfWsb2kKM8uAVuFr8T05w")
 os.environ.setdefault("WEB_PUSH_SUBJECT", "mailto:tests@example.invalid")
+# Supermarket prices on, so their assistant tools are registered (ADR F0072).
+# No test reaches a supermarket's site: each reader is given a saved answer.
+os.environ["SUPERMARKET_PRICES_ENABLED"] = "true"
 os.environ["CREDENTIALS_DIRECTORY"] = ""
 # Fiscal documents are mounted only when turned on, too;
 # tests/test_fiscal_issuers.py checks the app without them.

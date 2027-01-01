@@ -1,0 +1,88 @@
+"""Supermarket prices, one history for the whole instance (ADR F0072).
+
+Prices a shop shows to anyone are public facts, so none of these tables has a
+workspace. What a person paid stays in their workspace's purchase items.
+"""
+import uuid
+from datetime import date as _date, datetime, timezone
+from decimal import Decimal
+from typing import Optional
+
+from sqlalchemy import Date, DateTime, ForeignKey, Index, Integer, Numeric, String, UniqueConstraint
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.core.database import Base
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class SupermarketProduct(Base):
+    """One product, whichever supermarkets sell it."""
+
+    __tablename__ = "supermarket_products"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(String(200))
+    # Only one that means the same product in every shop, in 13 digits.
+    barcode: Mapped[Optional[str]] = mapped_column(String(13), unique=True, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class SupermarketListing(Base):
+    """A product as one supermarket sells it, by the name and number it uses."""
+
+    __tablename__ = "supermarket_listings"
+    __table_args__ = (
+        UniqueConstraint("supermarket", "external_id", name="uq_supermarket_listing_external"),
+        Index("ix_supermarket_listings_product_id", "product_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    product_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("supermarket_products.id", ondelete="CASCADE")
+    )
+    supermarket: Mapped[str] = mapped_column(String(30))
+    external_id: Mapped[str] = mapped_column(String(64))
+    name: Mapped[str] = mapped_column(String(200))
+    # The name in lower case without accents, to search by.
+    search_key: Mapped[str] = mapped_column(String(400))
+    unit: Mapped[str] = mapped_column(String(2))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class SupermarketPrice(Base):
+    """A price over the days in a row it was seen. A change, or a return after
+    being gone, is another row."""
+
+    __tablename__ = "supermarket_prices"
+    __table_args__ = (UniqueConstraint("listing_id", "first_seen_on", name="uq_supermarket_price_day"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    listing_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("supermarket_listings.id", ondelete="CASCADE")
+    )
+    price: Mapped[Decimal] = mapped_column(Numeric(precision=15, scale=2))
+    normal_price: Mapped[Optional[Decimal]] = mapped_column(Numeric(precision=15, scale=2), nullable=True)
+    currency: Mapped[str] = mapped_column(String(3))
+    valid_until: Mapped[Optional[_date]] = mapped_column(Date, nullable=True)
+    first_seen_on: Mapped[_date] = mapped_column(Date)
+    last_seen_on: Mapped[_date] = mapped_column(Date)
+
+
+class SupermarketCollection(Base):
+    """Whether a supermarket was read on a day, so a failure is never taken for
+    the end of an offer."""
+
+    __tablename__ = "supermarket_collections"
+    __table_args__ = (UniqueConstraint("supermarket", "day", name="uq_supermarket_collection_day"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    supermarket: Mapped[str] = mapped_column(String(30))
+    day: Mapped[_date] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(10))  # ok | failed
+    offers: Mapped[int] = mapped_column(Integer, default=0)
+    error_code: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    finished_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)

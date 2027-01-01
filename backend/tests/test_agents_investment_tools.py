@@ -179,6 +179,48 @@ async def test_the_stock_portfolio_has_results_and_ranks(ask, holdings):
     assert petr["totals"]["profit_with_payouts"] == 1050
 
 
+async def test_an_asset_in_two_wallets_is_one_row_when_merged(ask, session, test_user, test_workspace, holdings):
+    session.add(Asset(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, group_id=holdings["bank_wallet"],
+        name="HGLG11", ticker="HGLG11.SA", type="reit", currency="BRL", valuation_method="market_price",
+        units=Decimal(30), purchase_price=Decimal(2800), average_price=Decimal(2800) / 30,
+    ))
+    await session.commit()
+
+    apart = await ask("get_stock_portfolio", sort_by="day_change_pct", sort_dir="asc")
+    merged = await ask("get_stock_portfolio", sort_by="day_change_pct", sort_dir="asc", merge_wallets=True)
+
+    assert [row["ticker"] for row in apart["positions"][:2]] == ["HGLG11.SA", "HGLG11.SA"]
+    assert [row["ticker"] for row in merged["positions"]] == ["HGLG11.SA", "PETR4.SA", "AAPL"]
+    row = merged["positions"][0]
+    assert (row["units"], row["value"], row["invested"], row["day_change"]) == (40, 3600, 4000, -400)
+    assert (row["average_price"], row["day_change_pct"], row["profit_pct"]) == (100, -10, -10)
+    assert sorted(row["wallets"]) == ["Bank", "Broker"] and len(row["asset_ids"]) == 2
+    assert "asset_id" not in row and "wallet" not in row
+    # The day is the same money; only what is counted changes.
+    assert merged["totals"] == apart["totals"]
+    days = [read["results"]["day"] for read in (apart, merged)]
+    assert days[0]["amount"] == days[1]["amount"] == 500
+    assert [(day["up"], day["down"]) for day in days] == [(2, 2), (2, 1)]
+    assert (apart["positions_total"], merged["positions_total"]) == (4, 3)
+
+
+def test_merging_keeps_apart_what_has_another_price_and_does_not_guess():
+    def held(**over):
+        return StockPosition(**{
+            "asset_id": uuid.uuid4(), "name": "X", "ticker": "TRXF11.SA", "type": "reit", "currency": "BRL",
+            "units": Decimal(10), "invested": Decimal(100), "value": Decimal(90), "month_change_primary": Decimal(5), **over,
+        })
+
+    withdrawn = held(unconfirmed_withdrawal=True)
+    merged = summary.merge_wallets([held(), held(invested=None, month_change_primary=None), withdrawn])
+
+    assert [len(parts) for _, parts in merged] == [2, 1]
+    row = merged[0][0]
+    # One wallet has no known cost or month, so neither has the sum.
+    assert (row.units, row.value, row.invested, row.average_price, row.month_change_primary) == (20, 180, None, None, None)
+
+
 def test_the_days_result_is_of_one_session():
     def held(ticker, currency, change, on, outside=False):
         return StockPosition(

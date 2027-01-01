@@ -114,6 +114,44 @@ def group_totals(
     return sorted(summed, key=lambda group: (-group[1].value, group[0]))
 
 
+def _sum(values: Iterable[Optional[Decimal]]) -> Optional[Decimal]:
+    """None when any is missing: a part is not the whole."""
+    known = list(values)
+    return None if any(value is None for value in known) else sum((v for v in known if v is not None), _ZERO)
+
+
+def merge_wallets(positions: Sequence[StockPosition]) -> list[tuple[StockPosition, list[StockPosition]]]:
+    """One position per asset, with the holdings it adds up (ADR F0069).
+
+    One the bank stopped showing keeps its last known price, and one outside the
+    session has not moved, so neither is added to a holding at today's quote.
+    """
+    groups: dict[tuple[str, str, bool, bool], list[StockPosition]] = defaultdict(list)
+    for p in positions:
+        groups[p.ticker.upper(), p.currency, p.outside_session, p.unconfirmed_withdrawal].append(p)
+    merged = []
+    for held in groups.values():
+        if len(held) == 1:
+            merged.append((held[0], held))
+            continue
+        summed = {
+            field: _sum(getattr(p, field) for p in held)
+            for field in (
+                "units", "day_change", "day_change_primary", "week_change_primary", "month_change_primary",
+                "year_change_primary", "invested", "value", "profit", "invested_primary", "value_primary",
+                "payouts", "payouts_primary",
+            )
+        }
+        units, invested = summed["units"], summed["invested"]
+        merged.append((held[0].model_copy(update={
+            **summed,
+            "average_price": (invested / units).quantize(_CENT) if invested is not None and units else None,
+            "profit_pct": percent(summed["profit"], invested),
+            "is_saved_price": any(p.is_saved_price for p in held),
+        }), held))
+    return merged
+
+
 @dataclass(frozen=True)
 class PeriodResult:
     """What the holdings moved by since the period began, in the primary currency."""
@@ -130,11 +168,16 @@ class PeriodResult:
     outside_session: int = 0
 
 
-def period_result(positions: Sequence[StockPosition], period: Period) -> Optional[PeriodResult]:
-    """None when no holding has a result to add up. The day's is of one session only."""
+def period_result(
+    positions: Sequence[StockPosition], period: Period, by_asset: bool = False
+) -> Optional[PeriodResult]:
+    """None when no holding has a result to add up. The day's is of one session only.
+
+    `by_asset` counts an asset held in several wallets once in `up` and `down`."""
     outside = 0
     amount = before = _ZERO
-    up = down = missing = 0
+    missing = 0
+    moves: dict[object, Decimal] = defaultdict(Decimal)
     as_of: Optional[date] = None
     for position in positions:
         change: Optional[Decimal] = getattr(position, f"{period}_change_primary")
@@ -146,12 +189,12 @@ def period_result(positions: Sequence[StockPosition], period: Period) -> Optiona
             continue
         amount += change
         before += position.value_primary - change
-        up += change > 0
-        down += change < 0
+        moves[(position.ticker.upper(), position.currency) if by_asset else position.asset_id] += change
         if position.price_date is not None and (as_of is None or position.price_date > as_of):
             as_of = position.price_date
     if missing == len(positions):
         return None
+    up, down = sum(move > 0 for move in moves.values()), sum(move < 0 for move in moves.values())
     return PeriodResult(amount, percent(amount, before), up, down, as_of, missing, outside)
 
 

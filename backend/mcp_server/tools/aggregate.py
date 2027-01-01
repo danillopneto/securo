@@ -31,7 +31,10 @@ from mcp_server.tools._helpers import num, parse_bool, parse_date, parse_uuid_li
         "(sum|count|avg) and a group_by (category|month|account|payee|day). "
         "Returns a list of {bucket, value, count} rows and `overall`, the same "
         "metric over every matching transaction: use it as the total instead "
-        "of adding rows up. The answer names the filters it used: read them "
+        "of adding rows up. With tx_type='expense' and metric='sum', `overall` also "
+        "has `spent` and `money_back`, both positive, and value is spent minus "
+        "money_back: a negative value means more came back than was spent, so never "
+        "drop its sign or call it spending. The answer names the filters it used: read them "
         "before calling a total income or expenses, or comparing two answers. "
         "Amounts use the "
         "user's primary currency when available, falling back to native. "
@@ -121,7 +124,13 @@ async def aggregate(
     amount_col = line_primary_or_amount()
     category_col = line_category_id()
     tx_count = func.count(func.distinct(Transaction.id))
+    split = []
     if tx_type == "expense":
+        if metric == "sum":
+            split = [
+                func.sum(case((is_money_back(category_col), 0), else_=amount_col)).label("spent"),
+                func.sum(case((is_money_back(category_col), func.abs(amount_col)), else_=0)).label("money_back"),
+            ]
         # Money back takes off the spending it returns to (ADR 0086).
         amount_col = case((is_money_back(category_col), -func.abs(amount_col)), else_=amount_col)
 
@@ -157,7 +166,7 @@ async def aggregate(
         .select_from(Transaction)
     ).where(Transaction.workspace_id == ws_id)
     overall_q = with_category_lines(
-        select(value_expr.label("value"), tx_count.label("count")).select_from(Transaction)
+        select(value_expr.label("value"), tx_count.label("count"), *split).select_from(Transaction)
     )
 
     if exclude_ignored:
@@ -255,7 +264,11 @@ async def aggregate(
         "group_by": group_by,
         "from_date": fd.isoformat() if fd else None,
         "to_date": td.isoformat() if td else None,
-        "overall": {"value": num(overall["value"]) or 0, "count": int(overall["count"])},
+        "overall": {
+            "value": num(overall["value"]) or 0,
+            **({name: num(overall[name]) or 0 for name in ("spent", "money_back")} if split else {}),
+            "count": int(overall["count"]),
+        },
         "items": items,
         "bucket_count": len(items),
     }

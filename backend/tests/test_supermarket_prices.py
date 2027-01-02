@@ -292,6 +292,23 @@ async def test_a_price_of_a_kilo_is_never_the_cheapest_over_one_of_a_unit(sessio
 
 
 @pytest.mark.asyncio
+async def test_with_no_offer_today_each_supermarket_still_gives_its_last_price(session, clean_db, shop):
+    async def sold(market, name, days_ago):
+        offer = Offer(name, name, Decimal("16.90"), "KG")
+        await service.save_offers(session, supermarkets.SUPERMARKETS[market], [offer], DAY - timedelta(days=days_ago))
+
+    for days_ago, name in ((9, "ALHO ROXO KG"), (5, "PAO DE ALHO KG"), (4, "TEMPERO ALHO KG")):
+        await sold("costa", name, days_ago)
+    await sold("dia_a_dia", "ALHO GRANEL KG", 30)
+    await session.commit()
+
+    found, total = await service.search(session, text="alho", limit=3)
+    assert total == 4
+    assert [item.product.name for item in found] == ["ALHO ROXO KG", "ALHO GRANEL KG", "TEMPERO ALHO KG"]
+    assert [item.cheapest_today for item in found] == [None] * 3
+
+
+@pytest.mark.asyncio
 async def test_what_is_searched_is_words_never_a_pattern(session, collect):
     await collect(0, COFFEE)
     assert (await service.search(session, text="%"))[1] == 0
@@ -328,7 +345,7 @@ async def test_a_read_only_token_searches_and_follows_the_history(session, colle
     }]
     assert answer["supermarkets"] == [{
         "supermarket": "Cerrado", "city": "Goiânia", "collected_since": "2027-01-10",
-        "last_collected_on": "2027-01-11", "collected_today": True,
+        "prices_since": "2027-01-10", "last_collected_on": "2027-01-11", "collected_today": True,
         "flyers_not_read_yet": 0, "still_collected": True,
     }]
     assert (await call_tool(session, ctx, "search_supermarket_prices", {"barcode": "7896005800027"}))["total"] == 1

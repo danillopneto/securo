@@ -150,7 +150,7 @@ async def _read_one(session: AsyncSession, market: Supermarket, flyer: Supermark
     else:
         readings = await ocr.read_image(image)
         # Off the event loop's way: a full page takes a while to sort out.
-        _keep(session, flyer, await asyncio.to_thread(read_page, readings.width, readings.boxes, market.layout))
+        _keep(session, flyer, await asyncio.to_thread(read_page, readings.width, readings.boxes, market.layout, flyer.listed_on))
     flyer.sha256 = digest
     flyer.status, flyer.error_code = "read", None
     flyer.read_at = datetime.now(timezone.utc)

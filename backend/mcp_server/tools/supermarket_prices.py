@@ -51,7 +51,7 @@ def _product(found: service.FoundProduct) -> dict[str, Any]:
 
 async def _coverage(session: AsyncSession) -> list[dict[str, Any]]:
     return [
-        {**row, "collected_since": _day(row["collected_since"]), "last_collected_on": _day(row["last_collected_on"])}
+        {**row, **{key: _day(row[key]) for key in ("collected_since", "prices_since", "last_collected_on")}}
         for row in await service.coverage(session)
     ]
 
@@ -63,7 +63,9 @@ async def _coverage(session: AsyncSession) -> list[dict[str, Any]]:
         "Use it for 'how much is rice today?', 'which supermarket has the cheapest coffee?' or 'is R$ 29.99 "
         "good for this?'. It is not what the user paid: search_purchase_items has that. Each product comes "
         "with its last price in each supermarket. Only `on_offer_today` true is a price for today; otherwise "
-        "say it is the last price seen and the day, and never call it today's cheapest. `per` says whether "
+        "say it is the last price seen and the day, and never call it today's cheapest. Where a supermarket has "
+        "no offer today, still give the last price it had for the same kind of product, with its day, "
+        "unasked when comparing supermarkets: it is what the user expects to hear. `per` says whether "
         "the price is of a kilo or a unit. `supermarkets` lists which ones are covered and when each was "
         "last read; with `flyers_not_read_yet` above 0, some of today's offers there are still to come, and with "
         "`still_collected` false it was turned off and its prices only get older. Say so "
@@ -126,7 +128,8 @@ def _period(row: SupermarketPrice) -> dict[str, Any]:
         "search_supermarket_prices. Each of `periods` is a price and the days it was seen, oldest first; "
         "between two periods there was no offer, and the last price seen still stands as a reference. "
         "`lowest` and `highest` are of the period asked for. The history begins on each supermarket's "
-        "`collected_since`: say so when it is short, and never guess a price before it."
+        "`prices_since`: say so when it is short, and never guess a price before it. Before `collected_since` it "
+        "comes from old flyers, which do not hold every offer of the time."
     ),
     parameters={
         "type": "object",

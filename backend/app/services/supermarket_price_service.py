@@ -8,6 +8,7 @@ from __future__ import annotations
 import logging
 import time
 import uuid
+from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
@@ -347,7 +348,8 @@ async def search(
     session: AsyncSession, *, text: str = "", barcode: Optional[str] = None, limit: int = 20
 ) -> tuple[list[FoundProduct], int]:
     """Products whose name in any supermarket holds every word, each with its
-    last price in every supermarket. Those on offer today come first."""
+    last price in every supermarket. Those on offer today come first, then the
+    past ones, a supermarket at a time so that none fills the list alone."""
     matching = select(_STANDS).select_from(SupermarketListing).join(_Own, _Own.id == SupermarketListing.product_id)
     if barcode:
         matching = matching.where(_Own.barcode == barcode)
@@ -357,8 +359,25 @@ async def search(
             return [], 0
         matching = matching.where(*words)
     found = await _products(session, _STANDS.in_(matching.correlate(None)))
-    found.sort(key=lambda item: (not any(price.current for price in item.prices), item.product.name))
-    return found[:limit], len(found)
+    found.sort(key=lambda item: item.product.name)
+    today = [item for item in found if any(price.current for price in item.prices)]
+    past = [item for item in found if not any(price.current for price in item.prices)]
+    return [*today, *_in_turns(past, text)][:limit], len(found)
+
+
+def _in_turns(past: list[FoundProduct], text: str) -> list[FoundProduct]:
+    """One product of each supermarket, then the second of each. In one
+    supermarket, names that begin with what was asked go first ("alho" before
+    "pão de alho"), then the last seen."""
+    asked = normalize_text(text)
+    by_market: dict[str, list[FoundProduct]] = defaultdict(list)
+    for item in sorted(past, key=lambda item: max(price.row.last_seen_on for price in item.prices), reverse=True):
+        latest = max(item.prices, key=lambda price: price.row.last_seen_on)
+        by_market[latest.listing.supermarket].append(item)
+    for items in by_market.values():
+        items.sort(key=lambda item: not normalize_text(item.product.name).startswith(asked))
+    turns = [(turn, item) for items in by_market.values() for turn, item in enumerate(items)]
+    return [item for _, item in sorted(turns, key=lambda pair: pair[0])]
 
 
 async def _products(session: AsyncSession, where: Any) -> list[FoundProduct]:
@@ -419,6 +438,14 @@ async def coverage(session: AsyncSession) -> list[dict[str, Any]]:
         .group_by(SupermarketCollection.supermarket)
     )
     days = {key: (first, last) for key, first, last in rows}
+    # Before the first collection, only what old flyers said.
+    oldest = {
+        key: first for key, first in await session.execute(
+            select(SupermarketListing.supermarket, func.min(SupermarketPrice.first_seen_on))
+            .join(SupermarketPrice, SupermarketPrice.listing_id == SupermarketListing.id)
+            .group_by(SupermarketListing.supermarket)
+        )
+    }
     markets = collected()
     chosen = await supermarket_settings_service.choices(session)
     waiting = {
@@ -430,6 +457,7 @@ async def coverage(session: AsyncSession) -> list[dict[str, Any]]:
             "supermarket": market.name,
             "city": market.city,
             "collected_since": days[market.key][0] if market.key in days else None,
+            "prices_since": oldest.get(market.key),
             "last_collected_on": days[market.key][1] if market.key in days else None,
             "collected_today": market.key in days and days[market.key][1] == today_in(market.timezone),
             "flyers_not_read_yet": waiting[market.key],

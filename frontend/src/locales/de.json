@@ -7154,7 +7154,7 @@
     "endingToday": "Angebote, die heute enden",
     "readOn": "Preise gelesen am {{date}}",
     "stillReading": "Prospekte, die noch gelesen werden: {{number}}",
-    "foundNone": "In den Supermärkten nichts gefunden.",
+    "foundNone": "In den letzten 30 Tagen wurde in den Supermärkten nichts gefunden.",
     "noneEnding": "Heute endet kein Angebot.",
     "cheaperAt": "{{amount}} günstiger bei {{market}}",
     "cheapestHere": "Hier kaufen: Das ist der niedrigste Preis",
@@ -7219,10 +7219,10 @@
     "collection": "Erfassung",
     "collectDaily": "Täglich erfassen",
     "collectDailyHint": "Früh am Morgen. Ausgeschaltet wächst der Verlauf nicht weiter, und nichts wird gelöscht.",
-    "ai": "KI, die gleiche Produkte vorschlägt",
-    "aiHint": "Sie erhält nur die Produktnamen, einmal pro Zweifelsfall. Ohne sie kommt die Liste ohne Vorschlag.",
+    "ai": "KI für die Produktnamen",
+    "aiHint": "Sie erhält nur die Produktnamen. Sie trennt verklebte Wörter und Angebote wie „A oder B“ und schlägt gleiche Produkte vor. Ohne sie bleiben die Namen wie gelesen.",
     "aiNoConnections": "Keine deiner Verbindungen hat ein Standardmodell.",
     "aiOthers": "{{name}} (von einem anderen Administrator)",
-    "aiError": "Die KI-Verbindung ist beim letzten Versuch fehlgeschlagen, neue Zweifelsfälle haben keinen Vorschlag."
+    "aiError": "Die KI-Verbindung ist beim letzten Versuch fehlgeschlagen. Neue Namen und Zweifelsfälle blieben unverändert."
   }
 }

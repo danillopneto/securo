@@ -28,7 +28,7 @@ async def sold(session, clean_db, monkeypatch):
 
     async def _sold(market, name, price, *, unit="UN", until=0, days_ago=0, normal=None):
         day = TODAY - timedelta(days=days_ago)
-        key = prices.supermarket_flyer_service._name_key(name, unit)
+        key = prices.tidy.name_key(name, unit)
         await prices.save_offers(session, SUPERMARKETS[market], [Offer(
             key, name, Decimal(price), unit, normal_price=normal and Decimal(normal), valid_until=day + timedelta(days=until),
         )], day)

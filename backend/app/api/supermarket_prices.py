@@ -93,7 +93,10 @@ async def read_product(
     found, periods = answer
     rows = [(p, row) for p in found.prices for row in periods[p.listing.id]]
     links = await comparing.flyer_links(session, [(p.listing, row) for p, row in rows])
-    [product] = await _to_read(session, [found])
+    # The older ones are for the chart, unless they are all there is.
+    since = prices.recent()
+    latest = [price for price in found.prices if price.row.last_seen_on >= since] or found.prices
+    [product] = await _to_read(session, [prices.FoundProduct(found.product, latest)])
     return ProductDetailRead(
         **product.model_dump(),
         listed=await comparing.is_listed(session, ctx.id, product_id),

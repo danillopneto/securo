@@ -7153,7 +7153,7 @@
     "endingToday": "Ma véget érő akciók",
     "readOn": "Árak beolvasva: {{date}}",
     "stillReading": "Még beolvasás alatt álló szórólapok: {{number}}",
-    "foundNone": "Nincs találat a szupermarketekben.",
+    "foundNone": "Az elmúlt 30 napban nincs találat a szupermarketekben.",
     "noneEnding": "Ma nem ér véget akció.",
     "cheaperAt": "{{amount}} megtakarítás itt: {{market}}",
     "cheapestHere": "Itt vedd meg: ez a legalacsonyabb ár",
@@ -7218,10 +7218,10 @@
     "collection": "Gyűjtés",
     "collectDaily": "Gyűjtés minden nap",
     "collectDailyHint": "Kora reggel. Kikapcsolva az előzmények nem bővülnek tovább, és semmi sem törlődik.",
-    "ai": "MI az azonos termékek javaslatához",
-    "aiHint": "Csak a termékneveket kapja meg, kérdésenként egyszer. Nélküle a lista javaslat nélkül jelenik meg.",
+    "ai": "MI a terméknevekhez",
+    "aiHint": "Csak a termékneveket kapja meg. Szétválasztja az összetapadt szavakat és az „A vagy B” ajánlatokat, és azonos termékeket javasol. Nélküle a nevek úgy maradnak, ahogy a beolvasás adta.",
     "aiNoConnections": "Egyik kapcsolatodnak sincs alapértelmezett modellje.",
     "aiOthers": "{{name}} (egy másik rendszergazdáé)",
-    "aiError": "Az MI-kapcsolat legutóbb hibát adott, ezért az új kérdésekhez nincs javaslat."
+    "aiError": "Az MI-kapcsolat legutóbb hibát adott. Az új nevek és kérdések változatlanok maradtak."
   }
 }

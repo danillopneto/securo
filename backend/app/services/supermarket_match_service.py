@@ -23,7 +23,7 @@ from app.models.supermarket_price import (
 )
 from app.services import document_ai_settings_service as ai_settings
 from app.services import supermarket_settings_service as settings
-from app.services.supermarket_names import Name, compare, parse, respelled
+from app.services.supermarket_names import Name, compare, parse, respelled, rivals
 
 logger = logging.getLogger(__name__)
 
@@ -58,8 +58,13 @@ class MatchError(Exception):
 class _Groups:
     """The products as joined by the pairs answered "same"."""
 
-    def __init__(self, products: Iterable[SupermarketProduct], pairs: Iterable[SupermarketProductPair]):
+    def __init__(
+        self, products: Iterable[SupermarketProduct], pairs: Iterable[SupermarketProductPair],
+        names: dict[uuid.UUID, list[Name]],
+    ):
         self.products = {product.id: product for product in products}
+        # Of each group, by the one that stands for it.
+        self._names = {key: [name for name in names.get(key, []) if name.brand] for key in self.products}
         self._parent: dict[uuid.UUID, uuid.UUID] = {}
         self._barcode = {product.id: product.barcode is not None for product in self.products.values()}
         self._apart: list[tuple[uuid.UUID, uuid.UUID]] = []
@@ -79,11 +84,15 @@ class _Groups:
         if one != other:
             self._parent[other] = one
             self._barcode[one] = self._barcode[one] or self._barcode[other]
+            self._names[one] = self._names[one] + self._names[other]
 
     def may_join(self, one: uuid.UUID, other: uuid.UUID) -> bool:
-        """Not already one, not told apart, and not two barcodes."""
+        """Not already one, not told apart, not two barcodes and not two brands:
+        a name without a brand would otherwise bring two of them together."""
         roots = {self.root(one), self.root(other)}
         if len(roots) == 1 or all(self._barcode[root] for root in roots):
+            return False
+        if any(rivals(a, b) for a in self._names[self.root(one)] for b in self._names[self.root(other)]):
             return False
         return not any({self.root(a), self.root(b)} == roots for a, b in self._apart)
 
@@ -102,7 +111,13 @@ class _Groups:
 
 async def _groups(session: AsyncSession) -> tuple[_Groups, list[SupermarketProductPair]]:
     pairs = list(await session.scalars(select(SupermarketProductPair)))
-    return _Groups(await session.scalars(select(SupermarketProduct)), pairs), pairs
+    names: dict[uuid.UUID, list[Name]] = defaultdict(list)
+    for key, name, brand in await session.execute(
+        select(SupermarketListing.product_id, SupermarketListing.name, SupermarketListing.brand)
+        .where(SupermarketListing.brand.is_not(None))
+    ):
+        names[key].append(parse(name, brand))
+    return _Groups(await session.scalars(select(SupermarketProduct)), pairs, names), pairs
 
 
 def _ordered(one: uuid.UUID, other: uuid.UUID) -> tuple[uuid.UUID, uuid.UUID]:
@@ -119,7 +134,7 @@ async def group(session: AsyncSession) -> None:
     listings = list(await session.scalars(
         select(SupermarketListing).order_by(SupermarketListing.created_at, SupermarketListing.id)
     ))
-    names = {listing.id: parse(listing.name) for listing in listings}
+    names = {listing.id: parse(listing.name, listing.brand) for listing in listings}
     # Only names of one size and unit can match.
     shelves: dict[tuple, list[SupermarketListing]] = defaultdict(list)
     for listing in listings:
@@ -147,7 +162,7 @@ async def group(session: AsyncSession) -> None:
             elif verdict == "doubt":
                 doubts.append((listing, other))
     # Asked only after every clear one is joined, so fewer are left to ask.
-    for listing, other in await _askable(session, doubts, names):
+    for listing, other in await _askable(session, doubts, names, shelves):
         pair = _ordered(listing.product_id, other.product_id)
         if pair not in known and groups.may_join(*pair):
             known.add(pair)
@@ -157,10 +172,12 @@ async def group(session: AsyncSession) -> None:
 
 
 async def _askable(
-    session: AsyncSession, doubts: list[tuple[SupermarketListing, SupermarketListing]], names: dict[uuid.UUID, Name]
+    session: AsyncSession, doubts: list[tuple[SupermarketListing, SupermarketListing]], names: dict[uuid.UUID, Name],
+    shelves: dict[tuple, list[SupermarketListing]],
 ) -> list[tuple[SupermarketListing, SupermarketListing]]:
     """One supermarket's own names are in doubt only when one may be the other
-    misspelled, and it never had both on offer at once."""
+    misspelled, and it never had both on offer at once. Nobody is asked which of
+    several brands a name without one is."""
     of_one = [pair for pair in doubts if pair[0].supermarket == pair[1].supermarket]
     days: dict[uuid.UUID, list[SupermarketPrice]] = defaultdict(list)
     wanted = {listing.id for pair in of_one for listing in pair}
@@ -174,10 +191,23 @@ async def _askable(
             for a in days[one.id] for b in days[other.id]
         )
 
-    return [
+    asked = [
         (one, other) for one, other in doubts
         if one.supermarket != other.supermarket
         or (respelled(names[one.id], names[other.id]) and not at_once(one, other))
+    ]
+    # A name that says no brand and may be of several is none of them in
+    # particular: nobody could answer, and each "yes" would mix two brands.
+    brands: dict[uuid.UUID, set[str]] = defaultdict(set)
+    unbranded = {listing.id: listing for pair in asked for listing in pair if not names[listing.id].brand}
+    for listing in unbranded.values():
+        for other in shelves[(listing.unit, names[listing.id].sizes)]:
+            brand = names[other.id].brand
+            if brand and brand not in names[listing.id].joined and compare(names[listing.id], names[other.id], listing.unit) == "doubt":
+                brands[listing.id].add(brand)
+    return [
+        (one, other) for one, other in asked
+        if not (len(brands[one.id]) > 1 and names[other.id].brand) and not (len(brands[other.id]) > 1 and names[one.id].brand)
     ]
 
 

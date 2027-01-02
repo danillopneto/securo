@@ -7183,7 +7183,7 @@
     "endingToday": "Promoções que acabam hoje",
     "readOn": "Preços lidos em {{date}}",
     "stillReading": "Folhetos ainda em leitura: {{number}}",
-    "foundNone": "Nada encontrado nos supermercados.",
+    "foundNone": "Nada encontrado nos supermercados nos últimos 30 dias.",
     "noneEnding": "Nenhuma promoção acaba hoje.",
     "cheaperAt": "{{amount}} mais barato no {{market}}",
     "cheapestHere": "Pode levar: aqui está o preço mais baixo",
@@ -7248,10 +7248,10 @@
     "collection": "Recolha",
     "collectDaily": "Recolher todos os dias",
     "collectDailyHint": "De manhã cedo. Desligada, o histórico deixa de crescer e nada é apagado.",
-    "ai": "IA para sugerir produtos iguais",
-    "aiHint": "Recebe apenas os nomes dos produtos, uma vez por cada dúvida. Sem ela, a lista vem sem sugestão.",
+    "ai": "IA para os nomes dos produtos",
+    "aiHint": "Recebe apenas os nomes dos produtos. Separa palavras coladas e ofertas de \"A ou B\" e sugere produtos iguais. Sem ela, os nomes ficam como foram lidos.",
     "aiNoConnections": "Nenhuma das suas ligações tem um modelo predefinido.",
     "aiOthers": "{{name}} (de outro administrador)",
-    "aiError": "A ligação de IA falhou na última tentativa, e as novas dúvidas estão sem sugestão."
+    "aiError": "A ligação de IA falhou na última tentativa. Os nomes e as dúvidas novas ficaram como estavam."
   }
 }

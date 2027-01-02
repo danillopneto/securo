@@ -44,7 +44,7 @@ Measured for step 3, on the 1,074 products of the first full day: the rules join
 - A daily job at 06:10 in Brasília (`app/tasks/supermarket_price_tasks.py`) reads each market, and two later tries that day ask only those not read yet. It makes few calls, spaced out, uses the addresses that bring many products at once, sends nothing about anyone, and stops at a refusal until the next attempt.
 - Each market has its reader in code, under `app/providers/supermarkets/`. The admin turns one off, or the whole collection, on their page (kept in `app_settings`): its prices stay in the history and nothing is deleted.
 - An answer that lost its shape is a failure, never a day without offers.
-- **Flyers are read by OCR on the server, never by AI.** Each is read at two sizes. A price both readings agree on is saved; the others wait for an answer. The same image is never read twice.
+- **Flyers are read by OCR on the server, never by AI.** (Since [F0074](F0074-supermarket-names-are-tidied-by-the-admins-ai.md), the names it read, and nothing else, go to the admin's AI.) Each is read at two sizes. A price both readings agree on is saved; the others wait for an answer. The same image is never read twice.
 - **The OCR runs in a container of its own** (`backend/flyer_ocr/`, the `flyers` Compose profile), because it opens images from other people's sites and because its libraries would weigh on everyone's backend image. It has no internet, database, secret or disk to write on, and comes last when the processor is busy. Without `SUPERMARKET_OCR_URL`, the supermarkets that publish flyers are not collected.
 - Only images kept by the supermarket's own site are downloaded, and only those its page gives for Goiânia.
 - **A price is paired with its name by where they are on the page**, with a layout for each supermarket: Tatico prints the name below the price, the other two above it, often with the photo between. Two products under one price, one by the kilo and one by the pack, wait for an answer.
@@ -61,6 +61,7 @@ Measured for step 3, on the 1,074 products of the first full day: the rules join
 |---|---|---|---|
 | Reading the markets' flyers | none, OCR on the server | nobody's | always works |
 | Grouping the products that are clearly equal | none, fixed rules | nobody's | always works |
+| Tidying the names read, and parting "A ou B" (F0074) | yes, once per new name | the same one, picked by the instance admin | names stay as printed |
 | Suggesting whether two doubtful names are one product | yes, once per new name | one connection, picked by the instance admin from their own | the admin answers with no suggestion |
 | Reading a photo in "Comparar preços" | yes | the one picked for the person's workspace, as in F0046 | the product's name is typed |
 | Judging the internet's listings | yes, plus the person's SerpApi key | the workspace's, as in F0046 | only the local markets answer |
@@ -117,7 +118,6 @@ The MCP tools come with step 1, over Cerrado's prices, and answer for each marke
 
 ## Left out
 
-- Splitting an offer whose name covers two products ("A ou B"). It is kept as printed.
 - Correcting a price both readings agreed on.
 - Reading a person's photo by OCR. It was tested on flyers only, and a photo taken in a shop is another problem.
 - Markets that refuse programs, and markets registered by typing an address.

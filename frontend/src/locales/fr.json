@@ -7185,7 +7185,7 @@
     "endingToday": "Promotions qui finissent aujourd’hui",
     "readOn": "Prix lus le {{date}}",
     "stillReading": "Prospectus encore en lecture : {{number}}",
-    "foundNone": "Rien trouvé dans les supermarchés.",
+    "foundNone": "Rien trouvé dans les supermarchés ces 30 derniers jours.",
     "noneEnding": "Aucune promotion ne finit aujourd’hui.",
     "cheaperAt": "{{amount}} moins cher chez {{market}}",
     "cheapestHere": "Achetez-le ici : c’est le prix le plus bas",
@@ -7250,10 +7250,10 @@
     "collection": "Relevé",
     "collectDaily": "Relever chaque jour",
     "collectDailyHint": "Tôt le matin. Désactivé, l'historique cesse de s'allonger et rien n'est supprimé.",
-    "ai": "IA pour suggérer les produits identiques",
-    "aiHint": "Elle reçoit seulement les noms des produits, une fois par doute. Sans elle, la liste arrive sans suggestion.",
+    "ai": "IA pour les noms des produits",
+    "aiHint": "Elle reçoit seulement les noms des produits. Elle sépare les mots collés et les offres « A ou B », et suggère les produits identiques. Sans elle, les noms restent tels que lus.",
     "aiNoConnections": "Aucune de vos connexions n'a de modèle par défaut.",
     "aiOthers": "{{name}} (d'un autre administrateur)",
-    "aiError": "La connexion IA a échoué au dernier essai : les nouveaux doutes sont sans suggestion."
+    "aiError": "La connexion IA a échoué au dernier essai. Les nouveaux noms et doutes sont restés tels quels."
   }
 }

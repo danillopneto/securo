@@ -7153,7 +7153,7 @@
     "endingToday": "今天結束的優惠",
     "readOn": "價格讀取於 {{date}}",
     "stillReading": "仍在讀取的宣傳單張：{{number}}",
-    "foundNone": "在超市中找不到。",
+    "foundNone": "過去 30 天在超市中找不到。",
     "noneEnding": "今天沒有優惠結束。",
     "cheaperAt": "在 {{market}} 便宜 {{amount}}",
     "cheapestHere": "就在這裡買：這是最低價",
@@ -7218,10 +7218,10 @@
     "collection": "收集",
     "collectDaily": "每日收集",
     "collectDailyHint": "清晨進行。關閉後，歷史紀錄不再增加，亦不會刪除任何內容。",
-    "ai": "用於建議相同產品的 AI",
-    "aiHint": "它只會收到產品名稱，每個疑問一次。不使用時，清單中沒有建議。",
+    "ai": "用於產品名稱的 AI",
+    "aiHint": "它只會收到產品名稱。它會分開黏在一起的字詞和「A 或 B」的優惠，並建議相同產品。不使用時，名稱保持讀取時的樣子。",
     "aiNoConnections": "你的連線都沒有預設模型。",
     "aiOthers": "{{name}}（其他管理員的）",
-    "aiError": "上次嘗試時 AI 連線失敗，因此新的疑問沒有建議。"
+    "aiError": "上次嘗試時 AI 連線失敗。新的名稱和疑問保持原樣。"
   }
 }

@@ -7185,7 +7185,7 @@
     "endingToday": "Offerte che finiscono oggi",
     "readOn": "Prezzi letti il {{date}}",
     "stillReading": "Volantini ancora in lettura: {{number}}",
-    "foundNone": "Nessun risultato nei supermercati.",
+    "foundNone": "Nessun risultato nei supermercati negli ultimi 30 giorni.",
     "noneEnding": "Nessuna offerta finisce oggi.",
     "cheaperAt": "{{amount}} in meno da {{market}}",
     "cheapestHere": "Compralo qui: è il prezzo più basso",
@@ -7250,10 +7250,10 @@
     "collection": "Rilevazione",
     "collectDaily": "Rileva ogni giorno",
     "collectDailyHint": "Di mattina presto. Se disattivata, lo storico smette di crescere e nulla viene eliminato.",
-    "ai": "IA per suggerire prodotti uguali",
-    "aiHint": "Riceve solo i nomi dei prodotti, una volta per ogni dubbio. Senza, l'elenco arriva senza suggerimenti.",
+    "ai": "IA per i nomi dei prodotti",
+    "aiHint": "Riceve solo i nomi dei prodotti. Separa le parole attaccate e le offerte \"A o B\", e suggerisce prodotti uguali. Senza, i nomi restano come sono stati letti.",
     "aiNoConnections": "Nessuna delle tue connessioni ha un modello predefinito.",
     "aiOthers": "{{name}} (di un altro amministratore)",
-    "aiError": "La connessione IA non ha funzionato all'ultimo tentativo e i nuovi dubbi sono senza suggerimento."
+    "aiError": "La connessione IA non ha funzionato all'ultimo tentativo. I nuovi nomi e dubbi sono rimasti com'erano."
   }
 }

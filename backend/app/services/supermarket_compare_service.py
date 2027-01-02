@@ -84,7 +84,7 @@ async def similar(session: AsyncSession, text: str) -> list[Similar]:
         if said >= needed:
             rank = (-said, len(there.words))
             best[product_id] = min(best.get(product_id, rank), rank)
-    found = await prices.by_ids(session, list(best))
+    found = await prices.by_ids(session, list(best), since=prices.recent())
     ranked: dict[uuid.UUID, tuple[tuple[int, int], prices.FoundProduct]] = {}
     for product_id, rank in sorted(best.items(), key=lambda pair: pair[1]):
         if (product := found.get(product_id)) is not None:
@@ -115,7 +115,7 @@ async def flyer_links(
         return {}
     price = func.coalesce(SupermarketFlyerItem.answer_price, SupermarketFlyerItem.price)
     said: dict[tuple[str, str, Decimal], list[SupermarketFlyer]] = {}
-    for item, flyer in await session.execute(
+    found = (await session.execute(
         select(SupermarketFlyerItem, SupermarketFlyer)
         .join(SupermarketFlyer, SupermarketFlyer.id == SupermarketFlyerItem.flyer_id)
         .where(
@@ -123,8 +123,11 @@ async def flyer_links(
             price.in_({row.price for _, row in rows}),
             or_(SupermarketFlyerItem.sure, SupermarketFlyerItem.answer == "use"),
         )
-    ):
-        said.setdefault((flyer.supermarket, flyers.key_of(item), flyers.said(item)[1]), []).append(flyer)
+    )).all()
+    keys = await flyers.keys_of(session, [item for item, _ in found])
+    for item, flyer in found:
+        for key in keys[item.id]:
+            said.setdefault((flyer.supermarket, key, flyers.said(item)[1]), []).append(flyer)
     links = {}
     for listing, row in rows:
         near = [

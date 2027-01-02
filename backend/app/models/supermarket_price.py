@@ -8,7 +8,7 @@ from datetime import date as _date, datetime, timezone
 from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Index, Integer, Numeric, String, UniqueConstraint, false
+from sqlalchemy import JSON, Boolean, Date, DateTime, ForeignKey, Index, Integer, Numeric, String, UniqueConstraint, false
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -56,11 +56,25 @@ class SupermarketListing(Base):
     supermarket: Mapped[str] = mapped_column(String(30))
     external_id: Mapped[str] = mapped_column(String(64))
     name: Mapped[str] = mapped_column(String(200))
+    # As printed in the name. None: none is, or the name was not tidied up yet.
+    brand: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
     # The name in lower case without accents, to search by.
     search_key: Mapped[str] = mapped_column(String(400))
     unit: Mapped[str] = mapped_column(String(2))
     # When its name was compared with the others'. None: new, or its name changed.
     compared_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class SupermarketName(Base):
+    """What a supermarket's own words say, asked of the AI once (ADR F0074)."""
+
+    __tablename__ = "supermarket_names"
+
+    printed: Mapped[str] = mapped_column(String(200), primary_key=True)
+    # [{"name", "brand"}], one for each product it sells. Empty: it names none.
+    # None: the answer said something else than what is printed, so it is not used.
+    products: Mapped[Optional[list]] = mapped_column(JSON(none_as_null=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 

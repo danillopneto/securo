@@ -46,6 +46,10 @@ class Content:
     unit: str
 
 
+def sells_several(title: str) -> bool:
+    return _SEVERAL.search(_SIZE.sub(" ", title)) is not None
+
+
 def parse_size(size: Optional[str]) -> Optional[Content]:
     """"380 g" as 0.38 kg, "12 x 350 ml" as 4.2 L. None when it isn't a weight or a volume."""
     match = _SIZE.search(size or "")

@@ -87,10 +87,12 @@ function Folded({ title, open = false, children }: { title: string; open?: boole
   )
 }
 
-export function PriceCheckResult({ check, photoUrl, canWrite, onNew, onCorrect, onSearch, onChangeKey }: {
+export function PriceCheckResult({ check, photoUrl, markets, canWrite, onNew, onCorrect, onSearch, onChangeKey }: {
   check: PriceCheck
   /** Undefined while the photo is on its way: its place is held. */
   photoUrl: string | null | undefined
+  /** What the supermarkets nearby ask for it. */
+  markets?: React.ReactNode
   canWrite: boolean
   onNew: () => void
   onCorrect: () => void
@@ -180,6 +182,8 @@ export function PriceCheckResult({ check, photoUrl, canWrite, onNew, onCorrect, 
           </div>
         )}
       </section>
+
+      {markets}
 
       {/* On a phone the past purchases come first; on a wide screen the listings take the left column. */}
       <div className={cn('grid items-start gap-4', beside && 'lg:grid-cols-2 lg:grid-rows-[auto_1fr]')}>

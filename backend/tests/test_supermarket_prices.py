@@ -341,7 +341,7 @@ async def test_a_read_only_token_searches_and_follows_the_history(session, colle
     assert product["prices"] == [{
         "supermarket": "Cerrado", "name_there": "CAFÉ MOINHO FINO 500G", "price": 23.99, "normal_price": 34.89,
         "per": "unit", "currency": "BRL", "club_members_only": False, "on_offer_today": True, "valid_until": "2027-01-15",
-        "last_seen_on": "2027-01-11",
+        "last_seen_on": "2027-01-11", "flyer_url": None,
     }]
     assert answer["supermarkets"] == [{
         "supermarket": "Cerrado", "city": "Goiânia", "collected_since": "2027-01-10",

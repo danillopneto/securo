@@ -9,6 +9,8 @@ import { PriceCheckPhoto } from '@/components/price-check-photo'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { WhereToSearch, type Where } from '@/components/where-to-search'
+import { MarketDot } from '@/components/market-price-rows'
 import { useDisplayLocale } from '@/hooks/use-display-locale'
 import { formatAmountInput, parseAmountInput } from '@/lib/format'
 import type { CompareRequest, Product } from '@/lib/price-check'
@@ -16,12 +18,20 @@ import { cn } from '@/lib/utils'
 
 const FIELDS = [['name', 120], ['brand', 80], ['line', 80], ['size', 40]] as const
 
-export function PriceCheckConfirm({ product, storePrice, photoUrl, busy, onCompare, onAnotherPhoto }: {
+export function PriceCheckConfirm({ product, storePrice, photoUrl, busy, markets, at, onAt, choice, internet, onCompare, onAnotherPhoto }: {
   product: Product
   storePrice: string | null
   /** Undefined while the photo is on its way: its place is held. */
   photoUrl: string | null | undefined
   busy: boolean
+  /** The supermarkets to choose the one the person is in from. */
+  markets: { key: string; name: string }[]
+  at: string | null
+  onAt: (market: string | null) => void
+  /** Where to search, when there is a choice. */
+  choice: { where: Where; onWhere: (where: Where) => void } | null
+  /** Whether confirming searches the internet, which spends a search. */
+  internet: boolean
   onCompare: (product: CompareRequest) => void
   onAnotherPhoto: () => void
 }) {
@@ -76,6 +86,22 @@ export function PriceCheckConfirm({ product, storePrice, photoUrl, busy, onCompa
         </div>
       </div>
       <p className="text-xs text-muted-foreground">{t('priceCheck.storePriceHint')}</p>
+      {markets.length > 0 && (
+        <div role="group" aria-labelledby="price-check-market" className="space-y-2">
+          <p id="price-check-market" className="text-sm font-medium">{t('marketPrices.whichMarket')}</p>
+          <div className="flex flex-wrap gap-2">
+            {markets.map((market) => (
+              <button key={market.key} type="button" aria-pressed={at === market.key} disabled={busy}
+                onClick={() => onAt(at === market.key ? null : market.key)}
+                className={cn('inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50 sm:min-h-9',
+                  at === market.key ? 'border-primary bg-accent text-accent-foreground' : 'hover:bg-muted')}>
+                <MarketDot market={market.key} />{market.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {choice && <WhereToSearch where={choice.where} disabled={busy} onChange={choice.onWhere} />}
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button type="submit" className="h-11 sm:h-9" disabled={busy || draft.name.trim().length < 2}>
           {busy ? <Loader2 className="animate-spin" /> : <Search />}{t('priceCheck.title')}
@@ -86,9 +112,7 @@ export function PriceCheckConfirm({ product, storePrice, photoUrl, busy, onCompa
           </Button>
         )}
       </div>
-      <p className="text-xs text-muted-foreground">
-        {t('priceCheck.spends')}
-      </p>
+      {internet && <p className="text-xs text-muted-foreground">{t('priceCheck.spends')}</p>}
     </form>
   )
 }

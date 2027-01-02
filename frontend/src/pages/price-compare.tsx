@@ -1,14 +1,17 @@
 // Comparing a product's price (ADR F0046): a photo or a name, the product
-// confirmed, then the prices online beside what was paid before.
+// confirmed, then the prices online beside what was paid before. Where
+// supermarket prices are collected, theirs too, or alone (ADR F0072).
 import { useEffect, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Loader2, ShoppingBasket, Trash2 } from 'lucide-react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { ArrowLeft, Globe, ListChecks, Loader2, Settings2, ShoppingBasket, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { DeleteConfirmationDialog } from '@/components/delete-confirmation-dialog'
 import { LoadingNotice } from '@/components/loading-notice'
+import { MarketMatches, MarketResults } from '@/components/market-search'
+import { MarketProductDetailView } from '@/components/market-product'
 import { PageHeader } from '@/components/page-header'
 import { PriceCheckConfirm } from '@/components/price-check-confirm'
 import { PriceCheckKey } from '@/components/price-check-key'
@@ -17,16 +20,21 @@ import { PriceCheckStart } from '@/components/price-check-start'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Hint } from '@/components/ui/tooltip'
+import type { Where } from '@/components/where-to-search'
+import { useAuth } from '@/contexts/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { useDocumentAiStatus } from '@/hooks/use-document-extraction'
 import { useFeatureFlags } from '@/hooks/use-feature-flags'
+import { useMarketOverview } from '@/hooks/use-market-prices'
 import { useKeptPhoto, usePriceCheck, useRecentChecks, useSearchesLeft, useSearchKey } from '@/hooks/use-price-check'
 import { formatCurrency } from '@/lib/format'
 import {
-  PRICE_CHECK_KEY, priceCheckApi, priceCheckError, priceCheckErrorMessage, RECENT_CHECKS_KEY, type CompareRequest,
+  PRICE_CHECK_KEY, priceCheckApi, priceCheckError, priceCheckErrorMessage, productLabel, RECENT_CHECKS_KEY, type CompareRequest,
   type PriceCheck, type RecentCheck,
 } from '@/lib/price-check'
+import { MARKET_COLORS, SHOPPING_LIST_PATH, type MarketProduct } from '@/lib/supermarket-prices'
+import { cn } from '@/lib/utils'
 
 /** The photo beside its product's name, which says it already; a mark where there is none. */
 function RecentPhoto({ check }: { check: RecentCheck }) {
@@ -107,6 +115,18 @@ function RecentChecks({ checks, canWrite, onOpen }: { checks: RecentCheck[]; can
   )
 }
 
+/** Where products and doubtful prices are confirmed, for who can. */
+function AdminLink() {
+  const { t } = useTranslation()
+  const { user } = useAuth()
+  if (!user?.is_superuser) return null
+  return (
+    <Button asChild variant="ghost" className="h-11 sm:h-9">
+      <Link to="/admin/supermarket-prices"><Settings2 />{t('supermarketAdmin.title')}</Link>
+    </Button>
+  )
+}
+
 export default function PriceComparePage() {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -114,7 +134,18 @@ export default function PriceComparePage() {
   const flags = useFeatureFlags()
   const reader = useDocumentAiStatus()
   const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
   const checkId = params.get('check')
+  const productId = params.get('product')
+  // A product confirmed and looked for only in the supermarkets.
+  const asked = params.get('q')
+  const at = params.get('at')
+  const local = !!flags.supermarketPricesEnabled
+  const overview = useMarketOverview(local)
+  const markets = overview.data?.markets ?? []
+  const [name, setName] = useState('')
+  const [chosen, setChosen] = useState<Where>({ markets: true, internet: false })
+  const [market, setMarket] = useState(at)
   const [typed, setTyped] = useState<string | null>(null)
   const [correcting, setCorrecting] = useState(false)
   const [changingKey, setChangingKey] = useState(false)
@@ -128,6 +159,14 @@ export default function PriceComparePage() {
   const recent = useRecentChecks(reader.available)
   const query = usePriceCheck(reader.available ? checkId : null)
   const check = query.data
+  const online = reader.enabled && canWrite && hasKey
+  // Without a choice, whatever there is.
+  const where: Where = { markets: local && (chosen.markets || !online), internet: online && (chosen.internet || !local) }
+  const openProduct = (product: MarketProduct) => {
+    const next = new URLSearchParams(params)
+    next.set('product', product.id)
+    setParams(next)
+  }
   const ownPhoto = photo && photo.checkId === checkId ? photo.url : null
   const keptPhoto = useKeptPhoto(!ownPhoto && check?.has_photo ? check.id : null)
   const photoUrl = ownPhoto ?? keptPhoto
@@ -136,13 +175,35 @@ export default function PriceComparePage() {
     queryClient.setQueryData([PRICE_CHECK_KEY, found.id], found)
     setTyped(null)
     setCorrecting(false)
-    if (found.id !== checkId) setParams({ check: found.id })
+    if (found.id !== checkId || at !== market) setParams({ check: found.id, ...(market && { at: market }) })
   }
   const startOver = () => {
     setTyped(null)
     setCorrecting(false)
     setPhoto(null)
+    setMarket(null)
     setParams({})
+  }
+  const confirm = (id: string | null, product: CompareRequest) => {
+    if (where.internet) {
+      compare.mutate({ id, product })
+      return
+    }
+    setTyped(null)
+    setCorrecting(false)
+    setParams({
+      q: productLabel({ name: product.name, brand: product.brand, line: product.line, size: product.size }),
+      ...(product.store_price && { tag: product.store_price }), ...(market && { at: market }),
+    })
+  }
+  const closeProduct = () => {
+    if (params.get('from') === 'list') {
+      navigate(SHOPPING_LIST_PATH)
+      return
+    }
+    const next = new URLSearchParams(params)
+    next.delete('product')
+    setParams(next)
   }
   const send = useMutation({
     mutationFn: priceCheckApi.sendPhoto,
@@ -164,10 +225,11 @@ export default function PriceComparePage() {
 
   // One step back: from the key or a correction to what was open, from a check to the start.
   let back: (() => void) | null = null
-  if (reader.enabled) {
-    if (changingKey) back = hasKey ? () => setChangingKey(false) : null
+  if (productId && local) back = closeProduct
+  else if (reader.enabled || local) {
+    if (changingKey) back = hasKey || local ? () => setChangingKey(false) : null
     else if (correcting && check) back = () => setCorrecting(false)
-    else if (typed !== null || checkId) back = startOver
+    else if (typed !== null || checkId || asked) back = startOver
   }
 
   // Nothing is offered before it is known what this person can do here.
@@ -175,21 +237,23 @@ export default function PriceComparePage() {
     || (checkId ? query.isLoading : !canWrite && recent.isLoading)
 
   let content: React.ReactNode
-  if (reader.status && !reader.enabled) {
+  if (productId && local) {
+    content = <MarketProductDetailView key={productId} id={productId} canWrite={canWrite} />
+  } else if (reader.status && !reader.enabled && !local) {
     content = (
       <p role="status" className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">{t('documentAi.errors.not_configured')}</p>
     )
   } else if (loading) {
     content = <LoadingNotice message={t('common.loading')}><Skeleton className="h-48 rounded-xl" /></LoadingNotice>
-  } else if (canWrite && key.isError) {
+  } else if (canWrite && key.isError && !local) {
     content = (
       <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4 text-sm">
         {t('common.error')}
         <Button variant="outline" size="sm" onClick={() => key.refetch()}>{t('common.retry')}</Button>
       </div>
     )
-  } else if (canWrite && key.data && (!hasKey || changingKey)) {
-    content = <PriceCheckKey status={key.data} onDone={hasKey ? () => setChangingKey(false) : undefined} />
+  } else if (canWrite && key.data && (changingKey || (!hasKey && !local))) {
+    content = <PriceCheckKey status={key.data} onDone={hasKey || local ? () => setChangingKey(false) : undefined} />
   } else if (check?.status === 'reading') {
     content = (
       <div className="max-w-2xl space-y-4 rounded-xl border bg-card p-4">
@@ -204,16 +268,29 @@ export default function PriceComparePage() {
     content = (
       <PriceCheckConfirm
         key={typed ?? check?.id} product={product} storePrice={typed !== null ? null : check!.store_price} photoUrl={typed === null ? photoUrl : null}
-        busy={compare.isPending}
-        onCompare={(confirmed) => compare.mutate({ id: typed !== null ? null : check!.id, product: confirmed })}
+        busy={compare.isPending} markets={where.markets ? markets : []} at={market} onAt={setMarket}
+        choice={local && online ? { where, onWhere: setChosen } : null} internet={where.internet}
+        onCompare={(confirmed) => confirm(typed !== null ? null : check!.id, confirmed)}
         onAnotherPhoto={startOver}
       />
+    )
+  } else if (asked && local) {
+    content = (
+      <>
+        <MarketMatches key={asked} label={asked} tag={params.get('tag')} at={at} onOpen={openProduct} />
+        {online && (
+          <Button variant="outline" className="h-11 sm:h-9" onClick={() => { setChosen({ markets: true, internet: true }); setTyped(asked) }}>
+            <Globe />{t('marketPrices.searchInternet')}
+          </Button>
+        )}
+      </>
     )
   } else if (check?.product && check.status !== 'read') {
     content = (
       <PriceCheckResult
         key={check.id} check={check} photoUrl={photoUrl} canWrite={canWrite} onNew={startOver}
-        onCorrect={() => setCorrecting(true)} onSearch={searchAgain} onChangeKey={() => setChangingKey(true)}
+        markets={local && <MarketMatches label={productLabel(check.product)} tag={check.store_price} at={at} onOpen={openProduct} />}
+        onCorrect={() => { setMarket(at); setCorrecting(true) }} onSearch={searchAgain} onChangeKey={() => setChangingKey(true)}
       />
     )
   } else {
@@ -222,14 +299,17 @@ export default function PriceComparePage() {
     content = (
       <>
         {failure && <p role="alert" className="rounded-xl border bg-card p-4 text-sm">{failure}</p>}
-        {canWrite && (
+        {(canWrite || local) && (
           <PriceCheckStart
+            photo={canWrite && reader.enabled && (hasKey || local)} markets={local} internet={online} where={where} onWhere={setChosen}
+            name={name} onName={setName}
             sending={send.isPending} searchesLeft={usage.data?.searches_left ?? null} onPhoto={send.mutate}
-            onTyped={setTyped} onChangeKey={() => setChangingKey(true)}
+            onTyped={setTyped} onChangeKey={canWrite && reader.enabled && key.data ? () => setChangingKey(true) : undefined}
           />
         )}
+        {where.markets && <MarketResults text={name} onOpen={openProduct} />}
         {recent.data && recent.data.length > 0 && <RecentChecks checks={recent.data} canWrite={canWrite} onOpen={(id) => setParams({ check: id })} />}
-        {!canWrite && recent.data?.length === 0 && (
+        {!canWrite && !local && recent.data?.length === 0 && (
           <p className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">{t('priceCheck.recentNone')}</p>
         )}
       </>
@@ -237,7 +317,7 @@ export default function PriceComparePage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className={cn('space-y-6', local && MARKET_COLORS)}>
       {back && (
         <button
           type="button" onClick={back} disabled={compare.isPending}
@@ -246,7 +326,15 @@ export default function PriceComparePage() {
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />{t('common.back')}
         </button>
       )}
-      <PageHeader section={t('nav.groupShopping')} title={t('priceCheck.title')} />
+      <PageHeader section={t('nav.groupShopping')} title={t('priceCheck.title')}
+        action={local && !productId && (
+          <div className="flex flex-wrap gap-2">
+            <AdminLink />
+            <Button asChild variant="outline" className="h-11 sm:h-9">
+              <Link to={SHOPPING_LIST_PATH}><ListChecks />{t('marketPrices.list')}</Link>
+            </Button>
+          </div>
+        )} />
       {content}
     </div>
   )

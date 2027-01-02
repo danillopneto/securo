@@ -176,7 +176,7 @@ export function AppLayout() {
       if (trigger?.getClientRects().length) trigger.focus()
     }
   }, [mobileMenuOpen])
-  const { agentsEnabled, documentAiEnabled } = useFeatureFlags()
+  const { agentsEnabled, documentAiEnabled, supermarketPricesEnabled } = useFeatureFlags()
   const {
     hasModule,
     isLoading: workspaceLoading,
@@ -230,8 +230,8 @@ export function AppLayout() {
   // not a daily destination. Moved to the user menu (Change password,
   // 2FA, Backups, AI agents).
   const finalNavItems: NavItem[] = useMemo(
-    () => visibleNavItems(navItems, hasModule, !!documentAiEnabled),
-    [hasModule, documentAiEnabled],
+    () => visibleNavItems(navItems, hasModule, !!documentAiEnabled, !!supermarketPricesEnabled),
+    [hasModule, documentAiEnabled, supermarketPricesEnabled],
   )
   const isMac =
     typeof navigator !== 'undefined' &&

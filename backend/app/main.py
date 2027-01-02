@@ -490,11 +490,14 @@ if settings.web_push_enabled:
 
     app.include_router(push_router)
 
-# The admin's page about supermarket prices (ADR F0072).
+# Supermarket prices: the admin's page and everyone's search (ADR F0072).
 if settings.supermarket_prices_enabled:
     from app.api.supermarket_admin import router as supermarket_admin_router
 
     app.include_router(supermarket_admin_router)
+    from app.api.supermarket_prices import router as supermarket_prices_router
+
+    app.include_router(supermarket_prices_router)
 
 # Fiscal documents issued from invoices (ADR 0109).
 if settings.fiscal_documents_enabled:

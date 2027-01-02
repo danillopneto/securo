@@ -11,10 +11,10 @@ import uuid
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Optional
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -29,7 +29,9 @@ from app.models.supermarket_price import (
 )
 from app.providers.supermarkets import SUPERMARKETS, Offer, Supermarket, SupermarketError, collected
 from app.services import supermarket_flyer_service, supermarket_settings_service
+from app.services.price_check_math import parse_size, sells_several
 from app.services.purchase_item_search import normalize_text
+from app.services.supermarket_names import parse
 
 logger = logging.getLogger(__name__)
 
@@ -311,6 +313,16 @@ class MarketPrice:
         market = SUPERMARKETS.get(self.listing.supermarket)
         return market.name if market else self.listing.supermarket
 
+    @property
+    def per_measure(self) -> Optional[tuple[Decimal, str]]:
+        """What a kilo or a litre costs, by the size in the name. None when it
+        says none, or several."""
+        if self.listing.unit == "KG":
+            return self.row.price, "kg"
+        name = self.listing.name
+        size = parse_size(name) if len(parse(name).sizes) == 1 and not sells_several(name) else None
+        return ((self.row.price / size.amount).quantize(Decimal("0.01"), ROUND_HALF_UP), size.unit) if size else None
+
 
 @dataclass(frozen=True)
 class FoundProduct:
@@ -348,7 +360,8 @@ async def search(
     session: AsyncSession, *, text: str = "", barcode: Optional[str] = None, limit: int = 20
 ) -> tuple[list[FoundProduct], int]:
     """Products whose name in any supermarket holds every word, each with its
-    last price in every supermarket. Those on offer today come first, then the
+    last price in every supermarket. Those on offer today come first, names that
+    begin with what was asked before the others, by the kilo or litre; then the
     past ones, a supermarket at a time so that none fills the list alone."""
     matching = select(_STANDS).select_from(SupermarketListing).join(_Own, _Own.id == SupermarketListing.product_id)
     if barcode:
@@ -362,7 +375,16 @@ async def search(
     found.sort(key=lambda item: item.product.name)
     today = [item for item in found if any(price.current for price in item.prices)]
     past = [item for item in found if not any(price.current for price in item.prices)]
+    asked = normalize_text(text)
+    today.sort(key=lambda item: (not normalize_text(item.product.name).startswith(asked), *_cost(item)))
     return [*today, *_in_turns(past, text)][:limit], len(found)
+
+
+def _cost(item: FoundProduct) -> tuple[bool, Decimal]:
+    """To sort today's offers: those whose kilo or litre is known first."""
+    today = [price for price in item.prices if price.current]
+    measured = [price.per_measure[0] for price in today if price.per_measure]
+    return not measured, min(measured or [price.row.price for price in today])
 
 
 def _in_turns(past: list[FoundProduct], text: str) -> list[FoundProduct]:
@@ -378,6 +400,47 @@ def _in_turns(past: list[FoundProduct], text: str) -> list[FoundProduct]:
         items.sort(key=lambda item: not normalize_text(item.product.name).startswith(asked))
     turns = [(turn, item) for items in by_market.values() for turn, item in enumerate(items)]
     return [item for _, item in sorted(turns, key=lambda pair: pair[0])]
+
+
+async def ending_today(session: AsyncSession) -> list[FoundProduct]:
+    """Products with an offer whose last day is today, the biggest discount first."""
+    days = {today_in(market.timezone) for market in collected()}
+    last_day = (
+        select(_STANDS).select_from(SupermarketListing).join(_Own, _Own.id == SupermarketListing.product_id)
+        .join(SupermarketPrice, SupermarketPrice.listing_id == SupermarketListing.id)
+        .where(SupermarketPrice.valid_until.in_(days))
+    )
+    found = []
+    for item in await _products(session, _STANDS.in_(last_day.correlate(None))):
+        ending = [p for p in item.prices if p.current and p.row.valid_until in days]
+        if ending:
+            off = max((1 - p.row.price / p.row.normal_price if p.row.normal_price else Decimal(0)) for p in ending)
+            found.append((-off, *_cost(item), item.product.name, item))
+    return [item for *_, item in sorted(found, key=lambda row: row[:-1])]
+
+
+async def on_offer(session: AsyncSession) -> list[FoundProduct]:
+    """Every product some supermarket has on offer today."""
+    yesterday = min(today_in(market.timezone) for market in collected()) - timedelta(days=1)
+    seen = (
+        select(_STANDS).select_from(SupermarketListing).join(_Own, _Own.id == SupermarketListing.product_id)
+        .join(SupermarketPrice, SupermarketPrice.listing_id == SupermarketListing.id)
+        .where(or_(SupermarketPrice.valid_until > yesterday, SupermarketPrice.last_seen_on >= yesterday))
+    )
+    found = await _products(session, _STANDS.in_(seen.correlate(None)))
+    return [item for item in found if any(price.current for price in item.prices)]
+
+
+async def by_ids(session: AsyncSession, ids: list[uuid.UUID]) -> dict[uuid.UUID, FoundProduct]:
+    """Each of these products, by the id asked, as the one that stands for it today."""
+    stands = {
+        own: stand for own, stand in await session.execute(
+            select(SupermarketProduct.id, func.coalesce(SupermarketProduct.same_as_id, SupermarketProduct.id))
+            .where(SupermarketProduct.id.in_(ids))
+        )
+    }
+    found = {item.product.id: item for item in await _products(session, _STANDS.in_(set(stands.values())))}
+    return {own: found[stand] for own, stand in stands.items() if stand in found}
 
 
 async def _products(session: AsyncSession, where: Any) -> list[FoundProduct]:
@@ -454,6 +517,7 @@ async def coverage(session: AsyncSession) -> list[dict[str, Any]]:
     }
     return [
         {
+            "key": market.key,
             "supermarket": market.name,
             "city": market.city,
             "collected_since": days[market.key][0] if market.key in days else None,

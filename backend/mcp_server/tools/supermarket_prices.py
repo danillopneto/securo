@@ -5,6 +5,7 @@ ask no supermarket anything and spend nobody's AI or search quota.
 """
 from __future__ import annotations
 
+import uuid
 from datetime import date
 from typing import Any, Optional
 
@@ -13,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.supermarket_price import SupermarketPrice
 from app.providers.supermarkets.base import shared_barcode
 from app.services import supermarket_price_service as service
+from app.services.supermarket_compare_service import flyer_links
 from mcp_server.auth import CallContext
 from mcp_server.registry import ToolInputError, tool
 from mcp_server.tools._helpers import num, parse_date, parse_uuid
@@ -22,7 +24,7 @@ def _day(value: Optional[date]) -> Optional[str]:
     return value.isoformat() if value else None
 
 
-def _price(found: service.MarketPrice) -> dict[str, Any]:
+def _price(found: service.MarketPrice, links: dict[uuid.UUID, str]) -> dict[str, Any]:
     return {
         "supermarket": found.market,
         "name_there": found.listing.name,
@@ -34,10 +36,11 @@ def _price(found: service.MarketPrice) -> dict[str, Any]:
         "on_offer_today": found.current,
         "valid_until": _day(found.row.valid_until),
         "last_seen_on": _day(found.row.last_seen_on),
+        "flyer_url": links.get(found.row.id),
     }
 
 
-def _product(found: service.FoundProduct) -> dict[str, Any]:
+def _product(found: service.FoundProduct, links: dict[uuid.UUID, str]) -> dict[str, Any]:
     cheapest = found.cheapest_today
     return {
         "product_id": str(found.product.id),
@@ -45,13 +48,13 @@ def _product(found: service.FoundProduct) -> dict[str, Any]:
         "barcode": found.product.barcode,
         "cheapest_today": {"supermarket": cheapest.market, "price": num(cheapest.row.price),
             "club_members_only": cheapest.row.club} if cheapest else None,
-        "prices": [_price(price) for price in found.prices],
+        "prices": [_price(price, links) for price in found.prices],
     }
 
 
 async def _coverage(session: AsyncSession) -> list[dict[str, Any]]:
     return [
-        {**row, **{key: _day(row[key]) for key in ("collected_since", "prices_since", "last_collected_on")}}
+        {**{key: value for key, value in row.items() if key != "key"}, **{key: _day(row[key]) for key in ("collected_since", "prices_since", "last_collected_on")}}
         for row in await service.coverage(session)
     ]
 
@@ -66,7 +69,8 @@ async def _coverage(session: AsyncSession) -> list[dict[str, Any]]:
         "say it is the last price seen and the day, and never call it today's cheapest. Where a supermarket has "
         "no offer today, still give the last price it had for the same kind of product, with its day, "
         "unasked when comparing supermarkets: it is what the user expects to hear. `per` says whether "
-        "the price is of a kilo or a unit. `supermarkets` lists which ones are covered and when each was "
+        "the price is of a kilo or a unit. `flyer_url`, when there is one, is the flyer's image on the "
+        "supermarket's own site, for when the user wants to see it; an old one may no longer open. `supermarkets` lists which ones are covered and when each was "
         "last read; with `flyers_not_read_yet` above 0, some of today's offers there are still to come, and with "
         "`still_collected` false it was turned off and its prices only get older. Say so "
         "when `club_members_only` is true: that price needs the shop's loyalty club. Only advertised offers are collected, so with no result say there is no offer on record, "
@@ -103,8 +107,9 @@ async def search_supermarket_prices(
     if not text and code is None:
         raise ToolInputError("Give words of the product's name, or its barcode.")
     found, total = await service.search(session, text=text, barcode=code, limit=max(1, min(int(limit), 50)))
+    links = await flyer_links(session, [(price.listing, price.row) for item in found for price in item.prices])
     return {
-        "products": [_product(item) for item in found],
+        "products": [_product(item, links) for item in found],
         "total": total,
         "supermarkets": await _coverage(session),
     }
@@ -159,11 +164,12 @@ async def get_supermarket_price_history(
     if answer is None:
         raise ToolInputError("No such product. Search again with search_supermarket_prices.")
     found, periods = answer
+    links = await flyer_links(session, [(price.listing, price.row) for price in found.prices])
     history = []
     for price in found.prices:
         rows = periods[price.listing.id]
         history.append({
-            **_price(price),
+            **_price(price, links),
             "lowest": num(min((row.price for row in rows), default=None)),
             "highest": num(max((row.price for row in rows), default=None)),
             "periods": [_period(row) for row in rows],

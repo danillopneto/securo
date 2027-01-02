@@ -225,7 +225,10 @@ async def add_photo(session: AsyncSession, workspace_id: uuid.UUID, user_id: uui
     content_type = sniff(photo) or ""
     if content_type not in _PHOTO_TYPES:
         raise PriceCheckError("not_a_photo", "Only PNG, JPEG and WebP photos can be read.")
-    await _require_key(session, user_id)
+    # What the photo says can also be looked for in the supermarkets (ADR
+    # F0072), which takes no key. `compare` asks for it.
+    if not get_settings().supermarket_prices_enabled:
+        await _require_key(session, user_id)
     resolved = await _require_model(session, workspace_id)
     if (await ai_settings.vision_for(resolved)).vision == "no":
         raise PriceCheckError("vision_required", f"The model {resolved.model} does not read images.", 409)

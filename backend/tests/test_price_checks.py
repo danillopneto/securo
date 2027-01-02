@@ -17,6 +17,7 @@ import pytest_asyncio
 from PIL import Image
 from sqlalchemy import delete, func, select, update
 
+from app.core.config import get_settings
 from app.agents.providers.base import LLMAuthError
 from app.core.app_clock import app_today
 from app.models.price_check import PriceCheck
@@ -754,7 +755,10 @@ async def test_a_queue_that_is_down_is_said_and_the_photo_goes(client, auth_head
     assert storage.files == {}
 
 
-async def test_without_a_key_nothing_is_read_or_searched(client, auth_headers, session, test_workspace, test_user, storage, queue):
+async def test_without_a_key_nothing_is_read_or_searched(
+    client, auth_headers, session, test_workspace, test_user, storage, queue, monkeypatch
+):
+    monkeypatch.setattr(get_settings(), "supermarket_prices_enabled", False)
     await turn_on(session, test_workspace, test_user)
     for refused in (
         await client.post(URL, headers=auth_headers, json=SOAP),
@@ -762,6 +766,18 @@ async def test_without_a_key_nothing_is_read_or_searched(client, auth_headers, s
     ):
         assert (refused.status_code, refused.json()["detail"]["code"]) == (409, "key_missing")
     assert storage.files == {}
+    queue["compare"].assert_not_called()
+
+
+async def test_where_supermarket_prices_are_collected_a_photo_needs_no_key(
+    client, auth_headers, session, test_workspace, test_user, storage, queue, monkeypatch
+):
+    monkeypatch.setattr(get_settings(), "supermarket_prices_enabled", True)
+    await turn_on(session, test_workspace, test_user)
+    sent = await client.post(f"{URL}/photo", headers=auth_headers, files={"file": ("p.png", png_bytes(), "image/png")})
+    assert sent.status_code < 300
+    refused = await client.post(URL, headers=auth_headers, json=SOAP)
+    assert (refused.status_code, refused.json()["detail"]["code"]) == (409, "key_missing")
     queue["compare"].assert_not_called()
 
 

@@ -347,7 +347,7 @@ async def test_with_no_time_left_the_run_says_so_and_the_next_one_goes_on(sessio
     monkeypatch.setattr(service, "_READS_FOR", 0)
     assert await service.collect(session) == {"tatico": "reading"}
     assert (shop.asked, await service.coverage(session)) == ([], [{
-        "supermarket": "Tatico", "city": "Goiânia", "collected_since": None, "prices_since": None, "last_collected_on": None,
+        "key": "tatico", "supermarket": "Tatico", "city": "Goiânia", "collected_since": None, "prices_since": None, "last_collected_on": None,
         "collected_today": False, "flyers_not_read_yet": 1, "still_collected": True,
     }])
     monkeypatch.setattr(service, "_READS_FOR", 60)

@@ -6700,6 +6700,8 @@
     "adjustedLine": "korrigált {{price}}",
     "adjustedPriceHint": "Korrigált ár: az átlagár mínusz a ma tartott egységenként kapott kifizetések.",
     "colDayChange": "Ma",
+    "colDayChangeHint": "A mai elmozdulás az előző záróárhoz képest. Ha a tőzsde zárva van, vagy ma még nem volt kötés, 0%. A legutóbbi kereskedési nap a sor kibontásakor a diagramon látható.",
+    "closedToday": "zárva",
     "dayResult": "Mai eredmény",
     "dayResultOn": "{{date}} eredménye",
     "dayResultHint": "Minden tartott egység az előző kereskedési nap záróárához képest, a mai árfolyamon átváltva. A ma vett egységek is ettől a záróártól számítanak. Csak a legutóbbi kereskedési nap számít: amivel akkor nem kereskedtek, az 0%.",

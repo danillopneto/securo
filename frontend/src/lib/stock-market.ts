@@ -290,6 +290,32 @@ export function resultTotals(positions: StockPosition[], period: ResultPeriod): 
   }
 }
 
+/** Its exchange has no trading today and no price came from today (ADR F0073). */
+export function isClosedToday(position: StockPosition, exchanges: ExchangeDay[], today: string): boolean {
+  return !tradedOn(position, today) && exchanges.some((day) => day.exchange === position.exchange && !day.is_open)
+}
+
+function tradedOn(position: StockPosition, today: string): boolean {
+  return position.price_date != null && position.price_date >= today
+}
+
+/** The holding as the Today column counts it: still until it has a price from
+ * today. On an exchange whose days are not known, its last session stands. */
+export function asToday(position: StockPosition, exchanges: ExchangeDay[], today: string): StockPosition {
+  const known = exchanges.some((day) => day.exchange === position.exchange)
+  if (!known || tradedOn(position, today)) return position
+  // Before the exchange opens, a holding with no quote still has nothing to show.
+  const still = (change: string | null | undefined) =>
+    change == null && !isClosedToday(position, exchanges, today) ? null : '0.00'
+  return {
+    ...position,
+    day_change_pct: still(position.day_change_pct),
+    day_change: still(position.day_change),
+    day_change_primary: still(position.day_change_primary),
+    outside_session: true,
+  }
+}
+
 export type StockFilterKey = 'class' | 'type' | 'wallet' | 'currency'
 
 /** Several values of one kind add up ("stock or ETF"); the kinds narrow each other. */

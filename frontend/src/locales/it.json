@@ -6731,6 +6731,8 @@
     "adjustedLine": "rettificato {{price}}",
     "adjustedPriceHint": "Prezzo rettificato: il prezzo medio meno i proventi ricevuti per ogni unità posseduta oggi.",
     "colDayChange": "Oggi",
+    "colDayChangeHint": "La variazione di oggi rispetto alla chiusura precedente. Con la borsa chiusa, o prima del primo scambio di oggi, è 0%. L'ultima seduta è nel grafico espandendo la riga.",
+    "closedToday": "chiuso",
     "dayResult": "Risultato di oggi",
     "dayResultOn": "Risultato del {{date}}",
     "dayResultHint": "Ogni unità detenuta rispetto alla chiusura della seduta precedente, convertita al cambio di oggi. Anche le unità acquistate oggi contano da quella chiusura. Conta solo la seduta più recente: ciò che non è stato scambiato mostra 0%.",

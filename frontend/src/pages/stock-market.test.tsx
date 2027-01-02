@@ -4,6 +4,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 // The page loads it on demand; loaded here, the first test does not wait for it.
 import '@/components/stock-charts'
 import '@/components/symbol-chart'
+import { localDateString } from '@/lib/date-utils'
 import StockMarketPage from '@/pages/stock-market'
 import { renderWithProviders, t } from '@/test/utils'
 
@@ -265,6 +266,33 @@ describe('Stock market page', () => {
 
     it('says nothing when all of them trade', async () => {
       expect(await show([b3, us], [open('b3'), open('new_york')])).not.toBeInTheDocument()
+    })
+
+    const today = (code: string) => within(screen.getByText(code).closest('tr')!).getAllByRole('cell')[3]
+    const total = () => within(screen.getByText(t('stockMarket.total')).closest('tr')!).getAllByRole('cell')[1]
+
+    it('shows each holding at 0% and closed, and keeps the last session on the card', async () => {
+      await show([b3, us], [closed('b3', '2027-01-04'), closed('new_york', '2027-01-04')])
+      expect(today('SUZB3')).toHaveTextContent(/^0\.00%closed$/)
+      expect(today('AAPL')).toHaveTextContent(/^0\.00%closed$/)
+      expect(total()).toHaveTextContent(/^0\.00%R\$0\.00$/)
+      expect(screen.getByRole('region', { name: /12\/15/ })).toHaveTextContent('-R$329.41')
+      // Both at 0%: in the order of their last session.
+      expect(today('AAPL').closest('tr')!.compareDocumentPosition(today('SUZB3').closest('tr')!))
+        .toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    })
+
+    it('counts only what traded today when one of them is closed', async () => {
+      const now = { ...us, price_date: localDateString() }
+      await show([b3, now], [closed('b3', '2027-01-04'), open('new_york')])
+      expect(today('SUZB3')).toHaveTextContent(/^0\.00%closed$/)
+      expect(today('AAPL')).toHaveTextContent('+1.25%$24.69')
+      expect(total()).toHaveTextContent('R$142.59')
+    })
+
+    it('is at 0%, not closed, before the first price of a trading day', async () => {
+      await show([b3], [open('b3')])
+      expect(today('SUZB3')).toHaveTextContent(/^0\.00%R\$0\.00$/)
     })
 
     it('leaves out an exchange the active collection has nothing on', async () => {

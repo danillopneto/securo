@@ -6731,6 +6731,8 @@
     "adjustedLine": "ajustado {{price}}",
     "adjustedPriceHint": "Precio ajustado: el precio medio menos las rentas recibidas por cada unidad que tienes hoy.",
     "colDayChange": "Hoy",
+    "colDayChangeHint": "La variación de hoy frente al cierre anterior. Con la bolsa cerrada, o antes de la primera operación del día, es 0 %. La última sesión está en el gráfico al desplegar la fila.",
+    "closedToday": "cerrado",
     "dayResult": "Resultado del día",
     "dayResultOn": "Resultado del {{date}}",
     "dayResultHint": "Todas las unidades en cartera frente al cierre de la sesión anterior, convertidas al tipo de hoy. Las unidades compradas hoy también cuentan desde ese cierre. Solo cuenta la sesión más reciente: lo que no cotizó en ella muestra 0 %.",

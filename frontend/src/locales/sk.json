@@ -6920,6 +6920,8 @@
     "adjustedLine": "uprav. {{price}}",
     "adjustedPriceHint": "Upravená cena: priemerná cena mínus výnosy vyplatené na každý dnes držaný kus.",
     "colDayChange": "Dnes",
+    "colDayChangeHint": "Dnešný pohyb voči predchádzajúcemu záveru. Keď má burza zatvorené alebo sa dnes ešte neobchodovalo, je to 0 %. Posledný obchodný deň je v grafe po rozbalení riadka.",
+    "closedToday": "zatvorené",
     "dayResult": "Výsledok dňa",
     "dayResultOn": "Výsledok z {{date}}",
     "dayResultHint": "Každá držaná jednotka voči záveru predchádzajúceho obchodného dňa, prepočítaná dnešným kurzom. Jednotky kúpené dnes sa tiež počítajú od tohto záveru. Počíta sa len posledný obchodný deň: čo sa vtedy neobchodovalo, má 0 %.",

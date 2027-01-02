@@ -6,7 +6,7 @@
 - Relates to: ADR 0002 (workspace boundary), ADR 0004 (optional capabilities), ADR 0007 (background work), ADR 0008 (money), ADR 0009 (today), ADR F0035 (the items of a purchase), ADR F0037 (tokens for AI apps outside Securo)
 - Extends: ADR 0016 (outbound calls), with the supermarkets' own sites. Once the page is built, also ADR F0046 (prices compared from a photo), whose page will open without an AI connection or a SerpApi key
 
-It is built in steps, listed under Order of work. The first two are built: the base, the daily collection of Cerrado, the MCP tools, and the flyers of the other three. What the other steps bring is agreed and not built.
+It is built in steps, listed under Order of work. The first three are built: the base, the daily collection of Cerrado, the MCP tools, the flyers of the other three, and the admin page with the grouping of products. What the other steps bring is agreed and not built.
 
 ## Context
 
@@ -26,11 +26,13 @@ Measured for step 2, on the server (two Arm cores) and on the 96 flyers listed o
 - The readings agreed on 1,113 offers and left 26 in doubt. On the 16 flyers whose prices were written down by a person, 240 of 247 were agreed on, all right.
 - A mistake both readings make alike is not noticed. None was found in the pages checked.
 
+Measured for step 3, on the 1,074 products of the first full day: the rules joined 48 pairs, all right when their names were read one by one, and left 33 questions, such as whether a beer that says "lager" is the one that does not. 33 offers waited for an answer because the two readings of a flyer differed.
+
 ## Decision
 
 ### One base for the instance
 
-- Prices are public facts, like `fx_rates`, so their tables have no `workspace_id` and are listed with that reason in `tests/test_workspace_boundary_schema.py`. Six tables, in `app/models/supermarket_price.py`: the **product** (`supermarket_products`); the product as a supermarket **lists** it, by its own name and number (`supermarket_listings`); the **price**, with the normal price, validity, first and last day seen (`supermarket_prices`); and the **collection**, whether each supermarket was read that day (`supermarket_collections`); and the **flyer**, with what it says (`supermarket_flyers`, `supermarket_flyer_items`). They say supermarket because market, in the code, is the stock market.
+- Prices are public facts, like `fx_rates`, so their tables have no `workspace_id` and are listed with that reason in `tests/test_workspace_boundary_schema.py`. Seven tables, in `app/models/supermarket_price.py`: the **product** (`supermarket_products`); the product as a supermarket **lists** it, by its own name and number (`supermarket_listings`); the **price**, with the normal price, validity, first and last day seen (`supermarket_prices`); the **collection**, whether each supermarket was read that day (`supermarket_collections`); the **flyer**, with what it says (`supermarket_flyers`, `supermarket_flyer_items`); and the **pairs** of products compared, with their answers (`supermarket_product_pairs`). They say supermarket because market, in the code, is the stock market.
 - A price gets a new row when it changes, or when it comes back after being gone. Otherwise its last day seen moves. A day the site could not be read does not split a price.
 - An offer still listed after its end counts until its last day, and is not today's price. One that ended over a week before is not kept.
 - Two supermarkets share a product by itself only through a barcode that means the same everywhere. The numbers a shop gives to what it weighs don't.
@@ -40,7 +42,7 @@ Measured for step 2, on the server (two Arm cores) and on the 96 flyers listed o
 
 - **One switch for the instance, `SUPERMARKET_PRICES_ENABLED`, off by default.** Off, there are no calls, jobs, routes, menu or container.
 - A daily job at 06:10 in Brasília (`app/tasks/supermarket_price_tasks.py`) reads each market, and two later tries that day ask only those not read yet. It makes few calls, spaced out, uses the addresses that bring many products at once, sends nothing about anyone, and stops at a refusal until the next attempt.
-- Each market has its reader in code, under `app/providers/supermarkets/`. Turning one off becomes a setting with the admin page; until then the switch covers all.
+- Each market has its reader in code, under `app/providers/supermarkets/`. The admin turns one off, or the whole collection, on their page (kept in `app_settings`): its prices stay in the history and nothing is deleted.
 - An answer that lost its shape is a failure, never a day without offers.
 - **Flyers are read by OCR on the server, never by AI.** Each is read at two sizes. A price both readings agree on is saved; the others wait for an answer. The same image is never read twice.
 - **The OCR runs in a container of its own** (`backend/flyer_ocr/`, the `flyers` Compose profile), because it opens images from other people's sites and because its libraries would weigh on everyone's backend image. It has no internet, database, secret or disk to write on, and comes last when the processor is busy. Without `SUPERMARKET_OCR_URL`, the supermarkets that publish flyers are not collected.
@@ -48,7 +50,7 @@ Measured for step 2, on the server (two Arm cores) and on the 96 flyers listed o
 - **A price is paired with its name by where they are on the page**, with a layout for each supermarket: Tatico prints the name below the price, the other two above it, often with the photo between. Two products under one price, one by the kilo and one by the pack, wait for an answer.
 - **A "$" read as a digit must not make a price.** When one reading has an extra 3, 5 or 8 in front and no "R$", and the other has the "R$", the price without the digit is the one. When neither saw the "R$" where it is printed big, it waits.
 - A flyer counts for the days printed on it. Without them, it takes those of another page of its campaign, then the ones typed on the site, whose typing errors were seen; a date over 45 days ahead is not believed. With none, its offers are left out.
-- A flyer gives a product no number, so its listing is known by the name, without accents, punctuation or spaces. A name printed differently another week becomes another product, until the grouping of step 3.
+- A flyer gives a product no number, so its listing is known by the name, without accents, punctuation or spaces. A name printed differently another week becomes another product, until the grouping joins them or asks.
 - A price only for the shop's loyalty club (Dia a Dia) is kept as such, beside the price for everyone, and the answers say so.
 - A run reads flyers for 10 minutes and hands the rest to another run, so the worker's other jobs get their turn. What was already read answers meanwhile, and the answer says how many flyers are left. An image that fails three times is given up on.
 - A market that could not be read is recorded as such. It never means that an offer ended.
@@ -66,13 +68,16 @@ Measured for step 2, on the server (two Arm cores) and on the 96 flyers listed o
 - **The shared collection never spends a person's AI connection**, and nobody's falls back to someone else's. The admin's is used only after they pick it, for this purpose, and stops if they are no longer an admin.
 - That AI gets product names, brands and sizes printed by the markets, and nothing about a person. The names are data: nothing in them is followed.
 - **The AI suggests and the admin confirms.** An answer is kept, so a pair is asked about once, and it can be undone.
-- Two names are joined without asking only when type, brand and size are the same, or the barcode is.
+- Two names are joined without asking only when they have the same words and the same size, in any order, or the same barcode (`app/services/supermarket_names.py`). Accents, punctuation, a space lost by the OCR and words like "de" and "com" do not count. Another size, another number, or a "sem", "zero", "light" or "diet" that only one has makes another product, with no question.
+- Two names are asked about when one says all the other does and more, or when a letter may have been misread.
+- Joining moves no price: each product points at the one that stands for its group (`same_as_id`), so undoing an answer parts them as they were. Two that were told apart are never brought together through a third, and neither are two with different barcodes.
 
 ### What people see
 
 - **"Comparar preços" has one search**, over the local markets, the internet or both. Anyone can type a name; the photo and the internet show only to who can use them. Searching the markets reads the base and calls nobody.
 - **The history looks like the stock market page's charts**: periods, all markets or one. With no new offer the last price seen is kept, with the day it was seen. An offer that ended is shown as such and is never named today's cheapest. A fall is green and a rise red. Circles mark what the person paid, always on.
-- **The admin gets a page of their own under Administration**: what waits to be confirmed, each market's state and switch, the daily collection and the AI connection.
+- **The admin gets a page of their own under Administration**: what waits to be confirmed, each market's state and switch, the daily collection and the AI connection. It opens from the admin settings.
+- **An offer in doubt is answered there** with one of the prices read, a correction (name, price, by unit or kilo), or by leaving it out. The answer enters the history for the days the flyer counted, and can be undone. Only flyers still in their days are asked about.
 
 ### From an AI app, through MCP
 
@@ -92,7 +97,7 @@ One pull request each:
 
 1. The base, the switch, the daily job and Cerrado.
 2. The flyers by OCR, after measuring its speed and memory on the server. Done.
-3. The admin page, grouping and suggestions.
+3. The admin page, grouping and suggestions. Done.
 4. The first six months.
 5. The single search, the history and the shopping list.
 
@@ -100,10 +105,12 @@ The MCP tools come with step 1, over Cerrado's prices, and answer for each marke
 
 ## Still open
 
-- Whether the AI is good at the doubtful pairs: it was not tested.
+- Whether the AI is good at the doubtful pairs: it was not tested with a real model, and the page shows its suggestion beside the question, never in place of it.
 
 ## Left out
 
+- Splitting an offer whose name covers two products ("A ou B"). It is kept as printed.
+- Correcting a price both readings agreed on.
 - Reading a person's photo by OCR. It was tested on flyers only, and a photo taken in a shop is another problem.
 - Markets that refuse programs, and markets registered by typing an address.
 - Price alerts.
@@ -118,4 +125,4 @@ The MCP tools come with step 1, over Cerrado's prices, and answer for each marke
 
 ## Enforced by
 
-`backend/tests/test_supermarket_flyers.py`: one real page of each supermarket, prices in doubt never saved, no image read twice, no image asked of another site, and a failure that ends no offer. `backend/tests/test_supermarket_prices.py`: what Cerrado's reader keeps and refuses, a price row only on change, a failed collection ending no offer, products joined only by barcode, the MCP tools under a read-only token, and no job, tool or reader with the switch off. The later steps bring theirs: grouping never joining different brands or sizes, and no AI call without the admin's choice.
+`backend/tests/test_supermarket_flyers.py`: one real page of each supermarket, prices in doubt never saved, no image read twice, no image asked of another site, and a failure that ends no offer. `backend/tests/test_supermarket_prices.py`: what Cerrado's reader keeps and refuses, a price row only on change, a failed collection ending no offer, products joined only by barcode, the MCP tools under a read-only token, and no job, tool or reader with the switch off. `backend/tests/test_supermarket_admin.py`: names of different sizes, brands or versions never joined, every answer undone, no AI call without the admin's choice or after they stop being one, a supermarket turned off not read, and only an administrator reaching the page's routes. `frontend/src/pages/admin/supermarket-prices.test.tsx`: what the page asks and sends. The later steps bring theirs.

@@ -29,6 +29,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { PageHeader } from '@/components/page-header'
+import { SupermarketPricesLink } from '@/components/supermarket-prices-link'
 import { TimezoneSettings } from '@/components/timezone-settings'
 import { WorkspaceStatusSettings } from '@/components/workspace-status-settings'
 import { ProviderSettings } from '@/components/provider-settings'
@@ -321,6 +322,8 @@ export default function AdminSettingsPage() {
           ) : undefined
         }
       />
+
+      <SupermarketPricesLink />
 
       {managed && (
         <div

@@ -46,6 +46,8 @@ async def get_app_info():
             "category_fallback_settings": category_fallback_configurable(),
             # Fiscal documents issued from invoices (ADR 0109).
             "fiscal_documents": settings.fiscal_documents_enabled,
+            # Prices of nearby supermarkets (ADR F0072).
+            "supermarket_prices": settings.supermarket_prices_enabled,
             # A hosted instance (ADR 0045): the shell hides what only a
             # self-hoster acts on, such as update checks and server docs.
             "managed": get_settings().managed_instance,

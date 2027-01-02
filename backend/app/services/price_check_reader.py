@@ -76,7 +76,7 @@ def _is_busy(exc: LLMError) -> bool:
     return isinstance(exc, LLMUnavailableError) and getattr(exc, "status", None) in (500, 502, 503, 504, 529)
 
 
-async def _ask(
+async def ask(
     provider: LLMProvider, model: str, system: str, user: str, images: Optional[list[ImagePart]] = None
 ) -> dict:
     messages = [
@@ -113,7 +113,7 @@ def clean_product(raw: dict) -> dict[str, Any]:
 async def read_product(provider: LLMProvider, model: str, photo: bytes) -> dict[str, Any]:
     # Off the event loop: decoding a phone's photo takes a while.
     image = await asyncio.to_thread(normalize_image, photo)
-    return clean_product(await _ask(provider, model, PHOTO_PROMPT, "Which product is this?", [image]))
+    return clean_product(await ask(provider, model, PHOTO_PROMPT, "Which product is this?", [image]))
 
 
 def _numbered(lines: list[str]) -> str:
@@ -132,7 +132,7 @@ def _number(value: Any) -> Optional[int]:
 
 async def pick_past(provider: LLMProvider, model: str, product: str, lines: list[str]) -> set[int]:
     """Which of `lines`, by position, are likely the product."""
-    answer = await _ask(
+    answer = await ask(
         provider, model, PAST_PROMPT,
         f"Product: {_one_line(product)}\n\nReceipt lines:\n{_numbered([_one_line(line) for line in lines])}",
     )
@@ -164,7 +164,7 @@ async def judge_listings(
 ) -> list[dict[str, Any]]:
     lines = [f"{_one_line(item['title'])} | {_one_line(item['shop'])} | {item['price']}" for item in listings]
     rules = LISTINGS_PROMPT + (ITEMS_RULE.format(count=items) if items else "")
-    answer = await _ask(
+    answer = await ask(
         provider, model, rules, f"Product: {_one_line(product)}\n\nListings:\n{_numbered(lines)}"
     )
     return clean_verdicts(answer, len(listings))

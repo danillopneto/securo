@@ -144,6 +144,8 @@ async def _read_one(session: AsyncSession, market: Supermarket, flyer: Supermark
             session.add(SupermarketFlyerItem(
                 flyer_id=flyer.id, position=item.position, name=item.name, price=item.price,
                 normal_price=item.normal_price, unit=item.unit, club=item.club, sure=item.sure,
+                other_price=item.other_price, answer=item.answer, answer_name=item.answer_name,
+                answer_price=item.answer_price, answer_unit=item.answer_unit, answered_at=item.answered_at,
             ))
     else:
         readings = await ocr.read_image(image)
@@ -160,6 +162,7 @@ def _keep(session: AsyncSession, flyer: SupermarketFlyer, page: Page) -> None:
         session.add(SupermarketFlyerItem(
             flyer_id=flyer.id, position=position, name=offer.name, price=offer.price,
             normal_price=offer.normal_price, unit=offer.unit, club=offer.club, sure=offer.sure,
+            other_price=offer.other_price,
         ))
 
 
@@ -180,16 +183,64 @@ async def _offers(session: AsyncSession, flyers: list[SupermarketFlyer], today: 
     best: dict[str, Offer] = {}
     for item in await _items(session, [flyer for flyer in flyers if flyer.id in days]):
         start, end = days[item.flyer_id]
-        if not item.sure or (start is not None and start > today):
+        if not (item.sure or item.answer == "use") or (start is not None and start > today):
             continue
+        name, price, unit = said(item)
         offer = Offer(
-            external_id=_name_key(item.name, item.unit), name=item.name, price=item.price, unit=item.unit,
-            normal_price=item.normal_price, valid_until=end, club=item.club,
+            external_id=_name_key(name, unit), name=name, price=price, unit=unit,
+            normal_price=item.normal_price if item.normal_price != price else None, valid_until=end, club=item.club,
         )
         other = best.get(offer.external_id)
         if other is None or _rank(offer, today) < _rank(other, today):
             best[offer.external_id] = offer
     return list(best.values())
+
+
+def said(item: SupermarketFlyerItem) -> tuple[str, Decimal, str]:
+    """The name, price and unit that count: the admin's, or else the ones read."""
+    price = item.answer_price if item.answer_price is not None else item.price
+    return item.answer_name or item.name, price, item.answer_unit or item.unit
+
+
+def key_of(item: SupermarketFlyerItem) -> str:
+    """How the supermarket's listing of this item is known."""
+    name, _, unit = said(item)
+    return _name_key(name, unit)
+
+
+async def last_listed(session: AsyncSession, market_key: str) -> Optional[date]:
+    return await session.scalar(
+        select(func.max(SupermarketFlyer.listed_on)).where(SupermarketFlyer.supermarket == market_key)
+    )
+
+
+async def offers_on(session: AsyncSession, market: Supermarket, day: date) -> list[Offer]:
+    """What the flyers listed on a day offer, from what was already read."""
+    flyers = [flyer for flyer in await _listed(session, market.key, day) if flyer.status == "read"]
+    return await _offers(session, flyers, day)
+
+
+async def doubts(
+    session: AsyncSession, market: Supermarket, today: date
+) -> list[tuple[SupermarketFlyerItem, SupermarketFlyer, date]]:
+    """Offers still good that the two readings did not agree on and nobody
+    answered, each with its last day. One known from elsewhere is left out."""
+    day = await last_listed(session, market.key)
+    if day is None:
+        return []
+    flyers = {flyer.id: flyer for flyer in await _listed(session, market.key, day) if flyer.status == "read"}
+    days = {key: end for key, (_, end) in _days(list(flyers.values()), day).items() if end >= today}
+    items = await _items(session, [flyers[key] for key in days])
+    settled = {(key_of(item), said(item)[1]) for item in items if item.sure or item.answer}
+    settled |= {(_name_key(item.name, item.unit), item.price) for item in items if item.answer}
+    found = []
+    for item in items:
+        about = (_name_key(item.name, item.unit), item.price)
+        if item.sure or item.answer or about in settled:
+            continue
+        settled.add(about)
+        found.append((item, flyers[item.flyer_id], days[item.flyer_id]))
+    return found
 
 
 def _rank(offer: Offer, today: date) -> tuple[int, int, Decimal, bool]:

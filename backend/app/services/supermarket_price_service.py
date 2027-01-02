@@ -10,20 +10,24 @@ import time
 import uuid
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
 from typing import Any, Optional
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.core.app_clock import today_in
 from app.models.supermarket_price import (
     SupermarketCollection,
+    SupermarketFlyer,
+    SupermarketFlyerItem,
     SupermarketListing,
     SupermarketPrice,
     SupermarketProduct,
 )
 from app.providers.supermarkets import SUPERMARKETS, Offer, Supermarket, SupermarketError, collected
-from app.services import supermarket_flyer_service
+from app.services import supermarket_flyer_service, supermarket_settings_service
 from app.services.purchase_item_search import normalize_text
 
 logger = logging.getLogger(__name__)
@@ -45,7 +49,10 @@ async def collect(session: AsyncSession) -> dict[str, str]:
     alone. "reading" is one with flyers left for the next run."""
     done: dict[str, str] = {}
     deadline = time.monotonic() + _READS_FOR
+    chosen = await supermarket_settings_service.choices(session)
     for market in collected():
+        if not chosen.reads(market.key):
+            continue
         today = today_in(market.timezone)
         was_read = await _read_on(session, market, today)
         if was_read and not await supermarket_flyer_service.waiting(session, market.key, today):
@@ -188,6 +195,8 @@ async def _listings(
             )
             session.add(listing)
             found[offer.external_id] = listing
+        if (listing.name, listing.unit) != (offer.name, offer.unit):
+            listing.compared_at = None
         listing.name, listing.unit = offer.name, offer.unit
         listing.search_key = normalize_text(offer.name)[:400]
     await session.flush()
@@ -209,7 +218,84 @@ async def _latest_prices(session: AsyncSession, listing_ids: list[uuid.UUID]) ->
     return {row.listing_id: row for row in rows}
 
 
+async def save_answered(session: AsyncSession) -> None:
+    """Turn the flyer offers the admin confirmed into prices of the last day
+    collected, without waiting for the next collection."""
+    last_read = await _last_read(session)
+    for market in collected():
+        day = last_read.get(market.key)
+        if market.flyers is None or day is None:
+            continue
+        offers = await supermarket_flyer_service.offers_on(session, market, day)
+        if offers:
+            await save_offers(session, market, offers, day)
+            await session.commit()
+
+
+async def answer_flyer_item(
+    session: AsyncSession, item_id: uuid.UUID, *, use: bool, name: Optional[str] = None,
+    price: Optional[Decimal] = None, unit: Optional[str] = None,
+) -> bool:
+    """The admin's answer about an offer in doubt. False when it is not waiting for one."""
+    item = await session.get(SupermarketFlyerItem, item_id, with_for_update=True)
+    if item is None or item.sure or item.answer:
+        await session.rollback()
+        return False
+    item.answer = "use" if use else "leave_out"
+    item.answered_at = datetime.now(timezone.utc)
+    if use:
+        item.answer_name, item.answer_price, item.answer_unit = name, price, unit
+    await session.commit()
+    return True
+
+
+async def undo_flyer_item(session: AsyncSession, item_id: uuid.UUID) -> bool:
+    """Ask about the offer again, and take back the price its answer made."""
+    item = await session.get(SupermarketFlyerItem, item_id, with_for_update=True)
+    if item is None or not item.answer or item.answered_at is None:
+        await session.rollback()
+        return False
+    if item.answer == "use":
+        flyer = await session.get(SupermarketFlyer, item.flyer_id)
+        assert flyer is not None
+        listing = await session.scalar(
+            select(SupermarketListing).where(
+                SupermarketListing.supermarket == flyer.supermarket,
+                SupermarketListing.external_id == supermarket_flyer_service.key_of(item),
+            )
+        )
+        if listing is not None:
+            await _take_back(session, listing, supermarket_flyer_service.said(item)[1], flyer)
+    item.answer = item.answered_at = item.answer_name = item.answer_price = item.answer_unit = None
+    await session.commit()
+    return True
+
+
+async def _take_back(
+    session: AsyncSession, listing: SupermarketListing, price: Decimal, flyer: SupermarketFlyer
+) -> None:
+    await session.execute(
+        delete(SupermarketPrice).where(
+            SupermarketPrice.listing_id == listing.id, SupermarketPrice.price == price,
+            SupermarketPrice.first_seen_on >= flyer.created_at.date() - timedelta(days=1),
+        )
+    )
+    if await session.scalar(select(func.count()).where(SupermarketPrice.listing_id == listing.id)):
+        return
+    # A name nobody sells by is not left behind to be compared with others.
+    product_id = listing.product_id
+    await session.execute(delete(SupermarketListing).where(SupermarketListing.id == listing.id))
+    if not await session.scalar(select(func.count()).where(SupermarketListing.product_id == product_id)):
+        await session.execute(delete(SupermarketProduct).where(SupermarketProduct.id == product_id))
+
+
 # --- Asking ------------------------------------------------------------------
+
+
+# The product a listing belongs to, and the one that stands for it once the two
+# were found to be the same.
+_Own = aliased(SupermarketProduct)
+_STANDS = func.coalesce(_Own.same_as_id, _Own.id)
 
 
 @dataclass(frozen=True)
@@ -262,15 +348,15 @@ async def search(
 ) -> tuple[list[FoundProduct], int]:
     """Products whose name in any supermarket holds every word, each with its
     last price in every supermarket. Those on offer today come first."""
-    matching = select(SupermarketListing.product_id)
+    matching = select(_STANDS).select_from(SupermarketListing).join(_Own, _Own.id == SupermarketListing.product_id)
     if barcode:
-        matching = matching.join(SupermarketProduct).where(SupermarketProduct.barcode == barcode)
+        matching = matching.where(_Own.barcode == barcode)
     else:
         words = _holds_every_word(text)
         if not words:
             return [], 0
         matching = matching.where(*words)
-    found = await _products(session, SupermarketListing.product_id.in_(matching))
+    found = await _products(session, _STANDS.in_(matching.correlate(None)))
     found.sort(key=lambda item: (not any(price.current for price in item.prices), item.product.name))
     return found[:limit], len(found)
 
@@ -283,7 +369,9 @@ async def _products(session: AsyncSession, where: Any) -> list[FoundProduct]:
     )
     rows = (await session.execute(
         select(SupermarketProduct, SupermarketListing, SupermarketPrice)
-        .join(SupermarketListing, SupermarketListing.product_id == SupermarketProduct.id)
+        .select_from(SupermarketListing)
+        .join(_Own, _Own.id == SupermarketListing.product_id)
+        .join(SupermarketProduct, SupermarketProduct.id == _STANDS)
         .join(SupermarketPrice, SupermarketPrice.listing_id == SupermarketListing.id)
         .join(last, (last.c.listing_id == SupermarketPrice.listing_id) & (last.c.day == SupermarketPrice.first_seen_on))
         .where(where)
@@ -304,7 +392,10 @@ async def history(
 ) -> Optional[tuple[FoundProduct, dict[uuid.UUID, list[SupermarketPrice]]]]:
     """A product's last prices, and every price of each of its listings in the
     period, oldest first. None when there is no such product."""
-    found = await _products(session, SupermarketListing.product_id == product_id)
+    asked = await session.get(SupermarketProduct, product_id)
+    if asked is None:
+        return None
+    found = await _products(session, _STANDS == (asked.same_as_id or asked.id))
     if not found:
         return None
     query = select(SupermarketPrice).where(
@@ -329,6 +420,7 @@ async def coverage(session: AsyncSession) -> list[dict[str, Any]]:
     )
     days = {key: (first, last) for key, first, last in rows}
     markets = collected()
+    chosen = await supermarket_settings_service.choices(session)
     waiting = {
         market.key: await supermarket_flyer_service.waiting(session, market.key, today_in(market.timezone))
         for market in markets
@@ -341,6 +433,7 @@ async def coverage(session: AsyncSession) -> list[dict[str, Any]]:
             "last_collected_on": days[market.key][1] if market.key in days else None,
             "collected_today": market.key in days and days[market.key][1] == today_in(market.timezone),
             "flyers_not_read_yet": waiting[market.key],
+            "still_collected": chosen.reads(market.key),
         }
         for market in markets
     ]

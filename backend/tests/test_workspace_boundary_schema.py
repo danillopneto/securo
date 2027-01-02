@@ -24,6 +24,7 @@ GLOBAL: dict[str, str] = {
     "fx_rates": "exchange rates are public facts, shared by every workspace (ADR 0008)",
     "supermarket_products": "products supermarkets show to anyone, one list for the instance (ADR F0072)",
     "supermarket_listings": "the name and number a supermarket gives a product, public facts (ADR F0072)",
+    "supermarket_product_pairs": "whether two of those products are one, answered by the admin (ADR F0072)",
     "supermarket_prices": "prices supermarkets show to anyone, public facts like exchange rates (ADR F0072)",
     "supermarket_collections": "whether the instance read a supermarket on a day (ADR F0072)",
     "supermarket_flyers": "the images of offers supermarkets show to anyone (ADR F0072)",

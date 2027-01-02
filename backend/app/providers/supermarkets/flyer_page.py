@@ -54,6 +54,8 @@ class PageOffer:
     normal_price: Optional[Decimal] = None
     # The price is only for who joined the shop's club.
     club: bool = False
+    # The other reading's price, when they differ.
+    other_price: Optional[Decimal] = None
 
 
 @dataclass(frozen=True)
@@ -121,7 +123,8 @@ def read_page(width: int, readings: list[list[Box]], layout: Layout) -> Page:
             continue
         price = _agreed_price(item, other, layout)
         item = replace(item, name=name, unit=item.unit or other.unit, price=price or item.price)
-        offers.append(_offer(item, price is not None and other.unit in (None, item.unit) and _believable(item, layout)))
+        sure = price is not None and other.unit in (None, item.unit) and _believable(item, layout)
+        offers.append(replace(_offer(item, sure), other_price=other.price if price is None and other.price != item.price else None))
     offers += [_offer(item, False) for i, item in enumerate(second) if i not in matched]
     start, end = _validity(readings)
     return Page([offer for offer in offers if offer.name], start, end)

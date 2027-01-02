@@ -302,7 +302,7 @@ async def test_with_no_time_left_the_run_says_so_and_the_next_one_goes_on(sessio
     assert await service.collect(session) == {"tatico": "reading"}
     assert (shop.asked, await service.coverage(session)) == ([], [{
         "supermarket": "Tatico", "city": "Goiânia", "collected_since": None, "last_collected_on": None,
-        "collected_today": False, "flyers_not_read_yet": 1,
+        "collected_today": False, "flyers_not_read_yet": 1, "still_collected": True,
     }])
     monkeypatch.setattr(service, "_READS_FOR", 60)
     assert await service.collect(session) == {"tatico": "ok"}
@@ -368,9 +368,9 @@ def test_the_job_goes_on_only_while_there_are_flyers_left(monkeypatch):
     again = []
     monkeypatch.setattr(tasks.collect, "apply_async", lambda **options: again.append(options))
     for answer in ({"tatico": "reading"}, {"tatico": "ok"}, {}):
-        async def done(answer=answer):
+        async def done(work, answer=answer):
             return answer
-        monkeypatch.setattr(tasks, "_collect", done)
+        monkeypatch.setattr(tasks, "_alone", done)
         assert tasks.collect() == answer
     assert again == [{"countdown": 30}]
 

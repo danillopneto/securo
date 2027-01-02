@@ -25,6 +25,10 @@ MAX_BYTES = 20 * 1024 * 1024
 MAX_PIXELS = 30_000_000
 # Read twice: a mistake is seldom the same at two sizes.
 SCALES = (1.0, 0.7)
+# A flyer this narrow has names too small to be read twice, so it is doubled
+# first, unless that makes it bigger than the ones read as they come.
+NARROW = 1200
+MAX_DOUBLED_PIXELS = 9_000_000
 
 Found = list[dict[str, Any]]
 Engine = Callable[[Any], Found]
@@ -68,11 +72,13 @@ def open_image(body: bytes) -> Image.Image:
 
 def read_twice(engine: Engine, body: bytes) -> dict[str, Any]:
     image = open_image(body)
+    doubled = image.width < NARROW and image.width * image.height * 4 <= MAX_DOUBLED_PIXELS
     readings = []
-    for scale in SCALES:
+    for scale in [scale * 2 if doubled else scale for scale in SCALES]:
         size = (round(image.width * scale), round(image.height * scale))
-        smaller = image if scale == 1 else image.resize(size, Image.Resampling.BOX)
-        pixels = numpy.asarray(smaller)[:, :, ::-1].copy()  # the engine takes BGR
+        resample = Image.Resampling.LANCZOS if scale > 1 else Image.Resampling.BOX
+        resized = image if scale == 1 else image.resize(size, resample)
+        pixels = numpy.asarray(resized)[:, :, ::-1].copy()  # the engine takes BGR
         readings.append([
             {**box, **{side: round(box[side] / scale, 1) for side in ("x", "y", "w", "h")}} for box in engine(pixels)
         ])

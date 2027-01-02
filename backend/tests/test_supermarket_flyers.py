@@ -447,12 +447,17 @@ def reader():
 
 
 @pytest.mark.asyncio
-async def test_the_reader_answers_both_readings_in_the_images_own_pixels(reader):
+@pytest.mark.parametrize("size, read_at, x", [
+    ((1400, 300), [(300, 1400, 3), (210, 980, 3)], [70.0, 100.0]),
+    ((400, 300), [(600, 800, 3), (420, 560, 3)], [35.0, 50.0]),  # narrow: doubled first
+    ((1000, 2400), [(2400, 1000, 3), (1680, 700, 3)], [70.0, 100.0]),  # too long to double
+])
+async def test_the_reader_answers_both_readings_in_the_images_own_pixels(reader, size, read_at, x):
     ask, seen = reader
-    answer = (await ask(_picture())).json()
-    assert seen == [(300, 400, 3), (210, 280, 3)]
-    assert (answer["width"], answer["height"]) == (400, 300)
-    assert [boxes[0]["x"] for boxes in answer["readings"]] == [70.0, 100.0]
+    answer = (await ask(_picture(size))).json()
+    assert seen == read_at
+    assert (answer["width"], answer["height"]) == size
+    assert [boxes[0]["x"] for boxes in answer["readings"]] == x
 
 
 @pytest.mark.asyncio

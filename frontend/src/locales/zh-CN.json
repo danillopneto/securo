@@ -6700,6 +6700,8 @@
     "adjustedLine": "调整后 {{price}}",
     "adjustedPriceHint": "调整后价格：平均价格减去当前持有的每单位已收到的投资收益。",
     "colDayChange": "今日",
+    "colDayChangeHint": "今日相对上一收盘价的变动。休市或当日首笔成交之前为 0%。展开该行可在图表中查看最近一个交易日。",
+    "closedToday": "休市",
     "dayResult": "今日盈亏",
     "dayResultOn": "{{date}} 盈亏",
     "dayResultHint": "持有的每个单位与上一交易日收盘价相比，按今日汇率换算。今日买入的单位也从该收盘价起算。仅计入最近一个交易日：当日未交易的显示为 0%。",

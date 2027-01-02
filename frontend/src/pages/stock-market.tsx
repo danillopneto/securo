@@ -30,8 +30,8 @@ import { formatCurrency, formatUnits, ltrAmount } from '@/lib/format'
 import { fetchMarket } from '@/lib/market-watch'
 import type { StockChartView } from '@/lib/stock-charts'
 import {
-  adjustedAveragePrice, changeSincePurchase, currentStockFilter, displayTicker, fetchStockMarket, filterStocks, formatPercent,
-  nextStockSort, NO_STOCK_FILTER, oldestQuote, profitInPrimary, resultTotals, sortStocks, stockTotals, toneOf, toNumber, upsideToCost,
+  adjustedAveragePrice, asToday, changeSincePurchase, currentStockFilter, displayTicker, fetchStockMarket, filterStocks, formatPercent,
+  isClosedToday, nextStockSort, NO_STOCK_FILTER, oldestQuote, profitInPrimary, resultTotals, sortStocks, stockTotals, toneOf, toNumber, upsideToCost,
   withPayoutsInPrimary, withPayoutsPct,
   type ResultPeriod, type ResultTotals, type StockFilter, type StockPosition, type StockSort, type StockSortKey,
 } from '@/lib/stock-market'
@@ -104,11 +104,9 @@ export default function StockMarketPage() {
   const typeName = useCallback((type: string) => t(assetTypeKey(type)), [t])
   const filter = useMemo(() => currentStockFilter(positions, chosenFilter), [positions, chosenFilter])
   const shown = useMemo(() => filterStocks(positions, filter), [positions, filter])
-  const rows = useMemo(() => sortStocks(shown, sort, locale), [shown, sort, locale])
   // The totals are of what the filters leave on screen.
   const totals = useMemo(() => stockTotals(shown), [shown])
   const results = useMemo(() => RESULT_PERIODS.map((period) => ({ period, totals: resultTotals(shown, period) })), [shown])
-  const day = results[0].totals
   const resultCards = results.filter(({ totals }) => !totals.empty)
   // With no cost known in the whole selection, "0" would read as free.
   const hasCost = totals.profitPct != null
@@ -120,11 +118,19 @@ export default function StockMarketPage() {
   // The active collection can leave an exchange out.
   const exchanges = (data?.exchanges ?? []).filter((day) => positions.some((p) => p.exchange === day.exchange))
 
+  // The Today column is of today alone, while the day's card keeps the last
+  // session with its date (ADR F0073). The holdings it leaves at 0% stay in
+  // the order of that session.
+  const today = localDateString()
+  const todays = sortStocks(shown, sort, locale).map((position) => asToday(position, exchanges, today))
+  const rows = sortStocks(todays, sort, locale)
+  const day = resultTotals(todays, 'day')
+
   const columns: { key: StockSortKey; label: string; text?: boolean; hint?: string }[] = [
     { key: 'asset', label: t('assets.colAsset'), text: true },
     { key: 'units', label: t('assets.colQuantity') },
     { key: 'price', label: t('stockMarket.colPrice'), hint: t('stockMarket.adjustedPriceHint') },
-    { key: 'dayChange', label: t('stockMarket.colDayChange'), hint: t('stockMarket.dayResultHint') },
+    { key: 'dayChange', label: t('stockMarket.colDayChange'), hint: t('stockMarket.colDayChangeHint') },
     { key: 'invested', label: t('assets.colInvested') },
     { key: 'value', label: t('stockMarket.colValue') },
     { key: 'profit', label: t('stockMarket.colProfit') },
@@ -235,6 +241,7 @@ export default function StockMarketPage() {
                       <StockRow
                         key={position.asset_id}
                         position={position}
+                        closed={isClosedToday(position, exchanges, today)}
                         primary={primary}
                         columnCount={columns.length}
                         expanded={expandedId === position.asset_id}
@@ -426,9 +433,11 @@ function WalletBadge({ name }: { name: string }) {
 }
 
 function StockRow({
-  position, primary, columnCount, expanded, onToggle, locale, dateLocale, money, mask,
+  position, closed, primary, columnCount, expanded, onToggle, locale, dateLocale, money, mask,
 }: {
   position: StockPosition
+  /** Its exchange has no trading today. */
+  closed: boolean
   primary: string
   columnCount: number
   expanded: boolean
@@ -515,9 +524,18 @@ function StockRow({
           )}
         </TableCell>
         <TableCell className="text-end">
-          <ChangeBadge value={dayChange}>{formatPercent(dayChange, locale)}</ChangeBadge>
-          {position.day_change != null && (
-            <span className="block text-[11px] font-normal text-muted-foreground">{money(position.day_change, position.currency)}</span>
+          {closed ? (
+            <span className="text-muted-foreground">
+              {formatPercent(0, locale)}
+              <span className="block text-[11px]">{t('stockMarket.closedToday')}</span>
+            </span>
+          ) : (
+            <>
+              <ChangeBadge value={dayChange}>{formatPercent(dayChange, locale)}</ChangeBadge>
+              {position.day_change != null && (
+                <span className="block text-[11px] font-normal text-muted-foreground">{money(position.day_change, position.currency)}</span>
+              )}
+            </>
           )}
         </TableCell>
         <TableCell className="text-end">

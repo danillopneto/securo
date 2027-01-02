@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  changeSincePurchase, currentStockFilter, displayTicker, filterStocks, nextStockSort,
+  asToday, changeSincePurchase, currentStockFilter, displayTicker, filterStocks, isClosedToday, nextStockSort,
   NO_STOCK_FILTER, oldestQuote, profitInPrimary, resultTotals, sortStocks, stockTotals, investedInUsd,
   profitInUsd, upsideToCost,
   type StockPosition,
@@ -76,6 +76,33 @@ describe('stockTotals', () => {
 
   it('has no percentage with nothing invested', () => {
     expect(stockTotals([]).profitPct).toBeNull()
+  })
+})
+
+describe('asToday', () => {
+  const closed = [{ exchange: 'b3' as const, is_open: false, next_session: '2027-01-04' }]
+  const open = [{ exchange: 'b3' as const, is_open: true, next_session: null }]
+  const held = position('a', { exchange: 'b3', price_date: '2026-12-30', day_change: '5.00', day_change_primary: '5.00' })
+  const still = { day_change_pct: '0.00', day_change: '0.00', day_change_primary: '0.00', outside_session: true }
+
+  it('is still on a closed day and before the first price of an open one', () => {
+    expect(asToday(held, closed, '2027-01-01')).toMatchObject(still)
+    expect(isClosedToday(held, closed, '2027-01-01')).toBe(true)
+    expect(asToday(held, open, '2027-01-04')).toMatchObject(still)
+    expect(isClosedToday(held, open, '2027-01-04')).toBe(false)
+  })
+
+  it("keeps a price from today, whatever the calendar says, and an unknown exchange's last session", () => {
+    expect(asToday(held, closed, '2026-12-30')).toBe(held)
+    expect(isClosedToday(held, closed, '2026-12-30')).toBe(false)
+    const elsewhere = { ...held, exchange: null }
+    expect(asToday(elsewhere, closed, '2027-01-01')).toBe(elsewhere)
+  })
+
+  it('shows a holding with no quote as still only when closed', () => {
+    const unquoted = position('a', { exchange: 'b3', day_change_pct: null })
+    expect(asToday(unquoted, open, '2027-01-04').day_change_pct).toBeNull()
+    expect(asToday(unquoted, closed, '2027-01-01').day_change_pct).toBe('0.00')
   })
 })
 

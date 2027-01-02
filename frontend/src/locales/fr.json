@@ -6731,6 +6731,8 @@
     "adjustedLine": "ajusté {{price}}",
     "adjustedPriceHint": "Prix ajusté : le prix moyen moins les revenus versés par unité détenue aujourd’hui.",
     "colDayChange": "Aujourd’hui",
+    "colDayChangeHint": "La variation du jour par rapport à la clôture précédente. Bourse fermée, ou avant le premier échange du jour, elle est de 0 %. La dernière séance est dans le graphique en dépliant la ligne.",
+    "closedToday": "fermé",
     "dayResult": "Résultat du jour",
     "dayResultOn": "Résultat du {{date}}",
     "dayResultHint": "Chaque unité détenue par rapport à la clôture de la séance précédente, convertie au cours du jour. Les unités achetées aujourd'hui comptent aussi depuis cette clôture. Seule la séance la plus récente compte : ce qui n'y a pas été coté affiche 0 %.",

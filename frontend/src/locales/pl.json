@@ -6888,6 +6888,8 @@
     "adjustedLine": "skoryg. {{price}}",
     "adjustedPriceHint": "Cena skorygowana: średnia cena minus wypłaty na każdą posiadaną dziś jednostkę.",
     "colDayChange": "Dzisiaj",
+    "colDayChangeHint": "Dzisiejsza zmiana względem poprzedniego zamknięcia. Gdy giełda jest zamknięta lub przed pierwszą dzisiejszą transakcją, wynosi 0%. Ostatnia sesja jest na wykresie po rozwinięciu wiersza.",
+    "closedToday": "zamknięte",
     "dayResult": "Wynik dnia",
     "dayResultOn": "Wynik z {{date}}",
     "dayResultHint": "Każda posiadana jednostka względem zamknięcia poprzedniej sesji, przeliczona po dzisiejszym kursie. Jednostki kupione dziś też liczą się od tego zamknięcia. Liczy się tylko ostatnia sesja: to, czym wtedy nie handlowano, ma 0%.",

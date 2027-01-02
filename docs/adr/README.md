@@ -192,3 +192,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [F0070](F0070-a-read-receipt-leaves-a-note.md) | A read receipt leaves a note on its transaction (this fork's own line) |
 | [F0071](F0071-the-assistant-answers-with-what-it-has.md) | The assistant answers with what it has (this fork's own line) |
 | [F0072](F0072-local-market-prices-in-one-shared-history.md) | Local market prices are collected daily into one history for the instance (this fork's own line) |
+| [F0073](F0073-the-today-column-is-of-today-alone.md) | The Today column is of today alone (this fork's own line) |

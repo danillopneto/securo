@@ -6700,6 +6700,8 @@
     "adjustedLine": "adjusted {{price}}",
     "adjustedPriceHint": "Adjusted price: the average price less the payouts received per unit held today.",
     "colDayChange": "Today",
+    "colDayChangeHint": "Today's move against the previous close. With the exchange closed, or before today's first trade, it is 0%. The last session is in the chart when you expand the row.",
+    "closedToday": "closed",
     "dayResult": "Today's result",
     "dayResultOn": "Result of {{date}}",
     "dayResultHint": "Every unit held against the previous trading day's close, converted at today's rate. Units bought today count from that close too. Only the latest session counts: what did not trade in it shows 0%.",

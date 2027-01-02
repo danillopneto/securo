@@ -6702,6 +6702,8 @@
     "adjustedLine": "aangepast {{price}}",
     "adjustedPriceHint": "Aangepaste prijs: de gemiddelde prijs min de uitkeringen per eenheid die je nu hebt.",
     "colDayChange": "Vandaag",
+    "colDayChangeHint": "De beweging van vandaag ten opzichte van het vorige slot. Is de beurs gesloten of is er vandaag nog niet gehandeld, dan is het 0%. De laatste handelsdag staat in de grafiek als je de rij uitklapt.",
+    "closedToday": "gesloten",
     "dayResult": "Resultaat vandaag",
     "dayResultOn": "Resultaat van {{date}}",
     "dayResultHint": "Elke aangehouden eenheid ten opzichte van het slot van de vorige handelsdag, omgerekend tegen de koers van vandaag. Vandaag gekochte eenheden tellen ook vanaf dat slot. Alleen de laatste handelsdag telt: wat toen niet verhandeld werd, staat op 0%.",

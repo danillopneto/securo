@@ -6730,6 +6730,8 @@
     "adjustedLine": "ajustado {{price}}",
     "adjustedPriceHint": "Preço ajustado: o preço médio menos os proventos recebidos por cada unidade que tem hoje.",
     "colDayChange": "Hoje",
+    "colDayChangeHint": "A variação de hoje face ao fecho anterior. Com a bolsa fechada, ou antes do primeiro negócio do dia, fica em 0%. A última sessão está no gráfico, ao expandir a linha.",
+    "closedToday": "fechado",
     "dayResult": "Resultado do dia",
     "dayResultOn": "Resultado de {{date}}",
     "dayResultHint": "Todas as unidades em carteira face ao fecho da sessão anterior, convertidas à cotação de hoje. Unidades compradas hoje também contam a partir desse fecho. Só conta a sessão mais recente: o que não foi negociado nela aparece com 0%.",

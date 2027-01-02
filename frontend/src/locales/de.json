@@ -6701,6 +6701,8 @@
     "adjustedLine": "ber. {{price}}",
     "adjustedPriceHint": "Bereinigter Preis: der Durchschnittspreis abzüglich der Ausschüttungen je heute gehaltenem Anteil.",
     "colDayChange": "Heute",
+    "colDayChangeHint": "Die heutige Bewegung gegenüber dem vorherigen Schlusskurs. Ist die Börse geschlossen oder wurde heute noch nicht gehandelt, sind es 0 %. Der letzte Handelstag steht im Diagramm, wenn du die Zeile aufklappst.",
+    "closedToday": "geschlossen",
     "dayResult": "Ergebnis heute",
     "dayResultOn": "Ergebnis vom {{date}}",
     "dayResultHint": "Jede gehaltene Einheit gegenüber dem Schlusskurs des vorherigen Handelstags, zum heutigen Kurs umgerechnet. Heute gekaufte Einheiten zählen ebenfalls ab diesem Schlusskurs. Nur der letzte Handelstag zählt: Was dann nicht gehandelt wurde, steht bei 0 %.",

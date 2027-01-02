@@ -28,7 +28,7 @@ _SIZE = re.compile(
     r"(?<![\d.,])(\d+(?:[.,]\d+)?)\s*(" + "|".join(sorted(_UNITS, key=len, reverse=True)) + r")(?![a-z])"
 )
 # Said by one shop and left out by another without changing the product.
-_NOISE = frozenset("a o e ou em no na de da do das dos com para p c kg un und cada pct pacote tipo".split())
+_NOISE = frozenset("a o e ou em no na de da do das dos com para p c kg un und cada pct pacote tipo granel".split())
 # Said of one of them only, these make another product.
 _TELLING = frozenset(("sem", "zero", "light", "diet"))
 

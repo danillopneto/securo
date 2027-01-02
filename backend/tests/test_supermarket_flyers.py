@@ -16,7 +16,9 @@ from sqlalchemy import func, select
 
 import mcp_server.tools  # noqa: F401
 from app.core.config import get_settings
-from app.models.supermarket_price import SupermarketCollection, SupermarketFlyer, SupermarketFlyerItem, SupermarketPrice
+from app.models.supermarket_price import (
+    SupermarketCollection, SupermarketFlyer, SupermarketFlyerItem, SupermarketListing, SupermarketPrice,
+)
 from app.providers import supermarkets
 from app.providers.supermarkets import Flyer, SupermarketError, base, costa, dia_a_dia, ocr, tatico
 from app.providers.supermarkets.flyer_page import Box, Layout, Page, PageOffer, days_in, read_page
@@ -325,6 +327,19 @@ async def test_todays_lowest_price_wins_and_the_days_printed_are_kept_to(session
     )
     await service.collect(session)
     assert await _prices(session) == [("18.90", 0, 0)]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("name, price, kept", [
+    ("ALHO A GRANEL", "17.90", ["KG"]),
+    ("ALHO A GRANEL", "3.90", ["KG", "UN"]),
+    ("ALHO A GRANEL 200G", "17.90", ["KG", "UN"]),
+])
+async def test_an_offer_whose_kilo_was_not_read_is_the_one_by_the_kilo(session, shop, name, price, kept):
+    by_kilo = Page([PageOffer("ALHO A GRANEL (KG)", Decimal("17.90"), "KG", True)], None, DAY)
+    shop.lists(a=by_kilo, b=_said(name, price))
+    await service.collect(session)
+    assert sorted(await session.scalars(select(SupermarketListing.unit))) == kept
 
 
 @pytest.mark.asyncio

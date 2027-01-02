@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { Link, Route, Routes } from 'react-router-dom'
 
 import { supermarketAdminApi, type SupermarketAdminState } from '@/lib/supermarket-admin'
 import { renderWithProviders } from '@/test/utils'
@@ -52,6 +53,27 @@ beforeEach(() => {
 })
 
 describe('SupermarketPricesAdminPage', () => {
+  const pages = (
+    <Routes>
+      <Route path="/admin" element={<p>Admin page</p>} />
+      <Route path="/price-compare" element={<Link to="/prices">Open</Link>} />
+      <Route path="/prices" element={<SupermarketPricesAdminPage />} />
+    </Routes>
+  )
+
+  it('goes back to the page it was opened from', async () => {
+    renderWithProviders(pages, { route: '/price-compare' })
+    await userEvent.click(screen.getByRole('link', { name: 'Open' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Back' }))
+    expect(await screen.findByRole('link', { name: 'Open' })).toBeInTheDocument()
+  })
+
+  it('goes back to the admin page when opened by its address', async () => {
+    renderWithProviders(pages, { route: '/prices' })
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(await screen.findByText('Admin page')).toBeInTheDocument()
+  })
+
   it('counts what waits and answers a pair', async () => {
     renderWithProviders(<SupermarketPricesAdminPage />)
     expect(await screen.findByText('To confirm: 2')).toBeInTheDocument()

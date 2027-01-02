@@ -26,6 +26,7 @@ from app.providers.supermarkets import Flyer, Offer, Supermarket, SupermarketErr
 from app.providers.supermarkets.base import get_image
 from app.providers.supermarkets.flyer_page import LONGEST, Page, read_page
 from app.services.purchase_item_search import normalize_text
+from app.services.supermarket_names import parse
 
 logger = logging.getLogger(__name__)
 
@@ -193,7 +194,20 @@ async def _offers(session: AsyncSession, flyers: list[SupermarketFlyer], today: 
         other = best.get(offer.external_id)
         if other is None or _rank(offer, today) < _rank(other, today):
             best[offer.external_id] = offer
-    return list(best.values())
+    return _without_missed_kilos(list(best.values()))
+
+
+def _without_missed_kilos(offers: list[Offer]) -> list[Offer]:
+    """Leave out an offer read as of a unit when another flyer sells the same
+    thing by the kilo at the same price: its "kg" was not read."""
+    def about(offer: Offer) -> tuple[frozenset[str], Decimal]:
+        return parse(offer.name).words, offer.price
+
+    by_kilo = {about(offer) for offer in offers if offer.unit == "KG"}
+    return [
+        offer for offer in offers
+        if offer.unit == "KG" or parse(offer.name).sizes or about(offer) not in by_kilo
+    ]
 
 
 def said(item: SupermarketFlyerItem) -> tuple[str, Decimal, str]:

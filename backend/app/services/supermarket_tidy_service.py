@@ -21,6 +21,7 @@ from typing import Any, Iterable, Optional
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import row_security
 from app.models.shopping_list import ShoppingListItem
 from app.models.supermarket_price import (
     SupermarketFlyer,
@@ -31,6 +32,7 @@ from app.models.supermarket_price import (
     SupermarketProduct,
     SupermarketProductPair,
 )
+from app.models.workspace import Workspace
 from app.services import document_ai_settings_service as ai_settings
 from app.services import supermarket_settings_service as settings
 from app.services.purchase_item_search import normalize_text
@@ -323,6 +325,8 @@ async def settle(session: AsyncSession) -> int:
             changed.add(listing.id)
     gathered: dict[uuid.UUID, list[SupermarketPrice]] = defaultdict(list)
     moved: set[uuid.UUID] = set()
+    # What stands for each product that is going away.
+    handed: dict[uuid.UUID, list[uuid.UUID]] = {}
     targets: dict[uuid.UUID, SupermarketListing] = {}
     for (market, name, unit), found in sorted(wanted.items(), key=lambda pair: pair[0]):
         old = listings.get((market, name_key(name, unit)))
@@ -358,8 +362,11 @@ async def settle(session: AsyncSession) -> int:
             gathered[target.id] += rows
         moved.add(old.id)
         del listings[market, old.external_id]
-        await _leave(session, old, new)
-    await _merge(session, gathered, moved)
+        if (ids := await _leave(session, old, new)) is not None:
+            handed[old.product_id] = ids
+    if moved:
+        await _hand_lists(session, handed)
+        await _merge(session, gathered, moved)
     await session.commit()
     session.expire_all()
     return len(changed)
@@ -392,24 +399,17 @@ async def _list(
     return listing
 
 
-async def _leave(session: AsyncSession, old: SupermarketListing, new: list[SupermarketListing]) -> None:
-    """Hand over what points at the product of a listing that is going away."""
+async def _leave(session: AsyncSession, old: SupermarketListing, new: list[SupermarketListing]) -> Optional[list[uuid.UUID]]:
+    """Hand over the answers about the product of a listing that is going away.
+    Returns the products that stand for it, or None when another listing keeps it."""
     others = await session.scalar(
         select(func.count()).where(SupermarketListing.product_id == old.product_id, SupermarketListing.id != old.id)
     )
     if others:
-        return
+        return None
     ids = list(dict.fromkeys(listing.product_id for listing in new))
-    workspaces = list(await session.scalars(
-        select(ShoppingListItem.workspace_id).where(ShoppingListItem.product_id == old.product_id)
-    ))
-    for workspace_id in workspaces:
-        there = set(await session.scalars(
-            select(ShoppingListItem.product_id).where(ShoppingListItem.workspace_id == workspace_id)
-        ))
-        session.add_all(ShoppingListItem(workspace_id=workspace_id, product_id=key) for key in ids if key not in there)
     if len(ids) > 1:
-        return  # an answer about both says nothing of each
+        return ids  # an answer about both says nothing of each
     for pair in list(await session.scalars(select(SupermarketProductPair).where(
         or_(SupermarketProductPair.one_id == old.product_id, SupermarketProductPair.other_id == old.product_id),
         SupermarketProductPair.answered_by == "admin",
@@ -421,6 +421,25 @@ async def _leave(session: AsyncSession, old: SupermarketListing, new: list[Super
         ))
         if one_id != other_id and known_pair is None:
             pair.one_id, pair.other_id = one_id, other_id
+            await session.flush()
+    return ids
+
+
+async def _hand_lists(session: AsyncSession, handed: dict[uuid.UUID, list[uuid.UUID]]) -> None:
+    """Put on each shopping list what stands for a product that is going away.
+    A list is its workspace's, so each is reached as that workspace (ADR 0043)."""
+    await session.flush()
+    for workspace_id in list(await session.scalars(select(Workspace.id).order_by(Workspace.id))):
+        async with row_security.bound(session, workspace_id):
+            there = set(await session.scalars(
+                select(ShoppingListItem.product_id).where(ShoppingListItem.workspace_id == workspace_id)
+            ))
+            gone = there & handed.keys()
+            wanted = {key for product_id in gone for key in handed[product_id]} - there
+            session.add_all(ShoppingListItem(workspace_id=workspace_id, product_id=key) for key in wanted)
+            await session.execute(delete(ShoppingListItem).where(
+                ShoppingListItem.workspace_id == workspace_id, ShoppingListItem.product_id.in_(gone)
+            ))
             await session.flush()
 
 
@@ -447,7 +466,6 @@ async def _merge(session: AsyncSession, gathered: dict[uuid.UUID, list[Supermark
     await session.execute(delete(SupermarketProductPair).where(
         or_(SupermarketProductPair.one_id.in_(products), SupermarketProductPair.other_id.in_(products))
     ))
-    await session.execute(delete(ShoppingListItem).where(ShoppingListItem.product_id.in_(products)))
     await session.execute(
         update(SupermarketProduct).where(SupermarketProduct.same_as_id.in_(products)).values(same_as_id=None)
     )

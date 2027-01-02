@@ -421,7 +421,7 @@ NO_WORKSPACE_JOBS = {
     # Prices shops show to anyone, one history for the instance (ADR F0072).
     "supermarket_price_tasks": (
         "supermarket_products", "supermarket_listings", "supermarket_prices", "supermarket_collections",
-        "supermarket_flyers", "supermarket_flyer_items", "supermarket_product_pairs",
+        "supermarket_flyers", "supermarket_flyer_items", "supermarket_product_pairs", "supermarket_names",
         # What the admin chose: on or off, and the AI that suggests.
         "app_settings",
     ),
@@ -934,3 +934,36 @@ async def test_admin_workspace_credentials_see_each_workspace(stack, monkeypatch
             assert resolved.pluggy_client_id == "instance-client"
     finally:
         _fernet.cache_clear()
+
+
+async def test_a_product_parted_in_two_stays_on_every_workspaces_list(stack):
+    """The names' job works for no workspace, yet each list is its workspace's."""
+    from app.models.shopping_list import ShoppingListItem
+    from app.models.supermarket_price import SupermarketListing, SupermarketName, SupermarketProduct
+    from app.providers.supermarkets import SUPERMARKETS, Offer
+    from app.services import supermarket_price_service, supermarket_tidy_service as tidy
+
+    printed, today = "RICE ONE OU TWO 5KG", date.today()
+    async with _unchecked(stack) as session:
+        for workspace in (A, B):
+            table = TABLES["workspaces"]
+            await session.execute(insert(table).values(**_row(table, id=workspace)))
+        flyer = _row(TABLES["supermarket_flyers"], supermarket="tatico")
+        await session.execute(insert(TABLES["supermarket_flyers"]).values(**flyer))
+        item = _row(TABLES["supermarket_flyer_items"], flyer_id=flyer["id"], name=printed, unit="UN", sure=True)
+        await session.execute(insert(TABLES["supermarket_flyer_items"]).values(**item))
+        offer = Offer(tidy.name_key(printed, "UN"), printed, Decimal("19.90"), "UN")
+        await supermarket_price_service.save_offers(session, SUPERMARKETS["tatico"], [offer], today)
+        product_id = await session.scalar(select(SupermarketListing.product_id))
+        session.add_all(ShoppingListItem(workspace_id=workspace, product_id=product_id) for workspace in (A, B))
+        session.add(SupermarketName(
+            printed=printed, products=[{"name": f"Rice {one} 5 kg", "brand": None} for one in ("one", "two")]
+        ))
+    async with stack.app() as session:
+        assert await tidy.settle(session) == 1
+    for workspace in (A, B):
+        async with stack.bound(workspace)() as session:
+            names = await session.scalars(
+                select(SupermarketProduct.name).join(ShoppingListItem, ShoppingListItem.product_id == SupermarketProduct.id)
+            )
+            assert sorted(names) == ["Rice one 5 kg", "Rice two 5 kg"]

@@ -451,11 +451,15 @@ def days_in(text: str, seen_on: Optional[date] = None) -> Optional[tuple[Optiona
         year = year or _year_near(last_day, month, seen_on)
         end = _date(last_day, month, year) if year else None
         start = _date(first_day, month, year) if year else None
+        if end and int(first_day) > int(last_day):
+            before = end.replace(day=1) - timedelta(days=1)  # "26 a 01 de novembro"
+            start = _date(first_day, str(before.month), str(before.year))
         if start and end and timedelta(0) <= end - start <= LONGEST:
             return start, end
     for match in _UNTIL.finditer(text):
         if (day := _date(*match.groups())) is not None:
-            return None, day
+            only = re.search(r"\bno dia\s*$", text[: match.start()])
+            return day if only else None, day
     return None
 
 

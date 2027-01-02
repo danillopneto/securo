@@ -133,6 +133,8 @@ def test_two_products_at_one_price_of_a_kilo_and_of_a_pack_are_left_in_doubt():
     ("30/12 a 03/01/2027", (date(2026, 12, 30), date(2027, 1, 3))),
     ("02 e 03/01/27", (date(2027, 1, 2), date(2027, 1, 3))),
     ("válido até 5 de janeiro de 2027", (None, date(2027, 1, 5))),
+    ("26 a 01 de Novembro de 2026", (date(2026, 10, 26), date(2026, 11, 1))),
+    ("Ofertas válidas no dia 29/08/2026", (date(2026, 8, 29), date(2026, 8, 29))),
     ("31/02/2027", None), ("sem data", None),
 ])
 def test_the_days_a_flyer_is_valid(text, days):

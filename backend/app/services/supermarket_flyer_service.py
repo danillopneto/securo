@@ -9,7 +9,6 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import logging
-import re
 import time
 import uuid
 from collections import defaultdict
@@ -25,7 +24,7 @@ from app.models.supermarket_price import SupermarketFlyer, SupermarketFlyerItem
 from app.providers.supermarkets import Flyer, Offer, Supermarket, SupermarketError, ocr
 from app.providers.supermarkets.base import get_image
 from app.providers.supermarkets.flyer_page import LONGEST, Page, read_page
-from app.services.purchase_item_search import normalize_text
+from app.services import supermarket_tidy_service as tidy
 from app.services.supermarket_names import parse
 
 logger = logging.getLogger(__name__)
@@ -176,24 +175,30 @@ async def _items(session: AsyncSession, flyers: Iterable[SupermarketFlyer]) -> l
 
 
 async def _offers(session: AsyncSession, flyers: list[SupermarketFlyer], today: date) -> list[Offer]:
-    """One offer for each name: today's lowest, or the last one that ended."""
+    """One offer for each product a name sells: today's lowest, or the last one that ended."""
     days = _days(flyers, today)
     undated = len(flyers) - len(days)
     if undated:
         logger.warning("Supermarket flyers: %d without a date to go by were left out", undated)
+    items = [
+        item for item in await _items(session, [flyer for flyer in flyers if flyer.id in days])
+        if item.sure or item.answer == "use"
+    ]
+    names = await tidy.learn(session, [said(item)[0] for item in items])
     best: dict[str, Offer] = {}
-    for item in await _items(session, [flyer for flyer in flyers if flyer.id in days]):
+    for item in items:
         start, end = days[item.flyer_id]
-        if not (item.sure or item.answer == "use") or (start is not None and start > today):
+        if start is not None and start > today:
             continue
-        name, price, unit = said(item)
-        offer = Offer(
-            external_id=_name_key(name, unit), name=name, price=price, unit=unit,
-            normal_price=item.normal_price if item.normal_price != price else None, valid_until=end, club=item.club,
-        )
-        other = best.get(offer.external_id)
-        if other is None or _rank(offer, today) < _rank(other, today):
-            best[offer.external_id] = offer
+        name, price, printed_unit = said(item)
+        for key, product, unit in tidy.listings_of(names, name, printed_unit):
+            offer = Offer(
+                external_id=key, name=product.name, price=price, unit=unit, brand=product.brand,
+                normal_price=item.normal_price if item.normal_price != price else None, valid_until=end, club=item.club,
+            )
+            other = best.get(key)
+            if other is None or _rank(offer, today) < _rank(other, today):
+                best[key] = offer
     return _without_missed_kilos(list(best.values()))
 
 
@@ -216,10 +221,13 @@ def said(item: SupermarketFlyerItem) -> tuple[str, Decimal, str]:
     return item.answer_name or item.name, price, item.answer_unit or item.unit
 
 
-def key_of(item: SupermarketFlyerItem) -> str:
-    """How the supermarket's listing of this item is known."""
-    name, _, unit = said(item)
-    return _name_key(name, unit)
+async def keys_of(session: AsyncSession, items: Iterable[SupermarketFlyerItem]) -> dict[uuid.UUID, list[str]]:
+    """How the supermarket's listings of each item are known, by the item's id."""
+    items = list(items)
+    names = await tidy.known(session, [said(item)[0] for item in items])
+    return {
+        item.id: [key for key, _, _ in tidy.listings_of(names, said(item)[0], said(item)[2])] for item in items
+    }
 
 
 async def last_listed(session: AsyncSession, market_key: str) -> Optional[date]:
@@ -245,11 +253,11 @@ async def doubts(
     flyers = {flyer.id: flyer for flyer in await _listed(session, market.key, day) if flyer.status == "read"}
     days = {key: end for key, (_, end) in _days(list(flyers.values()), day).items() if end >= today}
     items = await _items(session, [flyers[key] for key in days])
-    settled = {(key_of(item), said(item)[1]) for item in items if item.sure or item.answer}
-    settled |= {(_name_key(item.name, item.unit), item.price) for item in items if item.answer}
+    settled = {(tidy.name_key(said(item)[0], said(item)[2]), said(item)[1]) for item in items if item.sure or item.answer}
+    settled |= {(tidy.name_key(item.name, item.unit), item.price) for item in items if item.answer}
     found = []
     for item in items:
-        about = (_name_key(item.name, item.unit), item.price)
+        about = (tidy.name_key(item.name, item.unit), item.price)
         if item.sure or item.answer or about in settled:
             continue
         settled.add(about)
@@ -285,11 +293,3 @@ def _days(flyers: list[SupermarketFlyer], today: date) -> dict[uuid.UUID, tuple[
         if found:
             days[flyer.id] = found
     return days
-
-
-def _name_key(name: str, unit: str) -> str:
-    """A flyer gives no number to a product, so its name is the key, but for
-    accents, punctuation and the spaces OCR loses. A kilo and a unit are two."""
-    plain = re.sub(r"(?<=\d)[^a-z0-9]+(?=\d)", "-", normalize_text(name))
-    plain = re.sub(r"[^a-z0-9-]|(?<!\d)-|-(?!\d)", "", plain)
-    return "n-" + hashlib.sha256(f"{plain}|{unit}".encode()).hexdigest()[:40]

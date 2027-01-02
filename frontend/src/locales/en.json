@@ -7153,7 +7153,7 @@
     "endingToday": "Offers that end today",
     "readOn": "Prices read on {{date}}",
     "stillReading": "Flyers still being read: {{number}}",
-    "foundNone": "Nothing found in the supermarkets.",
+    "foundNone": "Nothing found in the supermarkets in the last 30 days.",
     "noneEnding": "No offer ends today.",
     "cheaperAt": "{{amount}} cheaper at {{market}}",
     "cheapestHere": "Buy it here: this is the lowest price",
@@ -7218,10 +7218,10 @@
     "collection": "Collection",
     "collectDaily": "Collect every day",
     "collectDailyHint": "Early in the morning. Turned off, the history stops growing and nothing is deleted.",
-    "ai": "AI to suggest equal products",
-    "aiHint": "It gets only the product names, once for each doubt. Without it, the list comes with no suggestion.",
+    "ai": "AI for the product names",
+    "aiHint": "It gets only the product names. It separates words stuck together and offers of \"A or B\", and suggests equal products. Without it, names stay as they were read.",
     "aiNoConnections": "None of your connections has a default model.",
     "aiOthers": "{{name}} (another administrator's)",
-    "aiError": "The AI connection failed on the last try, so the new doubts have no suggestion."
+    "aiError": "The AI connection failed on the last try. New names and doubts stayed as they were."
   }
 }

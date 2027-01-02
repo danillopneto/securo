@@ -7155,7 +7155,7 @@
     "endingToday": "Aanbiedingen die vandaag eindigen",
     "readOn": "Prijzen gelezen op {{date}}",
     "stillReading": "Folders die nog worden gelezen: {{number}}",
-    "foundNone": "Niets gevonden in de supermarkten.",
+    "foundNone": "Niets gevonden in de supermarkten in de afgelopen 30 dagen.",
     "noneEnding": "Er eindigt vandaag geen aanbieding.",
     "cheaperAt": "{{amount}} goedkoper bij {{market}}",
     "cheapestHere": "Koop het hier: dit is de laagste prijs",
@@ -7220,10 +7220,10 @@
     "collection": "Verzameling",
     "collectDaily": "Elke dag verzamelen",
     "collectDailyHint": "Vroeg in de ochtend. Uitgeschakeld groeit de geschiedenis niet verder en wordt niets verwijderd.",
-    "ai": "AI om gelijke producten voor te stellen",
-    "aiHint": "Die krijgt alleen de productnamen, één keer per twijfelgeval. Zonder AI komt de lijst zonder voorstel.",
+    "ai": "AI voor de productnamen",
+    "aiHint": "Die krijgt alleen de productnamen. Die splitst aan elkaar geplakte woorden en aanbiedingen als \"A of B\", en stelt gelijke producten voor. Zonder AI blijven de namen zoals gelezen.",
     "aiNoConnections": "Geen van je verbindingen heeft een standaardmodel.",
     "aiOthers": "{{name}} (van een andere beheerder)",
-    "aiError": "De AI-verbinding mislukte bij de laatste poging, dus nieuwe twijfelgevallen hebben geen voorstel."
+    "aiError": "De AI-verbinding mislukte bij de laatste poging. Nieuwe namen en twijfelgevallen bleven zoals ze waren."
   }
 }

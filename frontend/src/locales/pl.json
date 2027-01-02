@@ -7343,7 +7343,7 @@
     "endingToday": "Promocje kończące się dziś",
     "readOn": "Ceny odczytane {{date}}",
     "stillReading": "Gazetki jeszcze odczytywane: {{number}}",
-    "foundNone": "Nic nie znaleziono w supermarketach.",
+    "foundNone": "W ostatnich 30 dniach nic nie znaleziono w supermarketach.",
     "noneEnding": "Dziś nie kończy się żadna promocja.",
     "cheaperAt": "{{amount}} taniej w {{market}}",
     "cheapestHere": "Kup tutaj: to najniższa cena",
@@ -7408,10 +7408,10 @@
     "collection": "Zbieranie",
     "collectDaily": "Zbieraj codziennie",
     "collectDailyHint": "Wcześnie rano. Po wyłączeniu historia przestaje rosnąć, a nic nie jest usuwane.",
-    "ai": "AI sugerująca takie same produkty",
-    "aiHint": "Otrzymuje tylko nazwy produktów, raz dla każdej wątpliwości. Bez niej lista nie ma sugestii.",
+    "ai": "AI do nazw produktów",
+    "aiHint": "Otrzymuje tylko nazwy produktów. Rozdziela sklejone słowa i oferty „A lub B” oraz sugeruje takie same produkty. Bez niej nazwy zostają takie, jak je odczytano.",
     "aiNoConnections": "Żadne z Twoich połączeń nie ma modelu domyślnego.",
     "aiOthers": "{{name}} (innego administratora)",
-    "aiError": "Połączenie z AI ostatnio zawiodło, więc nowe wątpliwości nie mają sugestii."
+    "aiError": "Połączenie z AI ostatnio zawiodło. Nowe nazwy i wątpliwości pozostały bez zmian."
   }
 }

@@ -19,7 +19,7 @@ from app.models.supermarket_price import (
 from app.providers.supermarkets import SUPERMARKETS, Offer
 from app.providers.supermarkets.flyer_page import Page, PageOffer
 from app.services import supermarket_price_service as service
-from app.services.supermarket_flyer_service import _name_key
+from app.services.supermarket_tidy_service import name_key as _name_key
 from scripts.load_old_flyers import OldFlyer, _date, _group, leave_far_ones, load, read_file, runs
 
 COSTA = SUPERMARKETS["costa"]

@@ -57,8 +57,8 @@ from app.models.supermarket_price import (
 )
 from app.providers.supermarkets import SUPERMARKETS, Offer, Supermarket
 from app.providers.supermarkets.flyer_page import LONGEST, Box, Page, read_page
-from app.services import supermarket_match_service, supermarket_price_service
-from app.services.supermarket_flyer_service import _name_key
+from app.services import supermarket_match_service, supermarket_price_service, supermarket_tidy_service
+from app.services.supermarket_tidy_service import name_key as _name_key
 
 Days = tuple[date, date]
 
@@ -316,6 +316,7 @@ async def _main(path: Path, apply: bool) -> None:
             print("Dry run: nothing was written. Add --apply to write.")
             return
         await session.commit()
+        await supermarket_tidy_service.settle(session)
         await supermarket_match_service.group(session)
         print(f"Written. Pairs waiting for an answer: {len(await supermarket_match_service.waiting(session))}")
 

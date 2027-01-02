@@ -42,6 +42,8 @@ class Offer:
     valid_until: Optional[date] = None
     # The price is only for who joined the shop's club.
     club: bool = False
+    # Told from the name by an AI, once it was tidied up.
+    brand: Optional[str] = None
 
 
 @dataclass(frozen=True)

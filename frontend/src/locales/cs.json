@@ -7391,7 +7391,7 @@
     "endingToday": "Akce, které dnes končí",
     "readOn": "Ceny načteny {{date}}",
     "stillReading": "Letáky, které se ještě čtou: {{number}}",
-    "foundNone": "V supermarketech se nic nenašlo.",
+    "foundNone": "V supermarketech se za posledních 30 dní nic nenašlo.",
     "noneEnding": "Dnes nekončí žádná akce.",
     "cheaperAt": "O {{amount}} levnější v {{market}}",
     "cheapestHere": "Kupte to tady: je to nejnižší cena",
@@ -7456,10 +7456,10 @@
     "collection": "Sběr",
     "collectDaily": "Sbírat každý den",
     "collectDailyHint": "Brzy ráno. Po vypnutí historie přestane růst a nic se nesmaže.",
-    "ai": "AI pro návrhy stejných produktů",
-    "aiHint": "Dostává jen názvy produktů, jednou pro každou pochybnost. Bez ní je seznam bez návrhů.",
+    "ai": "AI pro názvy produktů",
+    "aiHint": "Dostává jen názvy produktů. Opraví slepená slova, rozdělí nabídky typu „A nebo B“ a navrhne stejné produkty. Bez ní zůstanou názvy tak, jak byly přečteny.",
     "aiNoConnections": "Žádné z vašich připojení nemá výchozí model.",
     "aiOthers": "{{name}} (jiného správce)",
-    "aiError": "Připojení AI při posledním pokusu selhalo, nové pochybnosti jsou bez návrhu."
+    "aiError": "Připojení AI při posledním pokusu selhalo. Nové názvy a pochybnosti zůstaly, jak byly."
   }
 }

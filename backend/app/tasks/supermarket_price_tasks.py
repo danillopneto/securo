@@ -45,11 +45,12 @@ def settle(waited: int = 0) -> None:
 
 
 async def _collect(session: AsyncSession) -> dict[str, str]:
-    from app.services import supermarket_match_service, supermarket_price_service
+    from app.services import supermarket_match_service, supermarket_price_service, supermarket_tidy_service
 
     done = await supermarket_price_service.collect(session)
     if done:
         try:
+            await supermarket_tidy_service.settle(session)
             await supermarket_match_service.group(session)
             await supermarket_match_service.suggest(session)
         except Exception:
@@ -59,9 +60,10 @@ async def _collect(session: AsyncSession) -> dict[str, str]:
 
 
 async def _settle(session: AsyncSession) -> bool:
-    from app.services import supermarket_match_service, supermarket_price_service
+    from app.services import supermarket_match_service, supermarket_price_service, supermarket_tidy_service
 
     await supermarket_price_service.save_answered(session)
+    await supermarket_tidy_service.settle(session)
     await supermarket_match_service.group(session)
     await supermarket_match_service.suggest(session)
     return True

@@ -9,7 +9,7 @@ import logging
 import time
 import uuid
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Optional
@@ -29,6 +29,7 @@ from app.models.supermarket_price import (
 )
 from app.providers.supermarkets import SUPERMARKETS, Offer, Supermarket, SupermarketError, collected
 from app.services import supermarket_flyer_service, supermarket_settings_service
+from app.services import supermarket_tidy_service as tidy
 from app.services.price_check_math import parse_size, sells_several
 from app.services.purchase_item_search import normalize_text
 from app.services.supermarket_names import parse
@@ -39,6 +40,8 @@ logger = logging.getLogger(__name__)
 # first collection is still the last price seen; an old one is not.
 _ENDED_AT_MOST = timedelta(days=7)
 _MAX_WORDS = 8
+# A search shows what was seen in these days. The history has the rest.
+_RECENT = timedelta(days=30)
 # How long one run reads flyers, in seconds. What is left goes to another run,
 # so the worker's other jobs get their turn in between.
 _READS_FOR = 10 * 60
@@ -64,7 +67,7 @@ async def collect(session: AsyncSession) -> dict[str, str]:
         try:
             waiting = 0
             if market.read is not None:
-                offers = await market.read()
+                offers = await _tidied(session, await market.read())
             else:
                 run = await supermarket_flyer_service.read(session, market, today, deadline)
                 offers, waiting = run.offers, run.waiting
@@ -85,6 +88,17 @@ async def collect(session: AsyncSession) -> dict[str, str]:
                 await session.commit()
             done[market.key] = code
     return done
+
+
+async def _tidied(session: AsyncSession, offers: list[Offer]) -> list[Offer]:
+    """The names a supermarket types, written as the flyers' are. It numbers its
+    products, so one of them never becomes two."""
+    names = await tidy.learn(session, [offer.name for offer in offers])
+    return [
+        replace(offer, name=found[0].name, brand=found[0].brand)
+        if len(found := tidy.told(names, offer.name)) == 1 else offer
+        for offer in offers
+    ]
 
 
 async def _read_on(session: AsyncSession, market: Supermarket, day: date) -> bool:
@@ -194,13 +208,15 @@ async def _listings(
                     products[offer.barcode] = product
             listing = SupermarketListing(
                 id=uuid.uuid4(), product_id=product.id, supermarket=market.key, external_id=offer.external_id,
-                name=offer.name, search_key=normalize_text(offer.name)[:400], unit=offer.unit,
+                name=offer.name, brand=offer.brand, search_key=normalize_text(offer.name)[:400], unit=offer.unit,
             )
             session.add(listing)
             found[offer.external_id] = listing
-        if (listing.name, listing.unit) != (offer.name, offer.unit):
+        # A brand once known stays when the AI is not there to say it again.
+        brand = offer.brand or (listing.brand if listing.name == offer.name else None)
+        if (listing.name, listing.brand, listing.unit) != (offer.name, brand, offer.unit):
             listing.compared_at = None
-        listing.name, listing.unit = offer.name, offer.unit
+        listing.name, listing.brand, listing.unit = offer.name, brand, offer.unit
         listing.search_key = normalize_text(offer.name)[:400]
     await session.flush()
     return found
@@ -261,13 +277,12 @@ async def undo_flyer_item(session: AsyncSession, item_id: uuid.UUID) -> bool:
     if item.answer == "use":
         flyer = await session.get(SupermarketFlyer, item.flyer_id)
         assert flyer is not None
-        listing = await session.scalar(
+        keys = (await supermarket_flyer_service.keys_of(session, [item]))[item.id]
+        for listing in list(await session.scalars(
             select(SupermarketListing).where(
-                SupermarketListing.supermarket == flyer.supermarket,
-                SupermarketListing.external_id == supermarket_flyer_service.key_of(item),
+                SupermarketListing.supermarket == flyer.supermarket, SupermarketListing.external_id.in_(keys)
             )
-        )
-        if listing is not None:
+        )):
             await _take_back(session, listing, supermarket_flyer_service.said(item)[1], flyer)
     item.answer = item.answered_at = item.answer_name = item.answer_price = item.answer_unit = None
     await session.commit()
@@ -351,18 +366,24 @@ def _is_current(listing: SupermarketListing, row: SupermarketPrice, last_read: d
     return row.last_seen_on >= today - timedelta(days=1)
 
 
+def recent() -> date:
+    """The oldest day a search goes back to."""
+    return min(today_in(market.timezone) for market in SUPERMARKETS.values()) - _RECENT
+
+
 def _holds_every_word(text: str) -> list[Any]:
     escaped = (word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") for word in normalize_text(text).split())
     return [SupermarketListing.search_key.like(f"%{word}%", escape="\\") for word in list(escaped)[:_MAX_WORDS]]
 
 
 async def search(
-    session: AsyncSession, *, text: str = "", barcode: Optional[str] = None, limit: int = 20
+    session: AsyncSession, *, text: str = "", barcode: Optional[str] = None, limit: int = 20, older: bool = False
 ) -> tuple[list[FoundProduct], int]:
     """Products whose name in any supermarket holds every word, each with its
     last price in every supermarket. Those on offer today come first, names that
     begin with what was asked before the others, by the kilo or litre; then the
-    past ones, a supermarket at a time so that none fills the list alone."""
+    past ones, a supermarket at a time so that none fills the list alone. Prices
+    not seen for 30 days are left out, unless the older ones are asked for."""
     matching = select(_STANDS).select_from(SupermarketListing).join(_Own, _Own.id == SupermarketListing.product_id)
     if barcode:
         matching = matching.where(_Own.barcode == barcode)
@@ -371,7 +392,7 @@ async def search(
         if not words:
             return [], 0
         matching = matching.where(*words)
-    found = await _products(session, _STANDS.in_(matching.correlate(None)))
+    found = await _products(session, _STANDS.in_(matching.correlate(None)), since=None if older else recent())
     found.sort(key=lambda item: item.product.name)
     today = [item for item in found if any(price.current for price in item.prices)]
     past = [item for item in found if not any(price.current for price in item.prices)]
@@ -431,7 +452,9 @@ async def on_offer(session: AsyncSession) -> list[FoundProduct]:
     return [item for item in found if any(price.current for price in item.prices)]
 
 
-async def by_ids(session: AsyncSession, ids: list[uuid.UUID]) -> dict[uuid.UUID, FoundProduct]:
+async def by_ids(
+    session: AsyncSession, ids: list[uuid.UUID], *, since: Optional[date] = None
+) -> dict[uuid.UUID, FoundProduct]:
     """Each of these products, by the id asked, as the one that stands for it today."""
     stands = {
         own: stand for own, stand in await session.execute(
@@ -439,11 +462,11 @@ async def by_ids(session: AsyncSession, ids: list[uuid.UUID]) -> dict[uuid.UUID,
             .where(SupermarketProduct.id.in_(ids))
         )
     }
-    found = {item.product.id: item for item in await _products(session, _STANDS.in_(set(stands.values())))}
+    found = {item.product.id: item for item in await _products(session, _STANDS.in_(set(stands.values())), since=since)}
     return {own: found[stand] for own, stand in stands.items() if stand in found}
 
 
-async def _products(session: AsyncSession, where: Any) -> list[FoundProduct]:
+async def _products(session: AsyncSession, where: Any, *, since: Optional[date] = None) -> list[FoundProduct]:
     last = (
         select(SupermarketPrice.listing_id, func.max(SupermarketPrice.first_seen_on).label("day"))
         .group_by(SupermarketPrice.listing_id)
@@ -456,7 +479,7 @@ async def _products(session: AsyncSession, where: Any) -> list[FoundProduct]:
         .join(SupermarketProduct, SupermarketProduct.id == _STANDS)
         .join(SupermarketPrice, SupermarketPrice.listing_id == SupermarketListing.id)
         .join(last, (last.c.listing_id == SupermarketPrice.listing_id) & (last.c.day == SupermarketPrice.first_seen_on))
-        .where(where)
+        .where(where, *([SupermarketPrice.last_seen_on >= since] if since else []))
         .order_by(SupermarketPrice.price, SupermarketListing.supermarket, SupermarketListing.external_id)
     )).all()
     last_read = await _last_read(session)

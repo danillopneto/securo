@@ -9,7 +9,7 @@ import re
 from dataclasses import dataclass
 from decimal import Decimal
 from difflib import SequenceMatcher
-from typing import Literal
+from typing import Literal, Optional
 
 from app.services.purchase_item_search import normalize_text
 
@@ -28,9 +28,13 @@ _SIZE = re.compile(
     r"(?<![\d.,])(\d+(?:[.,]\d+)?)\s*(" + "|".join(sorted(_UNITS, key=len, reverse=True)) + r")(?![a-z])"
 )
 # Said by one shop and left out by another without changing the product.
-_NOISE = frozenset("a o e ou em no na de da do das dos com para p c kg un und cada pct pacote tipo granel".split())
+_NOISE = frozenset((
+    "a o e ou em no na de da do das dos com para p c kg un und cada pct pacote tipo granel promo roupa roupas"
+).split())
+# Of several flavours or scents at one price, not saying which.
+_ANY = frozenset("sabores fragrancias tipos varios".split())
 # Said of one of them only, these make another product.
-_TELLING = frozenset(("sem", "zero", "light", "diet"))
+TELLING = frozenset(("sem", "zero", "light", "diet"))
 
 
 @dataclass(frozen=True)
@@ -39,13 +43,17 @@ class Name:
     words: frozenset[str]
     # Every letter and digit but the size, in order: OCR loses spaces.
     joined: str
+    # Written as `joined` is. Empty when nobody said it.
+    brand: str = ""
+    # Of any flavour, scent or kind.
+    any: bool = False
 
     @property
     def numbers(self) -> frozenset[str]:
         return frozenset(word for word in self.words if word.isdigit())
 
 
-def parse(name: str) -> Name:
+def parse(name: str, brand: Optional[str] = None) -> Name:
     text = re.sub(r"(?<=[a-z])- (?=[a-z])", "", normalize_text(name))  # a word cut at the end of a line
     text = re.sub(r"\bs(?:/|\s)\s*(?=[a-z])", "sem ", text)
     sizes: set[tuple[str, Decimal]] = set()
@@ -55,8 +63,16 @@ def parse(name: str) -> Name:
         sizes.add((unit, (Decimal(found[1].replace(",", ".")) * times).normalize()))
         return " "
 
-    words = [word for word in re.findall(r"[a-z]+|\d+", _SIZE.sub(take, text)) if word not in _NOISE]
-    return Name(frozenset(sizes), frozenset(words), "".join(words))
+    found = re.findall(r"[a-z]+|\d+", _SIZE.sub(take, text))
+    words = [_one(word) for word in found if word not in _NOISE and word not in _ANY]
+    return Name(
+        frozenset(sizes), frozenset(words), "".join(words), parse(brand).joined if brand else "", bool(_ANY & set(found))
+    )
+
+
+def _one(word: str) -> str:
+    """Without the plural: "congeladas" and "congelada" are one word."""
+    return word[:-1] if len(word) > 4 and word.endswith("s") and not word.endswith("ss") else word
 
 
 def compare(one: Name, other: Name, unit: str) -> Verdict:
@@ -66,16 +82,30 @@ def compare(one: Name, other: Name, unit: str) -> Verdict:
     if one.words == other.words or one.joined == other.joined:
         # Without a size, equal words may still be two packs, unless it is sold by the kilo.
         return "same" if one.sizes or unit == "KG" else "doubt"
+    if rivals(one, other):
+        return "other"
     if not one.sizes and unit != "KG":
         return "other"
-    if one.numbers != other.numbers or _TELLING & (one.words ^ other.words):
+    if one.numbers != other.numbers or TELLING & (one.words ^ other.words):
         return "other"
     short, long = sorted((one.words, other.words), key=len)
     # One says all the other does, and more. Two that each say something of
     # their own are two brands or two flavours.
     if len(short) < 2 or 2 * len(short) < len(long):
         return "other"
+    # One says "sabores" and the other names its flavour. Joined, they would
+    # bring every flavour together.
+    shorter = one if one.words == short else other
+    if shorter.any and not (other if shorter is one else one).any:
+        return "other"
     return "doubt" if all(any(_alike(word, there) for there in long) for word in short) else "other"
+
+
+def rivals(one: Name, other: Name) -> bool:
+    """Of two brands. With one brand not said, nobody knows."""
+    if not one.brand or not other.brand or one.brand in other.joined or other.brand in one.joined:
+        return False
+    return not _alike(one.brand, other.brand)
 
 
 def _alike(one: str, other: str) -> bool:

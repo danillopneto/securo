@@ -76,7 +76,8 @@ async def _coverage(session: AsyncSession) -> list[dict[str, Any]]:
         "when `club_members_only` is true: that price needs the shop's loyalty club. Only advertised offers are collected, so with no result say there is no offer on record, "
         "never that a shop does not sell it. Names are as the shop writes them, often abbreviated and in "
         "Portuguese, and some were read from images, so a letter may be off: search one or two short words ('cafe', 'leite integral') and try another if nothing "
-        "comes back. Compare only products of the same brand and size."
+        "comes back. Compare only products of the same brand and size. Only prices seen in the last 30 days come: when nothing does, or "
+        "the user asks about an older one, search again with `include_older`."
     ),
     parameters={
         "type": "object",
@@ -86,6 +87,9 @@ async def _coverage(session: AsyncSession) -> list[dict[str, Any]]:
                 "description": "Words the name must all hold, in any order; case and accents don't matter",
             },
             "barcode": {"type": "string", "maxLength": 20, "description": "The product's barcode, instead of words"},
+            "include_older": {
+                "type": "boolean", "default": False, "description": "Also prices not seen for over 30 days",
+            },
             "limit": {"type": "integer", "minimum": 1, "maximum": 50, "default": 20},
         },
         "additionalProperties": False,
@@ -98,6 +102,7 @@ async def search_supermarket_prices(
     ctx: CallContext,
     query: str = "",
     barcode: Optional[str] = None,
+    include_older: bool = False,
     limit: int = 20,
 ) -> dict[str, Any]:
     text = str(query or "").strip()
@@ -106,7 +111,9 @@ async def search_supermarket_prices(
         raise ToolInputError("That is not a valid product barcode. Search by words of the name instead.")
     if not text and code is None:
         raise ToolInputError("Give words of the product's name, or its barcode.")
-    found, total = await service.search(session, text=text, barcode=code, limit=max(1, min(int(limit), 50)))
+    found, total = await service.search(
+        session, text=text, barcode=code, limit=max(1, min(int(limit), 50)), older=bool(include_older)
+    )
     links = await flyer_links(session, [(price.listing, price.row) for item in found for price in item.prices])
     return {
         "products": [_product(item, links) for item in found],

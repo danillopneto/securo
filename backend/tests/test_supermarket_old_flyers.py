@@ -20,7 +20,7 @@ from app.providers.supermarkets import SUPERMARKETS, Offer
 from app.providers.supermarkets.flyer_page import Page, PageOffer
 from app.services import supermarket_price_service as service
 from app.services.supermarket_flyer_service import _name_key
-from scripts.load_old_flyers import OldFlyer, _date, _group, load, read_file, runs
+from scripts.load_old_flyers import OldFlyer, _date, _group, leave_far_ones, load, read_file, runs
 
 COSTA = SUPERMARKETS["costa"]
 COLLECTED = date(2027, 1, 1)
@@ -108,6 +108,13 @@ def test_each_day_keeps_the_lowest_sure_price():
         ("20.00", 5, 6), ("18.00", 7, 8), ("20.00", 9, 12),
     ]
     assert found[-1].offer.valid_until == date(2026, 8, 12)
+
+
+def test_a_price_far_from_the_usual_one_of_its_name_is_left_out():
+    flyers = [_flyer(f"{price}.jpg", _offer(price, "ALHO KG")) for price in ("16.40", "16.90", "1.64", "15.90")]
+    [said] = leave_far_ones(flyers)
+    assert said.startswith("ALHO KG: 1.64, usually 16.15")
+    assert [flyer.page.offers[0].sure for flyer in flyers] == [True, True, False, True]
 
 
 @pytest.mark.asyncio

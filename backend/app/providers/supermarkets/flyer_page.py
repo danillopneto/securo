@@ -102,14 +102,16 @@ _SIZE = re.compile(r"\d\s*(?:kg|g|mg|ml|l|lt|lts|litros?|m|cm|un|unid|und|unidad
 # Words of the flyer itself, never of a product.
 _NOT_A_NAME = re.compile(
     r"\b(ofertas? (valid|exclusiv)\w*|valid[ao]s?|limite|por cliente|sai por|neste pacote|nesta embalagem|varejo|"
-    r"exclusiva|clube|enquanto durarem|estoques|r\$|imagens|beba com moderacao|a partir)\b"
+    r"exclusiva|clube|horario de|funcionamento|enquanto durarem|estoques|r\$|imagens|beba com moderacao|a partir)\b"
     r"|^pacote\W*\d|^\W*((cada|unid|und|un|kg|pct|cx|bdj|bd|cr|lt)\W*)+$"
 )
 
 
-def read_page(width: int, readings: list[list[Box]], layout: Layout) -> Page:
-    """What both readings of a page agree on, and what they leave in doubt."""
+def read_page(width: int, readings: list[list[Box]], layout: Layout, seen_on: Optional[date] = None) -> Page:
+    """What both readings of a page agree on, and what they leave in doubt. The
+    day it was seen tells the year of a date printed without one."""
     first, second = (_priced(width, boxes, layout) for boxes in readings)
+    swallowed = _swallowed(first, second)
     offers: list[PageOffer] = []
     matched: set[int] = set()
     for item in first:
@@ -121,12 +123,12 @@ def read_page(width: int, readings: list[list[Box]], layout: Layout) -> Page:
         if other is None or name is None:
             offers.append(_offer(item, False))
             continue
-        price = _agreed_price(item, other, layout)
+        price = _agreed_price(item, other, layout, swallowed)
         item = replace(item, name=name, unit=item.unit or other.unit, price=price or item.price)
         sure = price is not None and other.unit in (None, item.unit) and _believable(item, layout)
         offers.append(replace(_offer(item, sure), other_price=other.price if price is None and other.price != item.price else None))
     offers += [_offer(item, False) for i, item in enumerate(second) if i not in matched]
-    start, end = _validity(readings)
+    start, end = _validity(readings, seen_on)
     return Page([offer for offer in offers if offer.name], start, end)
 
 
@@ -141,14 +143,23 @@ def _same_place(width: int, one: _Priced, other: _Priced) -> bool:
     )
 
 
-def _agreed_price(one: _Priced, other: _Priced, layout: Layout) -> Optional[Decimal]:
+def _swallowed(first: list[_Priced], second: list[_Priced]) -> set[str]:
+    """The digits this page's "$" was read as: "317,99" says a 3, and then a
+    "38,99" of the same page may be 8,99 on both readings."""
+    return {
+        str(item.price)[0] for item in [*first, *second]
+        if item.price >= 100 and str(item.price)[0] in "358" and not item.sign
+    }
+
+
+def _agreed_price(one: _Priced, other: _Priced, layout: Layout, misread: set[str]) -> Optional[Decimal]:
     """A "$" is at times read as a 3, a 5 or an 8 in front of the price."""
     if one.price != other.price:
         low, high = sorted((one, other), key=lambda item: item.price)
         swallowed = re.fullmatch(r"[358]" + re.escape(str(low.price)), str(high.price))
         return low.price if swallowed and low.sign and not high.sign else None
     extra_digit = one.price >= 10 and str(one.price)[0] in "358"
-    if extra_digit and not (one.sign or other.sign) and (layout.sign or one.price >= 100):
+    if extra_digit and not (one.sign or other.sign) and (layout.sign or one.price >= 100 or str(one.price)[0] in misread):
         return None
     return one.price
 
@@ -261,9 +272,29 @@ def _may_be_name(width: int, box: Box) -> bool:
     )
 
 
-def _name(width: int, price: Box, prices: list[Box], blocks: list[list[Box]], layout: Layout) -> str:
-    def distance(block: list[Box]) -> float:
-        return block[0].y - price.bottom if layout.name == "below" else price.y - block[-1].bottom
+def _beside(width: int, price: Box, block: list[Box]) -> bool:
+    """A whole name at the left of the price and level with it. Some rows of a
+    page with the names above are printed like this."""
+    top, bottom = block[0].y, block[-1].bottom
+    gap = price.x - max(line.x + line.w for line in block)
+    return (
+        len(block) >= 2
+        and price.y - price.h * 0.35 < (top + bottom) / 2 < price.bottom + price.h * 0.35
+        and -width * 0.02 < gap < width * 0.07
+        and bool(_SIZE.search(_joined(block)))
+    )
+
+
+def _with_size(blocks: list[list[Box]]) -> list[list[Box]]:
+    return [block for block in blocks if _SIZE.search(_joined(block))]
+
+
+def _distance(price: Box, block: list[Box], layout: Layout) -> float:
+    return block[0].y - price.bottom if layout.name == "below" else price.y - block[-1].bottom
+
+
+def _near(width: int, price: Box, prices: list[Box], blocks: list[list[Box]], layout: Layout) -> list[list[Box]]:
+    """The texts that may be the name of a price, by where they are."""
 
     def same_cell(block: list[Box]) -> bool:
         """No other price of the same column between this one and the name."""
@@ -273,24 +304,32 @@ def _name(width: int, price: Box, prices: list[Box], blocks: list[list[Box]], la
             for other in prices
         )
 
-    near = [
+    return [
         block for block in blocks
-        if -price.h * 0.35 < distance(block) < width * layout.reach
+        if -price.h * 0.35 < _distance(price, block, layout) < width * layout.reach
         and abs(_middle(block) - price.middle) < width * layout.aside
         and sum(char.isalpha() for line in block for char in line.text) >= 3
         and same_cell(block)
     ]
+
+
+def _name(width: int, price: Box, prices: list[Box], blocks: list[list[Box]], layout: Layout) -> str:
+    near = _near(width, price, prices, blocks, layout)
+    if layout.name == "above":
+        if not _with_size(near) and (own := [block for block in blocks if _beside(width, price, block)]):
+            return _joined(own[0])[:200]
+        # A name level with another price is of that one, unless it has its own above.
+        alone = [other for other in prices if other is not price and any(_beside(width, other, block) for block in near)]
+        alone = [other for other in alone if not _with_size(_near(width, other, prices, blocks, layout))]
+        near = [block for block in near if not any(_beside(width, other, block) for other in alone)]
     if not near:
         return ""
-    sized = (
-        [block for block in near if _SIZE.search(_joined(block))]
-        or [block for block in near if len(_joined(block).split()) >= 4]
-        or near
-    )
-    nearest = min(sized, key=distance)
+    sized = _with_size(near) or [block for block in near if len(_joined(block).split()) >= 4] or near
+    sized.sort(key=lambda block: _distance(price, block, layout))
     # Right beside the price, that is the name. Farther, the photo is between
     # them: the packages have words too, and the name is the first of the cell.
-    best = nearest if layout.name == "below" or distance(nearest) < width * _BESIDE else max(sized, key=distance)
+    close = layout.name == "below" or _distance(price, sized[0], layout) < width * _BESIDE
+    best = sized[0] if close else sized[-1]
     return _joined(best)[:200]
 
 
@@ -365,34 +404,40 @@ def _club(width: int, price: Box, boxes: list[Box]) -> bool:
 
 # --- The days it is valid ----------------------------------------------------
 
-_DAY = r"(\d{1,2})\s*/\s*(\d{1,2})(?:\s*/\s*(\d{4}|\d{2}))?"
+_DAY = r"(\d{1,2})\s*/\s*(\d{1,2})(?:\s*(?:/|\bde\b)\s*(\d{4}|\d{2}))?"
 _RANGE = re.compile(rf"{_DAY}\s*(?:a|ate|e|-)\s*{_DAY}")
 # "02 e 03/01/27": both days of the month said once.
 _SHORT_RANGE = re.compile(rf"\b(\d{{1,2}})\s*(?:a|ate|e)\s*{_DAY}")
 _MONTHS = ("janeiro", "fevereiro", "marco", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro",
            "novembro", "dezembro")
-_MONTH_NAME = re.compile(rf"\b(\d{{1,2}})\s*de\s*({'|'.join(_MONTHS)})(?:\s*de)?\s*(\d{{4}})")
+_MONTH_NAME = re.compile(rf"(?<!\d)(\d{{1,2}})\s*de\s*({'|'.join(_MONTHS)})(?:(?:\s*de)?\s*(\d{{4}}))?\b")
 _UNTIL = re.compile(r"(\d{1,2})\s*/\s*(\d{1,2})\s*/\s*(\d{4})")
 # An offer of a supermarket doesn't last longer: a date beyond it was misread or mistyped.
 LONGEST = timedelta(days=45)
 
 
-def _validity(readings: list[list[Box]]) -> tuple[Optional[date], Optional[date]]:
-    for boxes in readings:
-        text = " ".join(_plain(box.text) for box in sorted(boxes, key=lambda box: (round(box.y / 8), box.x)))
-        if (found := days_in(text)) is not None:
-            return found
-    return None, None
+def _validity(readings: list[list[Box]], seen_on: Optional[date]) -> tuple[Optional[date], Optional[date]]:
+    texts = [
+        " ".join(_plain(box.text) for box in sorted(boxes, key=lambda box: (round(box.y / 8), box.x)))
+        for boxes in readings
+    ]
+    # A range said whole, then one without its year, and a lone day at last: a
+    # law quoted at the foot of the page has one too.
+    found = [days for text in texts if (days := days_in(text))]
+    near = [days for text in texts if seen_on and (days := days_in(text, seen_on))]
+    ranges = [days for days in found + near if days[0]]
+    return next(iter(ranges + found), (None, None))
 
 
-def days_in(text: str) -> Optional[tuple[Optional[date], date]]:
-    """The first believable "30/12/2026 a 03/01/2027" of a text, or the single day it names."""
+def days_in(text: str, seen_on: Optional[date] = None) -> Optional[tuple[Optional[date], date]]:
+    """The first believable "30/12/2026 a 03/01/2027" of a text, or the single day
+    it names. Without a year ("13 a 16 de agosto") it needs the day it was seen."""
     text = _MONTH_NAME.sub(
-        lambda said: f"{said[1]}/{_MONTHS.index(said[2]) + 1}/{said[3]}", _plain(text)
+        lambda said: f"{said[1]}/{_MONTHS.index(said[2]) + 1}" + (f"/{said[3]}" if said[3] else ""), _plain(text)
     )
     for match in _RANGE.finditer(text):
         first_day, first_month, first_year, last_day, last_month, last_year = match.groups()
-        year = last_year or first_year
+        year = last_year or first_year or _year_near(last_day, last_month, seen_on)
         if year is None:
             continue
         end = _date(last_day, last_month, year)
@@ -403,6 +448,7 @@ def days_in(text: str) -> Optional[tuple[Optional[date], date]]:
             return start, end
     for match in _SHORT_RANGE.finditer(text):
         first_day, last_day, month, year = match.groups()
+        year = year or _year_near(last_day, month, seen_on)
         end = _date(last_day, month, year) if year else None
         start = _date(first_day, month, year) if year else None
         if start and end and timedelta(0) <= end - start <= LONGEST:
@@ -411,6 +457,14 @@ def days_in(text: str) -> Optional[tuple[Optional[date], date]]:
         if (day := _date(*match.groups())) is not None:
             return None, day
     return None
+
+
+def _year_near(day: str, month: str, seen_on: Optional[date]) -> Optional[str]:
+    """The year that puts the day closest to the one it was seen on."""
+    if seen_on is None:
+        return None
+    near = [found for step in (-1, 0, 1) if (found := _date(day, month, str(seen_on.year + step)))]
+    return str(min(near, key=lambda found: abs(found - seen_on)).year) if near else None
 
 
 def _date(day: str, month: str, year: str) -> Optional[date]:

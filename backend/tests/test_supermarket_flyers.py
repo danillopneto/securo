@@ -90,6 +90,33 @@ def test_a_currency_sign_read_as_a_digit_never_makes_a_dearer_price():
     assert _offers(unsigned, unsigned) == [("52.69", False)]
 
 
+ABOVE = Layout(name="above", reach=0.27, aside=0.095, sign=False)
+
+
+def _above(x, price, name):
+    return [Box(x, 300, 100, 40, price), Box(x - 30, 100, 160, 15, name)]
+
+
+def test_where_one_sign_was_read_as_a_digit_no_price_with_that_digit_is_sure():
+    bread, ham, oil = _above(100, "38,99", "PAO 360G"), _above(400, "317,99", "PRESUNTO KG"), _above(700, "28,99", "OLEO 1L")
+    assert _offers(bread + oil, bread + oil, ABOVE) == [("38.99", True), ("28.99", True)]
+    page = bread + ham + oil
+    assert _offers(page, page, ABOVE) == [("38.99", False), ("317.99", False), ("28.99", True)]
+
+
+def test_a_name_level_with_its_price_is_not_taken_by_the_price_under_it():
+    # A row with the name at the left, and under it one with its name unread.
+    drink = [Box(40, 300, 160, 15, "BEBIDA FRUIT SHOOT"), Box(60, 318, 120, 15, "TP 150ML"), Box(220, 295, 100, 50, "0,99")]
+    page = [*drink, Box(70, 500, 100, 50, "34,89")]
+    assert [(o.name, str(o.price)) for o in read_page(1000, [page, page], ABOVE).offers] == [("BEBIDA FRUIT SHOOT TP 150ML", "0.99")]
+
+
+def test_a_neighbours_name_does_not_replace_the_one_above():
+    neighbour = [Box(40, 300, 160, 15, "SABAO EM PO"), Box(60, 318, 120, 15, "CAIXA 2KG")]
+    page = [*_above(220, "9,99", "CAFE 500G"), *neighbour]
+    assert [o.name for o in read_page(1000, [page, page], ABOVE).offers] == ["CAFE 500G"]
+
+
 def test_a_price_of_100_grams_is_told_by_the_kilo():
     page = [*_cell("1,79", "ALHO A GRANEL (KG)"), Box(470, 85, 60, 10, "a cada 100g")]
     [offer] = read_page(1000, [page, page], BELOW).offers
@@ -110,6 +137,23 @@ def test_two_products_at_one_price_of_a_kilo_and_of_a_pack_are_left_in_doubt():
 ])
 def test_the_days_a_flyer_is_valid(text, days):
     assert days_in(text) == days
+
+
+@pytest.mark.parametrize("text, days", [
+    ("OFERTAS VÁLIDAS DE 13 A16 DE AGOSTO.", (date(2026, 8, 13), date(2026, 8, 16))),
+    ("30 de julho a 02 de agosto", (date(2026, 7, 30), date(2026, 8, 2))),
+    ("válidos de 30/11 a 02/12 de 2026", (date(2026, 11, 30), date(2026, 12, 2))),
+    ("28/12 a 03/01", (date(2026, 12, 28), date(2027, 1, 3))),
+])
+def test_a_date_without_a_year_takes_it_from_the_day_it_was_seen(text, days):
+    seen_on = date(2027, 1, 2) if days[1].year == 2027 else date(2026, 8, 12)
+    assert days_in(text, seen_on) == days
+
+
+def test_a_law_quoted_on_the_page_does_not_hide_its_days():
+    page = [Box(0, 0, 900, 20, "VÁLIDAS DE 13 A 16 DE AGOSTO"), Box(0, 900, 900, 20, "Lei 10.501 de 16/2/2000")]
+    read = read_page(1000, [page, page], BELOW, date(2026, 8, 12))
+    assert (read.valid_from, read.valid_until) == (date(2026, 8, 13), date(2026, 8, 16))
 
 
 # --- What each site lists ----------------------------------------------------
@@ -222,7 +266,7 @@ def shop(monkeypatch, session, clean_db):
     monkeypatch.setattr(flyers, "_PAUSE", 0)
     monkeypatch.setattr(flyers, "get_image", get_image)
     monkeypatch.setattr(ocr, "read_image", read_image)
-    monkeypatch.setattr(flyers, "read_page", lambda width, readings, layout: readings[0])
+    monkeypatch.setattr(flyers, "read_page", lambda width, readings, layout, seen_on: readings[0])
     market = replace(tatico.TATICO, flyers=listing)
     monkeypatch.setattr(service, "collected", lambda: [market])
     return state

@@ -9,7 +9,8 @@ A price counts for the days printed on its flyer. A page with none takes them
 from another page of its campaign, then from its file's name ("08-e-09"). With
 neither it is left out, and so is a date far from the day of the upload. Each
 day keeps the lowest sure price of a name. Offers the two readings did not
-agree on are kept with their flyer and make no price.
+agree on are kept with their flyer and make no price, and so is a price far
+from the others of its own name, which the script lists.
 
 Nothing collected is touched: a product's old prices stop the day before its
 first price, and no later than the supermarket's first day collected. Running
@@ -32,9 +33,10 @@ import json
 import re
 import sys
 from collections import Counter, defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
+from statistics import median
 from pathlib import Path
 from typing import Any, Iterable, Optional
 
@@ -93,6 +95,7 @@ class _Run:
 class Report:
     counts: dict[str, Counter] = field(default_factory=lambda: defaultdict(Counter))
     undated: list[str] = field(default_factory=list)
+    far: list[str] = field(default_factory=list)
 
 
 def read_file(path: Path) -> list[OldFlyer]:
@@ -106,14 +109,37 @@ def read_file(path: Path) -> list[OldFlyer]:
             continue
         assert market.layout is not None
         boxes = [[Box(b["x"], b["y"], b["w"], b["h"], b["text"]) for b in reading] for reading in entry["readings"]]
+        uploaded = datetime.fromisoformat(entry["uploaded"])
         found[market.key, entry["sha256"]] = OldFlyer(
-            market, entry["url"], datetime.fromisoformat(entry["uploaded"]), entry["sha256"],
-            read_page(entry["width"], boxes, market.layout),
+            market, entry["url"], uploaded, entry["sha256"],
+            read_page(entry["width"], boxes, market.layout, uploaded.date()),
         )
     flyers = list(found.values())
     _group(flyers)
     _date(flyers)
     return flyers
+
+
+def leave_far_ones(flyers: list[OldFlyer]) -> list[str]:
+    """Put in doubt the prices over twice, or under half, what the same name
+    usually costs there: a misread digit, or 100 g taken for the kilo."""
+    prices: dict[tuple[str, str], list[Decimal]] = defaultdict(list)
+    for flyer in flyers:
+        for item in flyer.page.offers:
+            if item.sure:
+                prices[flyer.market.key, _name_key(item.name, item.unit)].append(item.price)
+    usual = {key: median(found) for key, found in prices.items() if len(found) >= 3}
+    left = []
+    for flyer in flyers:
+        offers = []
+        for item in flyer.page.offers:
+            middle = usual.get((flyer.market.key, _name_key(item.name, item.unit)))
+            if item.sure and middle and not middle / 2 <= item.price <= middle * 2:
+                left.append(f"{item.name}: {item.price}, usually {middle}, in {flyer.url}")
+                item = replace(item, sure=False)
+            offers.append(item)
+        flyer.page = replace(flyer.page, offers=offers)
+    return left
 
 
 def _group(flyers: list[OldFlyer]) -> None:
@@ -200,7 +226,7 @@ def _terms(offer: Offer) -> tuple[Decimal, Optional[Decimal], bool]:
 
 async def load(session: AsyncSession, flyers: list[OldFlyer]) -> Report:
     """Add the flyers and their prices to the session, without committing."""
-    report = Report()
+    report = Report(far=leave_far_ones(flyers))
     by_market: dict[str, list[OldFlyer]] = defaultdict(list)
     for flyer in flyers:
         by_market[flyer.market.key].append(flyer)
@@ -283,6 +309,8 @@ async def _main(path: Path, apply: bool) -> None:
             print(key, *(f"  {name}: {number}" for name, number in count.items()), sep="\n")
         if report.undated:
             print("Left out, no days to go by:", *(f"  {url}" for url in report.undated), sep="\n")
+        if report.far:
+            print("Left out, far from the usual price:", *(f"  {said}" for said in report.far), sep="\n")
         if not apply:
             await session.rollback()
             print("Dry run: nothing was written. Add --apply to write.")

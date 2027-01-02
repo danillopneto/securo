@@ -102,7 +102,7 @@ _SIZE = re.compile(r"\d\s*(?:kg|g|mg|ml|l|lt|lts|litros?|m|cm|un|unid|und|unidad
 # Words of the flyer itself, never of a product.
 _NOT_A_NAME = re.compile(
     r"\b(ofertas? (valid|exclusiv)\w*|valid[ao]s?|limite|por cliente|sai por|neste pacote|nesta embalagem|varejo|"
-    r"exclusiva|clube|horario de|funcionamento|enquanto durarem|estoques|r\$|imagens|beba com moderacao|a partir)\b"
+    r"exclusiva|clube|horario de|funcionamento|itumbiara|goianesia|caldas novas|enquanto durarem|estoques|r\$|imagens|beba com moderacao|a partir)\b"
     r"|^pacote\W*\d|^\W*((cada|unid|und|un|kg|pct|cx|bdj|bd|cr|lt)\W*)+$"
 )
 

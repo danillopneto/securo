@@ -31,7 +31,7 @@ import type { ModuleId } from './modules'
  * checkable rather than aspirational.
  */
 export type NavItem =
-  | { type: 'link'; key: string; path: string; icon: React.ElementType; module: ModuleId; documentReading?: true }
+  | { type: 'link'; key: string; path: string; icon: React.ElementType; module: ModuleId; documentReading?: true; supermarketPrices?: true }
   | { type: 'separator'; labelKey: string }
 
 export const navItems: NavItem[] = [
@@ -48,8 +48,9 @@ export const navItems: NavItem[] = [
   { type: 'link', key: 'import', path: '/import', icon: Upload, module: 'import' },
   // What is done in a shop, phone in hand: before buying, and after.
   { type: 'separator', labelKey: 'nav.groupShopping' },
-  // Comparing a product's price (ADR F0046): only where documents are read.
-  { type: 'link', key: 'priceCompare', path: '/price-compare', icon: ScanSearch, module: 'transactions', documentReading: true },
+  // Comparing a product's price (ADR F0046): where documents are read, or the
+  // supermarkets' prices are collected (ADR F0072).
+  { type: 'link', key: 'priceCompare', path: '/price-compare', icon: ScanSearch, module: 'transactions', documentReading: true, supermarketPrices: true },
   // Receipts waiting for their transaction (ADR F0039): only where documents are read.
   { type: 'link', key: 'receipts', path: '/receipts', icon: ReceiptText, module: 'transactions', documentReading: true },
   { type: 'separator', labelKey: 'nav.groupAnalysis' },
@@ -78,9 +79,10 @@ export function visibleNavItems(
   items: NavItem[],
   hasModule: (id: ModuleId) => boolean,
   readsDocuments = true,
+  collectsPrices = false,
 ): NavItem[] {
   const kept = items.filter(
-    (item) => item.type !== 'link' || (hasModule(item.module) && (readsDocuments || !item.documentReading)),
+    (item) => item.type !== 'link' || (hasModule(item.module) && (readsDocuments || !item.documentReading || (collectsPrices && !!item.supermarketPrices))),
   )
   return kept.filter((item, index) => {
     if (item.type !== 'separator') return true

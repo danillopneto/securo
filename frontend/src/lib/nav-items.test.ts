@@ -115,6 +115,12 @@ describe('visibleNavItems', () => {
     expect(headers).not.toContain('nav.groupShopping')
   })
 
+  it('keeps the price comparison where supermarket prices are collected', () => {
+    const keys = linkKeys(visibleNavItems(navItems, all, false, true))
+    expect(keys).toContain('priceCompare')
+    expect(keys).not.toContain('receipts')
+  })
+
   it('drops every header when no module is on', () => {
     expect(visibleNavItems(navItems, none)).toEqual([])
   })

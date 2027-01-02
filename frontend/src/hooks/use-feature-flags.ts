@@ -33,6 +33,8 @@ export function useFeatureFlags() {
     categoryFallbackConfigurable: !!data?.features?.category_fallback_settings,
     /** Fiscal documents can be issued from invoices (ADR 0109). */
     fiscalDocumentsEnabled: !!data?.features?.fiscal_documents,
+    /** Prices of nearby supermarkets are collected (ADR F0072). */
+    supermarketPricesEnabled: !!data?.features?.supermarket_prices,
     /** A hosted instance (ADR 0045): the shell hides what only a self-hoster acts on. */
     managedInstance: !!data?.features?.managed,
     /** The operator's page for the account holder's subscription; null when there is none. */

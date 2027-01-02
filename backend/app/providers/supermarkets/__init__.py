@@ -17,7 +17,8 @@ SUPERMARKETS: dict[str, Supermarket] = {market.key: market for market in (CERRAD
 
 
 def collected() -> list[Supermarket]:
-    """The ones this instance reads: those that publish flyers need the OCR."""
+    """The ones this instance can read: those that publish flyers need the OCR.
+    The admin turns them off in supermarket_settings_service."""
     has_ocr = bool(get_settings().supermarket_ocr_url)
     return [market for market in SUPERMARKETS.values() if market.read is not None or has_ocr]
 

@@ -20,14 +20,23 @@ def _now() -> datetime:
 
 
 class SupermarketProduct(Base):
-    """One product, whichever supermarkets sell it."""
+    """One product, whichever supermarkets sell it. Two rows found to be one
+    product stay, and one points at the other, so an answer can be undone."""
 
     __tablename__ = "supermarket_products"
+    __table_args__ = (Index("ix_supermarket_products_same_as_id", "same_as_id"),)
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(200))
     # Only one that means the same product in every shop, in 13 digits.
     barcode: Mapped[Optional[str]] = mapped_column(String(13), unique=True, nullable=True)
+    # The product this one is the same as, which itself never points at another.
+    # Worked out from the pairs answered "same" (supermarket_match_service).
+    same_as_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("supermarket_products.id", ondelete="SET NULL", name="fk_supermarket_products_same_as"),
+        nullable=True,
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
@@ -50,6 +59,33 @@ class SupermarketListing(Base):
     # The name in lower case without accents, to search by.
     search_key: Mapped[str] = mapped_column(String(400))
     unit: Mapped[str] = mapped_column(String(2))
+    # When its name was compared with the others'. None: new, or its name changed.
+    compared_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class SupermarketProductPair(Base):
+    """Whether two products are one. With no answer, it waits for the admin."""
+
+    __tablename__ = "supermarket_product_pairs"
+    __table_args__ = (
+        UniqueConstraint("one_id", "other_id", name="uq_supermarket_product_pair"),
+        Index("ix_supermarket_product_pairs_other_id", "other_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    # The lower of the two ids first, so a pair has one row.
+    one_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("supermarket_products.id", ondelete="CASCADE")
+    )
+    other_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("supermarket_products.id", ondelete="CASCADE")
+    )
+    answer: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)  # same | different
+    answered_by: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)  # rule | admin
+    answered_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    # What the AI said, asked once: same | different | unsure
+    suggestion: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
@@ -121,7 +157,8 @@ class SupermarketFlyer(Base):
 
 
 class SupermarketFlyerItem(Base):
-    """What a flyer says of one product. One that is not sure is never a price."""
+    """What a flyer says of one product. One that is not sure is a price only
+    once the admin says so."""
 
     __tablename__ = "supermarket_flyer_items"
     __table_args__ = (UniqueConstraint("flyer_id", "position", name="uq_supermarket_flyer_item_position"),)
@@ -137,3 +174,11 @@ class SupermarketFlyerItem(Base):
     unit: Mapped[str] = mapped_column(String(2))
     club: Mapped[bool] = mapped_column(Boolean, default=False)
     sure: Mapped[bool] = mapped_column(Boolean)
+    # What the second reading saw, when it is another price.
+    other_price: Mapped[Optional[Decimal]] = mapped_column(Numeric(precision=15, scale=2), nullable=True)
+    answer: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)  # use | leave_out
+    # As the admin corrected them. What was read stays, so an answer can be undone.
+    answer_name: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    answer_price: Mapped[Optional[Decimal]] = mapped_column(Numeric(precision=15, scale=2), nullable=True)
+    answer_unit: Mapped[Optional[str]] = mapped_column(String(2), nullable=True)
+    answered_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)

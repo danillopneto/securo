@@ -421,7 +421,9 @@ NO_WORKSPACE_JOBS = {
     # Prices shops show to anyone, one history for the instance (ADR F0072).
     "supermarket_price_tasks": (
         "supermarket_products", "supermarket_listings", "supermarket_prices", "supermarket_collections",
-        "supermarket_flyers", "supermarket_flyer_items",
+        "supermarket_flyers", "supermarket_flyer_items", "supermarket_product_pairs",
+        # What the admin chose: on or off, and the AI that suggests.
+        "app_settings",
     ),
 }
 
@@ -442,6 +444,7 @@ async def test_a_job_without_workspace_uses_only_tables_without_one(stack, monke
     from app.providers.supermarkets import SUPERMARKETS, Flyer, Offer, ocr
     from app.providers.supermarkets.flyer_page import Page, PageOffer
     from app.services import supermarket_flyer_service, supermarket_price_service
+    from app.tasks import supermarket_price_tasks
 
     async def read():
         return [Offer("1", "COFFEE 500G", Decimal("9.99"), "UN")]
@@ -476,7 +479,8 @@ async def test_a_job_without_workspace_uses_only_tables_without_one(stack, monke
 
         event.listen(engine, "before_cursor_execute", watch)
         try:
-            assert await supermarket_price_service.collect(session) == {"cerrado": "ok", "tatico": "ok"}
+            assert await supermarket_price_tasks._collect(session) == {"cerrado": "ok", "tatico": "ok"}
+            assert await supermarket_price_tasks._settle(session)
         finally:
             event.remove(engine, "before_cursor_execute", watch)
     assert used & set(TABLES) == set(tables)

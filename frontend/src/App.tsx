@@ -54,6 +54,7 @@ const PayeesPage = lazy(() => import('@/pages/payees'))
 const GroupsPage = lazy(() => import('@/pages/groups'))
 const GroupDetailPage = lazy(() => import('@/pages/group-detail'))
 const AdminSettingsPage = lazy(() => import('@/pages/admin/settings'))
+const SupermarketPricesAdminPage = lazy(() => import('@/pages/admin/supermarket-prices'))
 const AgentsListPage = lazy(() => import('@/pages/agents-list'))
 const PluginsPage = lazy(() => import('@/pages/plugins'))
 const PluginDetailPage = lazy(() => import('@/pages/plugin-detail'))
@@ -181,6 +182,7 @@ function App() {
                   <Route path="/plugins/oauth/callback" element={<PluginsRoute><PluginOAuthCallbackPage /></PluginsRoute>} />
                   <Route path="/plugins/:owner/:name" element={<PluginsRoute><PluginDetailPage /></PluginsRoute>} />
                   <Route path="/admin" element={<AdminRoute><AdminSettingsPage /></AdminRoute>} />
+                  <Route path="/admin/supermarket-prices" element={<AdminRoute><SupermarketPricesAdminPage /></AdminRoute>} />
                   <Route path="/agents" element={<AgentsRoute><AgentsListPage /></AgentsRoute>} />
                   <Route path="/agents/connections" element={<AgentsRoute><AgentConnectionsPage /></AgentsRoute>} />
                   <Route path="/agents/:id" element={<AgentsRoute><AgentDetailPage /></AgentsRoute>} />

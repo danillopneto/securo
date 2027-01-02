@@ -4,9 +4,9 @@
 - Date: 2027-01-01
 - Origin: this fork (on the fork's own line, like F0001)
 - Relates to: ADR 0002 (workspace boundary), ADR 0004 (optional capabilities), ADR 0007 (background work), ADR 0008 (money), ADR 0009 (today), ADR F0035 (the items of a purchase), ADR F0037 (tokens for AI apps outside Securo)
-- Extends: ADR 0016 (outbound calls), with the supermarkets' own sites. Once the page is built, also ADR F0046 (prices compared from a photo), whose page will open without an AI connection or a SerpApi key
+- Extends: ADR 0016 (outbound calls), with the supermarkets' own sites; and ADR F0046 (prices compared from a photo), whose page now opens without an AI connection or a SerpApi key
 
-It is built in steps, listed under Order of work. The first three are built: the base, the daily collection of Cerrado, the MCP tools, the flyers of the other three, and the admin page with the grouping of products. What the other steps bring is agreed and not built.
+It was built in steps, listed under Order of work. All five are built.
 
 ## Context
 
@@ -36,7 +36,7 @@ Measured for step 3, on the 1,074 products of the first full day: the rules join
 - A price gets a new row when it changes, or when it comes back after being gone. Otherwise its last day seen moves. A day the site could not be read does not split a price.
 - An offer still listed after its end counts until its last day, and is not today's price. One that ended over a week before is not kept.
 - Two supermarkets share a product by itself only through a barcode that means the same everywhere. The numbers a shop gives to what it weighs don't.
-- What a person paid and their shopping list are not in these tables. They stay in the workspace, and the page puts them side by side.
+- What a person paid and their shopping list are not in these tables. They stay in the workspace (`purchase_items`, `shopping_list_items`), and the page puts them side by side.
 
 ### Collection
 
@@ -74,8 +74,12 @@ Measured for step 3, on the 1,074 products of the first full day: the rules join
 
 ### What people see
 
-- **"Comparar preços" has one search**, over the local markets, the internet or both. Anyone can type a name; the photo and the internet show only to who can use them. Searching the markets reads the base and calls nobody.
-- **The history looks like the stock market page's charts**: periods, all markets or one. With no new offer the last price seen is kept, with the day it was seen. An offer that ended is shown as such and is never named today's cheapest. A fall is green and a rise red. Circles mark what the person paid, always on.
+- **"Comparar preços" has one search**, over the local markets, the internet or both. Anyone can type a name; the photo and the internet show only to who can use them. Searching the markets reads the base as the person types and calls nobody. The internet is searched only when asked, because it spends a search of the person's key.
+- **With the switch on, a photo needs no SerpApi key**, only the workspace's AI connection. What it read is confirmed, with the price on the tag and the supermarket the person is in, and the answer says where it is cheaper and by how much. Only today's offers of that same product, in the same unit, count for that; similar ones are shown apart.
+- **The history looks like the stock market page's charts**: periods, all markets or one. With no new offer the last price seen is kept, with the day it was seen. An offer that ended is shown as such and is never named today's cheapest. A fall is green and a rise red. Circles mark what the person paid, always on, except in privacy mode, where their place would tell the amount.
+- What was paid comes from the items of the workspace's own receipts whose name matches the product's by the same rules that join supermarkets' names.
+- Each supermarket keeps its colour, chosen to be told apart by people who are colour-blind in both themes (`MARKET_COLORS` in `frontend/src/lib/supermarket-prices.ts`).
+- **The shopping list is the workspace's**, filled from a product's page or from a search on the list, which also suggests what the receipts say is usually bought. It splits the products by where each is cheapest today, or shows the whole list in each supermarket with what it lacks. It is left out of the backup, as it is made of this instance's products.
 - **The admin gets a page of their own under Administration**: what waits to be confirmed, each market's state and switch, the daily collection and the AI connection. It opens from the admin settings.
 - **An offer in doubt is answered there** with one of the prices read, a correction (name, price, by unit or kilo), or by leaving it out. The answer enters the history for the days the flyer counted, and can be undone. Only flyers still in their days are asked about.
 
@@ -102,8 +106,8 @@ One pull request each:
 1. The base, the switch, the daily job and Cerrado.
 2. The flyers by OCR, after measuring its speed and memory on the server. Done.
 3. The admin page, grouping and suggestions. Done.
-4. The first six months.
-5. The single search, the history and the shopping list. A price that came from a flyer has a link to it, the image on the supermarket's own site, found by supermarket, name, price and days. An old one may no longer open; Cerrado has none.
+4. The first six months. Done.
+5. The single search, the history and the shopping list. A price that came from a flyer has a link to it, the image on the supermarket's own site, found by supermarket, name, price and days. An old one may no longer open; Cerrado has none. The MCP answers carry it too. Done.
 
 The MCP tools come with step 1, over Cerrado's prices, and answer for each market as it arrives.
 
@@ -129,4 +133,4 @@ The MCP tools come with step 1, over Cerrado's prices, and answer for each marke
 
 ## Enforced by
 
-`backend/tests/test_supermarket_flyers.py`: one real page of each supermarket, prices in doubt never saved, no image read twice, no image asked of another site, and a failure that ends no offer. `backend/tests/test_supermarket_prices.py`: what Cerrado's reader keeps and refuses, a price row only on change, a failed collection ending no offer, products joined only by barcode, the MCP tools under a read-only token, and no job, tool or reader with the switch off. `backend/tests/test_supermarket_admin.py`: names of different sizes, brands or versions never joined, every answer undone, no AI call without the admin's choice or after they stop being one, a supermarket turned off not read, and only an administrator reaching the page's routes. `frontend/src/pages/admin/supermarket-prices.test.tsx`: what the page asks and sends. The later steps bring theirs.
+`backend/tests/test_supermarket_flyers.py`: one real page of each supermarket, prices in doubt never saved, no image read twice, no image asked of another site, and a failure that ends no offer. `backend/tests/test_supermarket_prices.py`: what Cerrado's reader keeps and refuses, a price row only on change, a failed collection ending no offer, products joined only by barcode, the MCP tools under a read-only token, and no job, tool or reader with the switch off. `backend/tests/test_supermarket_admin.py`: names of different sizes, brands or versions never joined, every answer undone, no AI call without the admin's choice or after they stop being one, a supermarket turned off not read, and only an administrator reaching the page's routes. `frontend/src/pages/admin/supermarket-prices.test.tsx`: what the page asks and sends. `backend/tests/test_supermarket_old_flyers.py`: the days an old flyer counts for, and nothing collected changed. `backend/tests/test_supermarket_compare.py`: what was paid and the list never leaving their workspace, and the flyer of each price. `frontend/src/lib/supermarket-prices.test.ts` and `frontend/src/pages/supermarket-compare.test.tsx`: an offer that ended never called the cheapest, and no internet search without being asked.

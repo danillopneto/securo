@@ -58,7 +58,7 @@ export function MarketProductRow({ product, here, onOpen }: { product: MarketPro
               {[
                 `${price.market_name}${price.market === here ? ` (${t('marketPrices.youAreHere')})` : ''}`,
                 until(price), price.club && t('marketPrices.club'),
-              ].filter(Boolean).join(', ')}
+              ].filter(Boolean).join(' · ')}
             </span>
           </span>
         </span>

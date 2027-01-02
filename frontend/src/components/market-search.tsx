@@ -98,9 +98,9 @@ export function MarketMatches({ label, tag, at, onOpen }: {
               {best && (
                 <p className="text-sm break-words text-muted-foreground">
                   {verdict?.kind === 'lowest'
-                    ? `${t('marketPrices.lowestToday')}, ${until(best)}`
-                    : `${best.market_name}: ${money(best.price, best.currency)}, ${until(best)}`}
-                  {best.club && `, ${t('marketPrices.club')}`}. {best.name}
+                    ? `${t('marketPrices.lowestToday')} · ${until(best)}`
+                    : `${best.market_name}: ${money(best.price, best.currency)} · ${until(best)}`}
+                  {best.club && ` · ${t('marketPrices.club')}`} · {best.name}
                 </p>
               )}
             </div>

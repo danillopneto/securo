@@ -11,7 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useMarketProduct, useSetListed } from '@/hooks/use-market-prices'
 import { useMarketText } from '@/hooks/use-market-text'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
-import { leadingPrice, type Paid } from '@/lib/supermarket-prices'
+import { leadingPrice, shownPrices, type Paid } from '@/lib/supermarket-prices'
 
 export function MarketProductDetailView({ id, canWrite }: { id: string; canWrite: boolean }) {
   const { t, money, until } = useMarketText()
@@ -39,7 +39,7 @@ export function MarketProductDetailView({ id, canWrite }: { id: string; canWrite
             {best.market_name}: {money(best.price, best.currency)}{best.unit === 'KG' && '/kg'}
           </h2>
           <p className="text-sm text-muted-foreground">
-            {[best.current && t('marketPrices.lowestToday'), until(best), best.club && t('marketPrices.club')].filter(Boolean).join(', ')}
+            {[best.current && t('marketPrices.lowestToday'), until(best), best.club && t('marketPrices.club')].filter(Boolean).join(' · ')}
           </p>
         </div>
         {canWrite && (
@@ -52,13 +52,13 @@ export function MarketProductDetailView({ id, canWrite }: { id: string; canWrite
       <section aria-labelledby="market-offers" className="space-y-2">
         <h2 id="market-offers" className="text-sm font-medium">{t('marketPrices.markets')}</h2>
         <ul className="divide-y overflow-hidden rounded-xl border bg-card">
-          {product.prices.map((price, index) => (
+          {shownPrices(product).map((price, index) => (
             <li key={index} className="flex items-center gap-3 p-4">
               <MarketDot market={price.market} />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">{price.market_name}</p>
                 <p className="text-xs break-words text-muted-foreground">
-                  {[until(price), price.club && t('marketPrices.club')].filter(Boolean).join(', ')}
+                  {[until(price), price.club && t('marketPrices.club')].filter(Boolean).join(' · ')}
                 </p>
                 {/* Another shop may write it otherwise, so the person judges. */}
                 {price.name !== product.name && <p className="text-xs break-words text-muted-foreground">{price.name}</p>}

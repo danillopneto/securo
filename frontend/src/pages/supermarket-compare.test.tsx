@@ -107,7 +107,7 @@ it('goes to the internet only when asked', async () => {
   await user.click(screen.getByRole('button', { name: 'Cerrado' }))
   await user.click(screen.getByRole('button', { name: 'Compare prices' }))
   expect(await screen.findByText('R$3.91 cheaper at Costa')).toBeInTheDocument()
-  expect(screen.getByText(/Costa, Offer until/)).toBeInTheDocument()
+  expect(screen.getByText(/^Costa · Offer until/)).toBeInTheDocument()
   expect(client.post).not.toHaveBeenCalled()
 })
 

@@ -151,7 +151,7 @@ function Items({ items, onRemove }: {
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-medium break-words">{product.name}</span>
               <span className="block text-xs text-muted-foreground">
-                {[!price.current && price.market_name, until(price), price.club && t('marketPrices.club')].filter(Boolean).join(', ')}
+                {[!price.current && price.market_name, until(price), price.club && t('marketPrices.club')].filter(Boolean).join(' · ')}
               </span>
             </span>
             <span className={cn('shrink-0 text-sm font-semibold tabular-nums', !price.current && 'text-muted-foreground')}>

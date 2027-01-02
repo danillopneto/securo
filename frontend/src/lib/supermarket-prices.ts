@@ -121,6 +121,17 @@ export function leadingPrice(product: MarketProduct): MarketPrice {
   return today[0] ?? [...product.prices].sort((a, b) => b.last_seen_on.localeCompare(a.last_seen_on))[0]
 }
 
+/** What to show of each supermarket: its offers of today, or else only the last
+ * price it had, whatever names it gave the product. */
+export function shownPrices(product: MarketProduct): MarketPrice[] {
+  const last = new Map<string, string>()
+  for (const price of product.prices) {
+    const day = price.current ? 'today' : price.last_seen_on
+    if (day > (last.get(price.market) ?? '')) last.set(price.market, day)
+  }
+  return product.prices.filter((price) => last.get(price.market) === (price.current ? 'today' : price.last_seen_on))
+}
+
 /** In cents, so sums and differences are exact. */
 export const cents = (amount: string) => Math.round(Number(amount) * 100)
 

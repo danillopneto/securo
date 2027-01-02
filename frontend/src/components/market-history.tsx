@@ -2,6 +2,7 @@
 // page's charts (ADR F0072). A fall is green and a rise red: here it is what
 // one pays. Circles are what this workspace paid.
 import { useMemo, useState } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import { FlyerAnchor, MarketDot } from '@/components/market-price-rows'
@@ -11,7 +12,7 @@ import { useMarketText } from '@/hooks/use-market-text'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { formatPercent } from '@/lib/stock-market'
 import {
-  buildHistory, HISTORY_RANGES, marketColor, type HistoryRange, type MarketProductDetail,
+  buildHistory, HISTORY_RANGES, marketColor, type HistoryRange, type MarketProductDetail, type Period,
 } from '@/lib/supermarket-prices'
 import { cn } from '@/lib/utils'
 
@@ -145,7 +146,8 @@ export function MarketHistory({ product }: { product: MarketProductDetail }) {
                     baseValue={low - pad} activeDot={{ r: 4 }} isAnimationActive={false} />
                 : shown.map((one) => (
                   <Line key={one.market} type="monotone" dataKey={one.market} stroke={marketColor(one.market)} strokeWidth={2}
-                    dot={false} activeDot={{ r: 4 }} isAnimationActive={false} />
+                    // A supermarket just found has no line yet, only its day.
+                    dot={one.points.filter(Boolean).length < 2 && { r: 3, fill: marketColor(one.market) }} activeDot={{ r: 4 }} isAnimationActive={false} />
                 ))}
               <Line dataKey="paid" stroke="none" isAnimationActive={false} activeDot={false}
                 dot={{ r: 5, fill: 'var(--card)', stroke: 'var(--foreground)', strokeWidth: 2 }} />
@@ -179,36 +181,37 @@ export function MarketHistory({ product }: { product: MarketProductDetail }) {
           </tbody>
         </table>
       </div>
-      <SeenPrices product={product} />
+      <SeenPrices periods={product.periods.filter((one) => only === null || one.market === only)} currency={currency} />
     </section>
   )
 }
 
 /** Every price seen and its days, the latest first, each with its flyer. */
-function SeenPrices({ product }: { product: MarketProductDetail }) {
+function SeenPrices({ periods, currency }: { periods: Period[]; currency: string }) {
   const { t, money, date } = useMarketText()
   const [open, setOpen] = useState(false)
   const day = (iso: string) => date(iso, { day: '2-digit', month: '2-digit', year: '2-digit' })
   return (
-    <details onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium sm:min-h-8">
-        {t('marketPrices.seen', { number: product.periods.length })}
+    <details className="group" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-sm text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-h-8 [&::-webkit-details-marker]:hidden">
+        {t('marketPrices.seen', { number: periods.length })}
+        <ChevronDown size={16} className="shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
       </summary>
       {open && (
         <ul className="divide-y">
-          {[...product.periods].reverse().map((period, index) => (
+          {[...periods].reverse().map((period, index) => (
             <li key={index} className="flex flex-wrap items-center gap-x-3 py-1 text-sm">
               <MarketDot market={period.market} />
               <span className="min-w-0 flex-1">
                 {period.market_name}
                 <span className="block text-xs text-muted-foreground">
                   {period.first_seen_on === period.last_seen_on ? day(period.last_seen_on) : `${day(period.first_seen_on)} – ${day(period.last_seen_on)}`}
-                  {period.club && `, ${t('marketPrices.club')}`}
+                  {period.club && ` · ${t('marketPrices.club')}`}
                 </span>
               </span>
               <FlyerAnchor price={period} />
               <span className="min-w-20 text-end font-medium tabular-nums">
-                {money(period.price, product.prices[0]?.currency)}{period.unit === 'KG' && '/kg'}
+                {money(period.price, currency)}{period.unit === 'KG' && '/kg'}
               </span>
             </li>
           ))}

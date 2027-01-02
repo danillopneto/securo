@@ -304,7 +304,7 @@ export default function PriceComparePage() {
             photo={canWrite && reader.enabled && (hasKey || local)} markets={local} internet={online} where={where} onWhere={setChosen}
             name={name} onName={setName}
             sending={send.isPending} searchesLeft={usage.data?.searches_left ?? null} onPhoto={send.mutate}
-            onTyped={setTyped} onChangeKey={canWrite && key.data ? () => setChangingKey(true) : undefined}
+            onTyped={setTyped} onChangeKey={canWrite && reader.enabled && key.data ? () => setChangingKey(true) : undefined}
           />
         )}
         {where.markets && <MarketResults text={name} onOpen={openProduct} />}

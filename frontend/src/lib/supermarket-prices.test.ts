@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  buildHistory, judge, leadingPrice, planList, type MarketPrice, type MarketProduct, type Paid, type Period,
+  buildHistory, judge, leadingPrice, planList, shownPrices, type MarketPrice, type MarketProduct, type Paid, type Period,
 } from './supermarket-prices'
 
 function price(market: string, amount: string, over: Partial<MarketPrice> = {}): MarketPrice {
@@ -39,6 +39,13 @@ it('leads with today, or else with the last price seen', () => {
   const newer = price('tatico', '3.00', { current: false, last_seen_on: '2026-12-01' })
   expect(leadingPrice(product('a', price('cerrado', '5.00'), old)).market).toBe('cerrado')
   expect(leadingPrice(product('a', old, newer)).market).toBe('tatico')
+})
+
+it('leaves out a supermarket\'s old price when it has a newer one', () => {
+  const old = (day: string) => price('costa', '2.00', { current: false, last_seen_on: day })
+  const today = price('costa', '3.00')
+  expect(shownPrices(product('a', today, old('2026-12-31')))).toEqual([today])
+  expect(shownPrices(product('a', old('2026-12-31'), old('2026-11-01')))).toEqual([old('2026-12-31')])
 })
 
 describe('buildHistory', () => {

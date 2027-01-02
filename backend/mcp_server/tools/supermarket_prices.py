@@ -51,7 +51,7 @@ def _product(found: service.FoundProduct) -> dict[str, Any]:
 
 async def _coverage(session: AsyncSession) -> list[dict[str, Any]]:
     return [
-        {**row, "collected_since": _day(row["collected_since"]), "last_collected_on": _day(row["last_collected_on"])}
+        {**row, **{key: _day(row[key]) for key in ("collected_since", "prices_since", "last_collected_on")}}
         for row in await service.coverage(session)
     ]
 
@@ -126,7 +126,8 @@ def _period(row: SupermarketPrice) -> dict[str, Any]:
         "search_supermarket_prices. Each of `periods` is a price and the days it was seen, oldest first; "
         "between two periods there was no offer, and the last price seen still stands as a reference. "
         "`lowest` and `highest` are of the period asked for. The history begins on each supermarket's "
-        "`collected_since`: say so when it is short, and never guess a price before it."
+        "`prices_since`: say so when it is short, and never guess a price before it. Before `collected_since` it "
+        "comes from old flyers, which do not hold every offer of the time."
     ),
     parameters={
         "type": "object",

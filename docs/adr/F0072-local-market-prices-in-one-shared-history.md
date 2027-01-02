@@ -89,7 +89,10 @@ Measured for step 3, on the 1,074 products of the first full day: the rules join
 ### The first six months
 
 - Flyers from Costa (Goiás, and those for all its stores) and Dia a Dia (Goiânia) since July 2026 are loaded once, read outside the server. Cerrado and Tatico start on the first day collected.
-- An old price counts for the days printed on its flyer. An inner page without a legible date takes it from its campaign's cover; with neither, it waits for an answer.
+- They are loaded by `backend/scripts/load_old_flyers.py`, which previews unless told to write and adds nothing when run again.
+- An old price counts for the days printed on its flyer. An inner page without a legible date takes it from another page of its campaign, then from the days in its file's name; with none, it is left out and the script names it. A date far from the day the site got the image is not believed.
+- Each day keeps the lowest sure price of a name. Offers in doubt are kept with their flyer, make no price, and are not asked about on the admin page.
+- Nothing collected changes: a product's old prices stop the day before its first collected one. The MCP answers say `prices_since` beside `collected_since`, and that old flyers don't hold every offer of their time.
 
 ## Order of work
 

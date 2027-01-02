@@ -419,6 +419,14 @@ async def coverage(session: AsyncSession) -> list[dict[str, Any]]:
         .group_by(SupermarketCollection.supermarket)
     )
     days = {key: (first, last) for key, first, last in rows}
+    # Before the first collection, only what old flyers said.
+    oldest = {
+        key: first for key, first in await session.execute(
+            select(SupermarketListing.supermarket, func.min(SupermarketPrice.first_seen_on))
+            .join(SupermarketPrice, SupermarketPrice.listing_id == SupermarketListing.id)
+            .group_by(SupermarketListing.supermarket)
+        )
+    }
     markets = collected()
     chosen = await supermarket_settings_service.choices(session)
     waiting = {
@@ -430,6 +438,7 @@ async def coverage(session: AsyncSession) -> list[dict[str, Any]]:
             "supermarket": market.name,
             "city": market.city,
             "collected_since": days[market.key][0] if market.key in days else None,
+            "prices_since": oldest.get(market.key),
             "last_collected_on": days[market.key][1] if market.key in days else None,
             "collected_today": market.key in days and days[market.key][1] == today_in(market.timezone),
             "flyers_not_read_yet": waiting[market.key],

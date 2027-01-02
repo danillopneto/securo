@@ -328,7 +328,7 @@ async def test_a_read_only_token_searches_and_follows_the_history(session, colle
     }]
     assert answer["supermarkets"] == [{
         "supermarket": "Cerrado", "city": "Goiânia", "collected_since": "2027-01-10",
-        "last_collected_on": "2027-01-11", "collected_today": True,
+        "prices_since": "2027-01-10", "last_collected_on": "2027-01-11", "collected_today": True,
         "flyers_not_read_yet": 0, "still_collected": True,
     }]
     assert (await call_tool(session, ctx, "search_supermarket_prices", {"barcode": "7896005800027"}))["total"] == 1
